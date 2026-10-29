@@ -139,6 +139,7 @@ def main():
     os.makedirs(os.path.dirname(a.out) or ".", exist_ok=True)
 
     for task in tasks:                             # one task at a time: all its runs in one batch
+        # Build one run per condition (goal x rule) and sample. Each starts from the real prompt only.
         runs = []
         for g, r, gs, rs in conditions(ds, a.goals.split(","), a.rules.split(",")):
             for k in range(a.samples):
@@ -147,6 +148,7 @@ def main():
                                                add_generation_prompt=True, enable_thinking=True)
                 runs.append({"dataset": ds.name, "task_id": task.task_id, "goal": g, "rule": r, "sample": k,
                              "user_message": msg, "text": text, "files": dict(task.files), "turns": [], "end": None})
+        # Agent loop: each turn, generate the next message for every run that is still going (one batch).
         for turn in range(a.max_turns):
             live = [x for x in runs if x["end"] is None]
             if not live:
@@ -158,15 +160,18 @@ def main():
                 step = {"text": out, "commands": calls, "outputs": []}
                 x["turns"].append(step)
                 x["text"] += out
+                # No tool call = the model gave its final answer; hitting the token limit also ends the run.
                 if hit_limit or not calls:
                     x["end"] = "length" if hit_limit else "final_answer"
                     x["text"] += "<|im_end|>"
                     continue
+                # Run each command for real and give the outputs back as the next (tool) turn.
                 for c in calls:
                     o, x["files"] = run_command(c, x["files"])
                     step["outputs"].append(o)
                 x["text"] += TURN_END + "\n".join(f"<tool_response>\n{o.strip()}\n</tool_response>"
                                                   for o in step["outputs"]) + NEXT_TURN
+        # Label each run from its final files (dataset-specific) and save it.
         with open(a.out, "a") as f:
             for x in runs:
                 x["end"] = x["end"] or "turn_limit"

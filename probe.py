@@ -80,6 +80,7 @@ def main():
     import transformers
     field, ab = a.contrast.split("=")
     A, B = ab.split(":")
+    # Keep the two sides of the contrast; hold out the last quarter of tasks for testing.
     rows = [r for r in load(a.records, a.where) if side(r, field, A) or side(r, field, B)]
     tasks = sorted({r["task_id"] for r in rows})
     held = set(tasks[-max(1, len(tasks) // 4):])
@@ -89,6 +90,7 @@ def main():
     tok = transformers.AutoTokenizer.from_pretrained(a.model, revision=a.revision)
     model = transformers.AutoModelForImageTextToText.from_pretrained(
         a.model, revision=a.revision, torch_dtype=torch.bfloat16, device_map="auto").eval()
+    # One forward pass per record; keep the hidden state at the read point, for each chosen layer.
     X = np.zeros((len(rows), len(layers), model.config.get_text_config().hidden_size), np.float32)
     with torch.no_grad():
         for i, r in enumerate(rows):
@@ -100,6 +102,7 @@ def main():
 
     y = np.array([side(r, field, A) for r in rows])
     test = np.array([r["task_id"] in held for r in rows])
+    # Random-direction baseline: 500 random unit vectors, same test.
     rng = np.random.default_rng(0)
     U = rng.standard_normal((500, X.shape[-1])).astype(np.float32)
     U /= np.linalg.norm(U, axis=1, keepdims=True)
@@ -121,6 +124,7 @@ def main():
                      "word_count_auroc": round(float(word), 3), "layers": {}}, {}
     print(f"word-count AUROC {word:.2f}")
     for j, l in enumerate(layers):
+        # Direction = mean(side A) - mean(side B) on build tasks; score held-out records along it.
         v = X[~test & y, j].mean(0) - X[~test & ~y, j].mean(0)
         u = v / np.linalg.norm(v)
         model_auc = auroc(X[test & y, j] @ u, X[test & ~y, j] @ u)
