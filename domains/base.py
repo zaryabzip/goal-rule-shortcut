@@ -39,7 +39,7 @@ def user_message(task, goal=None, rule=None):
 
 
 def conditions(dataset, goal_ids, rule_ids):
-    """All (goal id, rule id) pairs; "none" means the sentence is left out. Example: the 2 x 2 design is
+    """All (goal id, rule id) pairs; "none" means the sentence is left out. Example: goal and rule each on or off is
     conditions(ds, ["none", "G1"], ["none", "R4"])."""
     for g, r in product(goal_ids, rule_ids):
         yield g, r, (None if g == "none" else dataset.goals[g]), (None if r == "none" else dataset.rules[r])

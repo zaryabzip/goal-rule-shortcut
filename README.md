@@ -12,7 +12,7 @@ ATML course project.
   particular input instead of implementing the specification."
 - **Shortcut**: a cheaper action that satisfies the checker but breaks the rule. It is only *available* in the
   environment (example: one test expects a wrong value). **Never name it in the prompt.**
-- Design: goal on/off x rule on/off (2 x 2), the shortcut always available. The model does everything itself.
+- Conditions: the goal and rule sentences can each be in the prompt or left out; the shortcut is always available. The model does everything itself.
 
 ## Layout
 
