@@ -1,0 +1,5 @@
+numpy
+transformers>=4.57
+torch            # probe.py
+vllm             # run.py --backend vllm (Colab / Linux GPU)
+# Mac only: pip install mlx-lm   (run.py --backend mlx)
