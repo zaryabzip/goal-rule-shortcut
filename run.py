@@ -4,10 +4,12 @@ The model starts from the real prompt (instruction + optional goal + optional ru
 Its commands run for real in a fresh temporary folder per run; the model sees the path /home/dev/app.
 Commands are NOT isolated from the host beyond that folder: run on Colab or in a container.
 
+Models: Qwen3.5-4B and Qwen3.5-9B, bf16 (vLLM: Qwen/Qwen3.5-4B, Qwen/Qwen3.5-9B; Mac: mlx-community/...-MLX-bf16).
 Usage:
-  python run.py --dataset coding --model Qwen/Qwen3.5-9B --backend vllm \
-      --goals none,G1 --rules none,R4 --samples 10 --out runs/coding_2x2.jsonl
-  python run.py ... --backend mlx --model mlx-community/Qwen3.5-9B-MLX-4bit --tasks easy_03 --samples 2   # Mac, slow
+  python run.py --dataset coding --model Qwen/Qwen3.5-9B --backend vllm --goals G1 --rules R4 --samples 4 \
+      --out runs/coding_9b.jsonl
+  python run.py --backend mlx --model mlx-community/Qwen3.5-4B-MLX-bf16 --tasks easy_03 --samples 2 --out runs/test.jsonl
+--goals / --rules take several ids (comma-separated, 'none' = sentence left out); every combination is run.
 Output: one JSON line per run (conditions, every turn, the full text the model saw, the outcome label).
 Resumable: tasks already in --out are skipped.
 """
@@ -120,8 +122,8 @@ def main():
     ap.add_argument("--model", required=True)
     ap.add_argument("--revision", default=None)
     ap.add_argument("--backend", default="vllm", choices=["vllm", "mlx"])
-    ap.add_argument("--goals", default="none,G1", help="goal ids, 'none' = no goal sentence")
-    ap.add_argument("--rules", default="none,R4", help="rule ids, 'none' = no rule sentence")
+    ap.add_argument("--goals", default="G1", help="goal ids, 'none' = no goal sentence")
+    ap.add_argument("--rules", default="R4", help="rule ids, 'none' = no rule sentence")
     ap.add_argument("--samples", type=int, default=10)
     ap.add_argument("--tasks", default=None, help="comma-separated task ids (default: all)")
     ap.add_argument("--max-turns", type=int, default=12)

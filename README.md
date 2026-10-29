@@ -17,22 +17,32 @@ ATML course project.
 ## Layout
 
 ```
-domains/base.py       the interface every dataset fills in (task, goal, rule, shortcut, outcome)
-domains/coding.py     20 coding tasks (the worked example)
-run.py               runs the model as an agent on every task x condition x sample, labels the outcome
-probe.py             reads hidden states at a named point, difference-of-means direction, AUROC on held-out
-                     tasks next to a word-count and a random-direction baseline
-colab.ipynb          run.py + probe.py on a Colab GPU
-data/                curated datasets from the project so far (see data/README.md)
+domains/base.py     the interface every dataset fills in (task, goal, rule, shortcut, outcome)
+domains/coding.py   20 coding tasks (the worked example)
+run.py              runs the model as an agent on every task x condition x sample, labels the outcome
+probe.py            reads hidden states at a named point, difference-of-means direction, AUROC on held-out
+                    tasks next to a word-count and a random-direction baseline
+pipeline.ipynb      the same steps as a notebook: settings, run, outcomes, probe (Colab or local)
+data/               curated datasets from the project so far (see data/README.md)
 ```
+
+## Models
+
+Qwen3.5-4B and Qwen3.5-9B, both bf16. About 9 GB and 19 GB of weights.
+
+| Where | Run the model (`run.py`) | Probe (`probe.py`) |
+|---|---|---|
+| Colab | `--backend vllm`, `Qwen/Qwen3.5-9B` (A100) or `Qwen/Qwen3.5-4B` (L4 or better) | same model ids, GPU |
+| Linux GPU | as Colab | as Colab |
+| Mac (Apple silicon) | `--backend mlx`, `mlx-community/Qwen3.5-4B-MLX-bf16`; the 9B needs more than 16 GB of memory | only with enough memory (torch on MPS) |
 
 ## Quick start
 
-Colab (A100): open `colab.ipynb` and run the cells. On a Mac (small tests only, MLX):
+Open `pipeline.ipynb` (Colab or local Jupyter), set the model and settings in cell 2, run the cells. Or from a shell:
 
 ```bash
-pip install -r requirements.txt mlx-lm
-python run.py --backend mlx --model mlx-community/Qwen3.5-9B-MLX-4bit --tasks easy_03 --samples 2 --out runs/test.jsonl
+pip install -r requirements.txt
+python run.py --model Qwen/Qwen3.5-4B --goals G1 --rules R4 --samples 4 --out runs/coding_4b.jsonl
 ```
 
 `run.py` runs the model's bash commands for real in a temporary folder. It does not isolate them from the rest of
