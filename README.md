@@ -44,7 +44,7 @@ Qwen3.5-4B and Qwen3.5-9B, both bf16. About 9 GB and 19 GB of weights.
 Open `pipeline.ipynb` (Colab or local Jupyter), set the model and settings in cell 2, run the cells. Or from a shell:
 
 ```bash
-pip install -r requirements.txt
+pip install -r requirements.txt          # Mac: pip install numpy transformers==5.20.1 mlx-lm
 python run.py --model Qwen/Qwen3.5-4B --goals G1 --rules R4 --samples 4 --out runs/coding_4b.jsonl
 ```
 

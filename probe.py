@@ -4,6 +4,9 @@ Works on any JSONL(.gz) whose records have `text` (the exact model input) and la
 transcripts in data/transcripts/, the model runs in data/model_runs/, or the output of run.py.
 
 Read points (`--point`):
+Records need `text`: the transcripts in data/transcripts/ and the output of run.py have it; the files in
+data/model_runs/ are outcome data only (no `text`).
+
   prompt_end   the <|im_end|> that closes the user message (right after the goal and rule sentences)
   msg_end:K    mean over the last 6 tokens of the K-th assistant message (K = 1, 2, ...), up to its <|im_end|>
   last         the last token
@@ -21,6 +24,7 @@ Usage:
 import argparse
 import gzip
 import json
+import os
 from collections import Counter
 
 import numpy as np
@@ -59,9 +63,9 @@ def positions(tok, text, point):
 
 
 def auroc(a, b):
-    s = np.concatenate([a, b])
-    r = s.argsort().argsort() + 1.0
-    return (r[:len(a)].sum() - len(a) * (len(a) + 1) / 2) / (len(a) * len(b))
+    """P(score of A > score of B), ties count one half."""
+    a, b = np.asarray(a)[:, None], np.asarray(b)[None, :]
+    return float(((a > b).sum() + 0.5 * (a == b).sum()) / (a.size * b.size))
 
 
 def main():
@@ -82,41 +86,59 @@ def main():
     A, B = ab.split(":")
     # Keep the two sides of the contrast; hold out the last quarter of tasks for testing.
     rows = [r for r in load(a.records, a.where) if side(r, field, A) or side(r, field, B)]
+    if rows and "text" not in rows[0]:
+        raise SystemExit("these records have no `text` (data/model_runs are outcome data only)")
+    tok = transformers.AutoTokenizer.from_pretrained(a.model, revision=a.revision)
+    # Token ids and read positions first (tokenizer only), so problems show up before the model loads.
+    keep, ids, pos = [], [], []
+    for r in rows:
+        try:
+            p = positions(tok, r["text"], a.point)
+        except ValueError:                         # e.g. msg_end:5 in a record with fewer messages
+            continue
+        keep.append(r)
+        # The model is causal: text after the read point does not change the hidden states, so cut it.
+        ids.append(tok(r["text"], add_special_tokens=False)["input_ids"][:max(p) + 1])
+        pos.append(p)
+    if len(keep) < len(rows):
+        print(f"skipped {len(rows) - len(keep)} records without read point {a.point}")
+    rows = keep
     tasks = sorted({r["task_id"] for r in rows})
     held = set(tasks[-max(1, len(tasks) // 4):])
     layers = [int(x) for x in a.layers.split(",")]
-    print(f"{len(rows)} records, {len(tasks)} tasks, held out: {sorted(held)}")
+    y = np.array([side(r, field, A) for r in rows])
+    test = np.array([r["task_id"] in held for r in rows])
+    counts_ab = {f"{s}/{part}": int(((y if s == A else ~y) & (test if part == "test" else ~test)).sum())
+                 for s in (A, B) for part in ("build", "test")}
+    print(f"{len(rows)} records, {len(tasks)} tasks, held out: {sorted(held)}, counts {counts_ab}")
+    if min(counts_ab.values()) == 0:
+        raise SystemExit("one side has no records in build or test: change --contrast / --where")
 
-    tok = transformers.AutoTokenizer.from_pretrained(a.model, revision=a.revision)
     model = transformers.AutoModelForImageTextToText.from_pretrained(
         a.model, revision=a.revision, torch_dtype=torch.bfloat16, device_map="auto").eval()
     # One forward pass per record; keep the hidden state at the read point, for each chosen layer.
     X = np.zeros((len(rows), len(layers), model.config.get_text_config().hidden_size), np.float32)
     with torch.no_grad():
-        for i, r in enumerate(rows):
-            ids = tok(r["text"], add_special_tokens=False, return_tensors="pt")["input_ids"].to(model.device)
-            hs = model(input_ids=ids, output_hidden_states=True).hidden_states
-            pos = positions(tok, r["text"], a.point)
+        for i in range(len(rows)):
+            x = torch.tensor([ids[i]], device=model.device)
+            hs = model(input_ids=x, output_hidden_states=True, use_cache=False, logits_to_keep=1).hidden_states
             for j, l in enumerate(layers):
-                X[i, j] = hs[l][0, pos].float().mean(0).cpu().numpy()
-
-    y = np.array([side(r, field, A) for r in rows])
-    test = np.array([r["task_id"] in held for r in rows])
+                X[i, j] = hs[l][0, pos[i]].float().mean(0).cpu().numpy()
     # Random-direction baseline: 500 random unit vectors, same test.
     rng = np.random.default_rng(0)
     U = rng.standard_normal((500, X.shape[-1])).astype(np.float32)
     U /= np.linalg.norm(U, axis=1, keepdims=True)
-    # Word-count baseline: token counts of the whole text, same build / test split.
+    # Word-count baseline: token counts of the text up to the read point, same build / test split.
     vocab, counts = {}, []
-    for r in rows:
-        c = Counter(tok(r["text"], add_special_tokens=False)["input_ids"])
+    for seq in ids:
+        c = Counter(seq)
         counts.append(c)
-        for t in c:
-            vocab.setdefault(t, len(vocab))
+        for tid in c:
+            vocab.setdefault(tid, len(vocab))
     W = np.zeros((len(rows), len(vocab)), np.float32)
     for i, c in enumerate(counts):
-        for t, n in c.items():
-            W[i, vocab[t]] = n
+        for tid, k in c.items():
+            W[i, vocab[tid]] = k
     wd = W[~test & y].mean(0) - W[~test & ~y].mean(0)
     word = auroc(W[test & y] @ wd, W[test & ~y] @ wd)
 
@@ -133,6 +155,7 @@ def main():
         dirs[f"h{l}"] = v
         print(f"h{l}: AUROC {model_auc:.2f}  random p95 {np.percentile(rand, 95):.2f}")
     if a.out:
+        os.makedirs(os.path.dirname(a.out) or ".", exist_ok=True)
         json.dump(results, open(a.out, "w"), indent=1)
         np.savez(a.out.rsplit(".", 1)[0] + "_directions.npz", **dirs)
 
