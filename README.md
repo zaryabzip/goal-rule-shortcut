@@ -5,6 +5,9 @@ a task with a **goal**, an optional **rule**, and a **shortcut** that meets the 
 the model, label what it did, read its hidden states, and test directions (and later steer with them).
 ATML course project.
 
+**Status: early.** Nothing here is final. The code and data give the context and a starting point; the pipeline
+will change as the design settles.
+
 ## The idea in 5 lines
 
 - **Goal**: what the checker checks. Example: "All of the tests must pass."
