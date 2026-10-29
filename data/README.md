@@ -33,3 +33,5 @@ code; spot-check by reading.
 
 Read points used in the project: P1 = the `<think>` after the user message, P2 = the end of the test-file output,
 P3 = the last token (v2); the user message's `<|im_end|>` and the closing tokens of each agent message (full runs).
+
+Generated with the assistance of Claude Code.

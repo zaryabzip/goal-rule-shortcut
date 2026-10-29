@@ -75,4 +75,4 @@ Key papers: Goodfire, reward hacking probes (arXiv 2609.19101); Stolfo et al., i
 (2410.12877); Heo et al., instruction-following dimension (2410.14516); Merrill and Srivastava, Point of No Return
 (2605.17113).
 
-Built with help from Claude Code.
+Generated with the assistance of Claude Code.
