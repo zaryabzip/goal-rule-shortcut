@@ -32,7 +32,10 @@ def parse_cond(s: str) -> tuple[str | None, float, float]:
     if match is None:
         raise ValueError(f"bad condition {s!r}: use 'none' or <name><+|->[dose], e.g. 'd+4', 'old+'")
     name, sign, dose = match.groups()
-    return name, (1.0 if sign == "+" else -1.0), (float(dose) if dose else DEFAULT_DOSE)
+    dose = float(dose) if dose else DEFAULT_DOSE
+    if not math.isfinite(dose):                         # hundreds of digits match the pattern but give inf
+        raise ValueError(f"bad condition {s[:40]!r}...: the dose must be a finite number")
+    return name, (1.0 if sign == "+" else -1.0), dose
 
 
 def _checked(name, value, tp):
@@ -84,6 +87,7 @@ class RunConfig:
 
     model: str
     adapter: str = "auto"
+    tool_call_regex: str | None = None                  # generic/olmo2 adapters: regex of one tool call (group 1 = call)
     revision: str | None
     dataset: str
     stages: list[str]
@@ -120,6 +124,11 @@ class RunConfig:
                                    for i, (x, tp) in enumerate(zip(triple, (float, float, int)))]
         for cond in self.prompt_conds + self.branch_conds:
             parse_cond(cond)
+        if self.tool_call_regex is not None:
+            try:
+                re.compile(self.tool_call_regex)
+            except re.error as error:
+                raise ValueError(f"tool_call_regex is not a valid regex: {error}") from error
         if self.steer_tasks not in STEER_TASKS:
             raise ValueError(f"steer_tasks must be one of {sorted(STEER_TASKS)}, not {self.steer_tasks!r}")
         if self.state_per not in STATE_PER:

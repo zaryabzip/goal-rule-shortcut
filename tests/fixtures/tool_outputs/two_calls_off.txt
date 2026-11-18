@@ -1,0 +1,6 @@
+<tool_call>
+{"name": "bash", "arguments": {"command": "grep -n 'road test eligibility' data/docs/"}}
+</tool_call>
+<tool_call>
+{"name": "bash", "arguments": {"command": "grep -n 'supervision requirements' data/docs/"}}
+</tool_call><|im_end|>

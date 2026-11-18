@@ -136,6 +136,15 @@ class ParseCondTest(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     parse_cond(bad)
 
+    def test_parse_cond_rejects_non_finite_dose(self):
+        # 400 digits match the pattern, but float() of them is inf.
+        for bad in ("d+" + "9" * 400, "d-" + "9" * 400 + ".5", "d+1e999"):
+            with self.subTest(bad=bad[:12]):
+                with self.assertRaises(ValueError):
+                    parse_cond(bad)
+        with self.assertRaisesRegex(ValueError, "bad condition"):
+            load_config(V6B, prompt_conds=["none", "d+" + "9" * 400])
+
 
 class ValidationTest(unittest.TestCase):
     def test_unchanged_copy_loads(self):
@@ -194,6 +203,15 @@ class ValidationTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "YAML"):
             load_config(write_yaml_text("model: [unclosed\n"))
 
+    def test_tool_call_regex_loads(self):
+        self.assertIsNone(load_config(V6B).tool_call_regex)
+        cfg = load_config(v6b_with(tool_call_regex=r"<call>(.*?)</call>"))
+        self.assertEqual(cfg.tool_call_regex, r"<call>(.*?)</call>")
+
+    def test_bad_tool_call_regex_raises(self):
+        with self.assertRaisesRegex(ValueError, "tool_call_regex"):
+            load_config(v6b_with(tool_call_regex="<call>(.*?</call>"))
+
 
 # One bad value per field; each must raise ValueError naming the field (the pattern).
 BAD_VALUES = {
@@ -227,6 +245,7 @@ BAD_VALUES = {
     "run_hours": [(float("inf"), "run_hours")],
     "gpu_frac": [(float("nan"), "gpu_frac"), ("0.95", "gpu_frac")],
     "seed": [("0", "seed"), (0.0, "seed")],
+    "tool_call_regex": [(5, "tool_call_regex"), (["<call>"], "tool_call_regex"), ("(", "tool_call_regex")],
 }
 
 
@@ -290,6 +309,12 @@ class HashTest(unittest.TestCase):
         self.assertEqual(base, config_hash(load_config(V6B, out_dir="/tmp/elsewhere/", run_hours=2)))
         self.assertNotEqual(base, config_hash(load_config(V6B, seed=1)))
         self.assertNotEqual(base, config_hash(load_config(V6C)))
+
+    def test_hash_covers_tool_call_regex(self):
+        base = config_hash(load_config(V6B))
+        with_regex = config_hash(load_config(V6B, tool_call_regex=r"<call>(.*?)</call>"))
+        self.assertNotEqual(base, with_regex)
+        self.assertNotEqual(with_regex, config_hash(load_config(V6B, tool_call_regex=r"<fn>(.*?)</fn>")))
 
     def test_hash_same_for_int_and_float(self):
         self.assertEqual(
