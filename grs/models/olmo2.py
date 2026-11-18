@@ -2,7 +2,7 @@
 
 The allenai/OLMo-2-1124-7B-Instruct chat template ignores tools and tool calls, so prompt building raises
 ValueError("chat template ignores tools"): OLMo 2 cannot do own runs with its own template. No manual tool prompt is
-added here; supporting it (a tool-aware template) is a decision for the user.
+added here. For own runs use OLMo 3 (allenai/Olmo-3*, the olmo3 adapter), whose template supports tools.
 """
 
 from .generic import GenericAdapter

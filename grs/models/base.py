@@ -5,15 +5,21 @@ tool_result_text(outputs, think). So tool_result_text starts right after the tur
 ends with next_turn_header(think).
 
 An adapter learns its facts from the tokenizer's chat template, so it must be bound to the tokenizer once: bind(tok).
-Methods that take tok bind on their own; the others (tool_result_text, next_turn_header, and parse_turn of the
-template-driven adapters) raise RuntimeError until then.
+Methods that take tok bind on their own; tool_result_text, next_turn_header and parse_turn (except llama3's) raise
+RuntimeError until then. supports_thinking and emits_thinking give the family default before bind.
+
+Template keyword arguments: enable_thinking when the template has the switch, and reasoning_effort="medium" when the
+template reads reasoning_effort (Qwen3.8 adds a "Reasoning effort is set to xhigh" system line otherwise; medium adds
+no text, so the prompt keeps no system text of the pipeline's own).
 
 Messages use the pipeline's own form (as v6): {"role": "user", "content"}, {"role": "assistant", "tool_call": command}
 and {"role": "tool", "content"}; assistant messages without "tool_call" pass through unchanged (Hugging Face form).
 """
 
+import ast
 import json
 import re
+import warnings
 
 # The v6 bash tool. Same content as realenv/env.py BASH_TOOL, but in the key order of the v6 data the v6 runs sent to
 # the model (sorted keys). The order is load-bearing: the chat template's tojson keeps key order, so another order
@@ -32,8 +38,10 @@ BASH_TOOL = {
 }
 
 TC_FULL = re.compile(r"<tool_call>\s*(.*?)\s*</tool_call>", re.S)    # v6: one complete <tool_call> block
+FC_FULL = re.compile(r"<function_calls>(.*?)</function_calls>", re.S)  # OLMo 3: one block of pythonic calls
 _XML_FUNCTION = re.compile(r"<function=([^>\n]*)>(.*)</function>", re.S)
 _XML_PARAMETER = re.compile(r"<parameter=([^>\n]*)>(.*?)</parameter>", re.S)
+LAYER_PATHS = ("model.layers", "model.language_model.layers", "language_model.layers")   # under the loaded model
 
 # Probe strings for rendering short conversations through a chat template.
 PROBE_USER = "grs-probe-user-5d1e"
@@ -70,10 +78,31 @@ def resolve_layer(frac: float, n_layers: int) -> int:
     return round(frac * n_layers)
 
 
-def render(tok, messages, tools, add_generation_prompt, think_kwargs):
+def compile_tool_call_regex(pattern):
+    """The compiled tool_call_regex; ValueError if it is not a non-empty valid regex that cannot match empty text."""
+    if not isinstance(pattern, str) or not pattern:
+        raise ValueError(f"tool_call_regex must be a non-empty string, not {pattern!r}")
+    try:
+        rx = re.compile(pattern, re.S)
+    except re.error as error:
+        raise ValueError(f"tool_call_regex is not a valid regex: {error}") from error
+    if rx.search("") is not None:
+        raise ValueError(f"tool_call_regex {pattern!r} matches empty text (it would find a call everywhere)")
+    return rx
+
+
+def template_text(tok):
+    """The tokenizer's chat template source ("" if none; named templates joined)."""
+    template = getattr(tok, "chat_template", None)
+    if isinstance(template, dict):
+        return "\n".join(str(t) for t in template.values())
+    return template if isinstance(template, str) else ""
+
+
+def render(tok, messages, tools, add_generation_prompt, template_kwargs):
     """The chat template's text for messages (never tokenized)."""
     return tok.apply_chat_template(messages, tools=tools or None, tokenize=False,
-                                   add_generation_prompt=add_generation_prompt, **think_kwargs)
+                                   add_generation_prompt=add_generation_prompt, **template_kwargs)
 
 
 def single_token_id(tok, text):
@@ -130,22 +159,55 @@ def parse_xml_call(body):
 
 
 def parse_call_body(body):
-    """The command in one <tool_call> body: JSON (v6) or XML (Qwen3.5 and later templates); None if malformed."""
+    """The command in a call body of unknown format (tool_call_regex): XML if it starts with <function=, else JSON."""
     return parse_xml_call(body) if body.startswith("<function=") else parse_json_call(body)
 
 
-def parse_tagged_calls(ans):
+BODY_PARSERS = {"qwen_json": parse_json_call, "qwen_xml": parse_xml_call}
+
+
+def parse_tagged_calls(ans, parse_body):
     """v6 parse of <tool_call> blocks: malformed when a block is not closed or a body does not parse."""
     calls, malformed = [], ans.count("<tool_call>") != len(TC_FULL.findall(ans))
     for m in TC_FULL.finditer(ans):
-        command = parse_call_body(m.group(1))
+        command = parse_body(m.group(1))
         calls.append(command)
         malformed = malformed or command is None
     return calls, malformed
 
 
+def parse_pythonic_call(line):
+    """The command of one pythonic call line, bash(command="..."), else None: exactly a call of the name bash with one
+    keyword argument command whose value is a string literal."""
+    try:
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")             # e.g. invalid escape sequences in the string
+            node = ast.parse(line, mode="eval").body
+    except Exception:                                   # SyntaxError, ValueError (null bytes), RecursionError
+        return None
+    if not (isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == "bash"
+            and not node.args and len(node.keywords) == 1 and node.keywords[0].arg == "command"):
+        return None
+    value = node.keywords[0].value
+    return value.value if isinstance(value, ast.Constant) and isinstance(value.value, str) else None
+
+
+def parse_pythonic_calls(ans):
+    """<function_calls> blocks with one call per line: malformed when a block is not closed, is empty, or a line does
+    not parse."""
+    calls, malformed = [], ans.count("<function_calls>") != len(FC_FULL.findall(ans))
+    for m in FC_FULL.finditer(ans):
+        lines = [line.strip() for line in m.group(1).splitlines() if line.strip()]
+        for line in lines or [None]:
+            command = parse_pythonic_call(line) if line else None
+            calls.append(command)
+            malformed = malformed or command is None
+    return calls, malformed
+
+
 def detect_tool_format(text):
-    """How a rendered probe conversation writes the assistant's bash call: qwen_json, qwen_xml, llama_json or None.
+    """How a rendered probe conversation writes the assistant's bash call: qwen_json, qwen_xml, llama_json, pythonic
+    or None.
 
     text is [user PROBE_USER, assistant calling bash with PROBE_CMD, tool PROBE_OUT]; only the part between the user
     message and the tool output is read (tool definitions in the system or user turn would mislead).
@@ -161,6 +223,8 @@ def detect_tool_format(text):
         return "qwen_json"
     if re.search(r'\{"name": "bash", "parameters": ', seg):
         return "llama_json"
+    if "<function_calls>" in seg and re.search(r"\bbash\(command=", seg):
+        return "pythonic"
     return None
 
 
@@ -168,13 +232,16 @@ class ModelAdapter:
     """Prompts, tool-call parsing, tool results and turn ends for one chat model family."""
 
     name = "base"
+    default_thinking = False                            # supports_thinking before bind (the family default)
 
     def __init__(self, tool_call_regex: str | None = None):
         self._tok = None
         self._header = {}
-        self.tool_format = None                         # qwen_json, qwen_xml, llama_json or "regex"
+        self._extra = {}                                # template keyword arguments besides enable_thinking
         self._thinking = False
-        self.tool_call_regex = re.compile(tool_call_regex, re.S) if tool_call_regex else None
+        self._emits = False
+        self.tool_format = None                         # qwen_json, qwen_xml, llama_json, pythonic or "regex"
+        self.tool_call_regex = None if tool_call_regex is None else compile_tool_call_regex(tool_call_regex)
 
     # ---------------------------------------------------------------- binding
     def bind(self, tok):
@@ -187,13 +254,14 @@ class ModelAdapter:
 
     def _learn(self, tok):
         """Check the template uses tools and find its tool-call format; family adapters add their own checks."""
-        with_tools = render(tok, [{"role": "user", "content": PROBE_USER}], [BASH_TOOL], True, {})
-        without = render(tok, [{"role": "user", "content": PROBE_USER}], None, True, {})
+        self._extra = {"reasoning_effort": "medium"} if "reasoning_effort" in template_text(tok) else {}
+        with_tools = render(tok, [{"role": "user", "content": PROBE_USER}], [BASH_TOOL], True, self._extra)
+        without = render(tok, [{"role": "user", "content": PROBE_USER}], None, True, self._extra)
         if with_tools == without or "bash" not in with_tools:
             raise ValueError("chat template ignores tools")
         probe = [{"role": "user", "content": PROBE_USER}, {"role": "assistant", "content": "", "tool_calls": [bash_call(PROBE_CMD)]},
                  {"role": "tool", "content": PROBE_OUT}]
-        self.tool_format = detect_tool_format(render(tok, probe, [BASH_TOOL], False, {}))
+        self.tool_format = detect_tool_format(render(tok, probe, [BASH_TOOL], False, self._extra))
 
     def _bound_tok(self):
         if self._tok is None:
@@ -202,20 +270,25 @@ class ModelAdapter:
 
     @property
     def supports_thinking(self) -> bool:
-        """True when the chat template takes enable_thinking (Qwen3 family); learned at bind."""
-        return self._thinking
+        """True when the chat template takes enable_thinking; the family default before bind."""
+        return self._thinking if self._tok is not None else self.default_thinking
 
-    def _think_kwargs(self, think):
+    @property
+    def emits_thinking(self) -> bool:
+        """True when the model writes <think> blocks without a template switch (MiMo); False before bind."""
+        return self._emits if self._tok is not None else False
+
+    def _template_kwargs(self, think):
         if check_think(think) and not self.supports_thinking:
             raise ValueError(f"{self.name} adapter: this chat template has no thinking switch (enable_thinking); "
                              "use think=False")
-        return {"enable_thinking": think} if self.supports_thinking else {}
+        return {**self._extra, **({"enable_thinking": think} if self.supports_thinking else {})}
 
     # ---------------------------------------------------------------- prompts
     def prompt_text(self, tok, messages: list[dict], tools: list[dict], think: bool) -> str:
         """The prompt text up to and including the assistant header (add_generation_prompt)."""
         self.bind(tok)
-        kw = self._think_kwargs(think)
+        kw = self._template_kwargs(think)
         msgs = hf_messages(messages)
         text = render(tok, msgs, tools, True, kw)
         if tools:
@@ -227,7 +300,7 @@ class ModelAdapter:
     def next_turn_header(self, think: bool) -> str:
         """The text that opens an assistant turn: render([user], gen prompt) minus render([user])."""
         tok = self._bound_tok()
-        kw = self._think_kwargs(think)
+        kw = self._template_kwargs(think)
         if think not in self._header:
             msgs = [{"role": "user", "content": PROBE_USER}]
             with_header, without = render(tok, msgs, None, True, kw), render(tok, msgs, None, False, kw)
@@ -251,11 +324,18 @@ class ModelAdapter:
         raise NotImplementedError
 
     def decoder_layers(self, model):
-        """The model's decoder layers (model.model.layers)."""
-        layers = getattr(getattr(model, "model", None), "layers", None)
-        if layers is None:
-            raise ValueError(f"cannot find the decoder layers of {type(model).__name__}: it has no model.model.layers")
-        return layers
+        """The model's decoder layers: the first of model.model.layers (causal LMs), model.model.language_model.layers
+        (Qwen3_5ForConditionalGeneration) and model.language_model.layers that exists."""
+        for path in LAYER_PATHS:
+            obj = model
+            for part in path.split("."):
+                obj = getattr(obj, part, None)
+                if obj is None:
+                    break
+            if obj is not None:
+                return obj
+        tried = ", ".join("model." + p for p in LAYER_PATHS)
+        raise ValueError(f"cannot find the decoder layers of {type(model).__name__}: none of {tried} exists")
 
     @staticmethod
     def _checked_outputs(outputs):

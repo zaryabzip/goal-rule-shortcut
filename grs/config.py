@@ -15,6 +15,8 @@ from typing import get_args, get_origin
 
 import yaml
 
+from grs.models.base import compile_tool_call_regex
+
 DEFAULT_DOSE = 2.0                                      # steering size in units of S when a condition gives none (v6)
 MODES = {"off", "on"}                                   # thinking modes
 STEER_TASKS = {"solved", "all"}                         # solved = held-out tasks the untouched model completed once
@@ -125,10 +127,7 @@ class RunConfig:
         for cond in self.prompt_conds + self.branch_conds:
             parse_cond(cond)
         if self.tool_call_regex is not None:
-            try:
-                re.compile(self.tool_call_regex)
-            except re.error as error:
-                raise ValueError(f"tool_call_regex is not a valid regex: {error}") from error
+            compile_tool_call_regex(self.tool_call_regex)   # non-empty, valid, cannot match empty text
         if self.steer_tasks not in STEER_TASKS:
             raise ValueError(f"steer_tasks must be one of {sorted(STEER_TASKS)}, not {self.steer_tasks!r}")
         if self.state_per not in STATE_PER:

@@ -209,8 +209,10 @@ class ValidationTest(unittest.TestCase):
         self.assertEqual(cfg.tool_call_regex, r"<call>(.*?)</call>")
 
     def test_bad_tool_call_regex_raises(self):
-        with self.assertRaisesRegex(ValueError, "tool_call_regex"):
-            load_config(v6b_with(tool_call_regex="<call>(.*?</call>"))
+        for bad in ("<call>(.*?</call>", "", "(<call>)?"):   # invalid, empty, matches the empty string
+            with self.subTest(regex=bad):
+                with self.assertRaisesRegex(ValueError, "tool_call_regex"):
+                    load_config(v6b_with(tool_call_regex=bad))
 
 
 # One bad value per field; each must raise ValueError naming the field (the pattern).
@@ -245,7 +247,8 @@ BAD_VALUES = {
     "run_hours": [(float("inf"), "run_hours")],
     "gpu_frac": [(float("nan"), "gpu_frac"), ("0.95", "gpu_frac")],
     "seed": [("0", "seed"), (0.0, "seed")],
-    "tool_call_regex": [(5, "tool_call_regex"), (["<call>"], "tool_call_regex"), ("(", "tool_call_regex")],
+    "tool_call_regex": [(5, "tool_call_regex"), (["<call>"], "tool_call_regex"), ("(", "tool_call_regex"),
+                        ("", "tool_call_regex"), ("x*", "tool_call_regex")],
 }
 
 

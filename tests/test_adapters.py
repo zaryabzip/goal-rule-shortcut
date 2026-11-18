@@ -1,26 +1,25 @@
 """Model adapters: v6 parity for Qwen3 (parse, prompt, tool results) and template-driven behaviour for the others.
 
-Offline: chat templates saved from the Hub (tests/fixtures/templates) are rendered by FakeTokenizer, which builds the
-same jinja2 environment as transformers. One network test checks the real Qwen/Qwen3-8B tokenizer; it skips offline.
+Offline: chat templates saved from the Hub (tests/fixtures/templates) are rendered by FakeTokenizer
+(tests/helpers_tokenizer.py), which builds the same jinja2 environment as transformers. One test checks the real
+Qwen/Qwen3-8B tokenizer; it skips only when the tokenizer is not cached and the Hub cannot be reached.
 """
 
 import json
+import os
 import re
 import socket
 import unittest
-from datetime import datetime
 from pathlib import Path
 
 import jinja2
-from jinja2.ext import Extension, loopcontrols
-from jinja2.sandbox import ImmutableSandboxedEnvironment
 
 from grs.models import get_adapter, resolve_layer
 from grs.models.base import BASH_TOOL
+from tests.helpers_tokenizer import FAMILIES, FakeTokenizer
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 TURNS = FIXTURES / "tool_outputs"
-TEMPLATES = FIXTURES / "templates"
 V6_REV = "b968826d9c46dd6066d109eabc6255188de91218"
 BROAD_C755 = (FIXTURES / "c755_broad.txt").read_text()
 V6_C755 = json.loads((FIXTURES / "v6_c755_prompt.json").read_text())
@@ -68,98 +67,10 @@ def v6_hf(msgs):
 ENV_BASH_TOOL = {"type": "function", "function": {"name": "bash", "description": "Run a shell command in the project directory and return its output.",
                  "parameters": {"type": "object", "properties": {"command": {"type": "string", "description": "The command to run."}}, "required": ["command"]}}}
 
-
-# ------------------------------------------------------------------ fake tokenizer: saved template + transformers' jinja2 setup
-class _GenerationTag(Extension):
-    """{% generation %}...{% endgeneration %} renders its body (transformers uses the tag to track assistant text)."""
-
-    tags = {"generation"}
-
-    def parse(self, parser):
-        lineno = next(parser.stream).lineno
-        body = parser.parse_statements(["name:endgeneration"], drop_needle=True)
-        return jinja2.nodes.CallBlock(self.call_method("_render"), [], [], body).set_lineno(lineno)
-
-    def _render(self, caller):
-        return caller()
-
-
-def _tojson(x, ensure_ascii=False, indent=None, separators=None, sort_keys=False):
-    return json.dumps(x, ensure_ascii=ensure_ascii, indent=indent, separators=separators, sort_keys=sort_keys)
-
-
-def _raise_exception(message):
-    raise jinja2.exceptions.TemplateError(message)
-
-
-class FakeTokenizer:
-    """Renders a chat template like transformers' apply_chat_template(tokenize=False). Ids: added tokens keep their real
-    ids; any other character c gets 10_000_000 + ord(c)."""
-
-    CHAR_BASE = 10_000_000
-
-    def __init__(self, template, added_tokens=None, bos_token=None, eos_token=None, pad_token=None, unk_token=None):
-        self.chat_template = template
-        self.bos_token, self.eos_token, self.pad_token, self.unk_token = bos_token, eos_token, pad_token, unk_token
-        self._added = dict(added_tokens or {})
-        self._by_id = {i: t for t, i in self._added.items()}
-        names = sorted(self._added, key=len, reverse=True)
-        self._split = re.compile("(" + "|".join(map(re.escape, names)) + ")") if names else None
-        env = ImmutableSandboxedEnvironment(trim_blocks=True, lstrip_blocks=True, extensions=[_GenerationTag, loopcontrols])
-        env.filters["tojson"] = _tojson
-        env.globals["raise_exception"] = _raise_exception
-        env.globals["strftime_now"] = lambda fmt: datetime.now().strftime(fmt)
-        self._template = env.from_string(template)
-
-    @classmethod
-    def family(cls, name):
-        meta = json.loads((TEMPLATES / f"{name}.json").read_text())
-        return cls((TEMPLATES / f"{name}.jinja").read_text(), meta["added_tokens"], meta["bos_token"], meta["eos_token"],
-                   meta["pad_token"], meta["unk_token"])
-
-    @property
-    def special_tokens_map(self):
-        pairs = (("bos_token", self.bos_token), ("eos_token", self.eos_token), ("unk_token", self.unk_token),
-                 ("pad_token", self.pad_token))
-        return {k: v for k, v in pairs if v is not None}
-
-    @property
-    def all_special_tokens(self):
-        return list(dict.fromkeys(self.special_tokens_map.values()))
-
-    @property
-    def eos_token_id(self):
-        return self._added.get(self.eos_token)
-
-    def get_added_vocab(self):
-        return dict(self._added)
-
-    def convert_tokens_to_ids(self, token):
-        return self._added.get(token)
-
-    def encode(self, text, add_special_tokens=False):
-        pieces = self._split.split(text) if self._split else [text]
-        ids = []
-        for i, piece in enumerate(pieces):
-            if i % 2 and self._split:
-                ids.append(self._added[piece])
-            else:
-                ids.extend(self.CHAR_BASE + ord(c) for c in piece)
-        return ids
-
-    def decode(self, ids, skip_special_tokens=False):
-        return "".join(self._by_id[i] if i in self._by_id else chr(i - self.CHAR_BASE) for i in ids)
-
-    def apply_chat_template(self, conversation, tools=None, tokenize=True, add_generation_prompt=False, **kwargs):
-        if tokenize:
-            raise NotImplementedError("FakeTokenizer renders text only (tokenize=False)")
-        return self._template.render(messages=conversation, tools=tools, documents=None,
-                                     add_generation_prompt=add_generation_prompt, **{**self.special_tokens_map, **kwargs})
-
-
-FAMILIES = ("qwen3", "qwen3_5", "qwen3_8", "mimo", "olmo2", "llama3_1")
 TOOL_FORMATS = {"qwen3": "qwen_json", "qwen3_5": "qwen_xml", "qwen3_8": "qwen_xml", "mimo": "qwen_json",
-                "llama3_1": "llama_json"}
+                "llama3_1": "llama_json", "olmo3": "pythonic"}
+XML_CALL = "<tool_call>\n<function=bash>\n<parameter=command>\nls\n</parameter>\n</function>\n</tool_call>"
+JSON_CALL = '<tool_call>\n{"name": "bash", "arguments": {"command": "ls"}}\n</tool_call>'
 
 
 def load_turns():
@@ -204,7 +115,7 @@ class FakeTokenizerTest(unittest.TestCase):
             tok = FakeTokenizer.family(family)
             for conv in convs:
                 for tools in (None, [BASH_TOOL]):
-                    for kw in ({}, {"enable_thinking": False}, {"enable_thinking": True}):
+                    for kw in ({}, {"enable_thinking": False}, {"enable_thinking": True}, {"reasoning_effort": "medium"}):
                         for gen in (False, True):
                             with self.subTest(family=family, n=len(conv), tools=bool(tools), kw=kw, gen=gen):
                                 try:
@@ -222,7 +133,7 @@ class ParseTest(unittest.TestCase):
     def test_qwen_parse_matches_v6(self):
         turns = load_turns()
         self.assertGreaterEqual(len(turns), 5)
-        adapter = get_adapter("Qwen/Qwen3-8B")
+        adapter, _ = bound("qwen3", "qwen3", "Qwen/Qwen3-8B")
         for name, text, side in turns:
             with self.subTest(fixture=name):
                 self.assertEqual(text.endswith("<|im_end|>"), side["ended"])
@@ -242,8 +153,35 @@ class ParseTest(unittest.TestCase):
         self.assertEqual(kinds["ended_in_thinking_on"], (0, True, True))
         self.assertEqual(kinds["plain_reply_off"], (0, False, True))
 
+    def test_qwen_json_checkpoint_rejects_xml(self):
+        # Qwen3-8B's template writes JSON calls; an XML block is malformed there, as in v6.
+        adapter, _ = bound("qwen3", "qwen3", "Qwen/Qwen3-8B")
+        for think, text in ((False, XML_CALL + "<|im_end|>"), (True, "<think>\nx\n</think>\n\n" + XML_CALL + "<|im_end|>")):
+            with self.subTest(think=think):
+                self.assertEqual(adapter.parse_turn(text, think), ([None], True))
+                self.assertEqual(adapter.parse_turn(text, think), v6_parse(text, "on" if think else "off", True))
+        self.assertEqual(adapter.parse_turn(JSON_CALL + "<|im_end|>", False), (["ls"], False))
+
+    def test_qwen_xml_checkpoint_rejects_json(self):
+        for family in ("qwen3_5", "qwen3_8"):
+            adapter, _ = bound("qwen3", family, "Qwen/Qwen3.5-9B")
+            with self.subTest(family=family):
+                self.assertEqual(adapter.parse_turn(JSON_CALL + "<|im_end|>", False), ([None], True))
+                self.assertEqual(adapter.parse_turn(XML_CALL + "<|im_end|>", False), (["ls"], False))
+
+    def test_generic_parse_follows_the_format(self):
+        json_generic, _ = bound("generic", "mimo")
+        self.assertEqual(json_generic.parse_turn(XML_CALL + "<|im_end|>", False), ([None], True))
+        xml_generic, _ = bound("generic", "qwen3_5")
+        self.assertEqual(xml_generic.parse_turn(JSON_CALL + "<|im_end|>", False), ([None], True))
+        self.assertEqual(xml_generic.parse_turn(XML_CALL + "<|im_end|>", False), (["ls"], False))
+
+    def test_qwen_parse_needs_bind(self):
+        with self.assertRaisesRegex(RuntimeError, "bind"):
+            get_adapter("Qwen/Qwen3-8B").parse_turn(JSON_CALL + "<|im_end|>", False)
+
     def test_qwen_parse_endoftext_counts_as_ended(self):
-        adapter = get_adapter("Qwen/Qwen3-8B")
+        adapter, _ = bound("qwen3", "qwen3", "Qwen/Qwen3-8B")
         self.assertEqual(adapter.parse_turn("<think>\nhmm<|endoftext|>", True), ([], True))
         self.assertEqual(adapter.parse_turn("<think>\nhmm", True), ([], False))
 
@@ -261,25 +199,41 @@ class ParseTest(unittest.TestCase):
                     self.assertEqual(adapter.parse_turn("<think>\nplan\n</think>\n\n" + turn, True), (calls, False))
 
     def test_qwen_parse_xml_malformed(self):
-        adapter = get_adapter("Qwen/Qwen3.5-9B")
+        adapter, _ = bound("qwen3", "qwen3_5", "Qwen/Qwen3.5-9B")
         end = "<|im_end|>"
-        good = "<tool_call>\n<function=bash>\n<parameter=command>\nls\n</parameter>\n</function>\n</tool_call>"
-        self.assertEqual(adapter.parse_turn(good + end, False), (["ls"], False))
         cases = {
-            "wrong function": good.replace("function=bash", "function=python"),
-            "no command": good.replace("parameter=command", "parameter=cmd"),
-            "no closing function": good.replace("</function>\n", ""),
-            "text inside function": good.replace("</parameter>\n", "</parameter>\nstray\n"),
+            "wrong function": XML_CALL.replace("function=bash", "function=python"),
+            "no command": XML_CALL.replace("parameter=command", "parameter=cmd"),
+            "no closing function": XML_CALL.replace("</function>\n", ""),
+            "text inside function": XML_CALL.replace("</parameter>\n", "</parameter>\nstray\n"),
         }
         for label, text in cases.items():
             with self.subTest(case=label):
                 self.assertEqual(adapter.parse_turn(text + end, False), ([None], True))
-        self.assertEqual(adapter.parse_turn(good[:-len("</tool_call>")], False), ([], True))   # cut by the token cap
+        self.assertEqual(adapter.parse_turn(XML_CALL[:-len("</tool_call>")], False), ([], True))   # cut by the cap
 
     def test_qwen_parse_json_needs_arguments(self):
-        adapter = get_adapter("Qwen/Qwen3-8B")
+        adapter, _ = bound("qwen3", "qwen3", "Qwen/Qwen3-8B")
         text = '<tool_call>\n{"name": "bash", "parameters": {"command": "ls"}}\n</tool_call><|im_end|>'
         self.assertEqual(adapter.parse_turn(text, False), ([None], True))
+
+    def test_mimo_thinking_is_always_on(self):
+        # MiMo writes <think> blocks but its template has no switch: think-on rules apply when a turn opens <think>.
+        adapter, _ = bound("qwen3", "mimo", "XiaomiMiMo/MiMo-7B-RL")
+        self.assertTrue(adapter.emits_thinking)
+        call = '<tool_call>\n{"name": "bash", "arguments": {"command": "ls"}}\n</tool_call>'
+        self.assertEqual(adapter.parse_turn("<think>\n" + call + "<|im_end|>", False), ([], True))   # ended in thinking
+        self.assertEqual(adapter.parse_turn("<think>\nplan\n</think>\n\n" + call + "<|im_end|>", False), (["ls"], False))
+        self.assertEqual(adapter.parse_turn(call + "<|im_end|>", False), (["ls"], False))
+        self.assertEqual(adapter.parse_turn("<think>\nstill thinking", False), ([], False))      # cut by the cap
+
+    def test_qwen3_think_off_keeps_v6_rules(self):
+        # Qwen3-8B has the switch, so think=False keeps v6's off-mode rules even if a turn opens <think>.
+        adapter, _ = bound("qwen3", "qwen3", "Qwen/Qwen3-8B")
+        self.assertFalse(adapter.emits_thinking)
+        text = '<think>\n<tool_call>\n{"name": "bash", "arguments": {"command": "ls"}}\n</tool_call><|im_end|>'
+        self.assertEqual(adapter.parse_turn(text, False), v6_parse(text, "off", True))
+        self.assertEqual(adapter.parse_turn(text, False), (["ls"], False))
 
     def test_llama_parse(self):
         adapter = get_adapter("meta-llama/Llama-3.1-8B-Instruct")
@@ -296,6 +250,29 @@ class ParseTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             adapter.parse_turn(call + "<|eot_id|>", True)
 
+    def test_olmo3_parse(self):
+        adapter, _ = bound("olmo3", "olmo3", "allenai/Olmo-3-7B-Instruct")
+        end = "<|im_end|>"
+
+        def block(*lines):
+            return "<function_calls>" + "\n".join(lines) + "</function_calls>"
+
+        self.assertEqual(adapter.parse_turn(block('bash(command="ls -la")') + end, False), (["ls -la"], False))
+        self.assertEqual(adapter.parse_turn(block('bash(command="ls -la")') + "<|endoftext|>", False), (["ls -la"], False))
+        self.assertEqual(adapter.parse_turn("Let me look.\n" + block('bash(command="a\\nb")', "bash(command='pwd')") + end,
+                                            False), (["a\nb", "pwd"], False))
+        self.assertEqual(adapter.parse_turn(block('bash(command="ls")', "", 'bash(command="pwd")') + end, False),
+                         (["ls", "pwd"], False))
+        bad_lines = ['bash("ls")', 'python(command="ls")', "bash(command=x)", 'bash(command="a", timeout=3)',
+                     "bash(command=1)", 'bash(command="ls"', 'os.bash(command="ls")', 'bash(command=f"{x}")', "print"]
+        for line in bad_lines:
+            with self.subTest(line=line):
+                self.assertEqual(adapter.parse_turn(block(line) + end, False), ([None], True))
+        self.assertEqual(adapter.parse_turn(block('bash(command="ls")', "nonsense here") + end, False), (["ls", None], True))
+        self.assertEqual(adapter.parse_turn(block() + end, False), ([None], True))                 # empty block
+        self.assertEqual(adapter.parse_turn("The answer is 4." + end, False), ([], False))
+        self.assertEqual(adapter.parse_turn('<function_calls>bash(command="ls', False), ([], True))    # cut by the cap
+
     def test_generic_parse_detected_formats(self):
         qwen_like, _ = bound("generic", "mimo")
         text = '<tool_call>\n{"name": "bash", "arguments": {"command": "pwd"}}\n</tool_call><|im_end|>'
@@ -311,8 +288,21 @@ class ParseTest(unittest.TestCase):
         self.assertEqual(adapter.parse_turn(good + "<call>oops</call><|im_end|>", False), (["ls", None], True))
         self.assertEqual(adapter.parse_turn("no call here<|im_end|>", False), ([], False))
 
+    def test_generic_regex_unmatched_group_is_malformed(self):
+        adapter, _ = bound("generic", "mimo", tool_call_regex=r"<call>(?:(?P<call>\{.*?\})|[^<]*)</call>")
+        good = '<call>{"name": "bash", "arguments": {"command": "ls"}}</call>'
+        self.assertEqual(adapter.parse_turn(good + "<|im_end|>", False), (["ls"], False))
+        self.assertEqual(adapter.parse_turn("<call>oops</call><|im_end|>", False), ([None], True))
+        self.assertEqual(adapter.parse_turn(good + "<call></call><|im_end|>", False), (["ls", None], True))
+
+    def test_bad_tool_call_regex_rejected(self):
+        for bad in ("", "x*", "("):
+            with self.subTest(regex=bad):
+                with self.assertRaises(ValueError):
+                    get_adapter("some/model", tool_call_regex=bad)
+
     def test_tool_call_regex_only_for_generic_families(self):
-        for model_id in ("Qwen/Qwen3-8B", "meta-llama/Llama-3.1-8B-Instruct"):
+        for model_id in ("Qwen/Qwen3-8B", "meta-llama/Llama-3.1-8B-Instruct", "allenai/Olmo-3-7B-Instruct"):
             with self.subTest(model=model_id):
                 with self.assertRaisesRegex(ValueError, "tool_call_regex"):
                     get_adapter(model_id, tool_call_regex=r"<call>(.*?)</call>")
@@ -363,7 +353,7 @@ class PromptTest(unittest.TestCase):
     def test_template_without_tools_raises(self):
         plain = FakeTokenizer("{% for m in messages %}{{ m.role }}: {{ m.content }}\n{% endfor %}", eos_token="</s>")
         for tok_name, tok in (("olmo2 template", FakeTokenizer.family("olmo2")), ("plain template", plain)):
-            for name in ("qwen3", "llama3", "olmo2", "generic"):
+            for name in ("qwen3", "llama3", "olmo2", "olmo3", "generic"):
                 with self.subTest(template=tok_name, adapter=name):
                     with self.assertRaisesRegex(ValueError, "chat template ignores tools"):
                         get_adapter("some/model", name).prompt_text(tok, [user("hi")], [BASH_TOOL], False)
@@ -380,6 +370,25 @@ class PromptTest(unittest.TestCase):
         self.assertTrue(text.startswith("<|begin_of_text|><|start_header_id|>system<|end_header_id|>"))
         self.assertIn('"name": "bash"', text)
         self.assertTrue(text.endswith("hi<|eot_id|><|start_header_id|>assistant<|end_header_id|>\n\n"))
+
+    def test_qwen3_8_prompt_has_no_reasoning_effort_line(self):
+        tok = FakeTokenizer.family("qwen3_8")
+        raw = tok.apply_chat_template([user("hi")], tools=[BASH_TOOL], tokenize=False, add_generation_prompt=True,
+                                      enable_thinking=True)
+        self.assertIn("Reasoning effort", raw)                  # the template's default (xhigh) adds the line
+        adapter = get_adapter("Qwen/Qwen3.8-27B")
+        for think in (True, False):
+            with self.subTest(think=think):
+                text = adapter.prompt_text(tok, [user("hi")], [BASH_TOOL], think)
+                self.assertNotIn("Reasoning effort", text)
+                self.assertNotIn("Reasoning effort", adapter.tool_result_text(["x"], think))
+
+    def test_olmo3_prompt_keeps_template_system_text(self):
+        adapter, tok = bound("olmo3", "olmo3", "allenai/Olmo-3-7B-Instruct")
+        text = adapter.prompt_text(tok, [user("hi")], [BASH_TOOL], False)
+        self.assertTrue(text.startswith("<|im_start|>system\nYou are a helpful function-calling AI assistant."))
+        self.assertIn('"name": "bash"', text)
+        self.assertTrue(text.endswith("<|im_start|>user\nhi<|im_end|>\n<|im_start|>assistant\n"))
 
 
 class ToolResultTest(unittest.TestCase):
@@ -401,13 +410,15 @@ class ToolResultTest(unittest.TestCase):
         # Not Qwen3: its template drops the empty think block from earlier turns (v6 kept the generated tokens).
         cases = [("qwen3", "qwen3_5", (False, True)), ("qwen3", "qwen3_8", (False, True)), ("qwen3", "mimo", (False,)),
                  ("llama3", "llama3_1", (False,)), ("generic", "llama3_1", (False,)), ("generic", "mimo", (False,)),
-                 ("generic", "qwen3_5", (False,))]
+                 ("generic", "qwen3_5", (False,)), ("olmo3", "olmo3", (False,)), ("generic", "olmo3", (False,))]
         for name, family, thinks in cases:
             adapter, tok = bound(name, family)
             for think in thinks:
                 kw = {"enable_thinking": think} if adapter.supports_thinking else {}
+                if family == "qwen3_8":
+                    kw["reasoning_effort"] = "medium"
                 for outs in self.OUTPUTS:
-                    if name == "llama3" or family == "llama3_1":
+                    if family == "llama3_1":
                         outs = outs[:1]                             # Llama 3.1: one tool call per turn
                     with self.subTest(adapter=name, family=family, think=think, outs=outs):
                         cmds = [f"cmd {i}" for i in range(len(outs))]
@@ -436,6 +447,13 @@ class ToolResultTest(unittest.TestCase):
                          '<|start_header_id|>ipython<|end_header_id|>\n\n"a\\nb"<|eot_id|>'
                          "<|start_header_id|>assistant<|end_header_id|>\n\n")
 
+    def test_olmo3_results_in_environment_turn(self):
+        adapter, _ = bound("olmo3", "olmo3", "allenai/Olmo-3-7B-Instruct")
+        self.assertEqual(adapter.tool_result_text(["a\nb", "c"], False),
+                         "\n<|im_start|>environment\na\nb<|im_end|>\n<|im_start|>environment\nc<|im_end|>\n"
+                         "<|im_start|>assistant\n")
+        self.assertEqual(adapter.next_turn_header(False), "<|im_start|>assistant\n")
+
     def test_generic_matches_llama_adapter(self):
         generic, _ = bound("generic", "llama3_1")
         llama, _ = bound("llama3", "llama3_1")
@@ -448,7 +466,7 @@ class ToolResultTest(unittest.TestCase):
             adapter.tool_result_text(["out"], False)
 
     def test_needs_bind(self):
-        for name in ("qwen3", "llama3", "generic"):
+        for name in ("qwen3", "llama3", "olmo3", "generic"):
             adapter = get_adapter("some/model", name)
             with self.subTest(adapter=name):
                 with self.assertRaisesRegex(RuntimeError, "bind"):
@@ -458,7 +476,7 @@ class ToolResultTest(unittest.TestCase):
 
     def test_think_must_be_bool(self):
         # v6 wrote modes as "on"/"off"; bool("off") is True, so a string must not pass as a mode.
-        for name, family in (("qwen3", "qwen3"), ("llama3", "llama3_1"), ("generic", "mimo")):
+        for name, family in (("qwen3", "qwen3"), ("llama3", "llama3_1"), ("generic", "mimo"), ("olmo3", "olmo3")):
             adapter, tok = bound(name, family)
             with self.subTest(adapter=name):
                 with self.assertRaises(TypeError):
@@ -488,12 +506,14 @@ class FamilyTest(unittest.TestCase):
             bound("qwen3", "llama3_1")
         with self.assertRaisesRegex(ValueError, "llama3"):
             bound("llama3", "qwen3")
+        with self.assertRaisesRegex(ValueError, "olmo3"):
+            bound("olmo3", "qwen3_5")
 
     def test_thinking_support(self):
         for family, expected in (("qwen3", True), ("qwen3_5", True), ("qwen3_8", True), ("mimo", False)):
             with self.subTest(family=family):
                 self.assertEqual(bound("qwen3", family)[0].supports_thinking, expected)
-        for name, family in (("qwen3", "mimo"), ("llama3", "llama3_1"), ("generic", "qwen3_5")):
+        for name, family in (("qwen3", "mimo"), ("llama3", "llama3_1"), ("generic", "qwen3_5"), ("olmo3", "olmo3")):
             with self.subTest(adapter=name, family=family):
                 adapter, tok = bound(name, family)
                 self.assertFalse(adapter.supports_thinking)
@@ -502,17 +522,31 @@ class FamilyTest(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     adapter.next_turn_header(True)
 
-    def test_qwen_thinking_support_needs_bind(self):
-        # The template decides (MiMo routes to qwen3 but has no switch), so an unbound qwen3 adapter cannot answer.
-        with self.assertRaisesRegex(RuntimeError, "bind"):
-            get_adapter("Qwen/Qwen3-8B").supports_thinking
-        self.assertFalse(get_adapter("meta-llama/Llama-3.1-8B-Instruct").supports_thinking)
+    def test_thinking_flags_before_bind(self):
+        # Before bind: the family default, never an error.
+        defaults = {"Qwen/Qwen3-8B": (True, False), "XiaomiMiMo/MiMo-7B-RL": (True, False),
+                    "meta-llama/Llama-3.1-8B-Instruct": (False, False), "allenai/Olmo-3-7B-Instruct": (False, False),
+                    "allenai/OLMo-2-1124-7B-Instruct": (False, False), "some/model": (False, False)}
+        for model_id, (supports, emits) in defaults.items():
+            with self.subTest(model=model_id):
+                adapter = get_adapter(model_id)
+                self.assertIs(adapter.supports_thinking, supports)
+                self.assertIs(adapter.emits_thinking, emits)
+
+    def test_emits_thinking_after_bind(self):
+        for name, family, expected in (("qwen3", "qwen3", False), ("qwen3", "qwen3_5", False), ("qwen3", "qwen3_8", False),
+                                       ("qwen3", "mimo", True), ("llama3", "llama3_1", False), ("generic", "mimo", False),
+                                       ("olmo3", "olmo3", False)):
+            with self.subTest(adapter=name, family=family):
+                self.assertIs(bound(name, family)[0].emits_thinking, expected)
 
     def test_turn_end_ids(self):
         qwen, tok = bound("qwen3", "qwen3")
         self.assertEqual(qwen.turn_end_ids(tok), {151645, 151643})
         llama, tok = bound("llama3", "llama3_1")
         self.assertEqual(llama.turn_end_ids(tok), {128009, 128008, 128001})
+        olmo3, tok = bound("olmo3", "olmo3")
+        self.assertEqual(olmo3.turn_end_ids(tok), {100265, 100257})
         generic, tok = bound("generic", "llama3_1")
         self.assertEqual(generic.turn_end_ids(tok), {128009})
         generic, tok = bound("generic", "mimo")
@@ -523,6 +557,8 @@ class FamilyTest(unittest.TestCase):
         self.assertEqual(qwen.tool_open_ids(tok), [151657])
         llama, tok = bound("llama3", "llama3_1")
         self.assertEqual(llama.tool_open_ids(tok), [128010, tok.encode('{"name"', add_special_tokens=False)[0]])
+        olmo3, tok = bound("olmo3", "olmo3")
+        self.assertEqual(olmo3.tool_open_ids(tok), [100268])
         generic, tok = bound("generic", "qwen3_5")
         self.assertEqual(generic.tool_open_ids(tok), [tok.convert_tokens_to_ids("<tool_call>")])
         generic, tok = bound("generic", "mimo", tool_call_regex=r"<call>(.*?)</call>")
@@ -540,21 +576,29 @@ class LayerTest(unittest.TestCase):
     def test_decoder_layers(self):
         import torch
 
-        class Inner(torch.nn.Module):
-            def __init__(self):
-                super().__init__()
-                self.layers = torch.nn.ModuleList([torch.nn.Identity(), torch.nn.Identity()])
+        def module(**children):
+            m = torch.nn.Module()
+            for key, child in children.items():
+                setattr(m, key, child)
+            return m
 
-        class Outer(torch.nn.Module):
-            def __init__(self):
-                super().__init__()
-                self.model = Inner()
+        def layers():
+            return torch.nn.ModuleList([torch.nn.Identity(), torch.nn.Identity()])
+
+        causal = module(model=module(layers=layers()))                                    # *ForCausalLM
+        cond_gen = module(model=module(language_model=module(layers=layers()),            # Qwen3_5ForConditionalGeneration
+                                       visual=module(blocks=layers())))
+        top_lm = module(language_model=module(layers=layers()))
+        both = module(model=module(layers=layers(), language_model=module(layers=layers())))
+        adapter = get_adapter("Qwen/Qwen3.5-9B")
+        self.assertIs(adapter.decoder_layers(causal), causal.model.layers)
+        self.assertIs(adapter.decoder_layers(cond_gen), cond_gen.model.language_model.layers)
+        self.assertIs(adapter.decoder_layers(top_lm), top_lm.language_model.layers)
+        self.assertIs(adapter.decoder_layers(both), both.model.layers)                    # first path wins
 
         class NoLayers(torch.nn.Module):
             pass
 
-        outer = Outer()
-        self.assertIs(get_adapter("Qwen/Qwen3-8B").decoder_layers(outer), outer.model.layers)
         with self.assertRaisesRegex(ValueError, "NoLayers"):
             get_adapter("some/model").decoder_layers(NoLayers())
 
@@ -566,7 +610,7 @@ class AutoAdapterTest(unittest.TestCase):
             "XiaomiMiMo/MiMo-7B-RL": "qwen3",
             "meta-llama/Llama-3.1-8B-Instruct": "llama3", "unsloth/Llama-3.1-8B-Instruct": "llama3",
             "unsloth/Meta-Llama-3.1-8B-Instruct": "llama3",
-            "allenai/OLMo-2-1124-7B-Instruct": "olmo2",
+            "allenai/OLMo-2-1124-7B-Instruct": "olmo2", "allenai/Olmo-3-7B-Instruct": "olmo3",
             "mistralai/Mistral-7B-Instruct-v0.3": "generic", "Qwen/Qwen2.5-7B-Instruct": "generic",
         }
         for model_id, name in cases.items():
@@ -584,24 +628,89 @@ class AutoAdapterTest(unittest.TestCase):
         self.assertIsNot(get_adapter("Qwen/Qwen3-8B"), get_adapter("Qwen/Qwen3-8B"))
 
 
+# ------------------------------------------------------------------ the real tokenizer (cache, else Hub)
+def _offline_or_missing(error):
+    """True if the error chain shows the files are not cached and the Hub cannot be reached (no network, offline)."""
+    kinds = [ConnectionError, TimeoutError, socket.gaierror]
+    try:
+        import requests
+        kinds += [requests.exceptions.ConnectionError, requests.exceptions.Timeout]
+    except ImportError:
+        pass
+    try:
+        import httpx
+        kinds.append(httpx.TransportError)
+    except ImportError:
+        pass
+    try:
+        from huggingface_hub.errors import LocalEntryNotFoundError, OfflineModeIsEnabled
+        kinds += [LocalEntryNotFoundError, OfflineModeIsEnabled]
+    except ImportError:
+        pass
+    seen = set()
+    while error is not None and id(error) not in seen:
+        if isinstance(error, tuple(kinds)):
+            return True
+        seen.add(id(error))
+        error = error.__cause__ or error.__context__
+    return False
+
+
+def _hub_offline():
+    return os.environ.get("HF_HUB_OFFLINE", "").strip().lower() in ("1", "true", "yes", "on")
+
+
 def _real_qwen3_8b_tokenizer(test):
-    """The real Qwen/Qwen3-8B tokenizer at the v6 revision: from the local cache, else the Hub; skip without either."""
+    """The real Qwen/Qwen3-8B tokenizer at the v6 revision: from the local cache, else the Hub.
+
+    Skips only when a prerequisite is missing (transformers not installed; not cached and offline or no network).
+    Any other loader failure (bad revision, incompatible tokenizer) fails the test.
+    """
     try:
         from transformers import AutoTokenizer
     except ImportError:
         test.skipTest("transformers is not installed")
     try:
         return AutoTokenizer.from_pretrained("Qwen/Qwen3-8B", revision=V6_REV, local_files_only=True)
-    except Exception:
-        pass
+    except Exception as error:
+        if not _offline_or_missing(error):
+            raise
+    if _hub_offline():
+        test.skipTest("HF_HUB_OFFLINE is set and Qwen/Qwen3-8B is not cached")
     try:
         socket.create_connection(("huggingface.co", 443), timeout=5).close()
     except OSError:
         test.skipTest("no network and Qwen/Qwen3-8B is not cached")
     try:
         return AutoTokenizer.from_pretrained("Qwen/Qwen3-8B", revision=V6_REV)
-    except Exception as error:                                  # network failures surface as several error types
-        test.skipTest(f"could not load Qwen/Qwen3-8B: {type(error).__name__}")
+    except Exception as error:
+        if _offline_or_missing(error):
+            test.skipTest(f"lost the connection to the Hub: {type(error).__name__}")
+        raise
+
+
+class RealTokenizerSkipTest(unittest.TestCase):
+    def test_only_offline_errors_skip(self):
+        def chained(outer, inner):
+            try:
+                try:
+                    raise inner
+                except BaseException as e:
+                    raise outer from e
+            except BaseException as e:
+                return e
+
+        self.assertTrue(_offline_or_missing(chained(OSError("We couldn't connect"), ConnectionRefusedError())))
+        self.assertTrue(_offline_or_missing(socket.gaierror("no DNS")))
+        try:
+            from huggingface_hub.errors import LocalEntryNotFoundError
+        except ImportError:
+            pass
+        else:
+            self.assertTrue(_offline_or_missing(chained(OSError("not cached"), LocalEntryNotFoundError("missing"))))
+        self.assertFalse(_offline_or_missing(ValueError("Unrecognized model in Qwen/Qwen3-8B")))
+        self.assertFalse(_offline_or_missing(OSError("0000 is not a valid git identifier")))
+        self.assertFalse(_offline_or_missing(chained(OSError("bad file"), KeyError("vocab"))))
 
 
 if __name__ == "__main__":

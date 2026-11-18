@@ -6,10 +6,12 @@ from .base import BASH_TOOL, ModelAdapter, resolve_layer
 from .generic import GenericAdapter
 from .llama3 import Llama3Adapter
 from .olmo2 import Olmo2Adapter
+from .olmo3 import Olmo3Adapter
 from .qwen3 import Qwen3Adapter
 
-ADAPTERS = {a.name: a for a in (Qwen3Adapter, Llama3Adapter, Olmo2Adapter, GenericAdapter)}
-AUTO = (("Qwen/Qwen3*", "qwen3"), ("XiaomiMiMo/*", "qwen3"), ("*Llama-3*", "llama3"), ("allenai/OLMo-2*", "olmo2"))
+ADAPTERS = {a.name: a for a in (Qwen3Adapter, Llama3Adapter, Olmo2Adapter, Olmo3Adapter, GenericAdapter)}
+AUTO = (("Qwen/Qwen3*", "qwen3"), ("XiaomiMiMo/*", "qwen3"), ("*Llama-3*", "llama3"), ("allenai/OLMo-2*", "olmo2"),
+        ("allenai/Olmo-3*", "olmo3"))
 
 
 def get_adapter(model_id: str, name: str = "auto", tool_call_regex: str | None = None) -> ModelAdapter:
