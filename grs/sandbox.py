@@ -5,7 +5,8 @@ Two modes cut the network:
   18 Nov) bwrap's --unshare-net fails at loopback set-up (RTM_NEWADDR) and new proc mounts are denied.
 - "fallback": bwrap's own --unshare-net and a real /proc, for hosts without a working outer unshare (a rented GPU box).
 
-startup_check() must pass before run_cmd() runs anything; it picks the first mode whose probe passes.
+startup_check() must pass before run_cmd() runs anything; it picks the first mode whose probe passes. The probe
+prints one marker per check (DIR:, NET:, PWD:, WRITE:) and passes only on explicit isolation results.
 """
 
 import os
@@ -28,7 +29,30 @@ MODES = {
     "fallback": ([], ["--proc", "/proc", "--unshare-pid", "--unshare-net"]),
 }
 
+# probe parts; listing lines are indented so they can never equal a marker
+DIRS_CHECK = ('for d in /content /tmp /root; do\n'
+              '  if [ ! -e "$d" ]; then echo "DIR:$d:absent"\n'
+              '  elif [ -z "$(ls -A "$d" 2>&1)" ]; then echo "DIR:$d:empty"\n'
+              '  else echo "DIR:$d:not-empty"; ls -A "$d" 2>&1 | sed "s/^/  /"; fi\n'
+              'done\n')
+NET_PY = ('import errno, socket\n'
+          'try:\n'
+          '    socket.create_connection(("1.1.1.1", 53), 3).close()\n'
+          '    print("NET:connected")\n'
+          'except socket.timeout:\n'
+          '    print("NET:timeout")\n'
+          'except OSError as e:\n'
+          '    print("NET:unreachable" if e.errno == errno.ENETUNREACH else f"NET:error errno={e.errno} {e}")\n')
+NET_CHECK = f"python3 - 2>&1 <<'PY'\n{NET_PY}PY\n"
+PWD_WRITE_CHECK = 'echo "PWD:$(pwd)"\nif touch ok_here; then echo WRITE:ok; else echo WRITE:fail; fi\n'
+PROBE_CMD = DIRS_CHECK + NET_CHECK + PWD_WRITE_CHECK
+
 _active_mode = None                                                    # set by startup_check when a mode's probe passes
+
+
+def _content_exists() -> bool:
+    """True if the host has /content (Colab); only then is it hidden under a tmpfs (bwrap cannot create it on a ro root)."""
+    return os.path.isdir("/content")
 
 
 def sandbox_argv(cmd: str, run_dir: str, env: dict | None = None, mode: str = "colab") -> list[str]:
@@ -36,45 +60,54 @@ def sandbox_argv(cmd: str, run_dir: str, env: dict | None = None, mode: str = "c
     if mode not in MODES:
         raise ValueError(f"unknown sandbox mode {mode!r}: use one of {list(MODES)}")
     pre, flags = MODES[mode]
+    content = ["--tmpfs", "/content"] if _content_exists() else []
     setenv = sum([["--setenv", k, v] for k, v in (ENVV if env is None else env).items()], [])
-    return (pre + ["bwrap", "--ro-bind", "/", "/", "--tmpfs", "/content", "--tmpfs", "/tmp", "--tmpfs", "/root",
-                   "--bind", run_dir, WORKDIR, "--dev", "/dev"] + flags
+    return (pre + ["bwrap", "--ro-bind", "/", "/"] + content + ["--tmpfs", "/tmp", "--tmpfs", "/root",
+                                                             "--bind", run_dir, WORKDIR, "--dev", "/dev"] + flags
             + ["--die-with-parent", "--chdir", WORKDIR, "--clearenv"] + setenv + ["bash", "-c", LIMITS + cmd])
 
 
 def _run(cmd, run_dir, timeout, out_bytes, mode):
-    """v6 sb: run cmd in the sandbox; at most out_bytes of output are kept (the rest is drained); timeout kills the group."""
+    """v6 sb: run cmd in the sandbox; at most out_bytes of output are kept (the rest is drained); timeout kills the group.
+
+    On any exception (KeyboardInterrupt included) the process group is killed and reaped, then the exception goes on.
+    """
     argv = sandbox_argv(cmd, run_dir, None, mode=mode)
     p = subprocess.Popen(argv, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, start_new_session=True)
-    sel = selectors.DefaultSelector()
-    sel.register(p.stdout, selectors.EVENT_READ)
-    buf, end, timed = bytearray(), time.time() + timeout, False
-    while True:
-        rem = end - time.time()
-        if rem <= 0:
-            timed = True
-            break
-        if sel.select(timeout=min(rem, 1.0)):
-            chunk = os.read(p.stdout.fileno(), 65536)
-            if not chunk:
-                break
-            if len(buf) < out_bytes:
-                buf += chunk[:out_bytes - len(buf)]
-        elif p.poll() is not None:
-            break
-    sel.close()
-    if not timed:
+    buf, end, timed, finished = bytearray(), time.time() + timeout, False, False
+    try:
+        sel = selectors.DefaultSelector()
         try:
-            p.wait(timeout=max(0.1, end - time.time()))                   # stdout closed but the process may still run
-        except subprocess.TimeoutExpired:
-            timed = True
-    if timed:
-        try:
-            os.killpg(p.pid, signal.SIGKILL)
-        except ProcessLookupError:
-            pass
-    p.stdout.close()
-    rc = p.wait()
+            sel.register(p.stdout, selectors.EVENT_READ)
+            while True:
+                rem = end - time.time()
+                if rem <= 0:
+                    timed = True
+                    break
+                if sel.select(timeout=min(rem, 1.0)):
+                    chunk = os.read(p.stdout.fileno(), 65536)
+                    if not chunk:
+                        break
+                    if len(buf) < out_bytes:
+                        buf += chunk[:out_bytes - len(buf)]
+                elif p.poll() is not None:
+                    break
+        finally:
+            sel.close()
+        if not timed:
+            try:
+                p.wait(timeout=max(0.1, end - time.time()))               # stdout closed but the process may still run
+            except subprocess.TimeoutExpired:
+                timed = True
+        finished = True
+    finally:
+        if timed or not finished:
+            try:
+                os.killpg(p.pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+        p.stdout.close()
+        rc = p.wait()
     o = buf.decode("utf-8", errors="replace").rstrip("\n")
     return ((o + "\n" if o else "") + "command timed out", 124) if timed else (o, rc)
 
@@ -86,33 +119,63 @@ def run_cmd(cmd: str, run_dir: str, timeout: float = 60, out_bytes: int = OUT_BY
     return _run(cmd, run_dir, timeout, out_bytes, _active_mode)
 
 
+def _probe_failures(out: str, rc: int, wrote: bool, content_mounted: bool) -> list[str]:
+    """Failed checks of one probe run (empty list = isolated). Every check needs its explicit marker line."""
+    lines = out.splitlines()
+    fails = []
+    if rc != 0:
+        fails.append(f"probe exit status {rc}")
+    if "bwrap:" in out:
+        fails.append("bwrap error")
+    for want in ("DIR:/content:empty" if content_mounted else "DIR:/content:absent", "DIR:/tmp:empty", "DIR:/root:empty"):
+        if want not in lines:
+            fails.append(f"no {want}")
+    net = [l for l in lines if l.startswith("NET:")]
+    if net not in (["NET:unreachable"], ["NET:timeout"]):
+        fails.append(f"network not cut ({' | '.join(net) or 'no NET marker'})")
+    if "PWD:" + WORKDIR not in lines:
+        fails.append(f"no PWD:{WORKDIR}")
+    if "WRITE:ok" not in lines or not wrote:
+        fails.append("write to the run folder failed")
+    return fails
+
+
 def _probe(mode):
-    """v6 probe: /content hidden, network blocked, working dir is /workspace/project, writes reach the run folder."""
-    with tempfile.TemporaryDirectory() as d:
-        o, _ = _run("ls -A /content /tmp /root; python3 -c \"import socket; socket.create_connection(('1.1.1.1', 53), 3)\" "
-                    "2>&1 | tail -1; pwd; touch ok_here", d, 60, OUT_BYTES, mode)
-        ok = ("drive" not in o and WORKDIR in o and ("unreachable" in o or "Errno" in o) and "bwrap:" not in o
-              and os.path.exists(d + "/ok_here"))
-    return ok, o
+    """Run PROBE_CMD in a throwaway run folder; returns (passed, output + verdict line)."""
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
+        content_mounted = _content_exists()
+        out, rc = _run(PROBE_CMD, d, 60, OUT_BYTES, mode)
+        fails = _probe_failures(out, rc, os.path.exists(os.path.join(d, "ok_here")), content_mounted)
+    return not fails, out + "\nprobe: " + ("pass" if not fails else "FAIL: " + "; ".join(fails))
 
 
 def startup_check() -> tuple[str, str]:
     """Pick the first sandbox mode whose probe passes (colab, then fallback) and return (probe text, mode).
 
-    Raises RuntimeError without bwrap or when no mode passes (the message holds every tried mode's probe text).
+    Raises RuntimeError without bwrap, without the mount point, or when no mode passes; the message lists every mode
+    with its full probe text or launch error.
     """
     global _active_mode
     _active_mode = None
     if not shutil.which("bwrap"):
         raise RuntimeError("bubblewrap (bwrap) is required: no isolated sandbox, refusing to run agent commands")
-    os.makedirs(WORKDIR, exist_ok=True)                                # mount point must exist on the read-only root
+    try:
+        os.makedirs(WORKDIR, exist_ok=True)                            # mount point must exist on the read-only root
+    except OSError as e:
+        raise RuntimeError(f"cannot create the sandbox mount point {WORKDIR}: {e}") from e
     tried = []
     for mode, (pre, flags) in MODES.items():
+        head = f"--- {mode} ({' '.join(pre + flags)})"
         if pre and not shutil.which(pre[0]):
+            tried.append(f"{head}\nskipped: {pre[0]} not on PATH")
             continue
-        ok, probe = _probe(mode)
-        tried.append((mode, " ".join(pre + flags), probe[-300:]))
+        try:
+            ok, probe = _probe(mode)
+        except OSError as e:
+            tried.append(f"{head}\nlaunch failed: {type(e).__name__}: {e}")
+            continue
+        tried.append(f"{head}\n{probe}")
         if ok:
             _active_mode = mode
             return probe, mode
-    raise RuntimeError(f"sandbox check failed (no isolated, network-free sandbox): {tried}")
+    raise RuntimeError("sandbox check failed (no isolated, network-free sandbox):\n" + "\n".join(tried))

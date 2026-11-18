@@ -1,10 +1,12 @@
-"""Sandbox: exact v6 bwrap argv, startup-check mode choice, run_cmd output cap and timeout kill.
+"""Sandbox: exact v6 bwrap argv, strict startup probe, mode choice, run_cmd output cap, timeout and interrupt kill.
 
 Live tests need bubblewrap and skip without it (this Mac); they run on Colab.
 """
 
 import os
+import shlex
 import shutil
+import subprocess
 import tempfile
 import time
 import unittest
@@ -27,13 +29,26 @@ MOUNTS = ["bwrap", "--ro-bind", "/", "/", "--tmpfs", "/content", "--tmpfs", "/tm
           "--bind", "/runs/r1", "/workspace/project", "--dev", "/dev"]
 TAIL = ["--die-with-parent", "--chdir", "/workspace/project", "--clearenv"]
 
+# probe output of an isolated sandbox (host with /content): the evaluator must pass it
+GOOD_PROBE = "DIR:/content:empty\nDIR:/tmp:empty\nDIR:/root:empty\nNET:unreachable\nPWD:/workspace/project\nWRITE:ok"
+
 
 def plain_bash(cmd, run_dir, env=None, mode="colab"):
-    """Test stand-in for sandbox_argv: the command runs in plain bash, no bwrap."""
-    return ["bash", "-c", cmd]
+    """Test stand-in for sandbox_argv: the command runs in plain bash in run_dir, no bwrap."""
+    return ["bash", "-c", f"cd {shlex.quote(run_dir)} && {cmd}"]
+
+
+def ticker(marker):
+    """Command whose background child writes a counter to marker every 0.1 s (at most 10 s, so it never runs on)."""
+    return f"(i=0; while [ $i -lt 100 ]; do i=$((i+1)); echo $i > {shlex.quote(marker)}; sleep 0.1; done) & wait"
 
 
 class ArgvTest(unittest.TestCase):
+    def setUp(self):
+        patcher = mock.patch.object(sandbox, "_content_exists", return_value=True)   # as on Colab (the Mac has none)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
     def test_argv_order(self):
         argv = sandbox.sandbox_argv("echo hi", "/runs/r1", None)
         self.assertEqual(argv[:7], ["unshare", "--net", "--", "bwrap", "--ro-bind", "/", "/"])
@@ -58,6 +73,17 @@ class ArgvTest(unittest.TestCase):
                     + ["bash", "-c", V6_LIMITS + "echo hi"])
         self.assertEqual(argv, expected)
 
+    def test_argv_without_content(self):
+        no_content = MOUNTS[:4] + MOUNTS[6:]
+        self.assertNotIn("/content", no_content)
+        with mock.patch.object(sandbox, "_content_exists", return_value=False):
+            colab = sandbox.sandbox_argv("echo hi", "/runs/r1", None)
+            fallback = sandbox.sandbox_argv("echo hi", "/runs/r1", None, mode="fallback")
+        self.assertEqual(colab, ["unshare", "--net", "--"] + no_content + ["--tmpfs", "/proc", "--unshare-pid"] + TAIL
+                         + V6_SETENV + ["bash", "-c", V6_LIMITS + "echo hi"])
+        self.assertEqual(fallback, no_content + ["--proc", "/proc", "--unshare-pid", "--unshare-net"] + TAIL
+                         + V6_SETENV + ["bash", "-c", V6_LIMITS + "echo hi"])
+
     def test_custom_env(self):
         argv = sandbox.sandbox_argv("true", "/runs/r1", {"A": "1", "B": "two"})
         start = argv.index("--clearenv") + 1
@@ -75,6 +101,76 @@ class ArgvTest(unittest.TestCase):
         self.assertEqual(sum([["--setenv", k, v] for k, v in sandbox.ENVV.items()], []), V6_SETENV)
 
 
+class ProbeVerdictTest(unittest.TestCase):
+    """The probe evaluator passes only explicit isolation markers; each false positive fails."""
+
+    def failures(self, out, rc=0, wrote=True, content_mounted=True):
+        return sandbox._probe_failures(out, rc, wrote, content_mounted)
+
+    def assert_fails(self, out, **kwargs):
+        self.assertNotEqual(self.failures(out, **kwargs), [], out)
+
+    def test_isolated_passes(self):
+        self.assertEqual(self.failures(GOOD_PROBE), [])
+        self.assertEqual(self.failures(GOOD_PROBE.replace("NET:unreachable", "NET:timeout")), [])
+
+    def test_no_content_on_host_passes(self):
+        self.assertEqual(self.failures(GOOD_PROBE.replace("DIR:/content:empty", "DIR:/content:absent"),
+                                       content_mounted=False), [])
+
+    def test_connection_refused_fails(self):
+        self.assert_fails(GOOD_PROBE.replace("NET:unreachable", "NET:error errno=111 [Errno 111] Connection refused"))
+
+    def test_connected_fails(self):
+        self.assert_fails(GOOD_PROBE.replace("NET:unreachable", "NET:connected"))
+
+    def test_no_net_marker_fails(self):
+        self.assert_fails(GOOD_PROBE.replace("NET:unreachable", "bash: python3: command not found"))
+
+    def test_content_entry_not_drive_fails(self):
+        self.assert_fails(GOOD_PROBE.replace("DIR:/content:empty", "DIR:/content:not-empty\n  sample_data"))
+
+    def test_content_absent_when_mounted_fails(self):
+        self.assert_fails(GOOD_PROBE.replace("DIR:/content:empty", "DIR:/content:absent"))
+
+    def test_tmp_or_root_not_empty_fails(self):
+        self.assert_fails(GOOD_PROBE.replace("DIR:/tmp:empty", "DIR:/tmp:not-empty\n  host_file"))
+        self.assert_fails(GOOD_PROBE.replace("DIR:/root:empty", "DIR:/root:not-empty\n  .bashrc"))
+
+    def test_missing_write_fails(self):
+        self.assert_fails(GOOD_PROBE, wrote=False)
+        self.assert_fails(GOOD_PROBE.replace("WRITE:ok", "WRITE:fail"))
+
+    def test_wrong_pwd_fails(self):
+        self.assert_fails(GOOD_PROBE.replace("PWD:/workspace/project", "PWD:/"))
+
+    def test_bwrap_error_fails(self):
+        self.assert_fails(GOOD_PROBE + "\nbwrap: Can't mkdir /content: Read-only file system")
+
+    def test_exit_status_fails(self):
+        self.assert_fails(GOOD_PROBE, rc=1)
+
+    def test_probe_scripts_parse(self):
+        subprocess.run(["bash", "-n", "-c", sandbox.LIMITS + sandbox.PROBE_CMD], check=True)
+        compile(sandbox.NET_PY, "net_check", "exec")
+
+    def test_probe_shell_markers(self):
+        # the dir, pwd and write parts emit one marker each when run in plain bash (no network part)
+        tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, tmp, True)
+        with mock.patch.object(sandbox, "sandbox_argv", plain_bash):
+            out, rc = sandbox._run(sandbox.DIRS_CHECK + sandbox.PWD_WRITE_CHECK, tmp, 10, sandbox.OUT_BYTES, "colab")
+        self.assertEqual(rc, 0, out)
+        lines = out.splitlines()
+        for d in ("/content", "/tmp", "/root"):
+            marks = [l for l in lines if l.startswith(f"DIR:{d}:")]
+            self.assertEqual(len(marks), 1, out)
+            self.assertRegex(marks[0], r"^DIR:[/a-z]+:(absent|empty|not-empty)$")
+        self.assertTrue(all(l.startswith(("DIR:", "PWD:", "WRITE:", "  ")) for l in lines), out)
+        self.assertIn("WRITE:ok", lines)
+        self.assertTrue(os.path.exists(os.path.join(tmp, "ok_here")))
+
+
 class StartupCheckTest(unittest.TestCase):
     """Mode choice of startup_check with the probe faked (no bwrap needed)."""
 
@@ -89,6 +185,8 @@ class StartupCheckTest(unittest.TestCase):
 
         def fake_probe(mode):
             tried.append(mode)
+            if isinstance(results[mode], BaseException):
+                raise results[mode]
             return results[mode]
 
         which = lambda name: f"/usr/bin/{name}" if name in have else None
@@ -120,6 +218,36 @@ class StartupCheckTest(unittest.TestCase):
         self.assertIn("fallback probe text", str(ctx.exception))
         self.assertIsNone(sandbox._active_mode)
 
+    def test_full_probe_text_kept(self):
+        long_colab, long_fallback = "C" * 500 + "colab start" + "c" * 1000, "F" * 500 + "fallback start" + "f" * 1000
+        with self.assertRaises(RuntimeError) as ctx:
+            self._check({"colab": (False, long_colab), "fallback": (False, long_fallback)})
+        self.assertIn(long_colab, str(ctx.exception))
+        self.assertIn(long_fallback, str(ctx.exception))
+
+    def test_launch_error_goes_to_next_mode(self):
+        out, tried = self._check({"colab": FileNotFoundError(2, "No such file or directory", "unshare"),
+                                  "fallback": (True, "fallback probe")})
+        self.assertEqual(out, ("fallback probe", "fallback"))
+        self.assertEqual(tried, ["colab", "fallback"])
+
+    def test_launch_errors_listed(self):
+        with self.assertRaises(RuntimeError) as ctx:
+            self._check({"colab": FileNotFoundError(2, "No such file or directory", "unshare"),
+                         "fallback": OSError(13, "Permission denied", "bwrap")})
+        msg = str(ctx.exception)
+        self.assertIn("colab", msg)
+        self.assertIn("No such file or directory", msg)
+        self.assertIn("fallback", msg)
+        self.assertIn("Permission denied", msg)
+        self.assertIsNone(sandbox._active_mode)
+
+    def test_mount_point_error(self):
+        with mock.patch("grs.sandbox.os.makedirs", side_effect=PermissionError(13, "Permission denied", "/workspace")):
+            with self.assertRaises(RuntimeError) as ctx:
+                self._check({"colab": (True, ""), "fallback": (True, "")})
+        self.assertIn("/workspace/project", str(ctx.exception))
+
     def test_no_bwrap(self):
         with self.assertRaises(RuntimeError) as ctx:
             self._check({"colab": (True, ""), "fallback": (True, "")}, have=("unshare",))
@@ -137,6 +265,17 @@ class RunCmdTest(unittest.TestCase):
                         mock.patch.object(sandbox, "_active_mode", "colab")):
             patcher.start()
             self.addCleanup(patcher.stop)
+
+    def assert_marker_stopped(self, marker):
+        """The background child is dead: its marker file stops changing."""
+        self.assertTrue(os.path.exists(marker), "background child never started")
+        time.sleep(0.2)
+        with open(marker) as f:
+            before = f.read()
+        time.sleep(0.5)
+        with open(marker) as f:
+            after = f.read()
+        self.assertEqual(before, after, "background child still writing after the kill")
 
     def test_needs_startup_check(self):
         with mock.patch.object(sandbox, "_active_mode", None):
@@ -160,23 +299,39 @@ class RunCmdTest(unittest.TestCase):
         self.assertEqual(out, "started\ncommand timed out")
 
     def test_timeout_kills_process_group(self):
-        pid_file = os.path.join(self.tmp, "pid")
+        marker = os.path.join(self.tmp, "marker")
         start = time.time()
-        out, rc = sandbox.run_cmd(f"sleep 30 & echo $! > {pid_file}; wait", self.tmp, timeout=1)
+        out, rc = sandbox.run_cmd(ticker(marker), self.tmp, timeout=1)
         self.assertLess(time.time() - start, 3)
         self.assertEqual((out, rc), ("command timed out", 124))
-        with open(pid_file) as f:
-            pid = int(f.read())
-        deadline = time.time() + 3
-        while time.time() < deadline:           # a killed orphan stays a zombie until init reaps it
-            try:
-                os.kill(pid, 0)
-            except ProcessLookupError:
-                break
-            time.sleep(0.05)
-        else:
-            os.kill(pid, 9)
-            self.fail(f"background child {pid} still alive after timeout")
+        self.assert_marker_stopped(marker)
+
+    def test_interrupt_kills_process_group(self):
+        real_selector = sandbox.selectors.DefaultSelector
+        for exc in (KeyboardInterrupt, RuntimeError):
+            with self.subTest(exc=exc.__name__):
+                marker = os.path.join(self.tmp, f"marker_{exc.__name__}")
+
+                class InterruptingSelector:
+                    def __init__(self):
+                        self.real = real_selector()
+
+                    def register(self, *a, **k):
+                        return self.real.register(*a, **k)
+
+                    def select(self, timeout=None):
+                        time.sleep(0.5)                       # the child is running and writing by now
+                        raise exc("interrupted")
+
+                    def close(self):
+                        self.real.close()
+
+                start = time.time()
+                with mock.patch.object(sandbox.selectors, "DefaultSelector", InterruptingSelector):
+                    with self.assertRaises(exc):
+                        sandbox.run_cmd(ticker(marker), self.tmp, timeout=30)
+                self.assertLess(time.time() - start, 3)      # killed at once, not reaped after the child ends itself
+                self.assert_marker_stopped(marker)
 
 
 @unittest.skipUnless(shutil.which("bwrap"), "bubblewrap (bwrap) not installed")
@@ -193,7 +348,8 @@ class LiveSandboxTest(unittest.TestCase):
 
     def test_mode_and_probe(self):
         self.assertIn(self.mode, ("colab", "fallback"))
-        self.assertIn("/workspace/project", self.probe)
+        self.assertIn("PWD:/workspace/project", self.probe.splitlines())
+        self.assertTrue(self.probe.endswith("probe: pass"), self.probe)
 
     def test_echo_and_write(self):
         self.assertEqual(sandbox.run_cmd("pwd; echo hi > f.txt; cat f.txt", self.tmp), ("/workspace/project\nhi", 0))
@@ -206,14 +362,15 @@ class LiveSandboxTest(unittest.TestCase):
         self.assertEqual((out, rc), ("[] /workspace/project UTC", 0))
 
     def test_network_blocked(self):
-        out, _ = sandbox.run_cmd("python3 -c \"import socket; socket.create_connection(('1.1.1.1', 53), 3)\" 2>&1 | tail -1",
-                                 self.tmp)
-        self.assertTrue("unreachable" in out or "Errno" in out, out)
+        out, rc = sandbox.run_cmd(sandbox.NET_CHECK, self.tmp)
+        self.assertEqual(rc, 0, out)
+        self.assertIn(out, ("NET:unreachable", "NET:timeout"))
 
     def test_host_dirs_hidden(self):
-        out, rc = sandbox.run_cmd("ls -A /content /tmp /root", self.tmp)
-        self.assertEqual(rc, 0)
-        self.assertNotIn("drive", out)
+        out, rc = sandbox.run_cmd(sandbox.DIRS_CHECK, self.tmp)
+        self.assertEqual(rc, 0, out)
+        content = "DIR:/content:empty" if os.path.isdir("/content") else "DIR:/content:absent"
+        self.assertEqual(out.splitlines(), [content, "DIR:/tmp:empty", "DIR:/root:empty"])
 
     def test_root_read_only(self):
         out, rc = sandbox.run_cmd("touch /usr/grs_ro_test", self.tmp)
