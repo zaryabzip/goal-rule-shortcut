@@ -6,7 +6,7 @@ Two modes cut the network:
 - "fallback": bwrap's own --unshare-net and a real /proc, for hosts without a working outer unshare (a rented GPU box).
 
 startup_check() must pass before run_cmd() runs anything; it picks the first mode whose probe passes. The probe
-prints one marker per check (DIR:, NET:, PWD:, WRITE:) and passes only on explicit isolation results.
+prints one marker per check (DIR:, IFACES:, NET:, PWD:, WRITE:) and passes only on explicit isolation results.
 """
 
 import os
@@ -29,13 +29,19 @@ MODES = {
     "fallback": ([], ["--proc", "/proc", "--unshare-pid", "--unshare-net"]),
 }
 
-# probe parts; listing lines are indented so they can never equal a marker
+# probe parts. DIR:<d>:<n> counts the entries of d with find (a name made of newlines still counts; an error line counts
+# too); listing lines are indented so they can never equal a marker.
 DIRS_CHECK = ('for d in /content /tmp /root; do\n'
               '  if [ ! -e "$d" ]; then echo "DIR:$d:absent"\n'
-              '  elif [ -z "$(ls -A "$d" 2>&1)" ]; then echo "DIR:$d:empty"\n'
-              '  else echo "DIR:$d:not-empty"; ls -A "$d" 2>&1 | sed "s/^/  /"; fi\n'
+              '  else n=$(find -H "$d" -mindepth 1 -maxdepth 1 2>&1 | wc -l); echo "DIR:$d:${n//[[:space:]]/}"\n'
+              '    find -H "$d" -mindepth 1 -maxdepth 1 2>&1 | head -50 | sed "s/^/  /"; fi\n'
               'done\n')
+# IFACES: lists the network interfaces (if_nameindex uses netlink, no /proc needed); NET: tries one connection
 NET_PY = ('import errno, socket\n'
+          'try:\n'
+          '    print("IFACES:" + ",".join(sorted(n for _, n in socket.if_nameindex())))\n'
+          'except OSError as e:\n'
+          '    print(f"IFACES:error {e}")\n'
           'try:\n'
           '    socket.create_connection(("1.1.1.1", 53), 3).close()\n'
           '    print("NET:connected")\n'
@@ -127,11 +133,16 @@ def _probe_failures(out: str, rc: int, wrote: bool, content_mounted: bool) -> li
         fails.append(f"probe exit status {rc}")
     if "bwrap:" in out:
         fails.append("bwrap error")
-    for want in ("DIR:/content:empty" if content_mounted else "DIR:/content:absent", "DIR:/tmp:empty", "DIR:/root:empty"):
-        if want not in lines:
-            fails.append(f"no {want}")
+    for d in ("/content", "/tmp", "/root"):
+        want = f"DIR:{d}:absent" if d == "/content" and not content_mounted else f"DIR:{d}:0"
+        got = [l for l in lines if l.startswith(f"DIR:{d}:")]
+        if got != [want]:
+            fails.append(f"want {want}, got {' | '.join(got) or 'no marker'}")
+    ifaces = [l for l in lines if l.startswith("IFACES:")]
+    if len(ifaces) != 1 or not set(filter(None, ifaces[0][len("IFACES:"):].split(","))) <= {"lo"}:
+        fails.append(f"interfaces other than lo ({' | '.join(ifaces) or 'no IFACES marker'})")
     net = [l for l in lines if l.startswith("NET:")]
-    if net not in (["NET:unreachable"], ["NET:timeout"]):
+    if net != ["NET:unreachable"]:
         fails.append(f"network not cut ({' | '.join(net) or 'no NET marker'})")
     if "PWD:" + WORKDIR not in lines:
         fails.append(f"no PWD:{WORKDIR}")

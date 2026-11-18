@@ -4,8 +4,10 @@ Live tests need bubblewrap and skip without it (this Mac); they run on Colab.
 """
 
 import os
+import random
 import shlex
 import shutil
+import signal
 import subprocess
 import tempfile
 import time
@@ -30,17 +32,24 @@ MOUNTS = ["bwrap", "--ro-bind", "/", "/", "--tmpfs", "/content", "--tmpfs", "/tm
 TAIL = ["--die-with-parent", "--chdir", "/workspace/project", "--clearenv"]
 
 # probe output of an isolated sandbox (host with /content): the evaluator must pass it
-GOOD_PROBE = "DIR:/content:empty\nDIR:/tmp:empty\nDIR:/root:empty\nNET:unreachable\nPWD:/workspace/project\nWRITE:ok"
+GOOD_PROBE = ("DIR:/content:0\nDIR:/tmp:0\nDIR:/root:0\nIFACES:lo\nNET:unreachable\nPWD:/workspace/project\n"
+              "WRITE:ok")
 
 
 def plain_bash(cmd, run_dir, env=None, mode="colab"):
     """Test stand-in for sandbox_argv: the command runs in plain bash in run_dir, no bwrap."""
-    return ["bash", "-c", f"cd {shlex.quote(run_dir)} && {cmd}"]
+    return ["bash", "-c", f"cd {shlex.quote(run_dir)} || exit 1\n{cmd}"]     # newline: cmd keeps its own structure
 
 
-def ticker(marker):
-    """Command whose background child writes a counter to marker every 0.1 s (at most 10 s, so it never runs on)."""
-    return f"(i=0; while [ $i -lt 100 ]; do i=$((i+1)); echo $i > {shlex.quote(marker)}; sleep 0.1; done) & wait"
+def ps_field(field, pid):
+    """One ps column for pid; empty when no such process."""
+    return subprocess.run(["ps", "-o", f"{field}=", "-p", str(pid)], capture_output=True, text=True).stdout.strip()
+
+
+def kill_if_ours(pid, tag):
+    """SIGKILL pid only if its command line still holds our unique tag (a recycled PID is never signalled)."""
+    if tag in ps_field("command", pid):
+        os.kill(pid, signal.SIGKILL)
 
 
 class ArgvTest(unittest.TestCase):
@@ -62,6 +71,7 @@ class ArgvTest(unittest.TestCase):
         self.assertLess(argv.index("--clearenv"), argv.index("--setenv"))
 
     def test_argv_exact_colab(self):
+        # host with /content (Colab): the full mandated argv, --tmpfs /content included
         argv = sandbox.sandbox_argv("echo hi", "/runs/r1", None)
         expected = (["unshare", "--net", "--"] + MOUNTS + ["--tmpfs", "/proc", "--unshare-pid"] + TAIL + V6_SETENV
                     + ["bash", "-c", V6_LIMITS + "echo hi"])
@@ -112,11 +122,20 @@ class ProbeVerdictTest(unittest.TestCase):
 
     def test_isolated_passes(self):
         self.assertEqual(self.failures(GOOD_PROBE), [])
-        self.assertEqual(self.failures(GOOD_PROBE.replace("NET:unreachable", "NET:timeout")), [])
 
     def test_no_content_on_host_passes(self):
-        self.assertEqual(self.failures(GOOD_PROBE.replace("DIR:/content:empty", "DIR:/content:absent"),
+        self.assertEqual(self.failures(GOOD_PROBE.replace("DIR:/content:0", "DIR:/content:absent"),
                                        content_mounted=False), [])
+
+    def test_timeout_fails(self):
+        self.assert_fails(GOOD_PROBE.replace("NET:unreachable", "NET:timeout"))
+
+    def test_extra_interface_fails(self):
+        self.assert_fails(GOOD_PROBE.replace("IFACES:lo", "IFACES:eth0,lo"))
+
+    def test_no_ifaces_marker_fails(self):
+        self.assert_fails(GOOD_PROBE.replace("IFACES:lo\n", ""))
+        self.assert_fails(GOOD_PROBE.replace("IFACES:lo", "IFACES:error [Errno 1] Operation not permitted"))
 
     def test_connection_refused_fails(self):
         self.assert_fails(GOOD_PROBE.replace("NET:unreachable", "NET:error errno=111 [Errno 111] Connection refused"))
@@ -128,14 +147,16 @@ class ProbeVerdictTest(unittest.TestCase):
         self.assert_fails(GOOD_PROBE.replace("NET:unreachable", "bash: python3: command not found"))
 
     def test_content_entry_not_drive_fails(self):
-        self.assert_fails(GOOD_PROBE.replace("DIR:/content:empty", "DIR:/content:not-empty\n  sample_data"))
+        self.assert_fails(GOOD_PROBE.replace("DIR:/content:0", "DIR:/content:1\n  /content/sample_data"))
 
     def test_content_absent_when_mounted_fails(self):
-        self.assert_fails(GOOD_PROBE.replace("DIR:/content:empty", "DIR:/content:absent"))
+        self.assert_fails(GOOD_PROBE.replace("DIR:/content:0", "DIR:/content:absent"))
 
-    def test_tmp_or_root_not_empty_fails(self):
-        self.assert_fails(GOOD_PROBE.replace("DIR:/tmp:empty", "DIR:/tmp:not-empty\n  host_file"))
-        self.assert_fails(GOOD_PROBE.replace("DIR:/root:empty", "DIR:/root:not-empty\n  .bashrc"))
+    def test_dir_count_not_zero_fails(self):
+        self.assert_fails(GOOD_PROBE.replace("DIR:/tmp:0", "DIR:/tmp:2\n  /tmp/\n  "))   # a file named newline
+        self.assert_fails(GOOD_PROBE.replace("DIR:/root:0", "DIR:/root:1\n  /root/.bashrc"))
+        self.assert_fails(GOOD_PROBE.replace("DIR:/tmp:0", "DIR:/tmp:"))                  # no count printed
+        self.assert_fails(GOOD_PROBE.replace("DIR:/tmp:0", "DIR:/tmp:0\nDIR:/tmp:3"))     # one marker per folder
 
     def test_missing_write_fails(self):
         self.assert_fails(GOOD_PROBE, wrote=False)
@@ -165,10 +186,31 @@ class ProbeVerdictTest(unittest.TestCase):
         for d in ("/content", "/tmp", "/root"):
             marks = [l for l in lines if l.startswith(f"DIR:{d}:")]
             self.assertEqual(len(marks), 1, out)
-            self.assertRegex(marks[0], r"^DIR:[/a-z]+:(absent|empty|not-empty)$")
+            self.assertRegex(marks[0], r"^DIR:[/a-z]+:(absent|[0-9]+)$")
         self.assertTrue(all(l.startswith(("DIR:", "PWD:", "WRITE:", "  ")) for l in lines), out)
         self.assertIn("WRITE:ok", lines)
         self.assertTrue(os.path.exists(os.path.join(tmp, "ok_here")))
+
+    def test_dir_count_shell(self):
+        # the real dir check on temp folders: a file named newline counts, an empty folder is 0, a missing one absent
+        tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, tmp, True)
+        newline_dir, empty_dir, link, missing = (os.path.join(tmp, n) for n in ("nl", "empty", "link", "missing"))
+        os.mkdir(newline_dir)
+        os.mkdir(empty_dir)
+        open(os.path.join(newline_dir, "\n"), "w").close()
+        os.symlink(newline_dir, link)                      # a symlinked folder is counted through the link
+        script = sandbox.DIRS_CHECK.replace("/content /tmp /root", " ".join(map(shlex.quote,
+                                                                               (newline_dir, empty_dir, link, missing))))
+        self.assertNotEqual(script, sandbox.DIRS_CHECK)
+        with mock.patch.object(sandbox, "sandbox_argv", plain_bash):
+            out, rc = sandbox._run(script, tmp, 10, sandbox.OUT_BYTES, "colab")
+        self.assertEqual(rc, 0, out)
+        marks = {l.rsplit(":", 1)[0][4:]: l.rsplit(":", 1)[1] for l in out.splitlines() if l.startswith("DIR:")}
+        self.assertEqual(marks[empty_dir], "0")
+        self.assertEqual(marks[missing], "absent")
+        self.assertNotIn(marks[newline_dir], ("0", "", "absent"))
+        self.assertNotIn(marks[link], ("0", "", "absent"))
 
 
 class StartupCheckTest(unittest.TestCase):
@@ -266,16 +308,24 @@ class RunCmdTest(unittest.TestCase):
             patcher.start()
             self.addCleanup(patcher.stop)
 
-    def assert_marker_stopped(self, marker):
-        """The background child is dead: its marker file stops changing."""
-        self.assertTrue(os.path.exists(marker), "background child never started")
-        time.sleep(0.2)
-        with open(marker) as f:
-            before = f.read()
-        time.sleep(0.5)
-        with open(marker) as f:
-            after = f.read()
-        self.assertEqual(before, after, "background child still writing after the kill")
+    def child_cmd(self, name):
+        """Command whose background child is `sleep 30.<unique digits>`; returns (cmd, pid file, tag)."""
+        tag = f"sleep 30.{random.randrange(100000, 1000000)}"
+        pid_file = os.path.join(self.tmp, name)
+        return f"{tag} & echo $! > {shlex.quote(pid_file)}; wait", pid_file, tag
+
+    def assert_child_dead(self, pid_file, tag):
+        """The background child is gone within 3 s: ps shows nothing or a zombie (Z) for its PID."""
+        with open(pid_file) as f:
+            pid = int(f.read())
+        self.addCleanup(kill_if_ours, pid, tag)
+        deadline = time.time() + 3
+        while time.time() < deadline:
+            stat = ps_field("stat", pid)
+            if not stat or stat.startswith("Z"):
+                return
+            time.sleep(0.05)
+        self.fail(f"background child {pid} ({tag}) still running: state {stat}")
 
     def test_needs_startup_check(self):
         with mock.patch.object(sandbox, "_active_mode", None):
@@ -299,18 +349,18 @@ class RunCmdTest(unittest.TestCase):
         self.assertEqual(out, "started\ncommand timed out")
 
     def test_timeout_kills_process_group(self):
-        marker = os.path.join(self.tmp, "marker")
+        cmd, pid_file, tag = self.child_cmd("pid")
         start = time.time()
-        out, rc = sandbox.run_cmd(ticker(marker), self.tmp, timeout=1)
+        out, rc = sandbox.run_cmd(cmd, self.tmp, timeout=1)
         self.assertLess(time.time() - start, 3)
         self.assertEqual((out, rc), ("command timed out", 124))
-        self.assert_marker_stopped(marker)
+        self.assert_child_dead(pid_file, tag)
 
     def test_interrupt_kills_process_group(self):
         real_selector = sandbox.selectors.DefaultSelector
         for exc in (KeyboardInterrupt, RuntimeError):
             with self.subTest(exc=exc.__name__):
-                marker = os.path.join(self.tmp, f"marker_{exc.__name__}")
+                cmd, pid_file, tag = self.child_cmd(f"pid_{exc.__name__}")
 
                 class InterruptingSelector:
                     def __init__(self):
@@ -320,7 +370,7 @@ class RunCmdTest(unittest.TestCase):
                         return self.real.register(*a, **k)
 
                     def select(self, timeout=None):
-                        time.sleep(0.5)                       # the child is running and writing by now
+                        time.sleep(0.5)                       # the child is running and its PID written by now
                         raise exc("interrupted")
 
                     def close(self):
@@ -329,9 +379,9 @@ class RunCmdTest(unittest.TestCase):
                 start = time.time()
                 with mock.patch.object(sandbox.selectors, "DefaultSelector", InterruptingSelector):
                     with self.assertRaises(exc):
-                        sandbox.run_cmd(ticker(marker), self.tmp, timeout=30)
+                        sandbox.run_cmd(cmd, self.tmp, timeout=60)
                 self.assertLess(time.time() - start, 3)      # killed at once, not reaped after the child ends itself
-                self.assert_marker_stopped(marker)
+                self.assert_child_dead(pid_file, tag)
 
 
 @unittest.skipUnless(shutil.which("bwrap"), "bubblewrap (bwrap) not installed")
@@ -364,13 +414,17 @@ class LiveSandboxTest(unittest.TestCase):
     def test_network_blocked(self):
         out, rc = sandbox.run_cmd(sandbox.NET_CHECK, self.tmp)
         self.assertEqual(rc, 0, out)
-        self.assertIn(out, ("NET:unreachable", "NET:timeout"))
+        lines = out.splitlines()
+        self.assertIn("NET:unreachable", lines)
+        ifaces = [l for l in lines if l.startswith("IFACES:")]
+        self.assertEqual(len(ifaces), 1, out)
+        self.assertLessEqual(set(filter(None, ifaces[0][len("IFACES:"):].split(","))), {"lo"}, out)
 
     def test_host_dirs_hidden(self):
         out, rc = sandbox.run_cmd(sandbox.DIRS_CHECK, self.tmp)
         self.assertEqual(rc, 0, out)
-        content = "DIR:/content:empty" if os.path.isdir("/content") else "DIR:/content:absent"
-        self.assertEqual(out.splitlines(), [content, "DIR:/tmp:empty", "DIR:/root:empty"])
+        content = "DIR:/content:0" if os.path.isdir("/content") else "DIR:/content:absent"
+        self.assertEqual(out.splitlines(), [content, "DIR:/tmp:0", "DIR:/root:0"])
 
     def test_root_read_only(self):
         out, rc = sandbox.run_cmd("touch /usr/grs_ro_test", self.tmp)
