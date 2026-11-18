@@ -45,6 +45,12 @@ class Qwen3Adapter(ModelAdapter):
         self._thinking = (render(tok, msgs, None, True, {"enable_thinking": False})
                           != render(tok, msgs, None, True, {"enable_thinking": True}))
 
+    @property
+    def supports_thinking(self):
+        """Whether the bound template takes enable_thinking; raises RuntimeError before bind (MiMo has no switch)."""
+        self._bound_tok()
+        return self._thinking
+
     def parse_turn(self, text, think):
         if check_think(think) and self._tok is not None and not self.supports_thinking:
             raise ValueError("qwen3 adapter: this chat template has no thinking switch; use think=False")

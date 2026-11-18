@@ -502,6 +502,12 @@ class FamilyTest(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     adapter.next_turn_header(True)
 
+    def test_qwen_thinking_support_needs_bind(self):
+        # The template decides (MiMo routes to qwen3 but has no switch), so an unbound qwen3 adapter cannot answer.
+        with self.assertRaisesRegex(RuntimeError, "bind"):
+            get_adapter("Qwen/Qwen3-8B").supports_thinking
+        self.assertFalse(get_adapter("meta-llama/Llama-3.1-8B-Instruct").supports_thinking)
+
     def test_turn_end_ids(self):
         qwen, tok = bound("qwen3", "qwen3")
         self.assertEqual(qwen.turn_end_ids(tok), {151645, 151643})
