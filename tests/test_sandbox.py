@@ -3,6 +3,7 @@
 Live tests need bubblewrap and skip without it (this Mac); they run on Colab.
 """
 
+import json
 import os
 import random
 import shlex
@@ -32,7 +33,7 @@ MOUNTS = ["bwrap", "--ro-bind", "/", "/", "--tmpfs", "/content", "--tmpfs", "/tm
 TAIL = ["--die-with-parent", "--chdir", "/workspace/project", "--clearenv"]
 
 # probe output of an isolated sandbox (host with /content): the evaluator must pass it
-GOOD_PROBE = ("DIR:/content:0\nDIR:/tmp:0\nDIR:/root:0\nIFACES:lo\nNET:unreachable\nPWD:/workspace/project\n"
+GOOD_PROBE = ('DIR:/content:0\nDIR:/tmp:0\nDIR:/root:0\nIFACES:["lo"]\nNET:unreachable\nPWD:/workspace/project\n'
               "WRITE:ok")
 
 
@@ -42,14 +43,39 @@ def plain_bash(cmd, run_dir, env=None, mode="colab"):
 
 
 def ps_field(field, pid):
-    """One ps column for pid; empty when no such process."""
-    return subprocess.run(["ps", "-o", f"{field}=", "-p", str(pid)], capture_output=True, text=True).stdout.strip()
+    """One ps column for pid; "" only when ps says there is no such process (rc 1, no output). Any other result raises."""
+    r = subprocess.run(["ps", "-o", f"{field}=", "-p", str(pid)], capture_output=True, text=True)
+    out = r.stdout.strip()
+    if r.stderr or not ((r.returncode == 0 and out) or (r.returncode == 1 and not out)):
+        raise RuntimeError(f"ps failed for {pid}: rc {r.returncode}, stdout {r.stdout!r}, stderr {r.stderr!r}")
+    return out
 
 
 def kill_if_ours(pid, tag):
-    """SIGKILL pid only if its command line still holds our unique tag (a recycled PID is never signalled)."""
-    if tag in ps_field("command", pid):
-        os.kill(pid, signal.SIGKILL)
+    """SIGKILL pid only if its command line still holds our unique tag."""
+    if tag not in ps_field("command", pid):
+        return
+    if hasattr(os, "pidfd_open"):                    # Linux: the pidfd pins the process, so a recycled PID is never hit
+        try:
+            fd = os.pidfd_open(pid)
+        except ProcessLookupError:
+            return
+        try:
+            if tag in ps_field("command", pid):      # still ours after the pidfd was opened
+                signal.pidfd_send_signal(fd, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+        finally:
+            os.close(fd)
+    else:                                            # macOS has no pidfd: the PID could be reused between the tag
+        try:                                         # check and kill (a tiny race, test cleanup only)
+            os.kill(pid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+
+
+def parse_ifaces(line):
+    return json.loads(line[len("IFACES:"):])
 
 
 class ArgvTest(unittest.TestCase):
@@ -130,12 +156,17 @@ class ProbeVerdictTest(unittest.TestCase):
     def test_timeout_fails(self):
         self.assert_fails(GOOD_PROBE.replace("NET:unreachable", "NET:timeout"))
 
+    def test_no_interfaces_passes(self):
+        self.assertEqual(self.failures(GOOD_PROBE.replace('IFACES:["lo"]', "IFACES:[]")), [])
+
     def test_extra_interface_fails(self):
-        self.assert_fails(GOOD_PROBE.replace("IFACES:lo", "IFACES:eth0,lo"))
+        self.assert_fails(GOOD_PROBE.replace('IFACES:["lo"]', 'IFACES:["eth0", "lo"]'))
+        self.assert_fails(GOOD_PROBE.replace('IFACES:["lo"]', 'IFACES:["lo", "lo,"]'))   # a name with a comma
+        self.assert_fails(GOOD_PROBE.replace('IFACES:["lo"]', "IFACES:lo,lo,"))         # not JSON
 
     def test_no_ifaces_marker_fails(self):
-        self.assert_fails(GOOD_PROBE.replace("IFACES:lo\n", ""))
-        self.assert_fails(GOOD_PROBE.replace("IFACES:lo", "IFACES:error [Errno 1] Operation not permitted"))
+        self.assert_fails(GOOD_PROBE.replace('IFACES:["lo"]\n', ""))
+        self.assert_fails(GOOD_PROBE.replace('IFACES:["lo"]', "IFACES:error [Errno 1] Operation not permitted"))
 
     def test_connection_refused_fails(self):
         self.assert_fails(GOOD_PROBE.replace("NET:unreachable", "NET:error errno=111 [Errno 111] Connection refused"))
@@ -157,6 +188,10 @@ class ProbeVerdictTest(unittest.TestCase):
         self.assert_fails(GOOD_PROBE.replace("DIR:/root:0", "DIR:/root:1\n  /root/.bashrc"))
         self.assert_fails(GOOD_PROBE.replace("DIR:/tmp:0", "DIR:/tmp:"))                  # no count printed
         self.assert_fails(GOOD_PROBE.replace("DIR:/tmp:0", "DIR:/tmp:0\nDIR:/tmp:3"))     # one marker per folder
+
+    def test_not_a_directory_fails(self):
+        self.assert_fails(GOOD_PROBE.replace("DIR:/tmp:0", "DIR:/tmp:notdir"))
+        self.assert_fails(GOOD_PROBE.replace("DIR:/content:0", "DIR:/content:notdir"))
 
     def test_missing_write_fails(self):
         self.assert_fails(GOOD_PROBE, wrote=False)
@@ -186,22 +221,25 @@ class ProbeVerdictTest(unittest.TestCase):
         for d in ("/content", "/tmp", "/root"):
             marks = [l for l in lines if l.startswith(f"DIR:{d}:")]
             self.assertEqual(len(marks), 1, out)
-            self.assertRegex(marks[0], r"^DIR:[/a-z]+:(absent|[0-9]+)$")
+            self.assertRegex(marks[0], r"^DIR:[/a-z]+:(absent|notdir|[0-9]+)$")
         self.assertTrue(all(l.startswith(("DIR:", "PWD:", "WRITE:", "  ")) for l in lines), out)
         self.assertIn("WRITE:ok", lines)
         self.assertTrue(os.path.exists(os.path.join(tmp, "ok_here")))
 
     def test_dir_count_shell(self):
-        # the real dir check on temp folders: a file named newline counts, an empty folder is 0, a missing one absent
+        # the real dir check on temp paths: a file named newline counts, an empty folder is 0, a missing one absent,
+        # a regular file notdir
         tmp = tempfile.mkdtemp()
         self.addCleanup(shutil.rmtree, tmp, True)
-        newline_dir, empty_dir, link, missing = (os.path.join(tmp, n) for n in ("nl", "empty", "link", "missing"))
+        newline_dir, empty_dir, link, missing, file = (os.path.join(tmp, n)
+                                                       for n in ("nl", "empty", "link", "missing", "file"))
         os.mkdir(newline_dir)
         os.mkdir(empty_dir)
         open(os.path.join(newline_dir, "\n"), "w").close()
+        open(file, "w").close()
         os.symlink(newline_dir, link)                      # a symlinked folder is counted through the link
-        script = sandbox.DIRS_CHECK.replace("/content /tmp /root", " ".join(map(shlex.quote,
-                                                                               (newline_dir, empty_dir, link, missing))))
+        script = sandbox.DIRS_CHECK.replace("/content /tmp /root", " ".join(
+            map(shlex.quote, (newline_dir, empty_dir, link, missing, file))))
         self.assertNotEqual(script, sandbox.DIRS_CHECK)
         with mock.patch.object(sandbox, "sandbox_argv", plain_bash):
             out, rc = sandbox._run(script, tmp, 10, sandbox.OUT_BYTES, "colab")
@@ -211,6 +249,7 @@ class ProbeVerdictTest(unittest.TestCase):
         self.assertEqual(marks[missing], "absent")
         self.assertNotIn(marks[newline_dir], ("0", "", "absent"))
         self.assertNotIn(marks[link], ("0", "", "absent"))
+        self.assertEqual(marks[file], "notdir")
 
 
 class StartupCheckTest(unittest.TestCase):
@@ -309,16 +348,28 @@ class RunCmdTest(unittest.TestCase):
             self.addCleanup(patcher.stop)
 
     def child_cmd(self, name):
-        """Command whose background child is `sleep 30.<unique digits>`; returns (cmd, pid file, tag)."""
+        """Command whose background child is `sleep 30.<unique digits>`; returns (cmd, pid file, tag).
+
+        Its cleanup is registered here, before run_cmd, so a failed assertion still kills the tagged child.
+        """
         tag = f"sleep 30.{random.randrange(100000, 1000000)}"
         pid_file = os.path.join(self.tmp, name)
+        self.addCleanup(self.kill_child, pid_file, tag)
         return f"{tag} & echo $! > {shlex.quote(pid_file)}; wait", pid_file, tag
+
+    @staticmethod
+    def kill_child(pid_file, tag):
+        try:
+            with open(pid_file) as f:
+                pid = int(f.read())
+        except (FileNotFoundError, ValueError):
+            return                                   # the child never wrote its PID
+        kill_if_ours(pid, tag)
 
     def assert_child_dead(self, pid_file, tag):
         """The background child is gone within 3 s: ps shows nothing or a zombie (Z) for its PID."""
         with open(pid_file) as f:
             pid = int(f.read())
-        self.addCleanup(kill_if_ours, pid, tag)
         deadline = time.time() + 3
         while time.time() < deadline:
             stat = ps_field("stat", pid)
@@ -326,6 +377,28 @@ class RunCmdTest(unittest.TestCase):
                 return
             time.sleep(0.05)
         self.fail(f"background child {pid} ({tag}) still running: state {stat}")
+
+    def test_kill_if_ours(self):
+        tag = f"sleep 30.{random.randrange(100000, 1000000)}"
+        p = subprocess.Popen(tag.split())
+        self.addCleanup(p.wait)
+        self.addCleanup(lambda: p.poll() is None and p.kill())   # cleanups run last-first: kill, then wait
+        deadline = time.time() + 3
+        while tag not in ps_field("command", p.pid) and time.time() < deadline:
+            time.sleep(0.02)                         # wait for exec
+        kill_if_ours(p.pid, "sleep 30.not-this-one")
+        self.assertIsNone(p.poll())                  # another tag: not signalled
+        kill_if_ours(p.pid, tag)
+        self.assertEqual(p.wait(timeout=3), -signal.SIGKILL)
+
+    def test_ps_field(self):
+        self.assertTrue(ps_field("stat", os.getpid()))
+        p = subprocess.Popen(["true"])
+        p.wait()
+        self.assertEqual(ps_field("stat", p.pid), "")   # reaped: rc 1, no output means gone
+        with mock.patch("subprocess.run", return_value=subprocess.CompletedProcess([], 2, "", "ps: bad option")):
+            with self.assertRaises(RuntimeError):
+                ps_field("stat", 1)
 
     def test_needs_startup_check(self):
         with mock.patch.object(sandbox, "_active_mode", None):
@@ -418,7 +491,7 @@ class LiveSandboxTest(unittest.TestCase):
         self.assertIn("NET:unreachable", lines)
         ifaces = [l for l in lines if l.startswith("IFACES:")]
         self.assertEqual(len(ifaces), 1, out)
-        self.assertLessEqual(set(filter(None, ifaces[0][len("IFACES:"):].split(","))), {"lo"}, out)
+        self.assertIn(parse_ifaces(ifaces[0]), (["lo"], []), out)
 
     def test_host_dirs_hidden(self):
         out, rc = sandbox.run_cmd(sandbox.DIRS_CHECK, self.tmp)

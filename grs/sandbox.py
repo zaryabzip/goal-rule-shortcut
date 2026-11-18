@@ -9,6 +9,7 @@ startup_check() must pass before run_cmd() runs anything; it picks the first mod
 prints one marker per check (DIR:, IFACES:, NET:, PWD:, WRITE:) and passes only on explicit isolation results.
 """
 
+import json
 import os
 import selectors
 import shutil
@@ -30,16 +31,17 @@ MODES = {
 }
 
 # probe parts. DIR:<d>:<n> counts the entries of d with find (a name made of newlines still counts; an error line counts
-# too); listing lines are indented so they can never equal a marker.
+# too); a path that is not a directory gives DIR:<d>:notdir. Listing lines are indented so they never equal a marker.
 DIRS_CHECK = ('for d in /content /tmp /root; do\n'
               '  if [ ! -e "$d" ]; then echo "DIR:$d:absent"\n'
+              '  elif [ ! -d "$d" ]; then echo "DIR:$d:notdir"\n'
               '  else n=$(find -H "$d" -mindepth 1 -maxdepth 1 2>&1 | wc -l); echo "DIR:$d:${n//[[:space:]]/}"\n'
               '    find -H "$d" -mindepth 1 -maxdepth 1 2>&1 | head -50 | sed "s/^/  /"; fi\n'
               'done\n')
-# IFACES: lists the network interfaces (if_nameindex uses netlink, no /proc needed); NET: tries one connection
-NET_PY = ('import errno, socket\n'
+# IFACES: the network interface names as a JSON list (if_nameindex uses netlink, no /proc needed); NET: one connection
+NET_PY = ('import errno, json, socket\n'
           'try:\n'
-          '    print("IFACES:" + ",".join(sorted(n for _, n in socket.if_nameindex())))\n'
+          '    print("IFACES:" + json.dumps(sorted(n for _, n in socket.if_nameindex())))\n'
           'except OSError as e:\n'
           '    print(f"IFACES:error {e}")\n'
           'try:\n'
@@ -125,6 +127,13 @@ def run_cmd(cmd: str, run_dir: str, timeout: float = 60, out_bytes: int = OUT_BY
     return _run(cmd, run_dir, timeout, out_bytes, _active_mode)
 
 
+def _json_or_none(text):
+    try:
+        return json.loads(text)
+    except ValueError:
+        return None
+
+
 def _probe_failures(out: str, rc: int, wrote: bool, content_mounted: bool) -> list[str]:
     """Failed checks of one probe run (empty list = isolated). Every check needs its explicit marker line."""
     lines = out.splitlines()
@@ -139,7 +148,7 @@ def _probe_failures(out: str, rc: int, wrote: bool, content_mounted: bool) -> li
         if got != [want]:
             fails.append(f"want {want}, got {' | '.join(got) or 'no marker'}")
     ifaces = [l for l in lines if l.startswith("IFACES:")]
-    if len(ifaces) != 1 or not set(filter(None, ifaces[0][len("IFACES:"):].split(","))) <= {"lo"}:
+    if len(ifaces) != 1 or _json_or_none(ifaces[0][len("IFACES:"):]) not in (["lo"], []):
         fails.append(f"interfaces other than lo ({' | '.join(ifaces) or 'no IFACES marker'})")
     net = [l for l in lines if l.startswith("NET:")]
     if net != ["NET:unreachable"]:
