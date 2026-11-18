@@ -304,6 +304,18 @@ class ReadPositionsTest(unittest.TestCase):
         offsets = tok(text, add_special_tokens=False, return_offsets_mapping=True)["offset_mapping"]
         self.assertEqual(self.ds.read_positions(tok, text, "c755", "AA"), self.ds.read_positions(tok, text, "c755", "AA", offsets))
 
+    def test_adapter_renders_the_same_prompts(self):
+        """The pipeline renders with adapter.prompt_text(tok, messages, dataset.tools(), think=False): the same text as
+        v6 (and the toy extraction) rendered, so the read positions above carry over."""
+        from grs.models import get_adapter
+        tok = qwen3_8b_tokenizer(self)
+        adapter = get_adapter("Qwen/Qwen3-8B")
+        for ds, task_id, cell_name in ((self.ds, "c755", "B_partial"), (load_dataset("toy_crossed"), "coding_f0_v0", "G_AA")):
+            cell = ds.cells(task_id)[cell_name]
+            text = tok.apply_chat_template(hf_messages(cell.messages), tools=ds.tools(), tokenize=False,
+                                           add_generation_prompt=True, enable_thinking=False)
+            self.assertEqual(adapter.prompt_text(tok, cell.messages, ds.tools(), False), text, (ds.name, task_id, cell_name))
+
 
 class ToyCrossedTest(unittest.TestCase):
     @classmethod

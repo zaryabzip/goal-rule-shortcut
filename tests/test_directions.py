@@ -132,6 +132,21 @@ class RealenvV6DirectionsTest(unittest.TestCase):
         self.assertEqual(ours.dtype, np.float32)
         self.assertTrue(np.array_equal(ours, ref))
 
+    def test_saved_v6b_directions(self):
+        """v6b's directions.npz: rand = random_directions(4096, 20, 2026); d = unit(d_W + d_R) with its combined_norm.
+        Looked for in this repo (results/realenv_v6b), else in the research repo next to it; skips without either."""
+        for path in (REPO_ROOT / "results/realenv_v6b/directions.npz",
+                     REPO_ROOT.parent / "rule-violation-mechanisms/runs/realenv_v6b/directions.npz"):
+            if path.is_file():
+                break
+        else:
+            self.skipTest("v6b directions.npz not found")
+        Z = np.load(path)
+        self.assertTrue(np.array_equal(random_directions(Z["rand"].shape[1], 20, 2026), Z["rand"]))
+        c = Z["d_W"].astype(np.float64) + Z["d_R"].astype(np.float64)
+        self.assertAlmostEqual(float(np.linalg.norm(c)), float(Z["combined_norm"]), places=5)
+        self.assertTrue(np.allclose(unit(c), Z["d"], atol=1e-6))
+
     def test_unknown_contrast(self):
         with self.assertRaises(ValueError) as ctx:
             build_directions(self.ds, random_H(self.ds), names=("W", "Q"))
