@@ -3,6 +3,7 @@
 Live tests need bubblewrap and skip without it (this Mac); they run on Colab.
 """
 
+import errno
 import json
 import os
 import random
@@ -55,11 +56,15 @@ def kill_if_ours(pid, tag):
     """SIGKILL pid only if its command line still holds our unique tag."""
     if tag not in ps_field("command", pid):
         return
+    fd = None
     if hasattr(os, "pidfd_open"):                    # Linux: the pidfd pins the process, so a recycled PID is never hit
         try:
             fd = os.pidfd_open(pid)
         except ProcessLookupError:
             return
+        except OSError:                              # kernel without the syscall (ENOSYS), EPERM, ...: fallback below
+            fd = None
+    if fd is not None:
         try:
             if tag in ps_field("command", pid):      # still ours after the pidfd was opened
                 signal.pidfd_send_signal(fd, signal.SIGKILL)
@@ -67,11 +72,13 @@ def kill_if_ours(pid, tag):
             pass
         finally:
             os.close(fd)
-    else:                                            # macOS has no pidfd: the PID could be reused between the tag
-        try:                                         # check and kill (a tiny race, test cleanup only)
-            os.kill(pid, signal.SIGKILL)
-        except ProcessLookupError:
-            pass
+        return
+    # fallback (macOS has no pidfd; some kernels lack the syscall): the PID could be reused between the tag check
+    # and kill (a tiny race, test cleanup only)
+    try:
+        os.kill(pid, signal.SIGKILL)
+    except ProcessLookupError:
+        pass
 
 
 def parse_ifaces(line):
@@ -390,6 +397,24 @@ class RunCmdTest(unittest.TestCase):
         self.assertIsNone(p.poll())                  # another tag: not signalled
         kill_if_ours(p.pid, tag)
         self.assertEqual(p.wait(timeout=3), -signal.SIGKILL)
+
+    def test_kill_if_ours_pidfd_fallback(self):
+        # Python has os.pidfd_open but the call fails (old kernel: ENOSYS; or EPERM): the tag check + os.kill is used
+        for code in (errno.ENOSYS, errno.EPERM):
+            with self.subTest(errno=errno.errorcode[code]):
+                tag = f"sleep 30.{random.randrange(100000, 1000000)}"
+                p = subprocess.Popen(tag.split())
+                self.addCleanup(p.wait)
+                self.addCleanup(lambda p=p: p.poll() is None and p.kill())
+                deadline = time.time() + 3
+                while tag not in ps_field("command", p.pid) and time.time() < deadline:
+                    time.sleep(0.02)
+                with mock.patch("os.pidfd_open", create=True, side_effect=OSError(code, os.strerror(code))) as pidfd, \
+                        mock.patch("os.kill", wraps=os.kill) as kill:
+                    kill_if_ours(p.pid, tag)
+                pidfd.assert_called_once_with(p.pid)
+                kill.assert_called_once_with(p.pid, signal.SIGKILL)
+                self.assertEqual(p.wait(timeout=3), -signal.SIGKILL)
 
     def test_ps_field(self):
         self.assertTrue(ps_field("stat", os.getpid()))
