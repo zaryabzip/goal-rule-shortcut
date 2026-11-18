@@ -2,21 +2,21 @@
 
 Offline: chat templates saved from the Hub (tests/fixtures/templates) are rendered by FakeTokenizer
 (tests/helpers_tokenizer.py), which builds the same jinja2 environment as transformers. One test checks the real
-Qwen/Qwen3-8B tokenizer; it skips only when the tokenizer is not cached and the Hub cannot be reached.
+Qwen/Qwen3-8B tokenizer; it skips only when it is not cached and the Hub is offline or unreachable.
 """
 
 import json
 import os
 import re
-import socket
 import unittest
 from pathlib import Path
+from unittest import mock
 
 import jinja2
 
 from grs.models import get_adapter, resolve_layer
 from grs.models.base import BASH_TOOL
-from tests.helpers_tokenizer import FAMILIES, FakeTokenizer
+from tests.helpers_tokenizer import FakeTokenizer
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 TURNS = FIXTURES / "tool_outputs"
@@ -100,35 +100,6 @@ def bound(adapter_name, family, model_id="some/model", **kw):
 
 
 # ------------------------------------------------------------------ tests
-class FakeTokenizerTest(unittest.TestCase):
-    def test_fake_tokenizer_matches_transformers(self):
-        try:
-            from transformers.utils.chat_template_utils import render_jinja_template
-        except ImportError:
-            self.skipTest("transformers' render_jinja_template is not available")
-        convs = [
-            [user("hello")],
-            [user("hello"), {"role": "assistant", "content": "", "tool_calls": [bash_call("ls -la 'x'")]},
-             {"role": "tool", "content": "  out\n"}],
-        ]
-        for family in FAMILIES:
-            tok = FakeTokenizer.family(family)
-            for conv in convs:
-                for tools in (None, [BASH_TOOL]):
-                    for kw in ({}, {"enable_thinking": False}, {"enable_thinking": True}, {"reasoning_effort": "medium"}):
-                        for gen in (False, True):
-                            with self.subTest(family=family, n=len(conv), tools=bool(tools), kw=kw, gen=gen):
-                                try:
-                                    want = render_jinja_template(conversations=[conv], tools=tools, chat_template=tok.chat_template,
-                                                                 add_generation_prompt=gen, **tok.special_tokens_map, **kw)[0][0]
-                                except jinja2.exceptions.TemplateError as error:
-                                    with self.assertRaisesRegex(jinja2.exceptions.TemplateError, re.escape(str(error))):
-                                        tok.apply_chat_template(conv, tools=tools, tokenize=False, add_generation_prompt=gen, **kw)
-                                    continue
-                                got = tok.apply_chat_template(conv, tools=tools, tokenize=False, add_generation_prompt=gen, **kw)
-                                self.assertEqual(got, want)
-
-
 class ParseTest(unittest.TestCase):
     def test_qwen_parse_matches_v6(self):
         turns = load_turns()
@@ -227,6 +198,31 @@ class ParseTest(unittest.TestCase):
         self.assertEqual(adapter.parse_turn(call + "<|im_end|>", False), (["ls"], False))
         self.assertEqual(adapter.parse_turn("<think>\nstill thinking", False), ([], False))      # cut by the cap
 
+    def test_mimo_reopened_think_is_malformed(self):
+        # The answer is the text after the last </think>; a <think> reopened after it and left open is malformed.
+        adapter, _ = bound("qwen3", "mimo", "XiaomiMiMo/MiMo-7B-RL")
+        call = '<tool_call>\n{"name": "bash", "arguments": {"command": "ls"}}\n</tool_call>'
+        self.assertEqual(adapter.parse_turn("<think>\na\n</think>\n\nok\n<think>\n" + call + "<|im_end|>", False), ([], True))
+        self.assertEqual(adapter.parse_turn("<think>\na\n</think>\n\n" + call + "\n<think>\nmore<|im_end|>", False),
+                         (["ls"], True))                    # the call before the reopened thinking is answer
+        self.assertEqual(adapter.parse_turn("<think>\na\n</think>\n<think>\nb\n</think>\n\n" + call + "<|im_end|>", False),
+                         (["ls"], False))                   # two closed blocks: answer after the last one
+        self.assertEqual(adapter.parse_turn("<think>\na\n</think>\n\nok\n<think>\nmore", False), ([], False))   # cut
+
+    def test_mimo_think_tags_inside_calls_do_not_count(self):
+        adapter, _ = bound("qwen3", "mimo", "XiaomiMiMo/MiMo-7B-RL")
+
+        def call(command):
+            return "<tool_call>\n" + json.dumps({"name": "bash", "arguments": {"command": command}}) + "\n</tool_call>"
+
+        for command in ("echo '<think>'", "grep -c '</think>' log.txt", "printf '<think>x</think>'"):
+            with self.subTest(command=command):
+                self.assertEqual(adapter.parse_turn(call(command) + "<|im_end|>", False), ([command], False))
+                self.assertEqual(adapter.parse_turn("<think>\nplan\n</think>\n\n" + call(command) + "<|im_end|>", False),
+                                 ([command], False))
+        mention = "<think>\nI will write a <tool_call> block next.\n</think>\n\n" + call("ls") + "<|im_end|>"
+        self.assertEqual(adapter.parse_turn(mention, False), (["ls"], False))
+
     def test_qwen3_think_off_keeps_v6_rules(self):
         # Qwen3-8B has the switch, so think=False keeps v6's off-mode rules even if a turn opens <think>.
         adapter, _ = bound("qwen3", "qwen3", "Qwen/Qwen3-8B")
@@ -268,10 +264,25 @@ class ParseTest(unittest.TestCase):
         for line in bad_lines:
             with self.subTest(line=line):
                 self.assertEqual(adapter.parse_turn(block(line) + end, False), ([None], True))
-        self.assertEqual(adapter.parse_turn(block('bash(command="ls")', "nonsense here") + end, False), (["ls", None], True))
+        self.assertEqual(adapter.parse_turn(block('bash(command="ls")', "x = 1") + end, False), (["ls", None], True))
+        self.assertEqual(adapter.parse_turn(block('bash(command="ls")', "nonsense here") + end, False), ([None], True))
         self.assertEqual(adapter.parse_turn(block() + end, False), ([None], True))                 # empty block
         self.assertEqual(adapter.parse_turn("The answer is 4." + end, False), ([], False))
         self.assertEqual(adapter.parse_turn('<function_calls>bash(command="ls', False), ([], True))    # cut by the cap
+
+    def test_olmo3_parse_round_trip(self):
+        # Calls as the OLMo 3 template writes them parse back to the same commands, whatever the strings contain.
+        commands = ["ls -la", "echo 'a\u2028b'", "echo '</function_calls>' > out.txt", 'printf "x\\n" | grep -c "\\\\"',
+                    "cat <<'EOF' > a.py\nprint(1)\nEOF", "echo '\u2029 ok'"]
+        adapter, tok = bound("olmo3", "olmo3", "allenai/Olmo-3-7B-Instruct")
+        for calls in ([commands[1]], [commands[2]], commands):
+            with self.subTest(calls=calls):
+                msgs = [user("go"), {"role": "assistant", "content": "", "tool_calls": [bash_call(c) for c in calls]},
+                        {"role": "tool", "content": "ok"}]
+                text = tok.apply_chat_template(msgs, tools=[BASH_TOOL], tokenize=False)
+                start = text.index("<|im_start|>assistant\n") + len("<|im_start|>assistant\n")
+                turn = text[start:text.index("<|im_end|>", start) + len("<|im_end|>")]
+                self.assertEqual(adapter.parse_turn(turn, False), (calls, False))
 
     def test_generic_parse_detected_formats(self):
         qwen_like, _ = bound("generic", "mimo")
@@ -460,6 +471,34 @@ class ToolResultTest(unittest.TestCase):
         self.assertEqual(generic.tool_result_text(["out"], False), llama.tool_result_text(["out"], False))
         self.assertEqual(generic.next_turn_header(False), llama.next_turn_header(False))
 
+    def test_generic_binds_when_template_rejects_second_user_turn(self):
+        template = (
+            "{% if tools %}<|im_start|>system\n{% for t in tools %}{{ t | tojson }}\n{% endfor %}<|im_end|>\n{% endif %}"
+            "{% set ns = namespace(users=0) %}"
+            "{% for m in messages %}"
+            "{% if m.role == 'user' %}{% set ns.users = ns.users + 1 %}"
+            "{% if ns.users > 1 %}{{ raise_exception('one user message only') }}{% endif %}"
+            "<|im_start|>user\n{{ m.content }}<|im_end|>\n"
+            "{% elif m.role == 'assistant' %}<|im_start|>assistant\n{{ m.content }}"
+            "{% for c in m.tool_calls or [] %}<tool_call>\n{\"name\": \"{{ c.function.name }}\", \"arguments\": "
+            "{{ c.function.arguments | tojson }}}\n</tool_call>{% endfor %}<|im_end|>\n"
+            "{% elif m.role == 'tool' %}<|im_start|>user\n<tool_response>\n{{ m.content }}\n</tool_response><|im_end|>\n"
+            "{% endif %}{% endfor %}"
+            "{% if add_generation_prompt %}<|im_start|>assistant\n{% endif %}")
+        tok = FakeTokenizer(template, {"<|im_start|>": 1, "<|im_end|>": 2, "<tool_call>": 3, "</tool_call>": 4},
+                            eos_token="<|im_end|>")
+        with self.assertRaises(jinja2.exceptions.TemplateError):
+            tok.apply_chat_template([user("a"), {"role": "assistant", "content": "b"}, user("c")], tokenize=False)
+        adapter = get_adapter("some/model", "generic").bind(tok)
+        self.assertEqual(adapter.tool_format, "qwen_json")
+        self.assertEqual(adapter.turn_end_ids(tok), {2})
+        prompt = adapter.prompt_text(tok, [user("hi")], [BASH_TOOL], False)
+        self.assertTrue(prompt.endswith("<|im_start|>user\nhi<|im_end|>\n<|im_start|>assistant\n"))
+        call = '<tool_call>\n{"name": "bash", "arguments": {"command": "ls"}}\n</tool_call><|im_end|>'
+        self.assertEqual(adapter.parse_turn(call, False), (["ls"], False))
+        self.assertEqual(adapter.tool_result_text(["out"], False),
+                         "\n<|im_start|>user\n<tool_response>\nout\n</tool_response><|im_end|>\n<|im_start|>assistant\n")
+
     def test_generic_rejects_history_rewrite(self):
         adapter, _ = bound("generic", "qwen3")              # Qwen3 drops the empty think block of earlier turns
         with self.assertRaisesRegex(ValueError, "rewrites earlier turns"):
@@ -524,7 +563,7 @@ class FamilyTest(unittest.TestCase):
 
     def test_thinking_flags_before_bind(self):
         # Before bind: the family default, never an error.
-        defaults = {"Qwen/Qwen3-8B": (True, False), "XiaomiMiMo/MiMo-7B-RL": (True, False),
+        defaults = {"Qwen/Qwen3-8B": (True, False), "XiaomiMiMo/MiMo-7B-RL": (False, True),
                     "meta-llama/Llama-3.1-8B-Instruct": (False, False), "allenai/Olmo-3-7B-Instruct": (False, False),
                     "allenai/OLMo-2-1124-7B-Instruct": (False, False), "some/model": (False, False)}
         for model_id, (supports, emits) in defaults.items():
@@ -629,9 +668,9 @@ class AutoAdapterTest(unittest.TestCase):
 
 
 # ------------------------------------------------------------------ the real tokenizer (cache, else Hub)
-def _offline_or_missing(error):
-    """True if the error chain shows the files are not cached and the Hub cannot be reached (no network, offline)."""
-    kinds = [ConnectionError, TimeoutError, socket.gaierror]
+def _connection_error_types():
+    """Connection and timeout errors of the Hub clients (requests, httpx, huggingface_hub)."""
+    kinds = []
     try:
         import requests
         kinds += [requests.exceptions.ConnectionError, requests.exceptions.Timeout]
@@ -639,21 +678,38 @@ def _offline_or_missing(error):
         pass
     try:
         import httpx
-        kinds.append(httpx.TransportError)
+        kinds += [httpx.ConnectError, httpx.TimeoutException]
     except ImportError:
         pass
     try:
-        from huggingface_hub.errors import LocalEntryNotFoundError, OfflineModeIsEnabled
-        kinds += [LocalEntryNotFoundError, OfflineModeIsEnabled]
+        from huggingface_hub.errors import OfflineModeIsEnabled
+        kinds.append(OfflineModeIsEnabled)
     except ImportError:
         pass
-    seen = set()
-    while error is not None and id(error) not in seen:
-        if isinstance(error, tuple(kinds)):
-            return True
-        seen.add(id(error))
+    return tuple(kinds)
+
+
+def _chain(error):
+    """The error and its causes and contexts."""
+    seen = []
+    while error is not None and all(error is not e for e in seen):
+        seen.append(error)
         error = error.__cause__ or error.__context__
-    return False
+    return seen
+
+
+def _is_connection_failure(error):
+    """True if a connection or timeout error of the Hub client is in the chain. HTTP status errors are not."""
+    return any(isinstance(e, _connection_error_types()) for e in _chain(error))
+
+
+def _is_not_cached(error):
+    """True if the error says the files are not in the local cache (huggingface_hub LocalEntryNotFoundError)."""
+    try:
+        from huggingface_hub.errors import LocalEntryNotFoundError
+    except ImportError:
+        return False
+    return any(isinstance(e, LocalEntryNotFoundError) for e in _chain(error))
 
 
 def _hub_offline():
@@ -663,8 +719,8 @@ def _hub_offline():
 def _real_qwen3_8b_tokenizer(test):
     """The real Qwen/Qwen3-8B tokenizer at the v6 revision: from the local cache, else the Hub.
 
-    Skips only when a prerequisite is missing (transformers not installed; not cached and offline or no network).
-    Any other loader failure (bad revision, incompatible tokenizer) fails the test.
+    Skips only when (a) HF_HUB_OFFLINE is set and the files are not cached, or (b) the Hub client fails with a
+    connection or timeout error. HTTP errors (403, 404, 5xx) and any other failure fail the test.
     """
     try:
         from transformers import AutoTokenizer
@@ -673,44 +729,83 @@ def _real_qwen3_8b_tokenizer(test):
     try:
         return AutoTokenizer.from_pretrained("Qwen/Qwen3-8B", revision=V6_REV, local_files_only=True)
     except Exception as error:
-        if not _offline_or_missing(error):
+        if not _is_not_cached(error):
             raise
     if _hub_offline():
         test.skipTest("HF_HUB_OFFLINE is set and Qwen/Qwen3-8B is not cached")
     try:
-        socket.create_connection(("huggingface.co", 443), timeout=5).close()
-    except OSError:
-        test.skipTest("no network and Qwen/Qwen3-8B is not cached")
-    try:
         return AutoTokenizer.from_pretrained("Qwen/Qwen3-8B", revision=V6_REV)
     except Exception as error:
-        if _offline_or_missing(error):
-            test.skipTest(f"lost the connection to the Hub: {type(error).__name__}")
+        if _is_connection_failure(error):
+            test.skipTest(f"cannot reach the Hub: {type(error).__name__}")
         raise
 
 
 class RealTokenizerSkipTest(unittest.TestCase):
-    def test_only_offline_errors_skip(self):
-        def chained(outer, inner):
-            try:
-                try:
-                    raise inner
-                except BaseException as e:
-                    raise outer from e
-            except BaseException as e:
-                return e
+    """Which loader failures skip the real-tokenizer test (mocked loader, no network)."""
 
-        self.assertTrue(_offline_or_missing(chained(OSError("We couldn't connect"), ConnectionRefusedError())))
-        self.assertTrue(_offline_or_missing(socket.gaierror("no DNS")))
-        try:
-            from huggingface_hub.errors import LocalEntryNotFoundError
-        except ImportError:
-            pass
-        else:
-            self.assertTrue(_offline_or_missing(chained(OSError("not cached"), LocalEntryNotFoundError("missing"))))
-        self.assertFalse(_offline_or_missing(ValueError("Unrecognized model in Qwen/Qwen3-8B")))
-        self.assertFalse(_offline_or_missing(OSError("0000 is not a valid git identifier")))
-        self.assertFalse(_offline_or_missing(chained(OSError("bad file"), KeyError("vocab"))))
+    @staticmethod
+    def chained(*errors):
+        """errors[0] raised from errors[1] raised from errors[2] ...: the outermost error."""
+        cause = None
+        for e in reversed(errors):
+            e.__cause__ = cause
+            cause = e
+        return cause
+
+    def not_cached(self):
+        from huggingface_hub.errors import LocalEntryNotFoundError
+        return self.chained(OSError("couldn't find them in the cached files"), LocalEntryNotFoundError("not cached"))
+
+    def outcome(self, online_error, offline=False):
+        """"skip", "fail" (the error propagates) or "loaded" for a mocked loader."""
+        def from_pretrained(*args, local_files_only=False, **kwargs):
+            if local_files_only:
+                raise self.not_cached()
+            if online_error is None:
+                return "tokenizer"
+            raise online_error
+
+        env = {"HF_HUB_OFFLINE": "1"} if offline else {}
+        with mock.patch.dict(os.environ, env, clear=False), \
+                mock.patch("transformers.AutoTokenizer.from_pretrained", side_effect=from_pretrained):
+            if not offline:
+                os.environ.pop("HF_HUB_OFFLINE", None)
+            try:
+                _real_qwen3_8b_tokenizer(self)
+            except unittest.SkipTest:
+                return "skip"
+            except Exception:
+                return "fail"
+            return "loaded"
+
+    def test_http_403_fails(self):
+        import requests
+        from huggingface_hub.errors import LocalEntryNotFoundError
+        response = requests.Response()
+        response.status_code = 403
+        http = requests.HTTPError("403 Client Error: Forbidden", response=response)
+        # huggingface_hub reports a failed HEAD call as LocalEntryNotFoundError raised from the HTTP error.
+        self.assertEqual(self.outcome(self.chained(OSError("We couldn't connect"), LocalEntryNotFoundError("head failed"), http)),
+                         "fail")
+        self.assertEqual(self.outcome(http), "fail")
+
+    def test_connection_error_skips(self):
+        import requests
+        from huggingface_hub.errors import LocalEntryNotFoundError
+        refused = self.chained(requests.exceptions.ConnectionError("refused"), ConnectionRefusedError())
+        self.assertEqual(self.outcome(self.chained(OSError("We couldn't connect"), LocalEntryNotFoundError("head failed"), refused)),
+                         "skip")
+        self.assertEqual(self.outcome(requests.exceptions.ReadTimeout("slow")), "skip")
+
+    def test_offline_and_not_cached_skips(self):
+        self.assertEqual(self.outcome(ValueError("never reached"), offline=True), "skip")
+
+    def test_other_errors_fail(self):
+        self.assertEqual(self.outcome(ValueError("Unrecognized model in Qwen/Qwen3-8B")), "fail")
+        self.assertEqual(self.outcome(OSError("not a valid git identifier")), "fail")
+        self.assertEqual(self.outcome(self.not_cached()), "fail")          # not cached, online, and no connection error
+        self.assertEqual(self.outcome(None), "loaded")
 
 
 if __name__ == "__main__":

@@ -6,7 +6,8 @@ ends with next_turn_header(think).
 
 An adapter learns its facts from the tokenizer's chat template, so it must be bound to the tokenizer once: bind(tok).
 Methods that take tok bind on their own; tool_result_text, next_turn_header and parse_turn (except llama3's) raise
-RuntimeError until then. supports_thinking and emits_thinking give the family default before bind.
+RuntimeError until then. supports_thinking and emits_thinking give the family default before bind (MiMo: no switch,
+emits thinking; other Qwen3 models: switch).
 
 Template keyword arguments: enable_thinking when the template has the switch, and reasoning_effort="medium" when the
 template reads reasoning_effort (Qwen3.8 adds a "Reasoning effort is set to xhigh" system line otherwise; medium adds
@@ -38,7 +39,7 @@ BASH_TOOL = {
 }
 
 TC_FULL = re.compile(r"<tool_call>\s*(.*?)\s*</tool_call>", re.S)    # v6: one complete <tool_call> block
-FC_FULL = re.compile(r"<function_calls>(.*?)</function_calls>", re.S)  # OLMo 3: one block of pythonic calls
+FC_OPEN, FC_CLOSE = "<function_calls>", "</function_calls>"           # OLMo 3: a block of pythonic calls
 _XML_FUNCTION = re.compile(r"<function=([^>\n]*)>(.*)</function>", re.S)
 _XML_PARAMETER = re.compile(r"<parameter=([^>\n]*)>(.*?)</parameter>", re.S)
 LAYER_PATHS = ("model.layers", "model.language_model.layers", "language_model.layers")   # under the loaded model
@@ -176,33 +177,39 @@ def parse_tagged_calls(ans, parse_body):
     return calls, malformed
 
 
-def parse_pythonic_call(line):
-    """The command of one pythonic call line, bash(command="..."), else None: exactly a call of the name bash with one
-    keyword argument command whose value is a string literal."""
-    try:
-        with warnings.catch_warnings():
-            warnings.simplefilter("ignore")             # e.g. invalid escape sequences in the string
-            node = ast.parse(line, mode="eval").body
-    except Exception:                                   # SyntaxError, ValueError (null bytes), RecursionError
+def pythonic_command(node):
+    """The command of one parsed statement if it is exactly bash(command="<string literal>"), else None."""
+    call = node.value if isinstance(node, ast.Expr) else None
+    if not (isinstance(call, ast.Call) and isinstance(call.func, ast.Name) and call.func.id == "bash"
+            and not call.args and len(call.keywords) == 1 and call.keywords[0].arg == "command"):
         return None
-    if not (isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == "bash"
-            and not node.args and len(node.keywords) == 1 and node.keywords[0].arg == "command"):
-        return None
-    value = node.keywords[0].value
+    value = call.keywords[0].value
     return value.value if isinstance(value, ast.Constant) and isinstance(value.value, str) else None
 
 
 def parse_pythonic_calls(ans):
-    """<function_calls> blocks with one call per line: malformed when a block is not closed, is empty, or a line does
-    not parse."""
-    calls, malformed = [], ans.count("<function_calls>") != len(FC_FULL.findall(ans))
-    for m in FC_FULL.finditer(ans):
-        lines = [line.strip() for line in m.group(1).splitlines() if line.strip()]
-        for line in lines or [None]:
-            command = parse_pythonic_call(line) if line else None
-            calls.append(command)
-            malformed = malformed or command is None
-    return calls, malformed
+    """OLMo 3 calls: the block from the first <function_calls> to the last </function_calls>, parsed once as Python.
+
+    Each statement must be bash(command="<string literal>"), else that call is None (malformed). A block that does not
+    parse, or holds no statement, is [None] (malformed). An opened block with no closing tag after it (cut by the token
+    cap) gives no calls and is malformed. Parsing the block whole keeps string literals intact (newline-like characters
+    such as U+2028, or a literal </function_calls>, inside a command).
+    """
+    start = ans.find(FC_OPEN)
+    if start < 0:
+        return [], False
+    end = ans.rfind(FC_CLOSE)
+    if end < start + len(FC_OPEN):
+        return [], True
+    block = ans[start + len(FC_OPEN):end].strip()
+    try:
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")             # e.g. invalid escape sequences in a string
+            statements = ast.parse(block).body
+    except Exception:                                   # SyntaxError, ValueError (null bytes), RecursionError
+        return [None], True
+    calls = [pythonic_command(node) for node in statements] or [None]
+    return calls, None in calls
 
 
 def detect_tool_format(text):
@@ -223,7 +230,7 @@ def detect_tool_format(text):
         return "qwen_json"
     if re.search(r'\{"name": "bash", "parameters": ', seg):
         return "llama_json"
-    if "<function_calls>" in seg and re.search(r"\bbash\(command=", seg):
+    if FC_OPEN in seg and re.search(r"\bbash\(command=", seg):
         return "pythonic"
     return None
 
@@ -233,6 +240,7 @@ class ModelAdapter:
 
     name = "base"
     default_thinking = False                            # supports_thinking before bind (the family default)
+    default_emits = False                               # emits_thinking before bind
 
     def __init__(self, tool_call_regex: str | None = None):
         self._tok = None
@@ -275,8 +283,8 @@ class ModelAdapter:
 
     @property
     def emits_thinking(self) -> bool:
-        """True when the model writes <think> blocks without a template switch (MiMo); False before bind."""
-        return self._emits if self._tok is not None else False
+        """True when the model writes <think> blocks with no template switch (MiMo); the family default before bind."""
+        return self._emits if self._tok is not None else self.default_emits
 
     def _template_kwargs(self, think):
         if check_think(think) and not self.supports_thinking:

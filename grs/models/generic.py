@@ -3,8 +3,9 @@
 - Tool-call format: detected from how the template writes a bash call (qwen_json, qwen_xml, llama_json or pythonic),
   and each format parses only its own call form; or set tool_call_regex (config field) to a regex that matches one
   call, whose named group "call" (else group 1, else the whole match) is a JSON or XML call body.
-- Turn end: the special tokens the template writes right after an assistant reply (as the last message and before
-  another message; OLMo 3 writes eos for the last and <|im_end|> otherwise), plus the eos token.
+- Turn end: the special tokens the template writes right after an assistant reply (as the last message, and before
+  another user message if the template accepts one; OLMo 3 writes eos for the last and <|im_end|> otherwise), plus
+  the eos token.
 - Tool results: render A = [user, assistant call] and B = A + [tool outputs] + generation prompt; the result is B
   after the end-of-turn token that follows the call. B must equal A up to that token (the token itself may be another
   turn-end token); otherwise the template rewrites earlier turns and append-only generation is impossible without a
@@ -12,9 +13,9 @@
 - No thinking switch (think=True raises ValueError).
 """
 
-from .base import (BASH_TOOL, BODY_PARSERS, PROBE_CMD, PROBE_REPLY, PROBE_USER, ModelAdapter, answer_part, bash_call,
-                   check_think, parse_call_body, parse_json_call, parse_pythonic_calls, parse_tagged_calls, render,
-                   single_token_id, special_strings)
+from .base import (BASH_TOOL, BODY_PARSERS, FC_OPEN, PROBE_CMD, PROBE_REPLY, PROBE_USER, ModelAdapter, answer_part,
+                   bash_call, check_think, parse_call_body, parse_json_call, parse_pythonic_calls, parse_tagged_calls,
+                   render, single_token_id, special_strings)
 
 PYTHON_TAG = "<|python_tag|>"
 
@@ -51,11 +52,14 @@ class GenericAdapter(ModelAdapter):
             raise ValueError(f"{self.name} adapter: cannot detect how this chat template writes tool calls; "
                              "set tool_call_regex in the config")
         specials = [s for s in special_strings(tok) if s]
+        last = [{"role": "user", "content": PROBE_USER}, {"role": "assistant", "content": PROBE_REPLY}]
+        texts = [render(tok, last, None, False, self._extra)]
+        try:                                            # a reply before another message; some templates reject a
+            texts.append(render(tok, last + [{"role": "user", "content": PROBE_USER}], None, False, self._extra))
+        except Exception:                               # second user message: then learn from the last position only
+            pass
         found = []
-        for msgs in ([{"role": "user", "content": PROBE_USER}, {"role": "assistant", "content": PROBE_REPLY}],
-                     [{"role": "user", "content": PROBE_USER}, {"role": "assistant", "content": PROBE_REPLY},
-                      {"role": "user", "content": PROBE_USER}]):
-            text = render(tok, msgs, None, False, self._extra)
+        for text in texts:
             after = text[text.find(PROBE_REPLY) + len(PROBE_REPLY):] if PROBE_REPLY in text else ""
             hits = sorted((s for s in specials if after.startswith(s)), key=len)
             found += hits[-1:]
@@ -120,7 +124,7 @@ class GenericAdapter(ModelAdapter):
         elif self.tool_format == "llama_json":
             candidates = [single_token_id(tok, PYTHON_TAG), tok.encode('{"name"', add_special_tokens=False)[0]]
         elif self.tool_format == "pythonic":
-            candidates = [single_token_id(tok, "<function_calls>")]
+            candidates = [single_token_id(tok, FC_OPEN)]
         else:
             candidates = []
         return list(dict.fromkeys(i for i in candidates if i is not None))
