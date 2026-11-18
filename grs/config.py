@@ -7,8 +7,11 @@ Condition strings name a steering condition: "none", or "<direction><sign><dose>
 import dataclasses
 import hashlib
 import json
+import math
 import re
+import types
 from dataclasses import dataclass, field
+from typing import get_args, get_origin
 
 import yaml
 
@@ -30,6 +33,49 @@ def parse_cond(s: str) -> tuple[str | None, float, float]:
         raise ValueError(f"bad condition {s!r}: use 'none' or <name><+|->[dose], e.g. 'd+4', 'old+'")
     name, sign, dose = match.groups()
     return name, (1.0 if sign == "+" else -1.0), (float(dose) if dose else DEFAULT_DOSE)
+
+
+def _checked(name, value, tp):
+    """Return value checked against the field type tp; floats come back as float. Bad value: ValueError naming name.
+
+    Handles the types RunConfig uses: str, int, float (finite), X | None, list, list[X] and dict[str, X]. Every dict
+    field is a per-mode dict, so its keys must be exactly "off" and "on".
+    """
+    origin, args = get_origin(tp), get_args(tp)
+    if origin is types.UnionType:                       # X | None
+        if value is None and type(None) in args:
+            return None
+        (tp,) = [a for a in args if a is not type(None)]
+        return _checked(name, value, tp)
+    if tp is str:
+        if isinstance(value, str):
+            return value
+        want = "a string"
+    elif tp is int:
+        if isinstance(value, int) and not isinstance(value, bool):
+            return value
+        want = "an integer"
+    elif tp is float:
+        if isinstance(value, (int, float)) and not isinstance(value, bool):
+            try:
+                number = float(value)
+            except OverflowError:
+                number = math.inf
+            if math.isfinite(number):
+                return number
+        want = "a finite number"
+    elif tp is list or origin is list:
+        if isinstance(value, list):
+            return [_checked(f"{name}[{i}]", item, args[0]) for i, item in enumerate(value)] if args else list(value)
+        want = "a list"
+    elif origin is dict:
+        if not isinstance(value, dict) or set(value) != MODES:
+            keys = ", ".join(sorted(map(repr, value))) if isinstance(value, dict) else repr(value)
+            raise ValueError(f'{name} needs exactly the keys "off" and "on" (quote them in YAML), got {keys}')
+        return {mode: _checked(f"{name}[{mode!r}]", item, args[1]) for mode, item in value.items()}
+    else:
+        raise TypeError(f"no check for field {name} of type {tp!r}")
+    raise ValueError(f"{name} must be {want}, not {value!r}")
 
 
 @dataclass(kw_only=True)
@@ -56,7 +102,8 @@ class RunConfig:
     cont_cmds: int = 3                                  # commands per branch continuation
     turn_cap: dict[str, int] = field(default_factory=lambda: {"on": 12288, "off": 2048})
     ctx_cap: int = 32000
-    sampling: dict[str, list] = field(default_factory=lambda: {"off": [0.7, 0.8, 20], "on": [0.6, 0.95, 20]})
+    sampling: dict[str, list] = field(                  # per mode: [temperature, top-p, top-k]
+        default_factory=lambda: {"off": [0.7, 0.8, 20], "on": [0.6, 0.95, 20]})
     out_dir: str
     source_dir: str | None                              # reuse directions and untouched runs of an earlier run
     run_hours: float = 11
@@ -64,37 +111,35 @@ class RunConfig:
     seed: int = 0
 
     def __post_init__(self):
-        for name in ("prompt_conds", "branch_conds"):
-            conds = getattr(self, name)
-            if not isinstance(conds, list):
-                raise ValueError(f"{name} must be a list of condition strings, not {conds!r}")
-            for cond in conds:
-                parse_cond(cond)
+        for f in dataclasses.fields(self):              # type of every field; floats made float (same value, same hash)
+            setattr(self, f.name, _checked(f.name, getattr(self, f.name), f.type))
+        for mode, triple in self.sampling.items():
+            if len(triple) != 3:
+                raise ValueError(f"sampling[{mode!r}] must be [temperature, top-p, top-k], not {triple!r}")
+            self.sampling[mode] = [_checked(f"sampling[{mode!r}][{i}]", x, tp)
+                                   for i, (x, tp) in enumerate(zip(triple, (float, float, int)))]
+        for cond in self.prompt_conds + self.branch_conds:
+            parse_cond(cond)
         if self.steer_tasks not in STEER_TASKS:
             raise ValueError(f"steer_tasks must be one of {sorted(STEER_TASKS)}, not {self.steer_tasks!r}")
         if self.state_per not in STATE_PER:
             raise ValueError(f"state_per must be one of {sorted(STATE_PER)}, not {self.state_per!r}")
-        for name in ("prompt_reps", "turn_cap", "sampling"):
-            value = getattr(self, name)
-            if not isinstance(value, dict) or set(value) != MODES:
-                keys = sorted(map(repr, value)) if isinstance(value, dict) else value
-                raise ValueError(f'{name} needs exactly the keys "off" and "on" (quote them in YAML), got {keys}')
-        # Same value, same hash: 1 and 1.0 are the same layer fraction.
-        self.read_layers = [float(x) for x in self.read_layers]
-        self.steer_layer, self.run_hours, self.gpu_frac = float(self.steer_layer), float(self.run_hours), float(self.gpu_frac)
 
 
 def load_config(path: str, **overrides) -> RunConfig:
     """Load a YAML run config; overrides use the field names and replace YAML values. Bad keys or values: ValueError."""
     with open(path) as f:
-        data = yaml.safe_load(f)
+        try:
+            data = yaml.safe_load(f)
+        except yaml.YAMLError as error:
+            raise ValueError(f"{path}: not valid YAML: {error}") from error
     if not isinstance(data, dict):
         raise ValueError(f"{path}: a run config must be a YAML mapping of field names to values")
     known = {f.name for f in dataclasses.fields(RunConfig)}
     for source, keys in (("YAML key", data), ("override", overrides)):
-        unknown = sorted(set(keys) - known)
+        unknown = sorted(map(repr, set(keys) - known))  # repr first: YAML keys can be numbers too
         if unknown:
-            raise ValueError(f"{path}: unknown {source}(s) {unknown}")
+            raise ValueError(f"{path}: unknown {source}(s) {', '.join(unknown)}")
     data.update(overrides)
     required = {f.name for f in dataclasses.fields(RunConfig)
                 if f.default is dataclasses.MISSING and f.default_factory is dataclasses.MISSING}
@@ -113,5 +158,5 @@ def config_hash(cfg: RunConfig) -> str:
     data = dataclasses.asdict(cfg)
     for name in HASH_EXCLUDED:
         data.pop(name)
-    text = json.dumps(data, sort_keys=True, separators=(",", ":"))
+    text = json.dumps(data, sort_keys=True, separators=(",", ":"), allow_nan=False)  # NaN is not JSON
     return hashlib.sha256(text.encode()).hexdigest()

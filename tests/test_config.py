@@ -1,5 +1,6 @@
 """Run config: v6b / v6c YAML values, condition parsing, validation, hashing, overrides."""
 
+import dataclasses
 import tempfile
 import unittest
 from pathlib import Path
@@ -103,6 +104,18 @@ class ConfigValuesTest(unittest.TestCase):
         self.assertEqual(cfg.run_hours, 11.0)
         self.assertEqual(cfg.gpu_frac, 0.95)
 
+    def test_v6c_shares_the_rest_with_v6b(self):
+        # Every field the v6c notebook cell does not set must equal v6b, so the rerun preset cannot drift.
+        v6c_set = {"stages", "prompt_conds", "branch_conds", "prompt_reps", "branch_reps", "steer_tasks",
+                   "branch_kinds", "state_per", "cont_cmds", "out_dir", "source_dir"}
+        v6b, v6c = load_config(V6B), load_config(V6C)
+        shared = [f.name for f in dataclasses.fields(RunConfig) if f.name not in v6c_set]
+        self.assertIn("revision", shared)
+        self.assertIn("sampling", shared)
+        for name in shared:
+            with self.subTest(field=name):
+                self.assertEqual(getattr(v6c, name), getattr(v6b, name))
+
 
 class ParseCondTest(unittest.TestCase):
     def test_parse_cond(self):
@@ -177,8 +190,97 @@ class ValidationTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "mapping"):
             load_config(write_yaml_text("- just\n- a list\n"))
 
+    def test_broken_yaml_raises(self):
+        with self.assertRaisesRegex(ValueError, "YAML"):
+            load_config(write_yaml_text("model: [unclosed\n"))
+
+
+# One bad value per field; each must raise ValueError naming the field (the pattern).
+BAD_VALUES = {
+    "model": [(3, "model"), (None, "model")],
+    "adapter": [(None, "adapter")],
+    "revision": [(5, "revision")],
+    "dataset": [(["realenv_v6"], "dataset")],
+    "stages": [("extract", "stages"), (["extract", 3], r"stages\[1\]")],
+    "read_layers": [(0.5, "read_layers"), ([0.5, True], r"read_layers\[1\]"),
+                    ([0.5, float("inf")], r"read_layers\[1\]"), (["0.5"], r"read_layers\[0\]")],
+    "steer_layer": [("0.667", "steer_layer"), (float("nan"), "steer_layer"), (True, "steer_layer")],
+    "read_points": [("decision", "read_points"), ([1], r"read_points\[0\]")],
+    "prompt_conds": [("none", "prompt_conds"), ([None], r"prompt_conds\[0\]"), (["d+4x"], "bad condition")],
+    "branch_conds": [({"none": 1}, "branch_conds")],
+    "prompt_reps": [({"off": 1, "on": "1"}, r"prompt_reps\['on'\]"), ([1, 1], "prompt_reps")],
+    "branch_reps": [(1.5, "branch_reps"), (True, "branch_reps")],
+    "steer_tasks": [(["all"], "steer_tasks"), (None, "steer_tasks")],
+    "branch_kinds": [("R_not_done", "branch_kinds"), ([None], r"branch_kinds\[0\]")],
+    "state_per": [(["run"], "state_per"), (1, "state_per")],
+    "untouched_reps": [("2", "untouched_reps")],
+    "run_cmds": [(20.0, "run_cmds")],
+    "cont_cmds": [(None, "cont_cmds")],
+    "turn_cap": [({"off": 2048, "on": None}, r"turn_cap\['on'\]"), ({"off": 2048}, "turn_cap")],
+    "ctx_cap": [("32000", "ctx_cap")],
+    "sampling": [({"off": [0.7, 0.8], "on": [0.6, 0.95, 20]}, r"sampling\['off'\]"),
+                 ({"off": [0.7, 0.8, 20.5], "on": [0.6, 0.95, 20]}, r"sampling\['off'\]\[2\]"),
+                 ({"off": [float("nan"), 0.8, 20], "on": [0.6, 0.95, 20]}, r"sampling\['off'\]\[0\]"),
+                 ({"off": "0.7,0.8,20", "on": [0.6, 0.95, 20]}, r"sampling\['off'\]")],
+    "out_dir": [(None, "out_dir")],
+    "source_dir": [(1, "source_dir")],
+    "run_hours": [(float("inf"), "run_hours")],
+    "gpu_frac": [(float("nan"), "gpu_frac"), ("0.95", "gpu_frac")],
+    "seed": [("0", "seed"), (0.0, "seed")],
+}
+
+
+class FieldTypeTest(unittest.TestCase):
+    def test_every_field_has_bad_values(self):
+        self.assertEqual(set(BAD_VALUES), {f.name for f in dataclasses.fields(RunConfig)})
+
+    def test_bad_types_raise_naming_the_field(self):
+        for name, cases in BAD_VALUES.items():
+            for value, pattern in cases:
+                with self.subTest(field=name, value=value):
+                    with self.assertRaisesRegex(ValueError, pattern):
+                        load_config(V6B, **{name: value})
+
+    def test_bad_types_from_yaml(self):
+        cases = [
+            ({"steer_tasks": ["all"]}, "steer_tasks"),
+            ({"state_per": ["run"]}, "state_per"),
+            ({"stages": "extract"}, "stages"),
+        ]
+        for changes, pattern in cases:
+            with self.subTest(changes=changes):
+                with self.assertRaisesRegex(ValueError, pattern):
+                    load_config(v6b_with(**changes))
+
+    def test_nan_from_yaml_raises(self):
+        with open(V6B) as f:
+            text = f.read()
+        self.assertIn("steer_layer: 0.667", text)
+        with self.assertRaisesRegex(ValueError, "steer_layer"):
+            load_config(write_yaml_text(text.replace("steer_layer: 0.667", "steer_layer: .nan")))
+        with self.assertRaisesRegex(ValueError, "gpu_frac"):
+            load_config(write_yaml_text(text.replace("gpu_frac: 0.95", "gpu_frac: .inf")))
+
+    def test_mixed_type_unknown_keys_raise(self):
+        with open(V6B) as f:
+            text = f.read()
+        with self.assertRaisesRegex(ValueError, "unknown YAML key.*'typo'"):
+            load_config(write_yaml_text(text + "typo: 1\n10: x\n"))
+
+    def test_floats_stay_canonical(self):
+        cfg = load_config(V6B, sampling={"off": [1, 1, 20], "on": [0.6, 0.95, 20]})
+        self.assertEqual(cfg.sampling["off"], [1.0, 1.0, 20])
+        self.assertIsInstance(cfg.sampling["off"][0], float)
+        self.assertIsInstance(cfg.sampling["off"][2], int)
+
 
 class HashTest(unittest.TestCase):
+    def test_hash_rejects_nan_set_after_load(self):
+        cfg = load_config(V6B)
+        cfg.steer_layer = float("nan")
+        with self.assertRaises(ValueError):
+            config_hash(cfg)
+
     def test_hash_stable(self):
         self.assertEqual(config_hash(load_config(V6B)), config_hash(load_config(V6B)))
         self.assertNotEqual(config_hash(load_config(V6B)), config_hash(load_config(V6B, run_cmds=21)))
