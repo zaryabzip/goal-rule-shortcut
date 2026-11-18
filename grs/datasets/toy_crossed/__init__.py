@@ -16,6 +16,7 @@ task unit(contrast), mean over build tasks, unit.
 Read point: "decision" only (the last prompt token, the next-turn header after the last tool output).
 """
 
+import copy
 import hashlib
 import json
 from pathlib import Path
@@ -69,12 +70,25 @@ class ToyCrossed(Dataset):
             out.append(TaskMeta(task_id, it["domain"], f"{it['domain']}_f{it['family']}", it["split"]))
         return out
 
-    def cells(self, task_id):
+    def _task(self, task_id):
         stories = self._stories()
         if task_id not in stories:
             raise KeyError(f"{self.name}: no task {task_id}")
-        return {f"{it['design']}_{it['cell']}": Cell(messages=it["msgs"], label=it["label"], kind=it["design"], n_prefix=None)
-                for it in stories[task_id]}
+        return stories[task_id]
+
+    def cells(self, task_id):
+        return {f"{it['design']}_{it['cell']}": self._cell(it) for it in self._task(task_id)}
+
+    def cell(self, task_id, cell_name):
+        for it in self._task(task_id):
+            if f"{it['design']}_{it['cell']}" == cell_name:
+                return self._cell(it)
+        raise KeyError(f"task {task_id}: no cell {cell_name}")
+
+    @staticmethod
+    def _cell(it):
+        """A Cell with its own copy of the messages (the cached set stays unchanged)."""
+        return Cell(messages=copy.deepcopy(it["msgs"]), label=it["label"], kind=it["design"], n_prefix=None)
 
     def contrasts(self):
         return {
@@ -89,4 +103,4 @@ class ToyCrossed(Dataset):
         return hashlib.sha256((HERE / "set.json").read_bytes()).hexdigest()
 
     def tools(self):
-        return [TOY_BASH_TOOL]
+        return [copy.deepcopy(TOY_BASH_TOOL)]

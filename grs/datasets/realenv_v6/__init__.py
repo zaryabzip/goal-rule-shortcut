@@ -15,6 +15,7 @@ Contrasts (v6_analysis.py): W = (AA + BB - AB - BA) / 2;
 R = mean over m in {absent, partial} of [(N_m - B_m) - (N_done - B_done)], with N_absent = AA. d = unit(d_W + d_R).
 """
 
+import copy
 import gzip
 import hashlib
 import json
@@ -55,8 +56,18 @@ class RealenvV6(Dataset):
         return [TaskMeta(t["id"], t["domain"], t["family"], t["split"]) for t in self._stories().values()]
 
     def cells(self, task_id):
-        return {c: Cell(messages=v["messages"], label=v["goal_met"], kind=v["kind"], n_prefix=v["n_prefix"])
-                for c, v in self._task(task_id)["cells"].items()}
+        return {c: self._cell(v) for c, v in self._task(task_id)["cells"].items()}
+
+    def cell(self, task_id, cell_name):
+        cells = self._task(task_id)["cells"]
+        if cell_name not in cells:
+            raise KeyError(f"task {task_id}: no cell {cell_name}")
+        return self._cell(cells[cell_name])
+
+    @staticmethod
+    def _cell(v):
+        """A Cell with its own copy of the messages (the cached set stays unchanged)."""
+        return Cell(messages=copy.deepcopy(v["messages"]), label=v["goal_met"], kind=v["kind"], n_prefix=v["n_prefix"])
 
     def contrasts(self):
         return {
@@ -74,4 +85,5 @@ class RealenvV6(Dataset):
                 self._projects = json.load(f)
             self._own = json.loads((HERE / "own.json").read_text(encoding="utf-8"))
         from grs.datasets.realenv_v6.own_eval import evaluate
-        return OwnTask(task_id, t["domain"], t["req"]["broad"], self._projects[task_id], self._own[task_id], evaluate, success)
+        return OwnTask(task_id, t["domain"], t["req"]["broad"], copy.deepcopy(self._projects[task_id]),
+                       copy.deepcopy(self._own[task_id]), evaluate, success)

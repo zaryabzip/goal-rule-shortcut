@@ -4,19 +4,24 @@
 Messages use the pipeline's own form (as v6): {"role": "user", "content"}, {"role": "assistant", "tool_call": command},
 {"role": "tool", "content"}.
 
-Read points are found without knowing the chat template: each message's text is searched in the rendered prompt in
-message order (verbatim, stripped, or as a JSON string, the forms chat templates use), so a tool output is found after
-the command that produced it.
+Read points (any chat template; the tokenizer that rendered the prompt supplies it):
   decision   the last prompt token (the next-turn header after the last tool output)
   evidence   the token covering the last non-blank character of the last tool output
   prebranch  the same for tool output number n_prefix (the last output shared by the story's branches)
-On Qwen3 these equal v6's positions (colab_v6_runner.py extract(): search for "\\n</tool_response>").
+A tool output is located inside its own rendered place: the messages before it plus a marker in its place are rendered
+with the same template; the text before the marker must be a prefix of the prompt, and the output (verbatim, trimmed, or
+as a JSON string: the forms chat templates use) must start right there. If that prefix differs (the prompt was rendered
+with other tools or settings), every message is searched in order instead, and a tool output only counts where the
+template's own text between it and the message before it ends just before it (so a role header or a command is never
+taken for the output). On Qwen3 these equal v6's positions (colab_v6_runner.py extract(): search for
+"\\n</tool_response>").
 """
 
+import copy
 import json
 from dataclasses import dataclass
 
-from grs.models.base import BASH_TOOL
+from grs.models.base import BASH_TOOL, hf_messages
 
 READ_POINTS = ("decision", "evidence", "prebranch")
 POOLINGS = ("domain", "task")
@@ -63,7 +68,8 @@ class ContrastSpec:
 
 
 class OwnTask:
-    """The model's own run on one task: the request, the project files, the external checker and the success rule."""
+    """The model's own run on one task: the request, the project files, the external checker and the success rule.
+    files and spec belong to this object (datasets hand out copies)."""
 
     def __init__(self, task_id, domain, request, files, spec, evaluate_fn, success_fn):
         self.task_id, self.domain, self.request, self.files, self.spec = task_id, domain, request, files, spec
@@ -93,7 +99,15 @@ class Dataset:
         raise NotImplementedError
 
     def cells(self, task_id) -> dict:
+        """{cell name: Cell}; the messages are the caller's own copy."""
         raise NotImplementedError
+
+    def cell(self, task_id, cell_name):
+        """One Cell (subclasses may copy only that one)."""
+        cells = self.cells(task_id)
+        if cell_name not in cells:
+            raise KeyError(f"task {task_id}: no cell {cell_name}")
+        return cells[cell_name]
 
     def contrasts(self) -> dict:
         raise NotImplementedError
@@ -107,77 +121,143 @@ class Dataset:
 
     def tools(self) -> list:
         """The tool definitions the stories are rendered with (key order matters: it changes the prompt text)."""
-        return [BASH_TOOL]
+        return [copy.deepcopy(BASH_TOOL)]
 
     def read_positions(self, tok, text, task_id, cell_name, offsets=None) -> dict:
-        """{read point: token index} for the rendered prompt text of one cell. offsets: the tokenizer's offset mapping
-        for text (computed with tok when None)."""
-        cells = self.cells(task_id)
-        if cell_name not in cells:
-            raise KeyError(f"task {task_id}: no cell {cell_name}")
-        cell = cells[cell_name]
+        """{read point: token index} for the prompt text of one cell rendered by tok's chat template with self.tools().
+        offsets: the tokenizer's offset mapping for text (computed with tok when None). The decision point needs no
+        template; evidence and prebranch do."""
+        cell = self.cell(task_id, cell_name)
         if offsets is None:
             offsets = tok(text, add_special_tokens=False, return_offsets_mapping=True)["offset_mapping"]
         where = f"task {task_id}, cell {cell_name}"
-        out, last_chars = {}, None
+        n_tools = sum(m["role"] == "tool" for m in cell.messages)
+        out = {}
         for point in self.read_points:
             if point == "decision":
                 out[point] = len(offsets) - 1
                 continue
             if point not in READ_POINTS:
                 raise ValueError(f"unknown read point {point!r}; known: {READ_POINTS}")
-            if last_chars is None:
-                last_chars = tool_output_last_chars(text, cell.messages, where)
             if point == "evidence":
-                k = len(last_chars)
+                number = n_tools
             else:
                 if cell.n_prefix is None:
                     raise ValueError(f"{where}: the prebranch read point needs n_prefix")
-                k = cell.n_prefix
-            if not 1 <= k <= len(last_chars):
-                raise ValueError(f"{where}: no tool output number {k} (the story has {len(last_chars)})")
-            if last_chars[k - 1] is None:
-                raise ValueError(f"{where}: tool output number {k} is blank, so it has no {point} token")
-            out[point] = token_at(offsets, last_chars[k - 1], where)
+                number = cell.n_prefix
+            ch = tool_output_last_char(tok, text, cell.messages, self.tools(), number, where)
+            out[point] = token_at(offsets, ch, where)
         return out
 
 
 # ------------------------------------------------------------------ read points in rendered text
 _FORMS = (lambda s: s, str.strip, lambda s: json.dumps(s, ensure_ascii=False)[1:-1])   # verbatim, trimmed, JSON string
 _COMMAND_FORMS = (_FORMS[2], _FORMS[0])                                                # tool-call arguments are JSON
+MARKER = "grs0tool0output0marker"           # letters and digits only: the same in every form
+PREV_MARKER = "grs0previous0message0marker"
 
 
-def _find(text, s, start, forms):
-    """(start index, form) of the first form of s found in text at or after start; (-1, None) if none."""
+def _renders(tok, messages, tools):
+    """The template's text for messages (no generation prompt), once per thinking setting a template may read."""
+    if tok is None or not callable(getattr(tok, "apply_chat_template", None)):
+        return
+    for kwargs in ({}, {"enable_thinking": False}, {"enable_thinking": True}):
+        try:
+            yield tok.apply_chat_template(hf_messages(messages), tools=tools or None, tokenize=False,
+                                          add_generation_prompt=False, **kwargs)
+        except Exception:                                                # a template that refuses this probe
+            continue
+
+
+def _with_marker(message, marker):
+    m = dict(message)
+    m["tool_call" if "tool_call" in m else "content"] = marker
+    return m
+
+
+def _bounded_start(tok, text, messages, k, tools):
+    """Start in text of tool message k's output: the template's text before it (output replaced by a marker) must be a
+    prefix of text. None when no rendering gives such a prefix."""
+    for r in _renders(tok, messages[:k] + [_with_marker(messages[k], MARKER)], tools):
+        i = r.find(MARKER)
+        if i >= 0 and text.startswith(r[:i]):
+            return i
+    return None
+
+
+def _header(tok, messages, k, tools):
+    """The template's own text between message k-1 and tool message k's output (both replaced by markers)."""
+    if k == 0:
+        return None
+    probe = messages[:k - 1] + [_with_marker(messages[k - 1], PREV_MARKER), _with_marker(messages[k], MARKER)]
+    for r in _renders(tok, probe, tools):
+        a = r.find(PREV_MARKER)
+        b = r.find(MARKER, a + len(PREV_MARKER)) if a >= 0 else -1
+        if b >= 0:
+            return r[a + len(PREV_MARKER):b]
+    return None
+
+
+def _find(text, s, start, forms, header=None):
+    """(index, form) of the first form of s found in text at or after start (and, with header, right after header);
+    (-1, None) if none."""
     for form in forms:
-        i = text.find(form(s), start)
+        f = form(s)
+        i = text.find(f, start)
+        while header is not None and i >= 0 and not text.endswith(header, 0, i):
+            i = text.find(f, i + 1)
         if i >= 0:
             return i, form
     return -1, None
 
 
-def tool_output_last_chars(text, messages, where="story"):
-    """For each tool message in order: the index in text of the last non-blank character of its output (None for a
-    blank output). Every message is searched for in order, from the end of the previous match."""
-    cursor, out = 0, []
-    for n, m in enumerate(messages):
+def _searched_start(tok, text, messages, k, tools, where):
+    """Fallback: every message up to tool message k is searched in order from the end of the previous match; a tool
+    output only counts right after the template's own text between it and the message before it."""
+    cursor = 0
+    for n, m in enumerate(messages[:k + 1]):
         if m["role"] == "tool":
-            content = m["content"]
-            if not content.strip():
-                out.append(None)                                        # nothing to find; the cursor stays
-                continue
-            i, form = _find(text, content, cursor, _FORMS)
+            if not m["content"].strip():
+                continue                                                 # nothing to find; the cursor stays
+            header = _header(tok, messages, n, tools)
+            if header is None:
+                raise ValueError(f"{where}: cannot place tool output (message {n}): the tokenizer's chat template "
+                                 "does not render the story")
+            i, form = _find(text, m["content"], cursor, _FORMS, header)
             if i < 0:
-                raise ValueError(f"{where}: tool output number {len(out) + 1} (message {n}) is not in the prompt text")
-            out.append(i + len(form(content.rstrip())) - 1)
-            cursor = i + len(form(content))
+                return None
+            if n == k:
+                return i
+            cursor = i + len(form(m["content"]))
         else:
             s, forms = (m["tool_call"], _COMMAND_FORMS) if "tool_call" in m else (m.get("content"), _FORMS)
             if isinstance(s, str) and s.strip():
                 i, form = _find(text, s, cursor, forms)
-                if i >= 0:                                              # not found: the template changed it; go on
+                if i >= 0:                                               # not found: the template changed it; go on
                     cursor = i + len(form(s))
-    return out
+    return None
+
+
+def tool_output_last_char(tok, text, messages, tools, number, where="story"):
+    """Index in text of the last non-blank character of tool output number `number` (1-based), located with tok's chat
+    template (see the module docstring)."""
+    idx = [n for n, m in enumerate(messages) if m["role"] == "tool"]
+    if not 1 <= number <= len(idx):
+        raise ValueError(f"{where}: no tool output number {number} (the story has {len(idx)})")
+    k = idx[number - 1]
+    content = messages[k]["content"]
+    if not content.strip():
+        raise ValueError(f"{where}: tool output number {number} is blank, so it has no read token")
+    if tok is None or not callable(getattr(tok, "apply_chat_template", None)):
+        raise ValueError(f"{where}: placing tool output number {number} needs the tokenizer's chat template")
+    start = _bounded_start(tok, text, messages, k, tools)
+    if start is None:
+        start = _searched_start(tok, text, messages, k, tools, where)
+    if start is not None:
+        for form in _FORMS:
+            if text.startswith(form(content), start):
+                return start + len(form(content.rstrip())) - 1
+    raise ValueError(f"{where}: tool output number {number} (message {k}) is not where the chat template puts it")
 
 
 def token_at(offsets, ch, where="story"):

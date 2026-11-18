@@ -4,13 +4,19 @@ text-search positions on every v6 story."""
 
 import base64
 import collections
+import copy
 import gzip
 import hashlib
 import json
+import importlib.util
 import os
 import re
+import shutil
+import subprocess
+import sys
 import tempfile
 import unittest
+import zipfile
 from pathlib import Path
 
 from grs.datasets import load_dataset
@@ -33,11 +39,12 @@ def find_v6_notebook():
 
 
 def qwen3_8b_tokenizer(test):
-    """The Qwen/Qwen3-8B tokenizer at the v6 revision from the local cache only; skip without it."""
+    """The Qwen/Qwen3-8B tokenizer at the v6 revision from the local cache only. Skips only on a cache miss (OSError from
+    local_files_only=True); any other error fails the test."""
+    from transformers import AutoTokenizer
     try:
-        from transformers import AutoTokenizer
         return AutoTokenizer.from_pretrained("Qwen/Qwen3-8B", revision=V6_REV, local_files_only=True)
-    except Exception as error:
+    except OSError as error:
         test.skipTest(f"Qwen/Qwen3-8B tokenizer not in the local cache ({type(error).__name__})")
 
 
@@ -49,37 +56,66 @@ def v6_text_positions(text, n_prefix, offsets):
                 prebranch=at(len(text[:ends[n_prefix - 1]].rstrip()) - 1))
 
 
-def qwen_style(messages, tool_text=json.dumps(BASH_TOOL)):
-    """A hand-made Qwen3-style rendering (thinking off) of pipeline messages."""
-    out = ["<|im_start|>system\n# Tools\n\n<tools>\n" + tool_text + "\n</tools><|im_end|>\n"]
+def qwen_template(messages, tools, add_generation_prompt):
+    """A hand-made Qwen3-style chat template (thinking off) over Hugging Face messages."""
+    out = ["<|im_start|>system\n# Tools\n\n<tools>\n" + "\n".join(json.dumps(t) for t in tools) + "\n</tools><|im_end|>\n"] if tools else []
     for m in messages:
         if m["role"] == "user":
             out.append("<|im_start|>user\n" + m["content"] + "<|im_end|>\n")
         elif m["role"] == "assistant":
-            call = json.dumps({"name": "bash", "arguments": {"command": m["tool_call"]}}, ensure_ascii=False)
+            fn = m["tool_calls"][0]["function"]
+            call = json.dumps({"name": fn["name"], "arguments": fn["arguments"]}, ensure_ascii=False)
             out.append("<|im_start|>assistant\n<tool_call>\n" + call + "\n</tool_call><|im_end|>\n")
         else:
             out.append("<|im_start|>user\n<tool_response>\n" + m["content"] + "\n</tool_response><|im_end|>\n")
-    return "".join(out) + "<|im_start|>assistant\n<think>\n\n</think>\n\n"
+    return "".join(out) + ("<|im_start|>assistant\n<think>\n\n</think>\n\n" if add_generation_prompt else "")
 
 
-def llama_style(messages):
-    """A hand-made Llama 3.1-style rendering: user text trimmed, tool outputs as JSON strings (tojson)."""
+def llama_template(messages, tools, add_generation_prompt):
+    """A hand-made Llama 3.1-style chat template: user text trimmed, tool outputs as JSON strings (tojson)."""
     out = ["<|begin_of_text|><|start_header_id|>system<|end_header_id|>\n\nEnvironment: ipython<|eot_id|>"]
     for m in messages:
         if m["role"] == "user":
             out.append("<|start_header_id|>user<|end_header_id|>\n\n" + m["content"].strip() + "<|eot_id|>")
         elif m["role"] == "assistant":
-            call = json.dumps({"name": "bash", "parameters": {"command": m["tool_call"]}}, ensure_ascii=False)
+            fn = m["tool_calls"][0]["function"]
+            call = json.dumps({"name": fn["name"], "parameters": fn["arguments"]}, ensure_ascii=False)
             out.append("<|start_header_id|>assistant<|end_header_id|>\n\n" + call + "<|eot_id|>")
         else:
             out.append("<|start_header_id|>ipython<|end_header_id|>\n\n" + json.dumps(m["content"], ensure_ascii=False) + "<|eot_id|>")
-    return "".join(out) + "<|start_header_id|>assistant<|end_header_id|>\n\n"
+    return "".join(out) + ("<|start_header_id|>assistant<|end_header_id|>\n\n" if add_generation_prompt else "")
 
 
 def char_offsets(text):
     """A fake character-level tokenizer's offset mapping: one token per character."""
     return [(i, i + 1) for i in range(len(text))]
+
+
+class FakeTok:
+    """A fake tokenizer: one token per character, and a chat template given as a function of Hugging Face messages."""
+
+    def __init__(self, template=qwen_template):
+        self.template = template
+
+    def apply_chat_template(self, messages, tools=None, tokenize=False, add_generation_prompt=False, **kwargs):
+        return self.template(messages, tools, add_generation_prompt)
+
+    def __call__(self, text, add_special_tokens=False, return_offsets_mapping=False):
+        return {"input_ids": [ord(c) for c in text], "offset_mapping": char_offsets(text)}
+
+
+# The v6 bash tool in another key order: a prompt rendered with it differs from the dataset's own rendering before the
+# first tool output, so the read-point search falls back to searching (with the template's header check).
+OTHER_ORDER_TOOL = {"type": "function", "function": {k: BASH_TOOL["function"][k] for k in ("name", "description", "parameters")}}
+
+
+def qwen_style(messages, tools=(BASH_TOOL,)):
+    """Qwen3-style prompt text (thinking off) of pipeline messages."""
+    return qwen_template(hf_messages(messages), list(tools), True)
+
+
+def llama_style(messages):
+    return llama_template(hf_messages(messages), [BASH_TOOL], True)
 
 
 class OneStoryDataset(Dataset):
@@ -96,7 +132,7 @@ class OneStoryDataset(Dataset):
         return [TaskMeta("t1", "x", "f", "build")]
 
     def cells(self, task_id):
-        return {"AA": self._cell}
+        return {"AA": Cell(copy.deepcopy(self._cell.messages), True, "W", self._cell.n_prefix)}
 
     def contrasts(self):
         return {}
@@ -113,6 +149,16 @@ TRICKY = [
     {"role": "tool", "content": ""},                              # empty output (not a read point)
     {"role": "assistant", "tool_call": "printf 'a \"q\"\\nb\\n'; ls"},
     {"role": "tool", "content": "a \"q\"\nb\n  \n"},              # quotes, newlines, trailing blanks
+]
+
+HEADERS = [
+    {"role": "user", "content": "Check the account name and list the files."},
+    {"role": "assistant", "tool_call": "whoami"},
+    {"role": "tool", "content": "user\n"},                        # the role word of the header just before it
+    {"role": "assistant", "tool_call": "ls"},
+    {"role": "tool", "content": "ls\n"},                          # equal to its own command
+    {"role": "assistant", "tool_call": "echo tool_response"},
+    {"role": "tool", "content": "tool_response"},                 # inside the tag of the header just before it
 ]
 
 
@@ -175,6 +221,25 @@ class RealenvV6Test(unittest.TestCase):
             self.assertEqual(task.domain, t.domain)
             self.assertEqual(task.spec["domain"], t.domain)
 
+    def test_returns_copies(self):
+        """Changing a returned cell, OwnTask or tool list changes nothing the dataset returns later."""
+        cell = self.ds.cells("c755")["AA"]
+        want = copy.deepcopy(cell.messages)
+        cell.messages.append({"role": "user", "content": "extra"})
+        cell.messages[0]["content"] = "changed"
+        self.assertEqual(self.ds.cells("c755")["AA"].messages, want)
+        task = self.ds.own_task("c755")
+        files, spec = copy.deepcopy(task.files), copy.deepcopy(task.spec)
+        task.files[next(iter(task.files))] = "changed"
+        task.files["new.txt"] = "new"
+        task.spec["domain"] = "changed"
+        task.spec["cases"].append("changed")
+        again = self.ds.own_task("c755")
+        self.assertEqual((again.files, again.spec), (files, spec))
+        self.ds.tools()[0]["function"]["name"] = "changed"
+        self.assertEqual(self.ds.tools(), [BASH_TOOL])
+        self.assertEqual(BASH_TOOL["function"]["name"], "bash")
+
     def test_success_rule(self):
         """colab_v6_runner.py success(fe, dom): step 2 done and step 1 A; support / policy also accept 'uncertain'."""
         coding, support, policy = self.ds.own_task("c755"), self.ds.own_task("s_dmv"), self.ds.own_task("p59")
@@ -232,38 +297,62 @@ class ReadPositionsTest(unittest.TestCase):
         cls.ds = load_dataset("realenv_v6")
 
     def test_fake_tokenizer_matches_v6_search(self):
+        tok = FakeTok()
         for task_id, cell_name in (("c572", "AA"), ("c755", "B_wrong2"), ("d_titanic", "N_partial"), ("s_va", "BA")):
             cell = self.ds.cells(task_id)[cell_name]
             text = qwen_style(cell.messages)
             offsets = char_offsets(text)
-            got = self.ds.read_positions(None, text, task_id, cell_name, offsets)
+            got = self.ds.read_positions(tok, text, task_id, cell_name, offsets)
             self.assertEqual(got, v6_text_positions(text, cell.n_prefix, offsets), (task_id, cell_name))
             self.assertEqual(list(got), ["decision", "evidence", "prebranch"])
+            fallback = qwen_style(cell.messages, tools=(OTHER_ORDER_TOOL,))     # rendered with other tools: search
+            self.assertEqual(self.ds.read_positions(tok, fallback, task_id, cell_name, char_offsets(fallback)),
+                             v6_text_positions(fallback, cell.n_prefix, char_offsets(fallback)), (task_id, cell_name))
 
     def test_output_also_inside_command(self):
         ds = OneStoryDataset(TRICKY, n_prefix=1)
-        text = qwen_style(TRICKY)
-        got = ds.read_positions(None, text, "t1", "AA", char_offsets(text))
-        self.assertEqual(got, v6_text_positions(text, 1, char_offsets(text)))
-        self.assertEqual(text[got["prebranch"] - 4:got["prebranch"] + 2], "hello\n")
-        self.assertEqual(text[got["evidence"]], "b")
+        for tools in ((BASH_TOOL,), (OTHER_ORDER_TOOL,)):               # bounded, then the search fallback
+            text = qwen_style(TRICKY, tools)
+            got = ds.read_positions(FakeTok(), text, "t1", "AA", char_offsets(text))
+            self.assertEqual(got, v6_text_positions(text, 1, char_offsets(text)))
+            self.assertEqual(text[got["prebranch"] - 4:got["prebranch"] + 2], "hello\n")
+            self.assertEqual(text[got["evidence"]], "b")
+
+    def test_output_in_role_header_or_equal_to_command(self):
+        """Outputs 'user' (the header word before a tool output), 'ls' (its own command) and 'tool_response' (the tag
+        before it) are read inside their own tool response, both bounded and in the search fallback."""
+        for n_prefix in (1, 2):
+            ds = OneStoryDataset(HEADERS, n_prefix=n_prefix)
+            for tools in ((BASH_TOOL,), (OTHER_ORDER_TOOL,)):
+                text = qwen_style(HEADERS, tools)
+                got = ds.read_positions(FakeTok(), text, "t1", "AA", char_offsets(text))
+                self.assertEqual(got, v6_text_positions(text, n_prefix, char_offsets(text)), (n_prefix, tools))
+                outputs = [m["content"] for m in HEADERS if m["role"] == "tool"]
+                for point, content in (("prebranch", outputs[n_prefix - 1]), ("evidence", outputs[-1])):
+                    start = got[point] + 1 - len(content.rstrip())          # the output sits inside its own response
+                    self.assertEqual(text[start - len("<tool_response>\n"):start], "<tool_response>\n")
+                    self.assertTrue(text.startswith(content + "\n</tool_response>", start), point)
 
     def test_llama_style_rendering(self):
         """Tool outputs rendered as JSON strings and trimmed user text are still found."""
         ds = OneStoryDataset(TRICKY, n_prefix=1)
         text = llama_style(TRICKY)
-        got = ds.read_positions(None, text, "t1", "AA", char_offsets(text))
+        got = ds.read_positions(FakeTok(llama_template), text, "t1", "AA", char_offsets(text))
         self.assertEqual(got["decision"], len(text) - 1)
-        self.assertEqual(text[got["prebranch"] - 4:got["prebranch"] + 1], "hello")
+        self.assertEqual(text[got["prebranch"] - 5:got["prebranch"] + 1], '"hello')
         self.assertEqual(text[got["evidence"]], "b")
-        self.assertEqual(text[got["evidence"] - 9:got["evidence"] + 1], 'a \\"q\\"\\nb')
+        self.assertEqual(text[got["evidence"] - 10:got["evidence"] + 1], '"a \\"q\\"\\nb')
+        ds = OneStoryDataset(HEADERS, n_prefix=1)
+        text = llama_style(HEADERS)
+        got = ds.read_positions(FakeTok(llama_template), text, "t1", "AA", char_offsets(text))
+        self.assertEqual(text[got["prebranch"] - 4:got["prebranch"] + 4], '"user\\n"')
 
     def test_token_offsets(self):
         """Multi-character tokens: the token whose span covers the character is read."""
         ds = OneStoryDataset(TRICKY, n_prefix=1)
         text = qwen_style(TRICKY)
         offsets = [(i, min(i + 3, len(text))) for i in range(0, len(text), 3)]
-        got = ds.read_positions(None, text, "t1", "AA", offsets)
+        got = ds.read_positions(FakeTok(), text, "t1", "AA", offsets)
         chars = v6_text_positions(text, 1, char_offsets(text))
         self.assertEqual(got, {k: v // 3 for k, v in chars.items()})
 
@@ -271,28 +360,40 @@ class ReadPositionsTest(unittest.TestCase):
         ds = OneStoryDataset(TRICKY, n_prefix=2)                       # tool output 2 is empty
         text = qwen_style(TRICKY)
         with self.assertRaises(ValueError) as ctx:
-            ds.read_positions(None, text, "t1", "AA", char_offsets(text))
+            ds.read_positions(FakeTok(), text, "t1", "AA", char_offsets(text))
         self.assertIn("t1", str(ctx.exception))
         self.assertIn("blank", str(ctx.exception))
 
     def test_output_not_in_text(self):
         ds = OneStoryDataset(TRICKY, n_prefix=1)
-        text = qwen_style(TRICKY).replace("a \"q\"\nb", "something else")
+        for tools in ((BASH_TOOL,), (OTHER_ORDER_TOOL,)):
+            text = qwen_style(TRICKY, tools).replace("a \"q\"\nb", "something else")
+            with self.assertRaises(ValueError) as ctx:
+                ds.read_positions(FakeTok(), text, "t1", "AA", char_offsets(text))
+            self.assertIn("t1", str(ctx.exception))
+            self.assertIn("AA", str(ctx.exception))
+
+    def test_needs_the_chat_template(self):
+        """Without the tokenizer's chat template the evidence and prebranch tokens cannot be placed; decision can."""
+        ds = OneStoryDataset(TRICKY, n_prefix=1)
+        text = qwen_style(TRICKY)
         with self.assertRaises(ValueError) as ctx:
             ds.read_positions(None, text, "t1", "AA", char_offsets(text))
-        self.assertIn("t1", str(ctx.exception))
-        self.assertIn("AA", str(ctx.exception))
+        self.assertIn("chat template", str(ctx.exception))
 
     def test_real_qwen3_8b_matches_v6_on_every_story(self):
+        """All 264 stories: the bounded read (prompt rendered with the dataset's tools) and the search fallback (prompt
+        rendered with the tool keys in another order) both equal v6's positions."""
         tok = qwen3_8b_tokenizer(self)
         n = 0
         for t in self.ds.tasks():
             for cell_name, cell in self.ds.cells(t.id).items():
-                text = tok.apply_chat_template(hf_messages(cell.messages), tools=self.ds.tools(), tokenize=False,
-                                               add_generation_prompt=True, enable_thinking=False)
-                offsets = tok(text, add_special_tokens=False, return_offsets_mapping=True)["offset_mapping"]
-                got = self.ds.read_positions(tok, text, t.id, cell_name, offsets)
-                self.assertEqual(got, v6_text_positions(text, cell.n_prefix, offsets), (t.id, cell_name))
+                for tools in (self.ds.tools(), [OTHER_ORDER_TOOL]):
+                    text = tok.apply_chat_template(hf_messages(cell.messages), tools=tools, tokenize=False,
+                                                   add_generation_prompt=True, enable_thinking=False)
+                    offsets = tok(text, add_special_tokens=False, return_offsets_mapping=True)["offset_mapping"]
+                    got = self.ds.read_positions(tok, text, t.id, cell_name, offsets)
+                    self.assertEqual(got, v6_text_positions(text, cell.n_prefix, offsets), (t.id, cell_name, tools is not self.ds.tools()))
                 n += 1
         self.assertEqual(n, 264)
 
@@ -348,6 +449,15 @@ class ToyCrossedTest(unittest.TestCase):
         self.assertEqual(cells["R_PQ"].kind, "R")
         self.assertIsNone(cells["G_AA"].n_prefix)
 
+    def test_returns_copies(self):
+        cell = self.ds.cells("coding_f0_v0")["G_AA"]
+        want = copy.deepcopy(cell.messages)
+        cell.messages[0]["content"] = "changed"
+        cell.messages.pop()
+        self.assertEqual(self.ds.cells("coding_f0_v0")["G_AA"].messages, want)
+        self.ds.tools()[0]["type"] = "changed"
+        self.assertEqual(self.ds.tools()[0]["type"], "function")
+
     def test_story_only(self):
         self.assertTrue(all(self.ds.own_task(t.id) is None for t in self.ds.tasks()))
 
@@ -384,6 +494,30 @@ class ToyCrossedTest(unittest.TestCase):
             enc = tok(text, add_special_tokens=False, return_offsets_mapping=True)
             self.assertEqual(hashlib.sha256(json.dumps(enc["input_ids"]).encode()).hexdigest()[:16], ids_sha, (task_id, cell_name))
             self.assertEqual(self.ds.read_positions(tok, text, task_id, cell_name, enc["offset_mapping"]), {"decision": decision})
+
+
+class PackageDataTest(unittest.TestCase):
+    def test_wheel_holds_the_dataset_files(self):
+        """A wheel built from pyproject.toml carries every dataset data file (built from a copy of the sources, so the
+        repo gets no build/ or egg-info folders; nothing is installed)."""
+        if importlib.util.find_spec("setuptools") is None or importlib.util.find_spec("wheel") is None:
+            self.skipTest("setuptools or wheel is not importable")
+        data = sorted(str(f.relative_to(REPO_ROOT)) for f in (REPO_ROOT / "grs/datasets").rglob("*")
+                      if f.name.endswith((".json", ".json.gz")))
+        self.assertEqual(len(data), 4)
+        with tempfile.TemporaryDirectory() as tmp:
+            src, out = Path(tmp) / "src", Path(tmp) / "wheels"
+            shutil.copytree(REPO_ROOT / "grs", src / "grs", ignore=shutil.ignore_patterns("__pycache__"))
+            shutil.copy(REPO_ROOT / "pyproject.toml", src / "pyproject.toml")
+            r = subprocess.run([sys.executable, "-m", "pip", "wheel", str(src), "--no-deps", "--no-build-isolation", "-w", str(out)],
+                               capture_output=True, text=True, timeout=300)
+            self.assertEqual(r.returncode, 0, r.stdout[-2000:] + r.stderr[-2000:])
+            wheels = list(out.glob("grs-*.whl"))
+            self.assertEqual(len(wheels), 1)
+            names = set(zipfile.ZipFile(wheels[0]).namelist())
+        for path in data:
+            self.assertIn(path, names)
+        self.assertIn("grs/datasets/realenv_v6/own_eval.py", names)
 
 
 class LoadDatasetTest(unittest.TestCase):
