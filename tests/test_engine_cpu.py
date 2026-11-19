@@ -9,6 +9,7 @@ import copy
 import importlib.util
 import logging
 import unittest
+import warnings
 from contextlib import contextmanager
 
 try:
@@ -48,18 +49,30 @@ def tiny_olmo3_sliding(seed=0):
     return Olmo3ForCausalLM(cfg).double().eval()
 
 
+FALLBACK_NOTICES = ("fast path is not available", "falling back to its reference PyTorch implementation")
+
+
+class _DropNotices(logging.Filter):
+    def filter(self, record):
+        return not any(f in record.getMessage() for f in FALLBACK_NOTICES)
+
+
 @contextmanager
-def quiet(*names):
-    """Silence the named loggers (expected warnings only, e.g. the linear-attention CPU fallback notice)."""
-    loggers = [logging.getLogger(n) for n in names]
-    levels = [lg.level for lg in loggers]
-    for lg in loggers:
-        lg.setLevel(logging.ERROR)
+def quiet_fallback_notices():
+    """Drop only the linear-attention CPU fallback notices (expected on a CPU without fla / causal-conv1d), on every
+    handler of the transformers and root loggers and as warnings; anything else still shows."""
+    handlers = logging.getLogger("transformers").handlers + logging.getLogger().handlers
+    drop = _DropNotices()
+    for h in handlers:
+        h.addFilter(drop)
     try:
-        yield
+        with warnings.catch_warnings():
+            for f in FALLBACK_NOTICES:
+                warnings.filterwarnings("ignore", message=f".*{f}")
+            yield
     finally:
-        for lg, level in zip(loggers, levels):
-            lg.setLevel(level)
+        for h in handlers:
+            h.removeFilter(drop)
 
 
 def tiny_hybrid(kind, seed=0):
@@ -82,7 +95,7 @@ def tiny_hybrid(kind, seed=0):
         from transformers.models.qwen3_5.configuration_qwen3_5 import Qwen3_5TextConfig
         cfg = Qwen3_5TextConfig(**common)
         cls = modeling_qwen3_5.Qwen3_5ForCausalLM
-    with quiet(f"transformers.models.{kind}.modeling_{kind}"):     # "fast path is not available": CPU fallback
+    with quiet_fallback_notices():
         model = cls(cfg).eval()
     return model.float() if kind == "qwen3_next" else model.double()
 
@@ -610,6 +623,10 @@ class HybridTest(unittest.TestCase):
         return float((full - multi).abs().max())
 
     def check(self, kind):
+        with quiet_fallback_notices():
+            return self._check(kind)
+
+    def _check(self, kind):
         model = tiny_hybrid(kind)
         diff = self.continuation_diff(model)
         ok = diff < 1e-4
