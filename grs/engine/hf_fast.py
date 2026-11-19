@@ -32,8 +32,11 @@ Design (task 6 rulings, fix rounds 1-2; Codex speed review experiments/realenv/r
   a uniform u keyed by (pair, think, turn index, token index in the turn) and cfg.seed (0: the original key): a
   counter-based splitmix64 stream. A run draws the same tokens whatever batch it is in; runs of one pair share draws
   across conditions. One .tolist() readback per decode step.
-- Recording (test switch): a token's log-probs are recorded only when the token is committed (_record), so a decode
-  step that fails and is retried leaves no row behind.
+- Recording (test switch): only committed tokens keep a row. In a batched decode step the rows are recorded inside the
+  step's OOM-protected region, after sampling and before the step is committed (_rec_rows); an OOM there (for example
+  in a recording function's lp.float()) removes the rows this step recorded, leaves the step uncommitted and goes to
+  the normal recovery, which retries the step. Joins and hybrid turns record one token at a time when it is committed
+  (_record).
 - Steering: the hook adds the vector at absolute positions >= p0, in prefill and decode (hooks.py).
 - Attention: setup(attention="grs_sdpa_gqa") switches the model, for this engine's forwards only, to grouped-query
   SDPA without repeat_kv (attention.py); off by default, bench.py measures both.
@@ -367,9 +370,33 @@ class FastEngine(Engine):
             self._apply_force(nxt, rows)
         return nxt
 
+    def _rec_rows(self, rows):
+        """Record each row's sampled-token log-probs (record on) before the step is committed: all rows or none. On an
+        exception (an OOM in a recording function) the rows recorded here are removed (a recording function's
+        rollback(run, n), or the trace's last entry) and the exception is raised. len(r.partial) is each index."""
+        if not self._lp:
+            return
+        done = []
+        try:
+            for r in rows:
+                lp = self._lp.pop(id(r), None)
+                if lp is not None:
+                    self._rec(r, lp)
+                    done.append(r)
+        except BaseException:
+            self._lp = {}
+            rollback = getattr(self.record, "rollback", None) if callable(self.record) else None
+            for r in rows:
+                if rollback is not None:
+                    rollback(r, len(r.partial))                 # rows of uncommitted indexes only
+                elif not callable(self.record) and r in done:
+                    self.trace[r.key].pop()
+            raise
+
     def _record(self, r, t):
         """Commit a sampled token (<|endoftext|> recorded as <|im_end|>); True when it ends the turn. With record on,
-        the token's log-probs are recorded here, before it is added (len(r.partial) is its index)."""
+        the token's log-probs are recorded here unless _rec_rows already did, before it is added (len(r.partial) is
+        its index)."""
         t = self.end_map.get(t, t)
         lp = self._lp.pop(id(r), None)
         if lp is not None:
@@ -703,6 +730,7 @@ class FastEngine(Engine):
                 steer.clear()
                 new = self._pick(self.head(hs[:, -1]), self._live, u)
                 toks = new.tolist()
+                self._rec_rows(self._live)              # record on: before the commit, inside step()'s OOM retry
         finally:
             steer.clear()
         blk.commit(1, lens_next)                        # only now do the written tokens count

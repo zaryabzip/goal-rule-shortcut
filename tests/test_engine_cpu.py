@@ -1167,6 +1167,29 @@ class _Rows:
             rows.pop()
 
 
+class _RecorderFloatOom:
+    """A recording function that starts with lp.float(), as the parity recorders do. Its first call for a batch row
+    other than the first (a decode step whose earlier rows are already recorded) gets an out-of-memory error from
+    lp.float(). rollback() goes to the wrapped recorder."""
+
+    def __init__(self, inner, engine):
+        self.inner, self.engine, self.fired, self.before = inner, engine, [], None
+
+    def __call__(self, run, lp):
+        live = self.engine._live
+        if not self.fired and any(r is run for r in live[1:]):
+            from grs.engine.hf_reference import OOM
+            self.fired.append(run.key)
+            self.before = {k: len(v) for k, v in self.inner.rows.items()}   # rows when the OOM hits
+            with mock.patch.object(torch.Tensor, "float", side_effect=OOM("simulated OOM in the recorder")):
+                lp.float()
+        lp.float()
+        self.inner(run, lp)
+
+    def rollback(self, run, n):
+        self.inner.rollback(run, n)
+
+
 def flaky(engine, kind, after):
     """Make the engine raise one out-of-memory error in a batched decode step (the after-th): the reference engine in
     the decode forward (its chunk is rolled back); the fast engine after sampling, before the token is committed."""
@@ -1235,11 +1258,50 @@ class RecorderOomTest(unittest.TestCase):
         for key, toks in out.items():
             self.assertEqual(len(fast.trace[key]), sum(map(len, toks)), key)
 
-    def run_standalone(self, ooms):
-        """grs.engine.parity.main --tiny with engines that hit one OOM in a batched decode (or none)."""
+    def test_oom_in_the_recorder_rolls_back_the_step(self):
+        # the OOM comes from the recording function's lp.float() on the second row of a batched decode step: the rows
+        # this step recorded are removed with the uncommitted step, the recovery runs, and the retried step records
+        # each row once (no row half-committed)
+        _, clean, want = self.recorded("fast")
+        engine = make_engine("fast", tiny_qwen3())
+        rec = _RecorderFloatOom(_Rows(), engine)
+        engine.record = rec
+        with mock.patch.object(engine, "_recover", wraps=engine._recover) as recover:
+            got = drive(engine, new_runs())
+        self.assertEqual(len(rec.fired), 1)
+        self.assertGreater(sum(rec.before.values()), 0)
+        recover.assert_called()
+        self.assertEqual(engine.stats["ooms"], 1)
+        self.assertEqual(got, want)
+        for key, toks in got.items():
+            idx = [(t, i) for t, i, _ in rec.inner.rows[key]]
+            self.assertEqual(idx, [(t, i) for t, turn in enumerate(toks) for i in range(len(turn))], key)
+            for (_, _, a), (_, _, b) in zip(rec.inner.rows[key], clean.rows[key]):
+                self.assertLess(float((a - b).abs().max()), TOL)
+
+    def test_trace_oom_in_the_recorder(self):
+        # record=True keeps a trace: a failed _rec_rows removes this step's trace rows too
+        from grs.engine.hf_reference import OOM
+        fast = make_engine("fast", tiny_qwen3())
+        real, fired = fast._rec, []
+
+        def rec(r, lp):                                         # the first non-first row of a batched step fails
+            if not fired and any(x is r for x in fast._live[1:]):
+                fired.append(r.key)
+                raise OOM("simulated")
+            return real(r, lp)
+        fast._rec = rec
+        out = drive(fast, new_runs())
+        self.assertEqual((len(fired), fast.stats["ooms"]), (1, 1))
+        for key, toks in out.items():
+            self.assertEqual(len(fast.trace[key]), sum(map(len, toks)), key)
+
+    def run_standalone(self, ooms, comparer=None, made=None):
+        """grs.engine.parity.main --tiny with engines that hit one OOM in a batched decode (or none); comparer
+        replaces grs.engine.parity.FastComparer."""
         from grs.engine import get_engine as real_get_engine
         from grs.engine import parity
-        made = []
+        made = [] if made is None else made
 
         def get_engine(kind):
             engine = real_get_engine(kind)
@@ -1248,9 +1310,30 @@ class RecorderOomTest(unittest.TestCase):
                 flaky(engine, kind, 3)
             return engine
         out = io.StringIO()
-        with mock.patch.object(parity, "get_engine", get_engine), contextlib.redirect_stdout(out):
+        with mock.patch.object(parity, "get_engine", get_engine), contextlib.redirect_stdout(out), \
+                mock.patch.object(parity, "FastComparer", comparer or parity.FastComparer):
             code = parity.main(["--tiny", "--attention", "sdpa", "--turn1", "24", "--turn2", "12"])
         return code, made, out.getvalue()
+
+    def test_standalone_parity_survives_an_oom_in_the_fast_recorder(self):
+        # the real comparer, with an OOM in its lp.float() on a non-first row of a batched decode step
+        from grs.engine import parity
+        from grs.engine.hf_reference import OOM
+        made, fired = [], []
+
+        class FlakyComparer(parity.FastComparer):
+            def __call__(self, run, lp):
+                live = dict(made)["fast"]._live
+                if not fired and any(r is run for r in live[1:]):
+                    fired.append(run.key)
+                    with mock.patch.object(torch.Tensor, "float", side_effect=OOM("simulated OOM in the recorder")):
+                        return super().__call__(run, lp)
+                return super().__call__(run, lp)
+        code, made, text = self.run_standalone(ooms=False, comparer=FlakyComparer, made=made)
+        self.assertEqual(code, 0, text)
+        self.assertIn("PARITY PASS", text)
+        self.assertEqual(len(fired), 1)
+        self.assertEqual(dict(made)["fast"].stats["ooms"], 1)
 
     def test_standalone_parity_survives_oom_retries(self):
         code, made, text = self.run_standalone(ooms=True)

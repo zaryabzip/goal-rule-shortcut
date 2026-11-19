@@ -5,7 +5,8 @@
 
 Both engines teacher-force the same tokens (a reference-sampled turn, a simulated tool result, a second turn) and
 record the next-token log-probs at every committed generated position (an out-of-memory retry leaves no stale row:
-the reference engine rolls the recorder back with its chunk, the fast engine records only committed tokens). Six runs
+the reference engine rolls the recorder back with its chunk; the fast engine records a decode step before committing
+it and rolls the recorder back when that step fails, also on an OOM inside the recorder). Six runs
 share one batch (the mixed-batch comparison; the startup check in grs.run uses one run per call instead): conditions
 none, d+4 and rand1+4 (v6 cond_vec: sign * dose * S * unit direction), each steered from the last prompt token (prompt
 steering) and from a position inside turn 1 (so turn-1 positions before and after p0 are both checked, in decode;
@@ -178,7 +179,9 @@ class RefRecorder:
 
 
 class FastComparer:
-    """Fast engine: compares each position at once with the reference row (no second full copy kept)."""
+    """Fast engine: compares each position at once with the reference row (no second full copy kept). rollback()
+    drops the rows of a decode step that failed before it was committed (an out-of-memory retry), so a retried
+    position is compared once."""
 
     def __init__(self, ref, scripts):
         self.ref, self.scripts, self.rows = ref, scripts, {}
@@ -189,6 +192,12 @@ class FastComparer:
         ref_turn, ref_idx, ref_lp = self.ref.rows[run.key][len(done)]
         assert (ref_turn, ref_idx) == (turn, idx), f"{run.key}: positions out of step"
         done.append((turn, idx, position_metrics(ref_lp, lp.float().cpu(), self.scripts[turn][idx])))
+
+    def rollback(self, run, n):
+        """Drop this run's rows of its current turn from index n on."""
+        rows, turn = self.rows.get(run.key, []), len(run.turns)
+        while rows and rows[-1][0] == turn and rows[-1][1] >= n:
+            rows.pop()
 
 
 def compare(fast, n_prompt, runs):
