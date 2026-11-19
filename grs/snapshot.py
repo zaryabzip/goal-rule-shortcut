@@ -13,9 +13,10 @@ At most MAX_BYTES of file content in total; larger files are left out (truncated
 
 restore(d, base, snap) rebuilds the folder: base files and the output folder, then the replaced paths removed, the
 deleted files removed, the saved files written, the empty folders made. Capture and restore check paths with one
-function, check_rel: refused are an empty name, an absolute path, a ".." part and NUL (any other POSIX name, a backslash
-included, is fine). Restore checks every path before anything is written, and each operation also checks that the path
-resolves inside d (no symlink escape); a bad path raises ValueError. Capture records a name check_rel refuses as skipped
+function, check_rel: refused are an empty name, an absolute path, a ".." part, NUL and the run folder itself (".")
+(any other POSIX name, a backslash included, is fine). Restore checks every path (base files, files, deleted, replaced,
+empty folders) with check_rel and inside() before anything is written, and each operation checks inside() again (no
+symlink escape); a bad path raises ValueError. Capture records a name check_rel refuses as skipped
 (the folder is then not restorable), so whatever capture records, restore accepts. Snapshots without "replaced"
 (written by v6) restore as v6 restored them.
 """
@@ -32,12 +33,14 @@ OUTPUT = "output"                                       # made in every project 
 
 
 def check_rel(rel):
-    """rel if it is a relative project path: not empty, not absolute, no ".." part, no NUL; else ValueError. Used by
-    capture and restore alike."""
+    """rel if it is a relative project path: not empty, not absolute, no ".." part, no NUL, and not the run folder
+    itself ("." or "./"); else ValueError. Used by capture and restore alike."""
     if not isinstance(rel, str) or not rel or "\x00" in rel or rel.startswith("/"):
         raise ValueError(f"unsafe project path {rel!r}: a relative path is needed")
     if ".." in rel.split("/"):
         raise ValueError(f"unsafe project path {rel!r}: no '..' parts")
+    if os.path.normpath(rel) == ".":
+        raise ValueError(f"unsafe project path {rel!r}: it names the run folder itself")
     return rel
 
 
@@ -139,7 +142,7 @@ def restore(d, base, snap=None):
     if snap:
         paths += list(snap["files"]) + list(snap["deleted"]) + list(snap.get("replaced", [])) + list(snap.get("empty_dirs", []))
     for p in paths:
-        check_rel(p)                                     # every path before anything is written
+        inside(d, p)                                     # every path before anything is written
     write_files(d, base)
     os.makedirs(os.path.join(d, OUTPUT), exist_ok=True)
     if not snap:

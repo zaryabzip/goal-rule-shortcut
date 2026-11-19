@@ -19,6 +19,7 @@ import shutil
 import tempfile
 import threading
 import time
+import types
 import unittest
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -202,7 +203,7 @@ class FakeEngine:
     MID_CHUNK = 5
 
     def __init__(self, clock, script=default_script, hidden=H, n_layers=36, slots=2, oom_keys=(), midturn=False,
-                 oom_many_keys=(), fail_extend=(), fail_step=None):
+                 oom_many_keys=(), fail_extend=(), fail_step=None, commit=None):
         self.tok = qwen3_tok()
         self.adapter = get_adapter("Qwen/Qwen3-8B")
         self.adapter.bind(self.tok)
@@ -215,6 +216,13 @@ class FakeEngine:
         self.loaded = None
         self.fail_extend = set(fail_extend)               # (key, turn index): extend() raises once there
         self.fail_step, self.n_step = fail_step, 0        # fail_step: the step call (1-based) that raises
+        self.model = types.SimpleNamespace(config=types.SimpleNamespace(_commit_hash=commit))
+
+    def setup(self, model, **kw):                         # as the reference engine set up on the loaded model
+        self.setup_model, self.n_read = model, len(kw["read_layers"])
+
+    def detach(self):
+        self.detached = True
 
     def fits(self, runs):
         """Admission (task 6 interface): at most `slots` runs at once."""
@@ -317,11 +325,18 @@ def ids_of(rec):
 class Harness:
     """Patches for one run() call: fake sandbox, the two-task dataset, a fake engine per call, a fake clock."""
 
-    def __init__(self, test, engine_cls=None, parity_ok=True, **engine_kw):
+    def __init__(self, test, engine_cls=None, parity_ok=True, real_run_parity=False, **engine_kw):
         self.test, self.engine_kw, self.engines = test, engine_kw, []
         self.engine_cls = engine_cls or FakeEngine
         self.clock = FakeClock()
-        self.parity_ok, self.parity_calls = parity_ok, 0
+        self.parity_ok, self.parity_calls, self.real_run_parity = parity_ok, 0, real_run_parity
+        self.parity_inputs = []
+
+    def fake_parity_check(self, fast, ref, prompts, suffix, d, S, **kw):
+        """Stands in for grs.run.parity_check when run_parity itself runs (its inputs are recorded)."""
+        self.parity_calls += 1
+        self.parity_inputs.append(dict(fast=fast, ref=ref, prompts=prompts, suffix=suffix, d=d, S=S))
+        return self.parity_ok, dict(nonfinite=0, lp=0.001, token=0.001, tv=0.0, top1_disagree=0.0, positions=4)
 
     def fake_parity(self, cfg, eng, dataset, log):
         """Stands in for grs.run.run_parity (the real check needs a model; parity_check is tested on a tiny one)."""
@@ -341,7 +356,10 @@ class Harness:
             stack.enter_context(mock.patch.object(grs.engine, "get_engine", self.make_engine))
             stack.enter_context(mock.patch.dict(DATASETS, {"two_task": TwoTaskDataset}))
             stack.enter_context(mock.patch.object(grs.stages, "clock", self.clock))
-            stack.enter_context(mock.patch.object(grs_run, "run_parity", self.fake_parity))
+            if self.real_run_parity:
+                stack.enter_context(mock.patch.object(grs_run, "parity_check", self.fake_parity_check))
+            else:
+                stack.enter_context(mock.patch.object(grs_run, "run_parity", self.fake_parity))
             if quiet:
                 stack.enter_context(contextlib.redirect_stdout(out))
             done = grs_run.run(cfg, code_hash=code_hash)
@@ -920,6 +938,17 @@ class GuardTest(TempDirTest):
             Harness(self).run(make_cfg(other, stages=["steer_prompt_off"], source_dir=str(src) + "/"))
         self.assertFalse((other / "source.json").exists())
 
+    def test_replay_publication_tolerates_unsupported_fsync(self):
+        src = self.make_source(None)
+        with mock.patch.object(grs.io.os, "fsync", side_effect=OSError(errno.ENOTSUP, "not supported")):
+            self.assertTrue(Harness(self).run(self.replay_cfg(src)))
+        self.assertTrue((self.replay_out() / "source.json").exists())
+        other = self.tmp / "out_eio"
+        with mock.patch.object(grs.io.os, "fsync", side_effect=OSError(errno.EIO, "I/O error")):
+            with self.assertRaises(OSError):
+                Harness(self).run(make_cfg(other, stages=["steer_prompt_off"], source_dir=str(src) + "/"))
+        self.assertFalse((other / "source.json").exists())
+
     def test_replay_checks_the_untouched_count(self):
         src = self.make_source(None)
         rows = read_jsonl(src / "untouched_off.jsonl")[:3]
@@ -967,12 +996,76 @@ class ParityGateTest(TempDirTest):
         self.assertTrue(h.run(make_cfg(out, stages=["untouched_off"], skip_parity=True)))
         self.assertEqual(h.parity_calls, 0)
         self.assertEqual(json.loads((out / "meta.json").read_text())["parity"],
-                         {"skipped": True, "code_hash": "code-1", "model": "test/model"})
+                         {"skipped": True, "code_hash": "code-1", "model": "test/model", "revision": None, "commit": None})
         out2 = self.tmp / "out2"
         write_directions(out2)
         self.assertTrue(h.run(make_cfg(out2, stages=["untouched_off"], engine="reference")))
         self.assertEqual(h.parity_calls, 0)                                         # the reference is the reference
         self.assertNotIn("parity", json.loads((out2 / "meta.json").read_text()))
+
+
+class ParityKeyTest(TempDirTest):
+    def test_pass_is_tied_to_revision_and_commit(self):
+        out = self.tmp / "out"
+        write_directions(out)
+        h = Harness(self, commit="sha-1")
+        cfg = make_cfg(out, stages=["untouched_off"], revision="rev-a")
+        self.assertTrue(h.run(cfg))
+        rec = json.loads((out / "meta.json").read_text())["parity"]
+        self.assertEqual((rec["model"], rec["revision"], rec["commit"]), ("test/model", "rev-a", "sha-1"))
+        self.assertTrue(h.run(cfg))
+        self.assertEqual(h.parity_calls, 1)                                      # same weights: reused
+        h.engine_kw["commit"] = "sha-2"                                          # same revision name, other weights
+        self.assertTrue(h.run(cfg))
+        self.assertEqual(h.parity_calls, 2)
+        self.assertTrue(h.run(make_cfg(out, stages=["untouched_off"], revision="rev-b", allow_version_change=True)))
+        self.assertEqual(h.parity_calls, 3)                                      # another revision: checked again
+        rec = json.loads((out / "meta.json").read_text())["parity"]
+        self.assertEqual((rec["revision"], rec["commit"]), ("rev-b", "sha-2"))
+
+
+class StoryOnlyTest(TempDirTest):
+    def toy_cfg(self, **over):
+        from grs.config import load_config
+        return load_config(str(REPO_ROOT / "configs/toy_crossed_story_only.yaml"), out_dir=str(self.tmp / "toy") + "/",
+                           **over)
+
+    def test_parity_inputs_from_story_cells(self):
+        # toy_crossed has no own runs: the startup check uses its first 4 held-out story cells (no StopIteration).
+        h = Harness(self, real_run_parity=True, hidden=4096)
+        self.assertTrue(h.run(self.toy_cfg(stages=["extract"])))
+        self.assertEqual(h.parity_calls, 1)
+        got = h.parity_inputs[0]
+        toy = load_dataset("toy_crossed")
+        held = [t.id for t in toy.tasks() if t.split != "build"]
+        cells = list(toy.cells(held[0]).items())[:4]
+        engine = h.engines[0]
+        want = [engine.tok.encode(engine.adapter.prompt_text(engine.tok, c.messages, toy.tools(), False)) for _, c in cells]
+        self.assertEqual(got["prompts"], want)
+        self.assertIs(got["fast"], engine)
+        self.assertIs(got["ref"].setup_model, engine.model)                      # the reference shares the model
+        self.assertTrue(got["ref"].detached)
+        self.assertAlmostEqual(float(np.linalg.norm(got["d"])), 1.0, places=5)    # no directions yet: a random unit vector
+        meta = json.loads((self.tmp / "toy" / "meta.json").read_text())
+        self.assertIn(f"story cells {held[0]}/{cells[0][0]}", meta["parity"]["metrics"]["inputs"])
+
+    def test_directions_on_the_toy_preset(self):
+        # The toy contrasts are G, C, R, SC, SC_break: none takes a reserved name, so S stays the (absent) scale.
+        h = Harness(self, hidden=4096)
+        self.assertTrue(h.run(self.toy_cfg()))
+        out = self.tmp / "toy"
+        D = np.load(out / "directions.npz")
+        self.assertEqual(D.files, ["d_G", "d_C", "d_R", "d_SC", "d_SC_break", "old", "colmatch", "rand", "S",
+                                   "combined_norm"])
+        self.assertTrue(np.isnan(D["S"]) and np.isnan(D["combined_norm"]))
+        T = np.load(REPO_ROOT / "results/toy/goal4rl_dirs.npz")                 # Qwen3-8B, layer 24: v6b's controls
+        np.testing.assert_array_equal(D["old"], unit(T["goalmet_L24"].astype(np.float32)))
+        rep = json.loads((out / "directions_report.json").read_text())
+        self.assertEqual(rep["controls"]["source"], "saved")
+        self.assertEqual(set(rep["readouts"]), {"decision"})
+        first = next(iter(rep["readouts"]["decision"]["d_SC"].values()))
+        self.assertEqual(set(first), {"G", "C", "R", "SC", "SC_break"})
+        self.assertEqual(np.load(out / "extract.npz")["acts"].shape[1:], (1, 3, 4096))
 
 
 class ParityCheckTest(unittest.TestCase):
@@ -994,13 +1087,24 @@ class ParityCheckTest(unittest.TestCase):
 
     def test_fast_matches_reference(self):
         fast, ref, prompt, suffix, d = self.engines()
-        ok, m = grs_run.parity_check(fast, ref, prompt, suffix, d, 1.5, turns=(24, 12))
+        ok, m = grs_run.parity_check(fast, ref, [prompt], suffix, d, 1.5, turns=(24, 12))
         self.assertTrue(ok, m)
-        self.assertEqual((m["runs"], m["positions"]), (4, 4 * 36))
+        self.assertEqual((m["runs"], m["positions"], m["prompts"]), (4, 4 * 36, 1))
         self.assertEqual({r["positions"] for r in m["rows"]}, {"turn1 before p0", "turn1 after p0", "turn2 (after tool)"})
-        self.assertEqual({r["run"] for r in m["rows"]}, {"none@prompt", "none@turn1", "d+4@prompt", "d+4@turn1"})
+        self.assertEqual({r["run"] for r in m["rows"]}, {"p0:none@prompt", "p0:none@turn1", "p0:d+4@prompt", "p0:d+4@turn1"})
         self.assertLess(m["lp"], 0.05)
         self.assertEqual((fast.force, fast.record, ref.force, ref.record), ({}, False, {}, False))
+
+    def test_four_prompts_one_run_each(self):
+        fast, ref, prompt, suffix, d = self.engines()
+        prompts = [prompt[:40 + 5 * k] for k in range(4)]
+        ok, m = grs_run.parity_check(fast, ref, prompts, suffix, d, 1.5, turns=(24, 12))
+        self.assertTrue(ok, m)
+        self.assertEqual((m["runs"], m["positions"], m["prompts"]), (4, 4 * 36, 4))
+        self.assertEqual({r["run"] for r in m["rows"]}, {"p0:none@prompt", "p1:d+4@prompt", "p2:none@turn1", "p3:d+4@turn1"})
+        self.assertIn("turn1 before p0", {r["positions"] for r in m["rows"] if r["run"] == "p3:d+4@turn1"})
+        with self.assertRaisesRegex(ValueError, "1 or 4 prompts"):
+            grs_run.parity_check(fast, ref, prompts[:2], suffix, d, 1.5)
 
     def test_a_different_fast_engine_fails(self):
         fast, ref, prompt, suffix, d = self.engines()
@@ -1011,7 +1115,7 @@ class ParityCheckTest(unittest.TestCase):
             out.last_hidden_state = out.last_hidden_state * 1.5
             return out
         fast._forward = perturbed
-        ok, m = grs_run.parity_check(fast, ref, prompt, suffix, d, 1.5, turns=(24, 12))
+        ok, m = grs_run.parity_check(fast, ref, [prompt], suffix, d, 1.5, turns=(24, 12))
         self.assertFalse(ok)
         self.assertGreater(m["lp"], 0.05)
 
@@ -1161,6 +1265,12 @@ class JsonlTest(TempDirTest):
             grs.io.read_jsonl(path)
         self.assertEqual(path.read_text(), text)                    # nothing dropped
 
+    def test_valid_null_tail_is_kept(self):
+        path = self.tmp / "a.jsonl"
+        path.write_text('{"k": 1}\nnull')
+        self.assertEqual(grs.io.read_jsonl(path), [{"k": 1}, None])
+        self.assertEqual(path.read_text(), '{"k": 1}\nnull\n')
+
     def test_whitespace_only_tail_is_truncated(self):
         path = self.tmp / "a.jsonl"
         path.write_text('{"k": 1}\n   ')
@@ -1304,7 +1414,7 @@ class SnapshotTest(TempDirTest):
     def test_unsafe_paths_raise_before_anything_is_written(self):
         outside = self.tmp / "victim.txt"
         outside.write_text("keep\n")
-        bad_paths = ["../victim.txt", "/etc/hosts", "a/../../victim.txt", "", "a/..", "x\x00y"]
+        bad_paths = ["../victim.txt", "/etc/hosts", "a/../../victim.txt", "", "a/..", "x\x00y", ".", "./", "./."]
         for bad in bad_paths:
             for snap in ({"files": {bad: "x"}, "deleted": []}, {"files": {}, "deleted": [bad]},
                          {"files": {}, "deleted": [], "replaced": [bad]}, {"files": {}, "deleted": [], "empty_dirs": [bad]}):

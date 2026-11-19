@@ -244,7 +244,7 @@ class Stages:
             ctrl, controls = self._controls()
             dirs.update(ctrl)
             rand = random_directions(self.engine.hidden, N_RAND, self.cfg.rand_seed)
-            S, cn = D.get("S", float("nan")), D.get("combined_norm", float("nan"))
+            S, cn = (D["S"], D["combined_norm"]) if "d" in D else (float("nan"), float("nan"))   # no combine: no S
             self._save_dirs(dirs, rand, S, cn)
         self._report(dirs, rand, S, cn, controls)
 

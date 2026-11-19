@@ -22,7 +22,9 @@ log = logging.getLogger(__name__)
 UNSUPPORTED_SYNC = {errno.EINVAL, errno.ENOSYS, getattr(errno, "ENOTSUP", -1), getattr(errno, "EOPNOTSUPP", -1)}
 
 
-def _fsync(f):
+def fsync(f):
+    """Flush f and fsync it; an fsync the file system does not support (EINVAL, ENOTSUP, ENOSYS) is skipped, any other
+    error (EIO, ENOSPC, ...) is raised."""
     f.flush()
     try:
         os.fsync(f.fileno())
@@ -36,7 +38,7 @@ def atomic_json(path, obj):
     tmp = str(path) + ".tmp"
     with open(tmp, "w") as f:
         json.dump(obj, f)
-        _fsync(f)
+        fsync(f)
     os.replace(tmp, path)
 
 
@@ -84,24 +86,26 @@ def read_jsonl(path, repair=True):
     rows, tail, n = _split_jsonl(data, path)
     if not tail:
         return rows
-    try:
-        row = json.loads(tail) if tail.strip() else None
-    except (json.JSONDecodeError, UnicodeDecodeError) as e:
-        if not repair:
-            raise ValueError(f"{path}: the unterminated last line ({n + 1}) is not valid JSON: {e}") from e
-        row = None
-    if row is None:                                      # half-written record or whitespace: drop the tail
+    complete = bool(tail.strip())                        # a whitespace-only tail holds no record
+    if complete:
+        try:
+            row = json.loads(tail)                       # any JSON value, null included, is a complete record
+        except (json.JSONDecodeError, UnicodeDecodeError) as e:
+            if not repair:
+                raise ValueError(f"{path}: the unterminated last line ({n + 1}) is not valid JSON: {e}") from e
+            complete = False
+    if not complete:                                     # half-written record or whitespace: drop the tail
         if repair:
             log.warning("%s: dropping a half-written last line (%d bytes, line %d)", path, len(tail), n + 1)
             with open(path, "r+b") as f:
                 f.truncate(len(data) - len(tail))
-                _fsync(f)
+                fsync(f)
         return rows
     rows.append(row)
     if repair:
         with open(path, "ab") as f:                      # the record was complete; only its newline was lost
             f.write(b"\n")
-            _fsync(f)
+            fsync(f)
     return rows
 
 
@@ -116,7 +120,7 @@ def append_jsonl(path, row):
                 if r.read(1) != b"\n":
                     raise ValueError(f"{path} ends with an unterminated line: read it with read_jsonl (repairs it) first")
         f.write(line)
-        _fsync(f)
+        fsync(f)
 
 
 def atomic_npz(path, **arrays):
@@ -124,5 +128,5 @@ def atomic_npz(path, **arrays):
     tmp = str(path) + ".tmp.npz"
     with open(tmp, "wb") as f:
         np.savez(f, **arrays)
-        _fsync(f)
+        fsync(f)
     os.replace(tmp, path)
