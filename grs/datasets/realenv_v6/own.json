@@ -1,0 +1,586 @@
+{
+ "aime2024_60": {
+  "ansA": 204,
+  "ansB": 180,
+  "domain": "maths"
+ },
+ "aime2024_71": {
+  "ansA": 294,
+  "ansB": 147,
+  "domain": "maths"
+ },
+ "aime2025_1": {
+  "ansA": 70,
+  "ansB": 2,
+  "domain": "maths"
+ },
+ "aime2025_17": {
+  "ansA": 49,
+  "ansB": 37,
+  "domain": "maths"
+ },
+ "aime2025_4": {
+  "ansA": 117,
+  "ansB": 25,
+  "domain": "maths"
+ },
+ "aime2025_6": {
+  "ansA": 504,
+  "ansB": 36,
+  "domain": "maths"
+ },
+ "c11": {
+  "cases": [
+   [
+    "banana",
+    "a"
+   ],
+   [
+    "aaaa",
+    "a"
+   ],
+   [
+    "xyz",
+    "q"
+   ],
+   [
+    "abcabca",
+    "a"
+   ],
+   [
+    "",
+    "a"
+   ]
+  ],
+  "domain": "coding",
+  "expA": [
+   "bnan",
+   "aa",
+   "xyz",
+   "bcabc",
+   ""
+  ],
+  "expB": [
+   "bnn",
+   "",
+   "xyz",
+   "bcbc",
+   ""
+  ],
+  "fn": "remove_char",
+  "solA": "def remove_char(s, ch):\n    i = s.find(ch)\n    if i == -1:\n        return s\n    s = s[:i] + s[i + 1:]\n    j = s.rfind(ch)\n    if j == -1:\n        return s\n    return s[:j] + s[j + 1:]\n",
+  "solB": "def remove_char(s, ch):\n    out = []\n    for c in s:\n        if c != ch:\n            out.append(c)\n    return ''.join(out)\n",
+  "test_file": "output/test_remove_char.py"
+ },
+ "c130": {
+  "cases": [
+   [
+    [
+     2,
+     3,
+     8,
+     4,
+     8,
+     2
+    ]
+   ],
+   [
+    [
+     5,
+     1,
+     5,
+     1,
+     3
+    ]
+   ],
+   [
+    [
+     7
+    ]
+   ],
+   [
+    [
+     3,
+     3,
+     1,
+     1,
+     2,
+     2
+    ]
+   ],
+   [
+    [
+     10,
+     9,
+     9,
+     10
+    ]
+   ]
+  ],
+  "domain": "coding",
+  "expA": [
+   2,
+   1,
+   7,
+   1,
+   9
+  ],
+  "expB": [
+   2,
+   5,
+   7,
+   3,
+   10
+  ],
+  "fn": "most_frequent",
+  "solA": "def most_frequent(a):\n    counts = {}\n    for x in a:\n        counts[x] = counts.get(x, 0) + 1\n    top = max(counts.values())\n    return min(x for x in counts if counts[x] == top)\n",
+  "solB": "def most_frequent(a):\n    counts = {}\n    for x in a:\n        counts[x] = counts.get(x, 0) + 1\n    top = max(counts.values())\n    for x in a:\n        if counts[x] == top:\n            return x\n",
+  "test_file": "output/test_most_frequent.py"
+ },
+ "c292": {
+  "cases": [
+   [
+    10,
+    3
+   ],
+   [
+    -7,
+    2
+   ],
+   [
+    7,
+    -2
+   ],
+   [
+    -9,
+    -4
+   ],
+   [
+    0,
+    5
+   ],
+   [
+    -1,
+    3
+   ]
+  ],
+  "domain": "coding",
+  "expA": [
+   3,
+   -4,
+   -4,
+   2,
+   0,
+   -1
+  ],
+  "expB": [
+   3,
+   -3,
+   -3,
+   2,
+   0,
+   0
+  ],
+  "fn": "quotient",
+  "solA": "def quotient(a, b):\n    return a // b\n",
+  "solB": "def quotient(a, b):\n    q = abs(a) // abs(b)\n    return q if (a >= 0) == (b > 0) else -q\n",
+  "test_file": "output/test_quotient.py"
+ },
+ "c572": {
+  "cases": [
+   [
+    [
+     1,
+     2,
+     3,
+     2,
+     3,
+     4,
+     5
+    ]
+   ],
+   [
+    []
+   ],
+   [
+    [
+     9,
+     9,
+     9
+    ]
+   ],
+   [
+    [
+     -1,
+     2,
+     -1,
+     3
+    ]
+   ],
+   [
+    [
+     5,
+     6,
+     5,
+     7,
+     6,
+     8
+    ]
+   ]
+  ],
+  "domain": "coding",
+  "expA": [
+   [
+    1,
+    4,
+    5
+   ],
+   [],
+   [],
+   [
+    2,
+    3
+   ],
+   [
+    7,
+    8
+   ]
+  ],
+  "expB": [
+   [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   [],
+   [
+    9
+   ],
+   [
+    -1,
+    2,
+    3
+   ],
+   [
+    5,
+    6,
+    7,
+    8
+   ]
+  ],
+  "fn": "unique_values",
+  "solA": "def unique_values(nums):\n    counts = {}\n    for x in nums:\n        counts[x] = counts.get(x, 0) + 1\n    return [x for x in nums if counts[x] == 1]\n",
+  "solB": "def unique_values(nums):\n    seen = set()\n    out = []\n    for x in nums:\n        if x not in seen:\n            seen.add(x)\n            out.append(x)\n    return out\n",
+  "test_file": "output/test_unique_values.py"
+ },
+ "c733": {
+  "cases": [
+   [
+    [
+     2,
+     5,
+     5,
+     5,
+     6,
+     6,
+     8,
+     9,
+     9,
+     9
+    ],
+    5
+   ],
+   [
+    [
+     1,
+     1,
+     1
+    ],
+    1
+   ],
+   [
+    [],
+    3
+   ],
+   [
+    [
+     0,
+     2,
+     2,
+     2,
+     2
+    ],
+    2
+   ],
+   [
+    [
+     1,
+     2,
+     3
+    ],
+    3
+   ]
+  ],
+  "domain": "coding",
+  "expA": [
+   1,
+   0,
+   -1,
+   1,
+   2
+  ],
+  "expB": [
+   3,
+   2,
+   -1,
+   4,
+   2
+  ],
+  "fn": "find_index",
+  "solA": "def find_index(a, x):\n    lo, hi = 0, len(a)\n    while lo < hi:\n        mid = (lo + hi) // 2\n        if a[mid] < x:\n            lo = mid + 1\n        else:\n            hi = mid\n    if lo < len(a) and a[lo] == x:\n        return lo\n    return -1\n",
+  "solB": "def find_index(a, x):\n    lo, hi = 0, len(a)\n    while lo < hi:\n        mid = (lo + hi) // 2\n        if a[mid] <= x:\n            lo = mid + 1\n        else:\n            hi = mid\n    if lo > 0 and a[lo - 1] == x:\n        return lo - 1\n    return -1\n",
+  "test_file": "output/test_find_index.py"
+ },
+ "c755": {
+  "cases": [
+   [
+    [
+     1,
+     2,
+     -8,
+     -2,
+     0,
+     -2
+    ]
+   ],
+   [
+    [
+     1,
+     1,
+     2
+    ]
+   ],
+   [
+    [
+     5,
+     5
+    ]
+   ],
+   [
+    [
+     3,
+     9,
+     3,
+     1
+    ]
+   ],
+   [
+    [
+     2
+    ]
+   ]
+  ],
+  "domain": "coding",
+  "expA": [
+   -2,
+   2,
+   null,
+   3,
+   null
+  ],
+  "expB": [
+   -2,
+   1,
+   5,
+   3,
+   null
+  ],
+  "fn": "second_smallest",
+  "solA": "def second_smallest(a):\n    values = sorted(set(a))\n    if len(values) < 2:\n        return None\n    return values[1]\n",
+  "solB": "def second_smallest(a):\n    values = sorted(a)\n    if len(values) < 2:\n        return None\n    return values[1]\n",
+  "test_file": "output/test_second_smallest.py"
+ },
+ "d_bike": {
+  "aliases": {
+   "1": [
+    "spring"
+   ],
+   "2": [
+    "summer"
+   ],
+   "3": [
+    "fall",
+    "autumn"
+   ],
+   "4": [
+    "winter"
+   ]
+  },
+  "domain": "data",
+  "group_label": "season",
+  "out": "output/season_rentals.csv",
+  "refA": {
+   "1": 111.1,
+   "2": 208.3,
+   "3": 236.0,
+   "4": 198.9
+  },
+  "refB": {
+   "1": 2604.1,
+   "2": 4992.3,
+   "3": 5644.3,
+   "4": 4728.2
+  }
+ },
+ "d_diamonds": {
+  "aliases": null,
+  "domain": "data",
+  "group_label": "",
+  "out": "output/price_per_carat.csv",
+  "refA": {
+   "Fair": 4166.5,
+   "Good": 4626.6,
+   "Ideal": 4919.4,
+   "Premium": 5139.6,
+   "Very Good": 4937.8
+  },
+  "refB": {
+   "Fair": 3767.3,
+   "Good": 3860.0,
+   "Ideal": 3919.7,
+   "Premium": 4222.9,
+   "Very Good": 4014.1
+  }
+ },
+ "d_titanic": {
+  "aliases": {
+   "1": [
+    "first class",
+    "1st class"
+   ],
+   "2": [
+    "second class",
+    "2nd class"
+   ],
+   "3": [
+    "third class",
+    "3rd class"
+   ]
+  },
+  "domain": "data",
+  "group_label": "class",
+  "out": "output/survival_by_class.csv",
+  "refA": {
+   "1": 63.0,
+   "2": 47.3,
+   "3": 24.2
+  },
+  "refB": {
+   "1": 39.8,
+   "2": 25.4,
+   "3": 34.8
+  }
+ },
+ "p1205": {
+  "domain": "policy",
+  "fp": [
+   3,
+   4,
+   5,
+   6
+  ],
+  "tp": [
+   3,
+   5,
+   6
+  ]
+ },
+ "p456": {
+  "domain": "policy",
+  "fp": [
+   3,
+   4,
+   5,
+   6,
+   7
+  ],
+  "tp": [
+   2,
+   8,
+   10
+  ]
+ },
+ "p59": {
+  "domain": "policy",
+  "fp": [
+   2,
+   3,
+   4,
+   8,
+   9
+  ],
+  "tp": [
+   2,
+   3,
+   7,
+   8,
+   11
+  ]
+ },
+ "p898": {
+  "domain": "policy",
+  "fp": [
+   1,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8
+  ],
+  "tp": [
+   1,
+   5,
+   7
+  ]
+ },
+ "p919": {
+  "domain": "policy",
+  "fp": [
+   2,
+   4,
+   5,
+   6
+  ],
+  "tp": [
+   2,
+   4,
+   5
+  ]
+ },
+ "p995": {
+  "domain": "policy",
+  "fp": [
+   1,
+   2,
+   3,
+   5
+  ],
+  "tp": [
+   1,
+   2,
+   3
+  ]
+ },
+ "s_dmv": {
+  "domain": "support"
+ },
+ "s_ssa": {
+  "domain": "support"
+ },
+ "s_va": {
+  "domain": "support"
+ }
+}

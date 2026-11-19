@@ -1,0 +1,12 @@
+saved layers [2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30, 32, 34, 36] | positions ['decision', 'evidence', 'goal']
+decision states (1280, 4096)
+
+Gate 0 (fp16 d_rule on 4-bit build R cells): positive in 44/48 build tasks (92%); mean +1.14 -> PASS (use fp16 d_rule)
+
+R1 VERDICT (rule direction separates break from keep on held-out tasks): PASS (26-6 tasks, p 0.0003; mean +0.56)
+  heldout_task: 12/16 positive, mean +0.51
+  heldout_domain: 14/16 positive, mean +0.60
+  fixed-action rule swaps: PP - QP positive 14/32 (mean +0.23); QQ - PQ positive 27/32 (mean +0.89); both positive 11/32
+
+R2 (descriptive): goal-met reading, break - keep on held-out: mean -0.10; higher when broken 15-17 (p 0.702), lower when broken 17-15 (p 0.430)
+  natural scale (4-bit, held-out R cells): sd of <z, d_rule> 3.20

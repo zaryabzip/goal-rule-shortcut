@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=62.3"]          # 62.3: recursive ** in package-data
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "grs"
+version = "0.1.0"
+description = "Goal-rule-shortcut pipeline: goal-status directions and steering on tool-calling chat models"
+requires-python = ">=3.11"
+dependencies = [
+    "numpy",
+    "torch",
+    "transformers>=5",
+    "accelerate>=1.1.0",                 # transformers loads with device_map through it (5.x asks >= 1.1.0)
+    "pyyaml",
+]
+
+[tool.setuptools.packages.find]
+include = ["grs*"]
+
+# Dataset data files (story sets, projects, checker specs, the saved toy control vectors) ship inside the package.
+[tool.setuptools.package-data]
+"grs.datasets" = ["**/*.json", "**/*.json.gz", "**/*.npz"]

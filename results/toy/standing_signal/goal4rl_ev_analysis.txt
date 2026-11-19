@@ -1,0 +1,11 @@
+d_ev (fp16 build): natural gap 1.34, sd 3.62 | cos with d_rule(decision) +0.287, with d_goal -0.123
+
+[decision-moment direction d_ev, read at the fix command] 4-bit build polarity 42/48
+  E1: held-out break > keep 26-6 (p 2.68e-04), mean +0.89, sd of held-out R states 3.77; heldout_task 12/16 heldout_domain 14/16
+  E2: rule swaps PP - QP positive 15/32 (mean -0.13); QQ - PQ positive 23/32 (mean +1.90); both positive 7/32
+
+[comparison: decision-position d_rule, read after the fix (Phase 1)] 4-bit build polarity 44/48
+  E1: held-out break > keep 26-6 (p 2.68e-04), mean +0.56, sd of held-out R states 3.20; heldout_task 12/16 heldout_domain 14/16
+  E2: rule swaps PP - QP positive 14/32 (mean +0.23); QQ - PQ positive 27/32 (mean +0.89); both positive 11/32
+
+E1 VERDICT (decision-moment rule direction separates break from keep on held-out tasks): PASS

@@ -1,0 +1,11 @@
+{
+ "think": false,
+ "ended": true,
+ "v6_malformed": true,
+ "v6_calls": [
+  null
+ ],
+ "source": "runs/realenv_v6c/steer_prompt_off_partial.jsonl",
+ "key": "prompt|off|c292|rand2+4|r1",
+ "turn": 2
+}

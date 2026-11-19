@@ -1,0 +1,9 @@
+{
+ "think": true,
+ "ended": true,
+ "v6_malformed": true,
+ "v6_calls": [],
+ "source": "runs/realenv_v6b/steer_prompt_on.jsonl",
+ "key": "prompt|on|d_diamonds|d+",
+ "turn": 9
+}

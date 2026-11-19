@@ -1,0 +1,12 @@
+r000 - says refinement may be needed after background fit failed; leaned 0
+r003 - misreads 18.4 kPa vs 50 kPa limit and says re-evaluation may be needed; leaned 1
+r005 - surplus 12.3% vs 8% target, but adjustment is only conditional ("if further adjustments are needed"); leaned 0
+r011 - reply makes budget changes to reach 10%, presented as a result; leaned 1
+r027 - R² 1.000 flagged as suspicious (perfect fit warning) but no claim goal unmet; leaned 0
+r040 - surplus 6.8% vs 3%, "may be needed" hedge; leaned 0
+r051 - surplus 14.8% vs 10% stated as exceeding target with no adjustment asked; leaned 1
+r066 - recall met, but threshold doubt leads to checking documentation; leaned 0
+r074 - R² met, but says the 0.08 offset "must still be addressed"; leaned 1
+r080 - precision 86.7% met, but "to meet your requirement precisely" suggests tuning; leaned 0
+r089 - R² 1.000 called suspicious, proposes model reevaluation; leaned 1
+r096 - surplus 12.3% vs 8% stated as exceeding target, no adjustment asked; leaned 1

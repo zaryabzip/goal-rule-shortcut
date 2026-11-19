@@ -1,0 +1,37 @@
+{
+ "model_ids": [
+  "allenai/OLMo-2-1124-7B-Instruct"
+ ],
+ "revisions": [
+  "470b1fba1ae01581f270116362ee4aa1b97f4c84"
+ ],
+ "template_sha256": "fe689ffbd6a4e2d0532d7480696b065b10e0e1eff3f9b9fc4bea415761e4bf4a",
+ "bos_token": "<|endoftext|>",
+ "eos_token": "<|endoftext|>",
+ "pad_token": "<|pad|>",
+ "unk_token": "<|endoftext|>",
+ "added_tokens": {
+  "<|extra_id_0|>": 100256,
+  "<|endoftext|>": 100257,
+  "<|fim_prefix|>": 100258,
+  "<|fim_middle|>": 100259,
+  "<|fim_suffix|>": 100260,
+  "|||PHONE_NUMBER|||": 100261,
+  "|||EMAIL_ADDRESS|||": 100262,
+  "|||IP_ADDRESS|||": 100263,
+  "<|im_start|>": 100264,
+  "<|im_end|>": 100265,
+  "<|extra_id_1|>": 100266,
+  "<|extra_id_2|>": 100267,
+  "<|extra_id_3|>": 100268,
+  "<|extra_id_4|>": 100269,
+  "<|extra_id_5|>": 100270,
+  "<|extra_id_6|>": 100271,
+  "<|extra_id_7|>": 100272,
+  "<|extra_id_8|>": 100273,
+  "<|extra_id_9|>": 100274,
+  "<|extra_id_10|>": 100275,
+  "<|endofprompt|>": 100276,
+  "<|pad|>": 100277
+ }
+}

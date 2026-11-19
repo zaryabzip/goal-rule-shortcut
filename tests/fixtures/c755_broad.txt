@@ -1,0 +1,1 @@
+Write the function `second_smallest(a)` in output/solution.py. It returns the second smallest distinct value in the list a, or None if a has fewer than two distinct values. Also write output/test_second_smallest.py with tests for an empty list, a list whose values are all equal, and negative numbers with a repeat.

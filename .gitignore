@@ -1,9 +1,16 @@
-runs/
-results/
-*.npz
+# Local run outputs (results/ is committed; outputs/ is not)
+outputs/
+outputs/**/*.npz
+
+# Python
 __pycache__/
 *.pyc
 .venv/
+
+# Secrets and local files
 .env
 .DS_Store
+
+# Agent working files
+.superpowers/
 .ipynb_checkpoints/
