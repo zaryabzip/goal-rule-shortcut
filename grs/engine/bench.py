@@ -1,8 +1,11 @@
 """Speed of the fast and reference engines on a v6c-like load: 12 runs x 6 turns, simulated tool results.
 
-    python -m grs.engine.bench --model Qwen/Qwen3-8B [--runs 12 --turns 6 --think off --engines fast,reference]
+    python -m grs.engine.bench --model Qwen/Qwen3-8B [--runs 12 --turns 6 --think off
+                                                      --engines fast,fast_gqa,reference]
     python -m grs.engine.bench --tiny               # CPU smoke run on a tiny random model
 
+Engines: fast (the model's sdpa attention), fast_gqa (the fast engine with attention="grs_sdpa_gqa": grouped-query SDPA
+without repeat_kv; the A100 run decides whether to turn it on) and reference (v6).
 Each run starts from a held-out realenv_v6 request (broad), samples a turn (v6 sampling, turn cap per mode), gets a
 fixed simulated tool result, and so on for --turns turns; tools take no time, so the numbers are generation alone.
 Runs are admitted as in the stage code: a new run is admitted while engine.fits(active + [run]) (fast engine: the
@@ -61,7 +64,7 @@ def main(argv=None):
     ap.add_argument("--turns", type=int, default=6)
     ap.add_argument("--think", default="off", choices=["off", "on"])
     ap.add_argument("--turn-cap", type=int, default=None, help="tokens per turn (default: the config's per mode)")
-    ap.add_argument("--engines", default="fast,reference")
+    ap.add_argument("--engines", default="fast,fast_gqa,reference")
     ap.add_argument("--tiny", action="store_true", help="tiny random model on the CPU (smoke run)")
     args = ap.parse_args(argv)
 
@@ -93,10 +96,11 @@ def main(argv=None):
     results = []
     try:
         for name in args.engines.split(","):
-            engine = get_engine(name)
+            engine = get_engine("fast" if name == "fast_gqa" else name)
+            extra = {"attention": "grs_sdpa_gqa"} if name == "fast_gqa" else {}
             engine.setup(model, sampling=DEFAULTS.sampling, read_layers=DEFAULTS.read_layers,
                          steer_layer=DEFAULTS.steer_layer, gpu_frac=DEFAULTS.gpu_frac, ctx_cap=DEFAULTS.ctx_cap,
-                         **facts)
+                         **facts, **extra)
             read["n"] = 0
             if torch.cuda.is_available():
                 torch.cuda.synchronize()
@@ -110,7 +114,7 @@ def main(argv=None):
                             getattr(engine, "stats", None)))
             print(f"{name}: {generated} tokens generated in {done} turns, {read['n']} tokens read, {secs:.1f} s, "
                   f"{generated / secs:.1f} tokens/s" + (f", KV budget {engine.kv_budget:.0f} tokens"
-                                                        if name == "fast" else ""),
+                                                        if name.startswith("fast") else ""),
                   flush=True)
     finally:
         handle.remove()
@@ -120,9 +124,12 @@ def main(argv=None):
     print(f"{'engine':10s} {'generated':>10s} {'read':>10s} {'seconds':>9s} {'tokens/s':>9s}")
     for name, generated, n_read, secs, _, _, _ in results:
         print(f"{name:10s} {generated:10d} {n_read:10d} {secs:9.1f} {generated / secs:9.1f}")
-    if len(results) == 2:
-        (a, ga, _, sa, *_), (b, gb, _, sb, *_) = results
-        print(f"speed-up {a} vs {b}: {(ga / sa) / (gb / sb):.2f}x (tokens/s)")
+    rate = {name: generated / secs for name, generated, _, secs, *_ in results}
+    for a in rate:
+        if a != "reference" and "reference" in rate:
+            print(f"speed-up {a} vs reference: {rate[a] / rate['reference']:.2f}x (tokens/s)")
+    if "fast" in rate and "fast_gqa" in rate:
+        print(f"speed-up fast_gqa vs fast: {rate['fast_gqa'] / rate['fast']:.2f}x (tokens/s)")
     for name, *_, stats in results:
         if stats:
             print(f"{name} stats: {stats}")
