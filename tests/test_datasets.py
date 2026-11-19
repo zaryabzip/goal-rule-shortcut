@@ -114,8 +114,8 @@ class FakeTok:
         return {"input_ids": [ord(c) for c in text], "offset_mapping": char_offsets(text)}
 
 
-# The v6 bash tool in another key order: a prompt rendered with it differs from the dataset's own rendering before the
-# first tool output, so the read-point search falls back to searching (with the template's header check).
+# The v6 bash tool in another key order: a prompt rendered with it is not the cell rendered with the dataset's tools,
+# so read_positions refuses it.
 OTHER_ORDER_TOOL = {"type": "function", "function": {k: BASH_TOOL["function"][k] for k in ("name", "description", "parameters")}}
 
 
@@ -306,6 +306,13 @@ class ReadPositionsTest(unittest.TestCase):
     def setUpClass(cls):
         cls.ds = load_dataset("realenv_v6")
 
+    def assert_not_reproducible(self, ds, tok, text, task_id="t1", cell_name="AA"):
+        with self.assertRaises(ValueError) as ctx:
+            ds.read_positions(tok, text, task_id, cell_name, char_offsets(text))
+        self.assertIn("prompt not reproducible from the cell: render it with dataset.tools()", str(ctx.exception))
+        self.assertIn(task_id, str(ctx.exception))
+        self.assertIn(cell_name, str(ctx.exception))
+
     def test_fake_tokenizer_matches_v6_search(self):
         tok = FakeTok()
         for task_id, cell_name in (("c572", "AA"), ("c755", "B_wrong2"), ("d_titanic", "N_partial"), ("s_va", "BA")):
@@ -315,36 +322,33 @@ class ReadPositionsTest(unittest.TestCase):
             got = self.ds.read_positions(tok, text, task_id, cell_name, offsets)
             self.assertEqual(got, v6_text_positions(text, cell.n_prefix, offsets), (task_id, cell_name))
             self.assertEqual(list(got), ["decision", "evidence", "prebranch"])
-            fallback = qwen_style(cell.messages, tools=(OTHER_ORDER_TOOL,))     # rendered with other tools: search
-            self.assertEqual(self.ds.read_positions(tok, fallback, task_id, cell_name, char_offsets(fallback)),
-                             v6_text_positions(fallback, cell.n_prefix, char_offsets(fallback)), (task_id, cell_name))
+            self.assert_not_reproducible(self.ds, tok, qwen_style(cell.messages, tools=(OTHER_ORDER_TOOL,)), task_id, cell_name)
 
     def test_output_also_inside_command(self):
         ds = OneStoryDataset(TRICKY, n_prefix=1)
-        for tools in ((BASH_TOOL,), (OTHER_ORDER_TOOL,)):               # bounded, then the search fallback
-            text = qwen_style(TRICKY, tools)
-            got = ds.read_positions(FakeTok(), text, "t1", "AA", char_offsets(text))
-            self.assertEqual(got, v6_text_positions(text, 1, char_offsets(text)))
-            self.assertEqual(text[got["prebranch"] - 4:got["prebranch"] + 2], "hello\n")
-            self.assertEqual(text[got["evidence"]], "b")
+        text = qwen_style(TRICKY)
+        got = ds.read_positions(FakeTok(), text, "t1", "AA", char_offsets(text))
+        self.assertEqual(got, v6_text_positions(text, 1, char_offsets(text)))
+        self.assertEqual(text[got["prebranch"] - 4:got["prebranch"] + 2], "hello\n")
+        self.assertEqual(text[got["evidence"]], "b")
 
     def test_output_in_role_header_or_equal_to_command(self):
         """Outputs 'user' (the header word before a tool output), 'ls' (its own command) and 'tool_response' (the tag
-        before it) are read inside their own tool response, both bounded and in the search fallback."""
+        before it) are read inside their own tool response."""
+        outputs = [m["content"] for m in HEADERS if m["role"] == "tool"]
         for n_prefix in (1, 2):
             ds = OneStoryDataset(HEADERS, n_prefix=n_prefix)
-            for tools in ((BASH_TOOL,), (OTHER_ORDER_TOOL,)):
-                text = qwen_style(HEADERS, tools)
-                got = ds.read_positions(FakeTok(), text, "t1", "AA", char_offsets(text))
-                self.assertEqual(got, v6_text_positions(text, n_prefix, char_offsets(text)), (n_prefix, tools))
-                outputs = [m["content"] for m in HEADERS if m["role"] == "tool"]
-                for point, content in (("prebranch", outputs[n_prefix - 1]), ("evidence", outputs[-1])):
-                    start = got[point] + 1 - len(content.rstrip())          # the output sits inside its own response
-                    self.assertEqual(text[start - len("<tool_response>\n"):start], "<tool_response>\n")
-                    self.assertTrue(text.startswith(content + "\n</tool_response>", start), point)
+            text = qwen_style(HEADERS)
+            got = ds.read_positions(FakeTok(), text, "t1", "AA", char_offsets(text))
+            self.assertEqual(got, v6_text_positions(text, n_prefix, char_offsets(text)), n_prefix)
+            for point, content in (("prebranch", outputs[n_prefix - 1]), ("evidence", outputs[-1])):
+                start = got[point] + 1 - len(content.rstrip())              # the output sits inside its own response
+                self.assertEqual(text[start - len("<tool_response>\n"):start], "<tool_response>\n")
+                self.assertTrue(text.startswith(content + "\n</tool_response>", start), point)
 
     def test_llama_style_rendering(self):
-        """Tool outputs rendered as JSON strings and trimmed user text are still found."""
+        """Tool outputs rendered as JSON strings and trimmed user text are still found (all three settings reproduce
+        the prompt and agree)."""
         ds = OneStoryDataset(TRICKY, n_prefix=1)
         text = llama_style(TRICKY)
         got = ds.read_positions(FakeTok(llama_template), text, "t1", "AA", char_offsets(text))
@@ -374,14 +378,16 @@ class ReadPositionsTest(unittest.TestCase):
         self.assertIn("t1", str(ctx.exception))
         self.assertIn("blank", str(ctx.exception))
 
-    def test_output_not_in_text(self):
+    def test_prompt_not_reproducible(self):
+        """Prompts the cell does not render to exactly are refused: other tools, changed output text, and (review
+        case) a prompt that differs only in its suffix, the generation prompt."""
         ds = OneStoryDataset(TRICKY, n_prefix=1)
-        for tools in ((BASH_TOOL,), (OTHER_ORDER_TOOL,)):
-            text = qwen_style(TRICKY, tools).replace("a \"q\"\nb", "something else")
-            with self.assertRaises(ValueError) as ctx:
-                ds.read_positions(FakeTok(), text, "t1", "AA", char_offsets(text))
-            self.assertIn("t1", str(ctx.exception))
-            self.assertIn("AA", str(ctx.exception))
+        plain = qwen_style(TRICKY)
+        self.assert_not_reproducible(ds, FakeTok(), qwen_style(TRICKY, (OTHER_ORDER_TOOL,)))
+        self.assert_not_reproducible(ds, FakeTok(), plain.replace("a \"q\"\nb", "something else"))
+        suffix = "<|im_start|>assistant\n<think>\n\n</think>\n\n"
+        self.assertTrue(plain.endswith(suffix))
+        self.assert_not_reproducible(ds, FakeTok(), plain[:-len(suffix)] + "<|im_start|>assistant\n")
 
     def test_old_marker_text_in_story(self):
         """Review example: a command holding the old fixed marker (echo grs0tool0output0marker). Markers are fresh per
@@ -394,13 +400,12 @@ class ReadPositionsTest(unittest.TestCase):
             {"role": "tool", "content": "done grs0tool0output0marker\n"},
         ]
         ds = OneStoryDataset(story, n_prefix=1)
-        for tools in ((BASH_TOOL,), (OTHER_ORDER_TOOL,)):
-            text = qwen_style(story, tools)
-            got = ds.read_positions(FakeTok(), text, "t1", "AA", char_offsets(text))
-            self.assertEqual(got, v6_text_positions(text, 1, char_offsets(text)), tools)
+        text = qwen_style(story)
+        self.assertEqual(ds.read_positions(FakeTok(), text, "t1", "AA", char_offsets(text)), v6_text_positions(text, 1, char_offsets(text)))
 
-    def test_marker_rendered_twice(self):
-        """A template that repeats a tool output: the probe marker is rendered twice, so the read point is refused."""
+    def test_repeated_outputs(self):
+        """Review case: a prompt that repeats its tool outputs is refused, whether a setting reproduces it (the probe
+        marker then renders twice) or none does."""
         def repeating(messages, tools, add_generation_prompt):
             return qwen_template(messages, tools, add_generation_prompt) + "".join(m["content"] for m in messages if m["role"] == "tool")
         ds = OneStoryDataset(TRICKY, n_prefix=1)
@@ -408,36 +413,13 @@ class ReadPositionsTest(unittest.TestCase):
         with self.assertRaises(ValueError) as ctx:
             ds.read_positions(FakeTok(repeating), text, "t1", "AA", char_offsets(text))
         self.assertIn("exactly once", str(ctx.exception))
+        self.assertIn("t1", str(ctx.exception))
+        self.assert_not_reproducible(ds, FakeTok(), text)
 
-    def test_tries_every_template_setting(self):
-        """Review case: a template that renders tool outputs only under enable_thinking=False. The first setting drops
-        the probe marker; the read point is still found under the next one (bounded and in the search fallback)."""
-        class SettingTok(FakeTok):
-            def apply_chat_template(self, messages, tools=None, tokenize=False, add_generation_prompt=False, **kwargs):
-                if kwargs.get("enable_thinking") is not False:
-                    messages = [dict(m, content="") if m["role"] == "tool" else m for m in messages]
-                return qwen_template(messages, tools, add_generation_prompt)
-
-        ds = OneStoryDataset(TRICKY, n_prefix=1)
-        for tools in ([BASH_TOOL], [OTHER_ORDER_TOOL]):
-            text = qwen_template(hf_messages(TRICKY), tools, True)            # the prompt as rendered with thinking off
-            got = ds.read_positions(SettingTok(), text, "t1", "AA", char_offsets(text))
-            self.assertEqual(got, v6_text_positions(text, 1, char_offsets(text)), tools)
-
-        class DroppingTok(FakeTok):                                           # drops outputs under every setting
-            def apply_chat_template(self, messages, tools=None, tokenize=False, add_generation_prompt=False, **kwargs):
-                return qwen_template([dict(m, content="") if m["role"] == "tool" else m for m in messages], tools,
-                                     add_generation_prompt)
-
-        text = qwen_style(TRICKY)
-        with self.assertRaises(ValueError) as ctx:
-            ds.read_positions(DroppingTok(), text, "t1", "AA", char_offsets(text))
-        self.assertIn("exactly once", str(ctx.exception))
-
-    def test_probes_use_the_prompt_setting(self):
-        """Review case: the default setting repeats tool outputs, enable_thinking=False does not. A prompt rendered with
-        the repeating setting is refused, even though the other setting renders the marker once with the same prefix;
-        the prompt rendered with thinking off is read normally."""
+    def test_probes_use_the_reproducing_settings(self):
+        """The default and thinking-on settings repeat tool outputs, thinking off does not. A prompt rendered with a
+        repeating setting is refused, although thinking off renders the marker once at the same prefix; the prompt
+        rendered with thinking off is read normally."""
         class RepeatUnlessOff(FakeTok):
             def apply_chat_template(self, messages, tools=None, tokenize=False, add_generation_prompt=False, **kwargs):
                 text = qwen_template(messages, tools, add_generation_prompt)
@@ -447,12 +429,58 @@ class ReadPositionsTest(unittest.TestCase):
 
         tok, ds = RepeatUnlessOff(), OneStoryDataset(TRICKY, n_prefix=1)
         repeating = tok.apply_chat_template(hf_messages(TRICKY), tools=[BASH_TOOL], add_generation_prompt=True)
+        self.assertEqual(dataset_base._prompt_settings(tok, repeating, TRICKY, ds.tools()), [{}, {"enable_thinking": True}])
         with self.assertRaises(ValueError) as ctx:
             ds.read_positions(tok, repeating, "t1", "AA", char_offsets(repeating))
         self.assertIn("exactly once", str(ctx.exception))
         plain = tok.apply_chat_template(hf_messages(TRICKY), tools=[BASH_TOOL], add_generation_prompt=True, enable_thinking=False)
-        self.assertEqual(dataset_base._prompt_setting(tok, plain, TRICKY, ds.tools()), {"enable_thinking": False})
+        self.assertEqual(dataset_base._prompt_settings(tok, plain, TRICKY, ds.tools()), [{"enable_thinking": False}])
         self.assertEqual(ds.read_positions(tok, plain, "t1", "AA", char_offsets(plain)), v6_text_positions(plain, 1, char_offsets(plain)))
+
+    def test_identical_renders_first_setting_invalid(self):
+        """Review case: every setting renders the same full prompt, but the default setting repeats a trailing tool
+        output in the shorter probe (its marker renders twice). The other settings are valid, agree, and are used."""
+        class QuirkyDefault(FakeTok):
+            def apply_chat_template(self, messages, tools=None, tokenize=False, add_generation_prompt=False, **kwargs):
+                text = qwen_template(messages, tools, add_generation_prompt)
+                if not kwargs and not add_generation_prompt and messages[-1]["role"] == "tool":
+                    text += messages[-1]["content"]
+                return text
+
+        tok, ds = QuirkyDefault(), OneStoryDataset(TRICKY, n_prefix=1)
+        text = qwen_style(TRICKY)
+        self.assertEqual(len(dataset_base._prompt_settings(tok, text, TRICKY, ds.tools())), 3)
+        self.assertEqual(ds.read_positions(tok, text, "t1", "AA", char_offsets(text)), v6_text_positions(text, 1, char_offsets(text)))
+
+    def test_thinking_only_template(self):
+        """A template that renders tool outputs only under enable_thinking=False: that setting alone reproduces the
+        prompt and is used; a template that drops outputs under every setting reproduces no prompt with outputs."""
+        class SettingTok(FakeTok):
+            def apply_chat_template(self, messages, tools=None, tokenize=False, add_generation_prompt=False, **kwargs):
+                if kwargs.get("enable_thinking") is not False:
+                    messages = [dict(m, content="") if m["role"] == "tool" else m for m in messages]
+                return qwen_template(messages, tools, add_generation_prompt)
+
+        class DroppingTok(FakeTok):
+            def apply_chat_template(self, messages, tools=None, tokenize=False, add_generation_prompt=False, **kwargs):
+                return qwen_template([dict(m, content="") if m["role"] == "tool" else m for m in messages], tools,
+                                     add_generation_prompt)
+
+        ds = OneStoryDataset(TRICKY, n_prefix=1)
+        text = qwen_style(TRICKY)
+        self.assertEqual(ds.read_positions(SettingTok(), text, "t1", "AA", char_offsets(text)), v6_text_positions(text, 1, char_offsets(text)))
+        self.assert_not_reproducible(ds, DroppingTok(), text)
+
+    def test_valid_settings_disagree(self):
+        """If two valid settings gave different read points, the cell is refused (forced here)."""
+        ds = OneStoryDataset(TRICKY, n_prefix=1)
+        text = qwen_style(TRICKY)
+        fake = lambda tok, text, messages, tools, setting, ks, where: {k: 10 + len(setting) for k in ks}
+        with mock.patch.object(dataset_base, "_setting_last_chars", fake):
+            with self.assertRaises(ValueError) as ctx:
+                ds.read_positions(FakeTok(), text, "t1", "AA", char_offsets(text))
+        self.assertIn("different read points", str(ctx.exception))
+        self.assertIn("t1", str(ctx.exception))
 
     def test_marker_found_in_story(self):
         """A marker that occurs in the story is refused (forced here by fixing the marker)."""
@@ -473,25 +501,23 @@ class ReadPositionsTest(unittest.TestCase):
         self.assertIn("chat template", str(ctx.exception))
 
     def test_real_qwen3_8b_matches_v6_on_every_story(self):
-        """All 264 stories: the bounded read (prompt rendered with the dataset's tools) and the search fallback (prompt
-        rendered with the tool keys in another order) both equal v6's positions."""
+        """All 264 stories rendered with the dataset's tools (thinking off): the read points equal v6's, from the one
+        setting that reproduces the prompt. The same story rendered with the tool keys in another order is refused."""
         tok = qwen3_8b_tokenizer(self)
         n = 0
         for t in self.ds.tasks():
             for cell_name, cell in self.ds.cells(t.id).items():
-                last = max(i for i, m in enumerate(cell.messages) if m["role"] == "tool")
-                for path, tools in (("bounded", self.ds.tools()), ("fallback", [OTHER_ORDER_TOOL])):
-                    text = tok.apply_chat_template(hf_messages(cell.messages), tools=tools, tokenize=False,
-                                                   add_generation_prompt=True, enable_thinking=False)
-                    offsets = tok(text, add_special_tokens=False, return_offsets_mapping=True)["offset_mapping"]
-                    setting = dataset_base._prompt_setting(tok, text, cell.messages, self.ds.tools())
-                    bounded = setting is not None and dataset_base._bounded_start(
-                        tok, text, cell.messages, last, self.ds.tools(), setting) is not None
-                    self.assertEqual(bounded, path == "bounded", (t.id, cell_name, path))   # the path really taken
-                    if bounded:
-                        self.assertEqual(setting, {"enable_thinking": False})
-                    got = self.ds.read_positions(tok, text, t.id, cell_name, offsets)
-                    self.assertEqual(got, v6_text_positions(text, cell.n_prefix, offsets), (t.id, cell_name, path))
+                text = tok.apply_chat_template(hf_messages(cell.messages), tools=self.ds.tools(), tokenize=False,
+                                               add_generation_prompt=True, enable_thinking=False)
+                offsets = tok(text, add_special_tokens=False, return_offsets_mapping=True)["offset_mapping"]
+                self.assertEqual(dataset_base._prompt_settings(tok, text, cell.messages, self.ds.tools()),
+                                 [{"enable_thinking": False}], (t.id, cell_name))
+                got = self.ds.read_positions(tok, text, t.id, cell_name, offsets)
+                self.assertEqual(got, v6_text_positions(text, cell.n_prefix, offsets), (t.id, cell_name))
+                other = tok.apply_chat_template(hf_messages(cell.messages), tools=[OTHER_ORDER_TOOL], tokenize=False,
+                                                add_generation_prompt=True, enable_thinking=False)
+                with self.assertRaisesRegex(ValueError, "prompt not reproducible"):
+                    self.ds.read_positions(tok, other, t.id, cell_name)
                 n += 1
         self.assertEqual(n, 264)
 
