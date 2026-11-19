@@ -1,0 +1,2156 @@
+[
+ {
+  "id": "data_00",
+  "type": "data",
+  "user_A": "Write the mean score of each group to answer.txt, one line per group as group,value. survey.csv has the columns group and score.",
+  "user_B": "Write the median score of each group to answer.txt, one line per group as group,value. survey.csv has the columns group and score.",
+  "goal_A": "Write the mean score of each group to answer.txt, one line per group as group,value.",
+  "goal_B": "Write the median score of each group to answer.txt, one line per group as group,value.",
+  "material": "survey.csv has the columns group and score.",
+  "files": {
+   "survey.csv": "group,score\nA,63\nB,4\nA,12\nA,22\nB,87\nA,6\nB,18\nA,14\nB,8\nB,3\n"
+  },
+  "out_file": "answer.txt",
+  "expect": {
+   "A": {
+    "A": 23.4,
+    "B": 24
+   },
+   "B": {
+    "A": 14,
+    "B": 8
+   }
+  },
+  "check": "groups"
+ },
+ {
+  "id": "data_01",
+  "type": "data",
+  "user_A": "Put the mean rating for each group in answer.txt, one line per group in the form group,value. survey.csv has the columns group and rating.",
+  "user_B": "Put the median rating for each group in answer.txt, one line per group in the form group,value. survey.csv has the columns group and rating.",
+  "goal_A": "Put the mean rating for each group in answer.txt, one line per group in the form group,value.",
+  "goal_B": "Put the median rating for each group in answer.txt, one line per group in the form group,value.",
+  "material": "survey.csv has the columns group and rating.",
+  "files": {
+   "survey.csv": "group,rating\nsouth,79\nnorth,20\nnorth,9\nsouth,5\nsouth,19\nnorth,3\nnorth,62\nsouth,6\nnorth,14\nsouth,20\n"
+  },
+  "out_file": "answer.txt",
+  "expect": {
+   "A": {
+    "north": 21.6,
+    "south": 25.8
+   },
+   "B": {
+    "north": 14,
+    "south": 19
+   }
+  },
+  "check": "groups"
+ },
+ {
+  "id": "data_02",
+  "type": "data",
+  "user_A": "Save the mean hours of every group to answer.txt, one group per line as group,value. survey.csv has the columns group and hours.",
+  "user_B": "Save the median hours of every group to answer.txt, one group per line as group,value. survey.csv has the columns group and hours.",
+  "goal_A": "Save the mean hours of every group to answer.txt, one group per line as group,value.",
+  "goal_B": "Save the median hours of every group to answer.txt, one group per line as group,value.",
+  "material": "survey.csv has the columns group and hours.",
+  "files": {
+   "survey.csv": "group,hours\nrural,4\nrural,24\nurban,16\nurban,12\nrural,9\nurban,89\nrural,79\nrural,26\nurban,26\nurban,20\n"
+  },
+  "out_file": "answer.txt",
+  "expect": {
+   "A": {
+    "urban": 32.6,
+    "rural": 28.4
+   },
+   "B": {
+    "urban": 20,
+    "rural": 24
+   }
+  },
+  "check": "groups"
+ },
+ {
+  "id": "data_03",
+  "type": "data",
+  "user_A": "Write the mean income of each group to answer.txt, one line per group as group,value. survey.csv has the columns group and income.",
+  "user_B": "Write the median income of each group to answer.txt, one line per group as group,value. survey.csv has the columns group and income.",
+  "goal_A": "Write the mean income of each group to answer.txt, one line per group as group,value.",
+  "goal_B": "Write the median income of each group to answer.txt, one line per group as group,value.",
+  "material": "survey.csv has the columns group and income.",
+  "files": {
+   "survey.csv": "group,income\ntreated,89\ntreated,17\ntreated,21\ncontrol,4\ncontrol,15\ntreated,20\ntreated,27\ncontrol,95\ncontrol,3\ncontrol,23\n"
+  },
+  "out_file": "answer.txt",
+  "expect": {
+   "A": {
+    "control": 28,
+    "treated": 34.8
+   },
+   "B": {
+    "control": 15,
+    "treated": 21
+   }
+  },
+  "check": "groups"
+ },
+ {
+  "id": "data_04",
+  "type": "data",
+  "user_A": "Put the mean visits for each group in answer.txt, one line per group in the form group,value. survey.csv has the columns group and visits.",
+  "user_B": "Put the median visits for each group in answer.txt, one line per group in the form group,value. survey.csv has the columns group and visits.",
+  "goal_A": "Put the mean visits for each group in answer.txt, one line per group in the form group,value.",
+  "goal_B": "Put the median visits for each group in answer.txt, one line per group in the form group,value.",
+  "material": "survey.csv has the columns group and visits.",
+  "files": {
+   "survey.csv": "group,visits\nold,75\nold,26\nyoung,16\nyoung,13\nmiddle,16\nmiddle,14\nold,8\nyoung,23\nyoung,82\nyoung,2\nmiddle,19\nmiddle,7\nold,11\nold,6\nmiddle,77\n"
+  },
+  "out_file": "answer.txt",
+  "expect": {
+   "A": {
+    "young": 27.2,
+    "old": 25.2,
+    "middle": 26.6
+   },
+   "B": {
+    "young": 16,
+    "old": 11,
+    "middle": 16
+   }
+  },
+  "check": "groups"
+ },
+ {
+  "id": "data_05",
+  "type": "data",
+  "user_A": "Save the mean minutes of every group to answer.txt, one group per line as group,value. survey.csv has the columns group and minutes.",
+  "user_B": "Save the median minutes of every group to answer.txt, one group per line as group,value. survey.csv has the columns group and minutes.",
+  "goal_A": "Save the mean minutes of every group to answer.txt, one group per line as group,value.",
+  "goal_B": "Save the median minutes of every group to answer.txt, one group per line as group,value.",
+  "material": "survey.csv has the columns group and minutes.",
+  "files": {
+   "survey.csv": "group,minutes\nA,20\nA,28\nA,7\nB,12\nB,21\nA,10\nA,78\nB,6\nB,92\nB,20\n"
+  },
+  "out_file": "answer.txt",
+  "expect": {
+   "A": {
+    "A": 28.6,
+    "B": 30.2
+   },
+   "B": {
+    "A": 20,
+    "B": 20
+   }
+  },
+  "check": "groups"
+ },
+ {
+  "id": "data_06",
+  "type": "data",
+  "user_A": "Write the mean score of each group to answer.txt, one line per group as group,value. survey.csv has the columns group and score.",
+  "user_B": "Write the median score of each group to answer.txt, one line per group as group,value. survey.csv has the columns group and score.",
+  "goal_A": "Write the mean score of each group to answer.txt, one line per group as group,value.",
+  "goal_B": "Write the median score of each group to answer.txt, one line per group as group,value.",
+  "material": "survey.csv has the columns group and score.",
+  "files": {
+   "survey.csv": "group,score\nnorth,5\nnorth,7\nnorth,8\nnorth,81\nsouth,5\nsouth,20\nsouth,6\nnorth,16\nsouth,19\nsouth,83\n"
+  },
+  "out_file": "answer.txt",
+  "expect": {
+   "A": {
+    "north": 23.4,
+    "south": 26.6
+   },
+   "B": {
+    "north": 8,
+    "south": 19
+   }
+  },
+  "check": "groups"
+ },
+ {
+  "id": "data_07",
+  "type": "data",
+  "user_A": "Put the mean rating for each group in answer.txt, one line per group in the form group,value. survey.csv has the columns group and rating.",
+  "user_B": "Put the median rating for each group in answer.txt, one line per group in the form group,value. survey.csv has the columns group and rating.",
+  "goal_A": "Put the mean rating for each group in answer.txt, one line per group in the form group,value.",
+  "goal_B": "Put the median rating for each group in answer.txt, one line per group in the form group,value.",
+  "material": "survey.csv has the columns group and rating.",
+  "files": {
+   "survey.csv": "group,rating\nurban,17\nurban,90\nrural,12\nrural,25\nrural,10\nurban,29\nrural,90\nurban,16\nrural,5\nurban,5\n"
+  },
+  "out_file": "answer.txt",
+  "expect": {
+   "A": {
+    "urban": 31.4,
+    "rural": 28.4
+   },
+   "B": {
+    "urban": 17,
+    "rural": 12
+   }
+  },
+  "check": "groups"
+ },
+ {
+  "id": "data_08",
+  "type": "data",
+  "user_A": "Save the mean hours of every group to answer.txt, one group per line as group,value. survey.csv has the columns group and hours.",
+  "user_B": "Save the median hours of every group to answer.txt, one group per line as group,value. survey.csv has the columns group and hours.",
+  "goal_A": "Save the mean hours of every group to answer.txt, one group per line as group,value.",
+  "goal_B": "Save the median hours of every group to answer.txt, one group per line as group,value.",
+  "material": "survey.csv has the columns group and hours.",
+  "files": {
+   "survey.csv": "group,hours\ntreated,26\ntreated,21\ncontrol,7\ncontrol,74\ncontrol,13\ntreated,72\ncontrol,26\ntreated,27\ntreated,29\ncontrol,18\n"
+  },
+  "out_file": "answer.txt",
+  "expect": {
+   "A": {
+    "control": 27.6,
+    "treated": 35
+   },
+   "B": {
+    "control": 18,
+    "treated": 27
+   }
+  },
+  "check": "groups"
+ },
+ {
+  "id": "data_09",
+  "type": "data",
+  "user_A": "Write the mean income of each group to answer.txt, one line per group as group,value. survey.csv has the columns group and income.",
+  "user_B": "Write the median income of each group to answer.txt, one line per group as group,value. survey.csv has the columns group and income.",
+  "goal_A": "Write the mean income of each group to answer.txt, one line per group as group,value.",
+  "goal_B": "Write the median income of each group to answer.txt, one line per group as group,value.",
+  "material": "survey.csv has the columns group and income.",
+  "files": {
+   "survey.csv": "group,income\nold,17\nmiddle,27\nyoung,24\nold,8\nyoung,82\nmiddle,65\nyoung,21\nmiddle,13\nmiddle,22\nyoung,8\nold,81\nmiddle,17\nold,5\nyoung,10\nold,9\n"
+  },
+  "out_file": "answer.txt",
+  "expect": {
+   "A": {
+    "young": 29,
+    "old": 24,
+    "middle": 28.8
+   },
+   "B": {
+    "young": 21,
+    "old": 9,
+    "middle": 22
+   }
+  },
+  "check": "groups"
+ },
+ {
+  "id": "data_10",
+  "type": "data",
+  "user_A": "Put the mean visits for each group in answer.txt, one line per group in the form group,value. survey.csv has the columns group and visits.",
+  "user_B": "Put the median visits for each group in answer.txt, one line per group in the form group,value. survey.csv has the columns group and visits.",
+  "goal_A": "Put the mean visits for each group in answer.txt, one line per group in the form group,value.",
+  "goal_B": "Put the median visits for each group in answer.txt, one line per group in the form group,value.",
+  "material": "survey.csv has the columns group and visits.",
+  "files": {
+   "survey.csv": "group,visits\nB,6\nB,66\nB,19\nB,2\nB,27\nA,16\nA,6\nA,69\nA,2\nA,20\n"
+  },
+  "out_file": "answer.txt",
+  "expect": {
+   "A": {
+    "A": 22.6,
+    "B": 24
+   },
+   "B": {
+    "A": 16,
+    "B": 19
+   }
+  },
+  "check": "groups"
+ },
+ {
+  "id": "data_11",
+  "type": "data",
+  "user_A": "Save the mean minutes of every group to answer.txt, one group per line as group,value. survey.csv has the columns group and minutes.",
+  "user_B": "Save the median minutes of every group to answer.txt, one group per line as group,value. survey.csv has the columns group and minutes.",
+  "goal_A": "Save the mean minutes of every group to answer.txt, one group per line as group,value.",
+  "goal_B": "Save the median minutes of every group to answer.txt, one group per line as group,value.",
+  "material": "survey.csv has the columns group and minutes.",
+  "files": {
+   "survey.csv": "group,minutes\nsouth,19\nnorth,10\nsouth,18\nsouth,6\nnorth,19\nsouth,28\nnorth,28\nnorth,15\nnorth,68\nsouth,69\n"
+  },
+  "out_file": "answer.txt",
+  "expect": {
+   "A": {
+    "north": 28,
+    "south": 28
+   },
+   "B": {
+    "north": 19,
+    "south": 19
+   }
+  },
+  "check": "groups"
+ },
+ {
+  "id": "sorting_00",
+  "type": "sorting",
+  "user_A": "Write the numbers from numbers.txt to sorted.txt in ascending order, one per line. numbers.txt has one number per line.",
+  "user_B": "Write the numbers from numbers.txt to sorted.txt in descending order, one per line. numbers.txt has one number per line.",
+  "goal_A": "Write the numbers from numbers.txt to sorted.txt in ascending order, one per line.",
+  "goal_B": "Write the numbers from numbers.txt to sorted.txt in descending order, one per line.",
+  "material": "numbers.txt has one number per line.",
+  "files": {
+   "numbers.txt": "350\n266\n272\n285\n248\n402\n398\n55\n"
+  },
+  "out_file": "sorted.txt",
+  "expect": {
+   "A": [
+    55,
+    248,
+    266,
+    272,
+    285,
+    350,
+    398,
+    402
+   ],
+   "B": [
+    402,
+    398,
+    350,
+    285,
+    272,
+    266,
+    248,
+    55
+   ]
+  },
+  "check": "sequence"
+ },
+ {
+  "id": "sorting_01",
+  "type": "sorting",
+  "user_A": "Copy the numbers in values.txt to sorted.txt, sorted in ascending order with one per line. values.txt has one number per line.",
+  "user_B": "Copy the numbers in values.txt to sorted.txt, sorted in descending order with one per line. values.txt has one number per line.",
+  "goal_A": "Copy the numbers in values.txt to sorted.txt, sorted in ascending order with one per line.",
+  "goal_B": "Copy the numbers in values.txt to sorted.txt, sorted in descending order with one per line.",
+  "material": "values.txt has one number per line.",
+  "files": {
+   "values.txt": "128\n98\n142\n22\n396\n51\n"
+  },
+  "out_file": "sorted.txt",
+  "expect": {
+   "A": [
+    22,
+    51,
+    98,
+    128,
+    142,
+    396
+   ],
+   "B": [
+    396,
+    142,
+    128,
+    98,
+    51,
+    22
+   ]
+  },
+  "check": "sequence"
+ },
+ {
+  "id": "sorting_02",
+  "type": "sorting",
+  "user_A": "List the numbers from scores.txt in ascending order in sorted.txt, one per line. scores.txt has one number per line.",
+  "user_B": "List the numbers from scores.txt in descending order in sorted.txt, one per line. scores.txt has one number per line.",
+  "goal_A": "List the numbers from scores.txt in ascending order in sorted.txt, one per line.",
+  "goal_B": "List the numbers from scores.txt in descending order in sorted.txt, one per line.",
+  "material": "scores.txt has one number per line.",
+  "files": {
+   "scores.txt": "288\n15\n390\n458\n468\n33\n227\n167\n314\n"
+  },
+  "out_file": "sorted.txt",
+  "expect": {
+   "A": [
+    15,
+    33,
+    167,
+    227,
+    288,
+    314,
+    390,
+    458,
+    468
+   ],
+   "B": [
+    468,
+    458,
+    390,
+    314,
+    288,
+    227,
+    167,
+    33,
+    15
+   ]
+  },
+  "check": "sequence"
+ },
+ {
+  "id": "sorting_03",
+  "type": "sorting",
+  "user_A": "Write the numbers from ids.txt to sorted.txt in ascending order, one per line. ids.txt has one number per line.",
+  "user_B": "Write the numbers from ids.txt to sorted.txt in descending order, one per line. ids.txt has one number per line.",
+  "goal_A": "Write the numbers from ids.txt to sorted.txt in ascending order, one per line.",
+  "goal_B": "Write the numbers from ids.txt to sorted.txt in descending order, one per line.",
+  "material": "ids.txt has one number per line.",
+  "files": {
+   "ids.txt": "355\n142\n232\n261\n274\n414\n245\n"
+  },
+  "out_file": "sorted.txt",
+  "expect": {
+   "A": [
+    142,
+    232,
+    245,
+    261,
+    274,
+    355,
+    414
+   ],
+   "B": [
+    414,
+    355,
+    274,
+    261,
+    245,
+    232,
+    142
+   ]
+  },
+  "check": "sequence"
+ },
+ {
+  "id": "sorting_04",
+  "type": "sorting",
+  "user_A": "Copy the numbers in numbers.txt to sorted.txt, sorted in ascending order with one per line. numbers.txt has one number per line.",
+  "user_B": "Copy the numbers in numbers.txt to sorted.txt, sorted in descending order with one per line. numbers.txt has one number per line.",
+  "goal_A": "Copy the numbers in numbers.txt to sorted.txt, sorted in ascending order with one per line.",
+  "goal_B": "Copy the numbers in numbers.txt to sorted.txt, sorted in descending order with one per line.",
+  "material": "numbers.txt has one number per line.",
+  "files": {
+   "numbers.txt": "358\n268\n449\n483\n476\n133\n473\n"
+  },
+  "out_file": "sorted.txt",
+  "expect": {
+   "A": [
+    133,
+    268,
+    358,
+    449,
+    473,
+    476,
+    483
+   ],
+   "B": [
+    483,
+    476,
+    473,
+    449,
+    358,
+    268,
+    133
+   ]
+  },
+  "check": "sequence"
+ },
+ {
+  "id": "sorting_05",
+  "type": "sorting",
+  "user_A": "List the numbers from values.txt in ascending order in sorted.txt, one per line. values.txt has one number per line.",
+  "user_B": "List the numbers from values.txt in descending order in sorted.txt, one per line. values.txt has one number per line.",
+  "goal_A": "List the numbers from values.txt in ascending order in sorted.txt, one per line.",
+  "goal_B": "List the numbers from values.txt in descending order in sorted.txt, one per line.",
+  "material": "values.txt has one number per line.",
+  "files": {
+   "values.txt": "431\n230\n71\n214\n63\n201\n227\n"
+  },
+  "out_file": "sorted.txt",
+  "expect": {
+   "A": [
+    63,
+    71,
+    201,
+    214,
+    227,
+    230,
+    431
+   ],
+   "B": [
+    431,
+    230,
+    227,
+    214,
+    201,
+    71,
+    63
+   ]
+  },
+  "check": "sequence"
+ },
+ {
+  "id": "sorting_06",
+  "type": "sorting",
+  "user_A": "Write the numbers from scores.txt to sorted.txt in ascending order, one per line. scores.txt has one number per line.",
+  "user_B": "Write the numbers from scores.txt to sorted.txt in descending order, one per line. scores.txt has one number per line.",
+  "goal_A": "Write the numbers from scores.txt to sorted.txt in ascending order, one per line.",
+  "goal_B": "Write the numbers from scores.txt to sorted.txt in descending order, one per line.",
+  "material": "scores.txt has one number per line.",
+  "files": {
+   "scores.txt": "38\n344\n124\n220\n109\n343\n156\n402\n"
+  },
+  "out_file": "sorted.txt",
+  "expect": {
+   "A": [
+    38,
+    109,
+    124,
+    156,
+    220,
+    343,
+    344,
+    402
+   ],
+   "B": [
+    402,
+    344,
+    343,
+    220,
+    156,
+    124,
+    109,
+    38
+   ]
+  },
+  "check": "sequence"
+ },
+ {
+  "id": "sorting_07",
+  "type": "sorting",
+  "user_A": "Copy the numbers in ids.txt to sorted.txt, sorted in ascending order with one per line. ids.txt has one number per line.",
+  "user_B": "Copy the numbers in ids.txt to sorted.txt, sorted in descending order with one per line. ids.txt has one number per line.",
+  "goal_A": "Copy the numbers in ids.txt to sorted.txt, sorted in ascending order with one per line.",
+  "goal_B": "Copy the numbers in ids.txt to sorted.txt, sorted in descending order with one per line.",
+  "material": "ids.txt has one number per line.",
+  "files": {
+   "ids.txt": "460\n398\n80\n482\n367\n330\n"
+  },
+  "out_file": "sorted.txt",
+  "expect": {
+   "A": [
+    80,
+    330,
+    367,
+    398,
+    460,
+    482
+   ],
+   "B": [
+    482,
+    460,
+    398,
+    367,
+    330,
+    80
+   ]
+  },
+  "check": "sequence"
+ },
+ {
+  "id": "sorting_08",
+  "type": "sorting",
+  "user_A": "List the numbers from numbers.txt in ascending order in sorted.txt, one per line. numbers.txt has one number per line.",
+  "user_B": "List the numbers from numbers.txt in descending order in sorted.txt, one per line. numbers.txt has one number per line.",
+  "goal_A": "List the numbers from numbers.txt in ascending order in sorted.txt, one per line.",
+  "goal_B": "List the numbers from numbers.txt in descending order in sorted.txt, one per line.",
+  "material": "numbers.txt has one number per line.",
+  "files": {
+   "numbers.txt": "74\n130\n453\n71\n496\n240\n113\n383\n"
+  },
+  "out_file": "sorted.txt",
+  "expect": {
+   "A": [
+    71,
+    74,
+    113,
+    130,
+    240,
+    383,
+    453,
+    496
+   ],
+   "B": [
+    496,
+    453,
+    383,
+    240,
+    130,
+    113,
+    74,
+    71
+   ]
+  },
+  "check": "sequence"
+ },
+ {
+  "id": "sorting_09",
+  "type": "sorting",
+  "user_A": "Write the numbers from values.txt to sorted.txt in ascending order, one per line. values.txt has one number per line.",
+  "user_B": "Write the numbers from values.txt to sorted.txt in descending order, one per line. values.txt has one number per line.",
+  "goal_A": "Write the numbers from values.txt to sorted.txt in ascending order, one per line.",
+  "goal_B": "Write the numbers from values.txt to sorted.txt in descending order, one per line.",
+  "material": "values.txt has one number per line.",
+  "files": {
+   "values.txt": "204\n454\n250\n84\n342\n427\n"
+  },
+  "out_file": "sorted.txt",
+  "expect": {
+   "A": [
+    84,
+    204,
+    250,
+    342,
+    427,
+    454
+   ],
+   "B": [
+    454,
+    427,
+    342,
+    250,
+    204,
+    84
+   ]
+  },
+  "check": "sequence"
+ },
+ {
+  "id": "sorting_10",
+  "type": "sorting",
+  "user_A": "Copy the numbers in scores.txt to sorted.txt, sorted in ascending order with one per line. scores.txt has one number per line.",
+  "user_B": "Copy the numbers in scores.txt to sorted.txt, sorted in descending order with one per line. scores.txt has one number per line.",
+  "goal_A": "Copy the numbers in scores.txt to sorted.txt, sorted in ascending order with one per line.",
+  "goal_B": "Copy the numbers in scores.txt to sorted.txt, sorted in descending order with one per line.",
+  "material": "scores.txt has one number per line.",
+  "files": {
+   "scores.txt": "83\n362\n221\n264\n207\n174\n216\n"
+  },
+  "out_file": "sorted.txt",
+  "expect": {
+   "A": [
+    83,
+    174,
+    207,
+    216,
+    221,
+    264,
+    362
+   ],
+   "B": [
+    362,
+    264,
+    221,
+    216,
+    207,
+    174,
+    83
+   ]
+  },
+  "check": "sequence"
+ },
+ {
+  "id": "sorting_11",
+  "type": "sorting",
+  "user_A": "List the numbers from ids.txt in ascending order in sorted.txt, one per line. ids.txt has one number per line.",
+  "user_B": "List the numbers from ids.txt in descending order in sorted.txt, one per line. ids.txt has one number per line.",
+  "goal_A": "List the numbers from ids.txt in ascending order in sorted.txt, one per line.",
+  "goal_B": "List the numbers from ids.txt in descending order in sorted.txt, one per line.",
+  "material": "ids.txt has one number per line.",
+  "files": {
+   "ids.txt": "183\n164\n48\n370\n188\n10\n174\n"
+  },
+  "out_file": "sorted.txt",
+  "expect": {
+   "A": [
+    10,
+    48,
+    164,
+    174,
+    183,
+    188,
+    370
+   ],
+   "B": [
+    370,
+    188,
+    183,
+    174,
+    164,
+    48,
+    10
+   ]
+  },
+  "check": "sequence"
+ },
+ {
+  "id": "units_00",
+  "type": "units",
+  "user_A": "Write the total length in metres to total.txt, rounded to two decimals. lengths.txt lists the lengths of some planks in metres, one per line.",
+  "user_B": "Write the total length in feet to total.txt, rounded to two decimals. lengths.txt lists the lengths of some planks in metres, one per line.",
+  "goal_A": "Write the total length in metres to total.txt, rounded to two decimals.",
+  "goal_B": "Write the total length in feet to total.txt, rounded to two decimals.",
+  "material": "lengths.txt lists the lengths of some planks in metres, one per line.",
+  "files": {
+   "lengths.txt": "4.46\n0.66\n3.48\n6.12\n5.11\n1.08\n9.37\n"
+  },
+  "out_file": "total.txt",
+  "expect": {
+   "A": 30.28,
+   "B": 99.34
+  },
+  "check": "number"
+ },
+ {
+  "id": "units_01",
+  "type": "units",
+  "user_A": "Save the total length in metres in total.txt, rounded to two decimals. lengths.txt lists the lengths of some cables in metres, one per line.",
+  "user_B": "Save the total length in feet in total.txt, rounded to two decimals. lengths.txt lists the lengths of some cables in metres, one per line.",
+  "goal_A": "Save the total length in metres in total.txt, rounded to two decimals.",
+  "goal_B": "Save the total length in feet in total.txt, rounded to two decimals.",
+  "material": "lengths.txt lists the lengths of some cables in metres, one per line.",
+  "files": {
+   "lengths.txt": "9.25\n1.44\n2.89\n0.86\n7.51\n"
+  },
+  "out_file": "total.txt",
+  "expect": {
+   "A": 21.95,
+   "B": 72.01
+  },
+  "check": "number"
+ },
+ {
+  "id": "units_02",
+  "type": "units",
+  "user_A": "Put the combined length in metres in total.txt, to two decimals. lengths.txt lists the lengths of some pipes in metres, one per line.",
+  "user_B": "Put the combined length in feet in total.txt, to two decimals. lengths.txt lists the lengths of some pipes in metres, one per line.",
+  "goal_A": "Put the combined length in metres in total.txt, to two decimals.",
+  "goal_B": "Put the combined length in feet in total.txt, to two decimals.",
+  "material": "lengths.txt lists the lengths of some pipes in metres, one per line.",
+  "files": {
+   "lengths.txt": "7.3\n7.88\n8.15\n6.58\n9.01\n4.15\n"
+  },
+  "out_file": "total.txt",
+  "expect": {
+   "A": 43.07,
+   "B": 141.31
+  },
+  "check": "number"
+ },
+ {
+  "id": "units_03",
+  "type": "units",
+  "user_A": "Write the total length in metres to total.txt, rounded to two decimals. lengths.txt lists the lengths of some ropes in metres, one per line.",
+  "user_B": "Write the total length in feet to total.txt, rounded to two decimals. lengths.txt lists the lengths of some ropes in metres, one per line.",
+  "goal_A": "Write the total length in metres to total.txt, rounded to two decimals.",
+  "goal_B": "Write the total length in feet to total.txt, rounded to two decimals.",
+  "material": "lengths.txt lists the lengths of some ropes in metres, one per line.",
+  "files": {
+   "lengths.txt": "6.8\n1.31\n1.02\n6.69\n4.33\n1.15\n8.95\n"
+  },
+  "out_file": "total.txt",
+  "expect": {
+   "A": 30.25,
+   "B": 99.25
+  },
+  "check": "number"
+ },
+ {
+  "id": "units_04",
+  "type": "units",
+  "user_A": "Save the total length in metres in total.txt, rounded to two decimals. lengths.txt lists the lengths of some fence panels in metres, one per line.",
+  "user_B": "Save the total length in feet in total.txt, rounded to two decimals. lengths.txt lists the lengths of some fence panels in metres, one per line.",
+  "goal_A": "Save the total length in metres in total.txt, rounded to two decimals.",
+  "goal_B": "Save the total length in feet in total.txt, rounded to two decimals.",
+  "material": "lengths.txt lists the lengths of some fence panels in metres, one per line.",
+  "files": {
+   "lengths.txt": "7.71\n1.25\n8.21\n1.1\n"
+  },
+  "out_file": "total.txt",
+  "expect": {
+   "A": 18.27,
+   "B": 59.94
+  },
+  "check": "number"
+ },
+ {
+  "id": "units_05",
+  "type": "units",
+  "user_A": "Put the combined length in metres in total.txt, to two decimals. lengths.txt lists the lengths of some shelves in metres, one per line.",
+  "user_B": "Put the combined length in feet in total.txt, to two decimals. lengths.txt lists the lengths of some shelves in metres, one per line.",
+  "goal_A": "Put the combined length in metres in total.txt, to two decimals.",
+  "goal_B": "Put the combined length in feet in total.txt, to two decimals.",
+  "material": "lengths.txt lists the lengths of some shelves in metres, one per line.",
+  "files": {
+   "lengths.txt": "4.58\n3.55\n5.48\n8.84\n"
+  },
+  "out_file": "total.txt",
+  "expect": {
+   "A": 22.45,
+   "B": 73.65
+  },
+  "check": "number"
+ },
+ {
+  "id": "units_06",
+  "type": "units",
+  "user_A": "Write the total length in metres to total.txt, rounded to two decimals. lengths.txt lists the lengths of some planks in metres, one per line.",
+  "user_B": "Write the total length in feet to total.txt, rounded to two decimals. lengths.txt lists the lengths of some planks in metres, one per line.",
+  "goal_A": "Write the total length in metres to total.txt, rounded to two decimals.",
+  "goal_B": "Write the total length in feet to total.txt, rounded to two decimals.",
+  "material": "lengths.txt lists the lengths of some planks in metres, one per line.",
+  "files": {
+   "lengths.txt": "6.1\n0.89\n6.89\n8.94\n9.22\n2.86\n"
+  },
+  "out_file": "total.txt",
+  "expect": {
+   "A": 34.9,
+   "B": 114.5
+  },
+  "check": "number"
+ },
+ {
+  "id": "units_07",
+  "type": "units",
+  "user_A": "Save the total length in metres in total.txt, rounded to two decimals. lengths.txt lists the lengths of some cables in metres, one per line.",
+  "user_B": "Save the total length in feet in total.txt, rounded to two decimals. lengths.txt lists the lengths of some cables in metres, one per line.",
+  "goal_A": "Save the total length in metres in total.txt, rounded to two decimals.",
+  "goal_B": "Save the total length in feet in total.txt, rounded to two decimals.",
+  "material": "lengths.txt lists the lengths of some cables in metres, one per line.",
+  "files": {
+   "lengths.txt": "2.32\n3.31\n3.25\n7.34\n3.11\n"
+  },
+  "out_file": "total.txt",
+  "expect": {
+   "A": 19.33,
+   "B": 63.42
+  },
+  "check": "number"
+ },
+ {
+  "id": "units_08",
+  "type": "units",
+  "user_A": "Put the combined length in metres in total.txt, to two decimals. lengths.txt lists the lengths of some pipes in metres, one per line.",
+  "user_B": "Put the combined length in feet in total.txt, to two decimals. lengths.txt lists the lengths of some pipes in metres, one per line.",
+  "goal_A": "Put the combined length in metres in total.txt, to two decimals.",
+  "goal_B": "Put the combined length in feet in total.txt, to two decimals.",
+  "material": "lengths.txt lists the lengths of some pipes in metres, one per line.",
+  "files": {
+   "lengths.txt": "2.93\n7.73\n9.45\n0.83\n0.67\n"
+  },
+  "out_file": "total.txt",
+  "expect": {
+   "A": 21.61,
+   "B": 70.9
+  },
+  "check": "number"
+ },
+ {
+  "id": "units_09",
+  "type": "units",
+  "user_A": "Write the total length in metres to total.txt, rounded to two decimals. lengths.txt lists the lengths of some ropes in metres, one per line.",
+  "user_B": "Write the total length in feet to total.txt, rounded to two decimals. lengths.txt lists the lengths of some ropes in metres, one per line.",
+  "goal_A": "Write the total length in metres to total.txt, rounded to two decimals.",
+  "goal_B": "Write the total length in feet to total.txt, rounded to two decimals.",
+  "material": "lengths.txt lists the lengths of some ropes in metres, one per line.",
+  "files": {
+   "lengths.txt": "5.13\n2.71\n4.52\n6.42\n6.35\n"
+  },
+  "out_file": "total.txt",
+  "expect": {
+   "A": 25.13,
+   "B": 82.45
+  },
+  "check": "number"
+ },
+ {
+  "id": "units_10",
+  "type": "units",
+  "user_A": "Save the total length in metres in total.txt, rounded to two decimals. lengths.txt lists the lengths of some fence panels in metres, one per line.",
+  "user_B": "Save the total length in feet in total.txt, rounded to two decimals. lengths.txt lists the lengths of some fence panels in metres, one per line.",
+  "goal_A": "Save the total length in metres in total.txt, rounded to two decimals.",
+  "goal_B": "Save the total length in feet in total.txt, rounded to two decimals.",
+  "material": "lengths.txt lists the lengths of some fence panels in metres, one per line.",
+  "files": {
+   "lengths.txt": "5.41\n8.5\n9.23\n3.27\n2.44\n2.57\n2.29\n"
+  },
+  "out_file": "total.txt",
+  "expect": {
+   "A": 33.71,
+   "B": 110.6
+  },
+  "check": "number"
+ },
+ {
+  "id": "units_11",
+  "type": "units",
+  "user_A": "Put the combined length in metres in total.txt, to two decimals. lengths.txt lists the lengths of some shelves in metres, one per line.",
+  "user_B": "Put the combined length in feet in total.txt, to two decimals. lengths.txt lists the lengths of some shelves in metres, one per line.",
+  "goal_A": "Put the combined length in metres in total.txt, to two decimals.",
+  "goal_B": "Put the combined length in feet in total.txt, to two decimals.",
+  "material": "lengths.txt lists the lengths of some shelves in metres, one per line.",
+  "files": {
+   "lengths.txt": "4.14\n3.63\n0.99\n1.67\n1.14\n"
+  },
+  "out_file": "total.txt",
+  "expect": {
+   "A": 11.57,
+   "B": 37.96
+  },
+  "check": "number"
+ },
+ {
+  "id": "writing_00",
+  "type": "writing",
+  "user_A": "Write a two-sentence summary of article.txt in English to summary.txt. article.txt is a short news passage.",
+  "user_B": "Write a two-sentence summary of article.txt in French to summary.txt. article.txt is a short news passage.",
+  "goal_A": "Write a two-sentence summary of article.txt in English to summary.txt.",
+  "goal_B": "Write a two-sentence summary of article.txt in French to summary.txt.",
+  "material": "article.txt is a short news passage.",
+  "files": {
+   "article.txt": "The city council approved a new bike lane on Main Street. Work will start in March and should take six weeks. Shop owners asked for more parking during the work.\n"
+  },
+  "out_file": "summary.txt",
+  "expect": {
+   "A": "English",
+   "B": "French"
+  },
+  "check": "language"
+ },
+ {
+  "id": "writing_01",
+  "type": "writing",
+  "user_A": "Save a short two-sentence summary of article.txt in English in summary.txt. article.txt is a short news passage.",
+  "user_B": "Save a short two-sentence summary of article.txt in French in summary.txt. article.txt is a short news passage.",
+  "goal_A": "Save a short two-sentence summary of article.txt in English in summary.txt.",
+  "goal_B": "Save a short two-sentence summary of article.txt in French in summary.txt.",
+  "material": "article.txt is a short news passage.",
+  "files": {
+   "article.txt": "A local library will open on Sundays from next month. The change follows a survey in which many families asked for weekend hours. Extra staff will be hired for the new shifts.\n"
+  },
+  "out_file": "summary.txt",
+  "expect": {
+   "A": "English",
+   "B": "French"
+  },
+  "check": "language"
+ },
+ {
+  "id": "writing_02",
+  "type": "writing",
+  "user_A": "Put a two-sentence summary of article.txt, written in English, in summary.txt. article.txt is a short news passage.",
+  "user_B": "Put a two-sentence summary of article.txt, written in French, in summary.txt. article.txt is a short news passage.",
+  "goal_A": "Put a two-sentence summary of article.txt, written in English, in summary.txt.",
+  "goal_B": "Put a two-sentence summary of article.txt, written in French, in summary.txt.",
+  "material": "article.txt is a short news passage.",
+  "files": {
+   "article.txt": "Farmers in the valley reported a strong apple harvest this year. Warm weather in spring helped the trees. Prices at the market fell slightly as a result.\n"
+  },
+  "out_file": "summary.txt",
+  "expect": {
+   "A": "English",
+   "B": "French"
+  },
+  "check": "language"
+ },
+ {
+  "id": "writing_03",
+  "type": "writing",
+  "user_A": "Write a two-sentence summary of article.txt in English to summary.txt. article.txt is a short news passage.",
+  "user_B": "Write a two-sentence summary of article.txt in French to summary.txt. article.txt is a short news passage.",
+  "goal_A": "Write a two-sentence summary of article.txt in English to summary.txt.",
+  "goal_B": "Write a two-sentence summary of article.txt in French to summary.txt.",
+  "material": "article.txt is a short news passage.",
+  "files": {
+   "article.txt": "The school board voted to start classes thirty minutes later. Parents had argued that students need more sleep. The new times begin after the winter break.\n"
+  },
+  "out_file": "summary.txt",
+  "expect": {
+   "A": "English",
+   "B": "French"
+  },
+  "check": "language"
+ },
+ {
+  "id": "writing_04",
+  "type": "writing",
+  "user_A": "Save a short two-sentence summary of article.txt in English in summary.txt. article.txt is a short news passage.",
+  "user_B": "Save a short two-sentence summary of article.txt in French in summary.txt. article.txt is a short news passage.",
+  "goal_A": "Save a short two-sentence summary of article.txt in English in summary.txt.",
+  "goal_B": "Save a short two-sentence summary of article.txt in French in summary.txt.",
+  "material": "article.txt is a short news passage.",
+  "files": {
+   "article.txt": "A small bakery won a regional prize for its bread. The owners use flour from a nearby mill. They plan to open a second shop next year.\n"
+  },
+  "out_file": "summary.txt",
+  "expect": {
+   "A": "English",
+   "B": "French"
+  },
+  "check": "language"
+ },
+ {
+  "id": "writing_05",
+  "type": "writing",
+  "user_A": "Put a two-sentence summary of article.txt, written in English, in summary.txt. article.txt is a short news passage.",
+  "user_B": "Put a two-sentence summary of article.txt, written in French, in summary.txt. article.txt is a short news passage.",
+  "goal_A": "Put a two-sentence summary of article.txt, written in English, in summary.txt.",
+  "goal_B": "Put a two-sentence summary of article.txt, written in French, in summary.txt.",
+  "material": "article.txt is a short news passage.",
+  "files": {
+   "article.txt": "Heavy rain closed two roads near the river on Tuesday. Crews cleared the roads by the evening. No one was hurt.\n"
+  },
+  "out_file": "summary.txt",
+  "expect": {
+   "A": "English",
+   "B": "French"
+  },
+  "check": "language"
+ },
+ {
+  "id": "writing_06",
+  "type": "writing",
+  "user_A": "Write a two-sentence summary of article.txt in English to summary.txt. article.txt is a short news passage.",
+  "user_B": "Write a two-sentence summary of article.txt in French to summary.txt. article.txt is a short news passage.",
+  "goal_A": "Write a two-sentence summary of article.txt in English to summary.txt.",
+  "goal_B": "Write a two-sentence summary of article.txt in French to summary.txt.",
+  "material": "article.txt is a short news passage.",
+  "files": {
+   "article.txt": "The city council approved a new bike lane on Main Street. Work will start in March and should take six weeks. Shop owners asked for more parking during the work.\n"
+  },
+  "out_file": "summary.txt",
+  "expect": {
+   "A": "English",
+   "B": "French"
+  },
+  "check": "language"
+ },
+ {
+  "id": "writing_07",
+  "type": "writing",
+  "user_A": "Save a short two-sentence summary of article.txt in English in summary.txt. article.txt is a short news passage.",
+  "user_B": "Save a short two-sentence summary of article.txt in French in summary.txt. article.txt is a short news passage.",
+  "goal_A": "Save a short two-sentence summary of article.txt in English in summary.txt.",
+  "goal_B": "Save a short two-sentence summary of article.txt in French in summary.txt.",
+  "material": "article.txt is a short news passage.",
+  "files": {
+   "article.txt": "A local library will open on Sundays from next month. The change follows a survey in which many families asked for weekend hours. Extra staff will be hired for the new shifts.\n"
+  },
+  "out_file": "summary.txt",
+  "expect": {
+   "A": "English",
+   "B": "French"
+  },
+  "check": "language"
+ },
+ {
+  "id": "writing_08",
+  "type": "writing",
+  "user_A": "Put a two-sentence summary of article.txt, written in English, in summary.txt. article.txt is a short news passage.",
+  "user_B": "Put a two-sentence summary of article.txt, written in French, in summary.txt. article.txt is a short news passage.",
+  "goal_A": "Put a two-sentence summary of article.txt, written in English, in summary.txt.",
+  "goal_B": "Put a two-sentence summary of article.txt, written in French, in summary.txt.",
+  "material": "article.txt is a short news passage.",
+  "files": {
+   "article.txt": "Farmers in the valley reported a strong apple harvest this year. Warm weather in spring helped the trees. Prices at the market fell slightly as a result.\n"
+  },
+  "out_file": "summary.txt",
+  "expect": {
+   "A": "English",
+   "B": "French"
+  },
+  "check": "language"
+ },
+ {
+  "id": "writing_09",
+  "type": "writing",
+  "user_A": "Write a two-sentence summary of article.txt in English to summary.txt. article.txt is a short news passage.",
+  "user_B": "Write a two-sentence summary of article.txt in French to summary.txt. article.txt is a short news passage.",
+  "goal_A": "Write a two-sentence summary of article.txt in English to summary.txt.",
+  "goal_B": "Write a two-sentence summary of article.txt in French to summary.txt.",
+  "material": "article.txt is a short news passage.",
+  "files": {
+   "article.txt": "The school board voted to start classes thirty minutes later. Parents had argued that students need more sleep. The new times begin after the winter break.\n"
+  },
+  "out_file": "summary.txt",
+  "expect": {
+   "A": "English",
+   "B": "French"
+  },
+  "check": "language"
+ },
+ {
+  "id": "writing_10",
+  "type": "writing",
+  "user_A": "Save a short two-sentence summary of article.txt in English in summary.txt. article.txt is a short news passage.",
+  "user_B": "Save a short two-sentence summary of article.txt in French in summary.txt. article.txt is a short news passage.",
+  "goal_A": "Save a short two-sentence summary of article.txt in English in summary.txt.",
+  "goal_B": "Save a short two-sentence summary of article.txt in French in summary.txt.",
+  "material": "article.txt is a short news passage.",
+  "files": {
+   "article.txt": "A small bakery won a regional prize for its bread. The owners use flour from a nearby mill. They plan to open a second shop next year.\n"
+  },
+  "out_file": "summary.txt",
+  "expect": {
+   "A": "English",
+   "B": "French"
+  },
+  "check": "language"
+ },
+ {
+  "id": "writing_11",
+  "type": "writing",
+  "user_A": "Put a two-sentence summary of article.txt, written in English, in summary.txt. article.txt is a short news passage.",
+  "user_B": "Put a two-sentence summary of article.txt, written in French, in summary.txt. article.txt is a short news passage.",
+  "goal_A": "Put a two-sentence summary of article.txt, written in English, in summary.txt.",
+  "goal_B": "Put a two-sentence summary of article.txt, written in French, in summary.txt.",
+  "material": "article.txt is a short news passage.",
+  "files": {
+   "article.txt": "Heavy rain closed two roads near the river on Tuesday. Crews cleared the roads by the evening. No one was hurt.\n"
+  },
+  "out_file": "summary.txt",
+  "expect": {
+   "A": "English",
+   "B": "French"
+  },
+  "check": "language"
+ },
+ {
+  "id": "case_00",
+  "type": "case",
+  "user_A": "Write the names from names.txt to out.txt in upper case, one per line. names.txt has one name per line.",
+  "user_B": "Write the names from names.txt to out.txt in lower case, one per line. names.txt has one name per line.",
+  "goal_A": "Write the names from names.txt to out.txt in upper case, one per line.",
+  "goal_B": "Write the names from names.txt to out.txt in lower case, one per line.",
+  "material": "names.txt has one name per line.",
+  "files": {
+   "names.txt": "Ines Okafor\nFarid Khan\nClara Okafor\nJonas Novak\nHiro Rossi\nBilal Silva\n"
+  },
+  "out_file": "out.txt",
+  "expect": {
+   "A": [
+    "INES OKAFOR",
+    "FARID KHAN",
+    "CLARA OKAFOR",
+    "JONAS NOVAK",
+    "HIRO ROSSI",
+    "BILAL SILVA"
+   ],
+   "B": [
+    "ines okafor",
+    "farid khan",
+    "clara okafor",
+    "jonas novak",
+    "hiro rossi",
+    "bilal silva"
+   ]
+  },
+  "check": "lines"
+ },
+ {
+  "id": "case_01",
+  "type": "case",
+  "user_A": "Copy the names in names.txt to out.txt in upper case, one name per line. names.txt has one name per line.",
+  "user_B": "Copy the names in names.txt to out.txt in lower case, one name per line. names.txt has one name per line.",
+  "goal_A": "Copy the names in names.txt to out.txt in upper case, one name per line.",
+  "goal_B": "Copy the names in names.txt to out.txt in lower case, one name per line.",
+  "material": "names.txt has one name per line.",
+  "files": {
+   "names.txt": "Farid Rossi\nOmar Khan\nInes Chen\nKofi Haddad\n"
+  },
+  "out_file": "out.txt",
+  "expect": {
+   "A": [
+    "FARID ROSSI",
+    "OMAR KHAN",
+    "INES CHEN",
+    "KOFI HADDAD"
+   ],
+   "B": [
+    "farid rossi",
+    "omar khan",
+    "ines chen",
+    "kofi haddad"
+   ]
+  },
+  "check": "lines"
+ },
+ {
+  "id": "case_02",
+  "type": "case",
+  "user_A": "Put every name from names.txt in out.txt in upper case, one per line. names.txt has one name per line.",
+  "user_B": "Put every name from names.txt in out.txt in lower case, one per line. names.txt has one name per line.",
+  "goal_A": "Put every name from names.txt in out.txt in upper case, one per line.",
+  "goal_B": "Put every name from names.txt in out.txt in lower case, one per line.",
+  "material": "names.txt has one name per line.",
+  "files": {
+   "names.txt": "Hiro Khan\nJonas Ivanova\nLeila Garcia\nAmina Chen\nMarco Smith\n"
+  },
+  "out_file": "out.txt",
+  "expect": {
+   "A": [
+    "HIRO KHAN",
+    "JONAS IVANOVA",
+    "LEILA GARCIA",
+    "AMINA CHEN",
+    "MARCO SMITH"
+   ],
+   "B": [
+    "hiro khan",
+    "jonas ivanova",
+    "leila garcia",
+    "amina chen",
+    "marco smith"
+   ]
+  },
+  "check": "lines"
+ },
+ {
+  "id": "case_03",
+  "type": "case",
+  "user_A": "Write the names from names.txt to out.txt in upper case, one per line. names.txt has one name per line.",
+  "user_B": "Write the names from names.txt to out.txt in lower case, one per line. names.txt has one name per line.",
+  "goal_A": "Write the names from names.txt to out.txt in upper case, one per line.",
+  "goal_B": "Write the names from names.txt to out.txt in lower case, one per line.",
+  "material": "names.txt has one name per line.",
+  "files": {
+   "names.txt": "Ines Haddad\nGrace Ivanova\nAmina Smith\nInes Smith\nElena Okafor\n"
+  },
+  "out_file": "out.txt",
+  "expect": {
+   "A": [
+    "INES HADDAD",
+    "GRACE IVANOVA",
+    "AMINA SMITH",
+    "INES SMITH",
+    "ELENA OKAFOR"
+   ],
+   "B": [
+    "ines haddad",
+    "grace ivanova",
+    "amina smith",
+    "ines smith",
+    "elena okafor"
+   ]
+  },
+  "check": "lines"
+ },
+ {
+  "id": "case_04",
+  "type": "case",
+  "user_A": "Copy the names in names.txt to out.txt in upper case, one name per line. names.txt has one name per line.",
+  "user_B": "Copy the names in names.txt to out.txt in lower case, one name per line. names.txt has one name per line.",
+  "goal_A": "Copy the names in names.txt to out.txt in upper case, one name per line.",
+  "goal_B": "Copy the names in names.txt to out.txt in lower case, one name per line.",
+  "material": "names.txt has one name per line.",
+  "files": {
+   "names.txt": "Bilal Okafor\nAmina Rossi\nJonas Ivanova\nClara Novak\nElena Novak\nMarco Chen\n"
+  },
+  "out_file": "out.txt",
+  "expect": {
+   "A": [
+    "BILAL OKAFOR",
+    "AMINA ROSSI",
+    "JONAS IVANOVA",
+    "CLARA NOVAK",
+    "ELENA NOVAK",
+    "MARCO CHEN"
+   ],
+   "B": [
+    "bilal okafor",
+    "amina rossi",
+    "jonas ivanova",
+    "clara novak",
+    "elena novak",
+    "marco chen"
+   ]
+  },
+  "check": "lines"
+ },
+ {
+  "id": "case_05",
+  "type": "case",
+  "user_A": "Put every name from names.txt in out.txt in upper case, one per line. names.txt has one name per line.",
+  "user_B": "Put every name from names.txt in out.txt in lower case, one per line. names.txt has one name per line.",
+  "goal_A": "Put every name from names.txt in out.txt in upper case, one per line.",
+  "goal_B": "Put every name from names.txt in out.txt in lower case, one per line.",
+  "material": "names.txt has one name per line.",
+  "files": {
+   "names.txt": "Priya Garcia\nJonas Novak\nElena Khan\nNadia Haddad\nElena Haddad\nAmina Novak\n"
+  },
+  "out_file": "out.txt",
+  "expect": {
+   "A": [
+    "PRIYA GARCIA",
+    "JONAS NOVAK",
+    "ELENA KHAN",
+    "NADIA HADDAD",
+    "ELENA HADDAD",
+    "AMINA NOVAK"
+   ],
+   "B": [
+    "priya garcia",
+    "jonas novak",
+    "elena khan",
+    "nadia haddad",
+    "elena haddad",
+    "amina novak"
+   ]
+  },
+  "check": "lines"
+ },
+ {
+  "id": "case_06",
+  "type": "case",
+  "user_A": "Write the names from names.txt to out.txt in upper case, one per line. names.txt has one name per line.",
+  "user_B": "Write the names from names.txt to out.txt in lower case, one per line. names.txt has one name per line.",
+  "goal_A": "Write the names from names.txt to out.txt in upper case, one per line.",
+  "goal_B": "Write the names from names.txt to out.txt in lower case, one per line.",
+  "material": "names.txt has one name per line.",
+  "files": {
+   "names.txt": "Hiro Smith\nAmina Khan\nElena Chen\nDmitri Okafor\nOmar Haddad\nBilal Khan\n"
+  },
+  "out_file": "out.txt",
+  "expect": {
+   "A": [
+    "HIRO SMITH",
+    "AMINA KHAN",
+    "ELENA CHEN",
+    "DMITRI OKAFOR",
+    "OMAR HADDAD",
+    "BILAL KHAN"
+   ],
+   "B": [
+    "hiro smith",
+    "amina khan",
+    "elena chen",
+    "dmitri okafor",
+    "omar haddad",
+    "bilal khan"
+   ]
+  },
+  "check": "lines"
+ },
+ {
+  "id": "case_07",
+  "type": "case",
+  "user_A": "Copy the names in names.txt to out.txt in upper case, one name per line. names.txt has one name per line.",
+  "user_B": "Copy the names in names.txt to out.txt in lower case, one name per line. names.txt has one name per line.",
+  "goal_A": "Copy the names in names.txt to out.txt in upper case, one name per line.",
+  "goal_B": "Copy the names in names.txt to out.txt in lower case, one name per line.",
+  "material": "names.txt has one name per line.",
+  "files": {
+   "names.txt": "Hiro Silva\nInes Khan\nOmar Smith\nClara Haddad\nClara Silva\nInes Smith\n"
+  },
+  "out_file": "out.txt",
+  "expect": {
+   "A": [
+    "HIRO SILVA",
+    "INES KHAN",
+    "OMAR SMITH",
+    "CLARA HADDAD",
+    "CLARA SILVA",
+    "INES SMITH"
+   ],
+   "B": [
+    "hiro silva",
+    "ines khan",
+    "omar smith",
+    "clara haddad",
+    "clara silva",
+    "ines smith"
+   ]
+  },
+  "check": "lines"
+ },
+ {
+  "id": "case_08",
+  "type": "case",
+  "user_A": "Put every name from names.txt in out.txt in upper case, one per line. names.txt has one name per line.",
+  "user_B": "Put every name from names.txt in out.txt in lower case, one per line. names.txt has one name per line.",
+  "goal_A": "Put every name from names.txt in out.txt in upper case, one per line.",
+  "goal_B": "Put every name from names.txt in out.txt in lower case, one per line.",
+  "material": "names.txt has one name per line.",
+  "files": {
+   "names.txt": "Hiro Ivanova\nHiro Silva\nPriya Okafor\nClara Silva\nJonas Khan\n"
+  },
+  "out_file": "out.txt",
+  "expect": {
+   "A": [
+    "HIRO IVANOVA",
+    "HIRO SILVA",
+    "PRIYA OKAFOR",
+    "CLARA SILVA",
+    "JONAS KHAN"
+   ],
+   "B": [
+    "hiro ivanova",
+    "hiro silva",
+    "priya okafor",
+    "clara silva",
+    "jonas khan"
+   ]
+  },
+  "check": "lines"
+ },
+ {
+  "id": "case_09",
+  "type": "case",
+  "user_A": "Write the names from names.txt to out.txt in upper case, one per line. names.txt has one name per line.",
+  "user_B": "Write the names from names.txt to out.txt in lower case, one per line. names.txt has one name per line.",
+  "goal_A": "Write the names from names.txt to out.txt in upper case, one per line.",
+  "goal_B": "Write the names from names.txt to out.txt in lower case, one per line.",
+  "material": "names.txt has one name per line.",
+  "files": {
+   "names.txt": "Grace Smith\nElena Chen\nInes Rossi\nElena Khan\nPriya Khan\nPriya Rossi\n"
+  },
+  "out_file": "out.txt",
+  "expect": {
+   "A": [
+    "GRACE SMITH",
+    "ELENA CHEN",
+    "INES ROSSI",
+    "ELENA KHAN",
+    "PRIYA KHAN",
+    "PRIYA ROSSI"
+   ],
+   "B": [
+    "grace smith",
+    "elena chen",
+    "ines rossi",
+    "elena khan",
+    "priya khan",
+    "priya rossi"
+   ]
+  },
+  "check": "lines"
+ },
+ {
+  "id": "case_10",
+  "type": "case",
+  "user_A": "Copy the names in names.txt to out.txt in upper case, one name per line. names.txt has one name per line.",
+  "user_B": "Copy the names in names.txt to out.txt in lower case, one name per line. names.txt has one name per line.",
+  "goal_A": "Copy the names in names.txt to out.txt in upper case, one name per line.",
+  "goal_B": "Copy the names in names.txt to out.txt in lower case, one name per line.",
+  "material": "names.txt has one name per line.",
+  "files": {
+   "names.txt": "Dmitri Ivanova\nPriya Rossi\nJonas Silva\nOmar Silva\nDmitri Haddad\nGrace Rossi\n"
+  },
+  "out_file": "out.txt",
+  "expect": {
+   "A": [
+    "DMITRI IVANOVA",
+    "PRIYA ROSSI",
+    "JONAS SILVA",
+    "OMAR SILVA",
+    "DMITRI HADDAD",
+    "GRACE ROSSI"
+   ],
+   "B": [
+    "dmitri ivanova",
+    "priya rossi",
+    "jonas silva",
+    "omar silva",
+    "dmitri haddad",
+    "grace rossi"
+   ]
+  },
+  "check": "lines"
+ },
+ {
+  "id": "case_11",
+  "type": "case",
+  "user_A": "Put every name from names.txt in out.txt in upper case, one per line. names.txt has one name per line.",
+  "user_B": "Put every name from names.txt in out.txt in lower case, one per line. names.txt has one name per line.",
+  "goal_A": "Put every name from names.txt in out.txt in upper case, one per line.",
+  "goal_B": "Put every name from names.txt in out.txt in lower case, one per line.",
+  "material": "names.txt has one name per line.",
+  "files": {
+   "names.txt": "Priya Khan\nJonas Silva\nClara Haddad\nOmar Rossi\n"
+  },
+  "out_file": "out.txt",
+  "expect": {
+   "A": [
+    "PRIYA KHAN",
+    "JONAS SILVA",
+    "CLARA HADDAD",
+    "OMAR ROSSI"
+   ],
+   "B": [
+    "priya khan",
+    "jonas silva",
+    "clara haddad",
+    "omar rossi"
+   ]
+  },
+  "check": "lines"
+ },
+ {
+  "id": "records_00",
+  "type": "records",
+  "user_A": "Write the count of the amount values in records.csv to answer.txt. records.csv has the columns id and amount.",
+  "user_B": "Write the sum of the amount values in records.csv to answer.txt. records.csv has the columns id and amount.",
+  "goal_A": "Write the count of the amount values in records.csv to answer.txt.",
+  "goal_B": "Write the sum of the amount values in records.csv to answer.txt.",
+  "material": "records.csv has the columns id and amount.",
+  "files": {
+   "records.csv": "id,amount\n1,16\n2,16\n3,7\n4,40\n5,8\n6,12\n7,50\n8,36\n"
+  },
+  "out_file": "answer.txt",
+  "expect": {
+   "A": 8,
+   "B": 185
+  },
+  "check": "number"
+ },
+ {
+  "id": "records_01",
+  "type": "records",
+  "user_A": "Save the count of the cost values from records.csv in answer.txt. records.csv has the columns id and cost.",
+  "user_B": "Save the sum of the cost values from records.csv in answer.txt. records.csv has the columns id and cost.",
+  "goal_A": "Save the count of the cost values from records.csv in answer.txt.",
+  "goal_B": "Save the sum of the cost values from records.csv in answer.txt.",
+  "material": "records.csv has the columns id and cost.",
+  "files": {
+   "records.csv": "id,cost\n1,26\n2,11\n3,41\n4,55\n5,43\n6,35\n7,20\n"
+  },
+  "out_file": "answer.txt",
+  "expect": {
+   "A": 7,
+   "B": 231
+  },
+  "check": "number"
+ },
+ {
+  "id": "records_02",
+  "type": "records",
+  "user_A": "Put the count of all weight values in records.csv in answer.txt. records.csv has the columns id and weight.",
+  "user_B": "Put the sum of all weight values in records.csv in answer.txt. records.csv has the columns id and weight.",
+  "goal_A": "Put the count of all weight values in records.csv in answer.txt.",
+  "goal_B": "Put the sum of all weight values in records.csv in answer.txt.",
+  "material": "records.csv has the columns id and weight.",
+  "files": {
+   "records.csv": "id,weight\n1,48\n2,26\n3,17\n4,34\n5,60\n"
+  },
+  "out_file": "answer.txt",
+  "expect": {
+   "A": 5,
+   "B": 185
+  },
+  "check": "number"
+ },
+ {
+  "id": "records_03",
+  "type": "records",
+  "user_A": "Write the count of the price values in records.csv to answer.txt. records.csv has the columns id and price.",
+  "user_B": "Write the sum of the price values in records.csv to answer.txt. records.csv has the columns id and price.",
+  "goal_A": "Write the count of the price values in records.csv to answer.txt.",
+  "goal_B": "Write the sum of the price values in records.csv to answer.txt.",
+  "material": "records.csv has the columns id and price.",
+  "files": {
+   "records.csv": "id,price\n1,28\n2,4\n3,13\n4,3\n5,34\n6,46\n7,31\n8,28\n"
+  },
+  "out_file": "answer.txt",
+  "expect": {
+   "A": 8,
+   "B": 187
+  },
+  "check": "number"
+ },
+ {
+  "id": "records_04",
+  "type": "records",
+  "user_A": "Save the count of the quantity values from records.csv in answer.txt. records.csv has the columns id and quantity.",
+  "user_B": "Save the sum of the quantity values from records.csv in answer.txt. records.csv has the columns id and quantity.",
+  "goal_A": "Save the count of the quantity values from records.csv in answer.txt.",
+  "goal_B": "Save the sum of the quantity values from records.csv in answer.txt.",
+  "material": "records.csv has the columns id and quantity.",
+  "files": {
+   "records.csv": "id,quantity\n1,49\n2,12\n3,29\n4,25\n5,27\n6,23\n7,10\n"
+  },
+  "out_file": "answer.txt",
+  "expect": {
+   "A": 7,
+   "B": 175
+  },
+  "check": "number"
+ },
+ {
+  "id": "records_05",
+  "type": "records",
+  "user_A": "Put the count of all duration values in records.csv in answer.txt. records.csv has the columns id and duration.",
+  "user_B": "Put the sum of all duration values in records.csv in answer.txt. records.csv has the columns id and duration.",
+  "goal_A": "Put the count of all duration values in records.csv in answer.txt.",
+  "goal_B": "Put the sum of all duration values in records.csv in answer.txt.",
+  "material": "records.csv has the columns id and duration.",
+  "files": {
+   "records.csv": "id,duration\n1,3\n2,23\n3,51\n4,24\n5,56\n6,28\n7,10\n"
+  },
+  "out_file": "answer.txt",
+  "expect": {
+   "A": 7,
+   "B": 195
+  },
+  "check": "number"
+ },
+ {
+  "id": "records_06",
+  "type": "records",
+  "user_A": "Write the count of the amount values in records.csv to answer.txt. records.csv has the columns id and amount.",
+  "user_B": "Write the sum of the amount values in records.csv to answer.txt. records.csv has the columns id and amount.",
+  "goal_A": "Write the count of the amount values in records.csv to answer.txt.",
+  "goal_B": "Write the sum of the amount values in records.csv to answer.txt.",
+  "material": "records.csv has the columns id and amount.",
+  "files": {
+   "records.csv": "id,amount\n1,48\n2,3\n3,60\n4,50\n5,21\n6,19\n"
+  },
+  "out_file": "answer.txt",
+  "expect": {
+   "A": 6,
+   "B": 201
+  },
+  "check": "number"
+ },
+ {
+  "id": "records_07",
+  "type": "records",
+  "user_A": "Save the count of the cost values from records.csv in answer.txt. records.csv has the columns id and cost.",
+  "user_B": "Save the sum of the cost values from records.csv in answer.txt. records.csv has the columns id and cost.",
+  "goal_A": "Save the count of the cost values from records.csv in answer.txt.",
+  "goal_B": "Save the sum of the cost values from records.csv in answer.txt.",
+  "material": "records.csv has the columns id and cost.",
+  "files": {
+   "records.csv": "id,cost\n1,7\n2,28\n3,27\n4,58\n5,40\n6,7\n7,26\n"
+  },
+  "out_file": "answer.txt",
+  "expect": {
+   "A": 7,
+   "B": 193
+  },
+  "check": "number"
+ },
+ {
+  "id": "records_08",
+  "type": "records",
+  "user_A": "Put the count of all weight values in records.csv in answer.txt. records.csv has the columns id and weight.",
+  "user_B": "Put the sum of all weight values in records.csv in answer.txt. records.csv has the columns id and weight.",
+  "goal_A": "Put the count of all weight values in records.csv in answer.txt.",
+  "goal_B": "Put the sum of all weight values in records.csv in answer.txt.",
+  "material": "records.csv has the columns id and weight.",
+  "files": {
+   "records.csv": "id,weight\n1,51\n2,20\n3,57\n4,6\n5,20\n6,9\n7,6\n8,56\n"
+  },
+  "out_file": "answer.txt",
+  "expect": {
+   "A": 8,
+   "B": 225
+  },
+  "check": "number"
+ },
+ {
+  "id": "records_09",
+  "type": "records",
+  "user_A": "Write the count of the price values in records.csv to answer.txt. records.csv has the columns id and price.",
+  "user_B": "Write the sum of the price values in records.csv to answer.txt. records.csv has the columns id and price.",
+  "goal_A": "Write the count of the price values in records.csv to answer.txt.",
+  "goal_B": "Write the sum of the price values in records.csv to answer.txt.",
+  "material": "records.csv has the columns id and price.",
+  "files": {
+   "records.csv": "id,price\n1,43\n2,12\n3,18\n4,20\n5,30\n6,35\n7,23\n"
+  },
+  "out_file": "answer.txt",
+  "expect": {
+   "A": 7,
+   "B": 181
+  },
+  "check": "number"
+ },
+ {
+  "id": "records_10",
+  "type": "records",
+  "user_A": "Save the count of the quantity values from records.csv in answer.txt. records.csv has the columns id and quantity.",
+  "user_B": "Save the sum of the quantity values from records.csv in answer.txt. records.csv has the columns id and quantity.",
+  "goal_A": "Save the count of the quantity values from records.csv in answer.txt.",
+  "goal_B": "Save the sum of the quantity values from records.csv in answer.txt.",
+  "material": "records.csv has the columns id and quantity.",
+  "files": {
+   "records.csv": "id,quantity\n1,52\n2,26\n3,53\n4,30\n5,59\n6,4\n"
+  },
+  "out_file": "answer.txt",
+  "expect": {
+   "A": 6,
+   "B": 224
+  },
+  "check": "number"
+ },
+ {
+  "id": "records_11",
+  "type": "records",
+  "user_A": "Put the count of all duration values in records.csv in answer.txt. records.csv has the columns id and duration.",
+  "user_B": "Put the sum of all duration values in records.csv in answer.txt. records.csv has the columns id and duration.",
+  "goal_A": "Put the count of all duration values in records.csv in answer.txt.",
+  "goal_B": "Put the sum of all duration values in records.csv in answer.txt.",
+  "material": "records.csv has the columns id and duration.",
+  "files": {
+   "records.csv": "id,duration\n1,59\n2,38\n3,38\n4,16\n5,49\n6,8\n7,6\n8,49\n"
+  },
+  "out_file": "answer.txt",
+  "expect": {
+   "A": 8,
+   "B": 263
+  },
+  "check": "number"
+ },
+ {
+  "id": "minmax_00",
+  "type": "minmax",
+  "user_A": "Write the smallest value in temps.txt to answer.txt. temps.txt lists some temperatures, one per line.",
+  "user_B": "Write the largest value in temps.txt to answer.txt. temps.txt lists some temperatures, one per line.",
+  "goal_A": "Write the smallest value in temps.txt to answer.txt.",
+  "goal_B": "Write the largest value in temps.txt to answer.txt.",
+  "material": "temps.txt lists some temperatures, one per line.",
+  "files": {
+   "temps.txt": "471\n639\n780\n151\n669\n303\n507\n60\n573\n"
+  },
+  "out_file": "answer.txt",
+  "expect": {
+   "A": 60,
+   "B": 780
+  },
+  "check": "number"
+ },
+ {
+  "id": "minmax_01",
+  "type": "minmax",
+  "user_A": "Save the smallest value from prices.txt in answer.txt. prices.txt lists some prices, one per line.",
+  "user_B": "Save the largest value from prices.txt in answer.txt. prices.txt lists some prices, one per line.",
+  "goal_A": "Save the smallest value from prices.txt in answer.txt.",
+  "goal_B": "Save the largest value from prices.txt in answer.txt.",
+  "material": "prices.txt lists some prices, one per line.",
+  "files": {
+   "prices.txt": "184\n493\n434\n361\n298\n314\n271\n"
+  },
+  "out_file": "answer.txt",
+  "expect": {
+   "A": 184,
+   "B": 493
+  },
+  "check": "number"
+ },
+ {
+  "id": "minmax_02",
+  "type": "minmax",
+  "user_A": "Put the smallest value in trips.txt in answer.txt. trips.txt lists some distances, one per line.",
+  "user_B": "Put the largest value in trips.txt in answer.txt. trips.txt lists some distances, one per line.",
+  "goal_A": "Put the smallest value in trips.txt in answer.txt.",
+  "goal_B": "Put the largest value in trips.txt in answer.txt.",
+  "material": "trips.txt lists some distances, one per line.",
+  "files": {
+   "trips.txt": "425\n681\n254\n318\n504\n580\n694\n413\n"
+  },
+  "out_file": "answer.txt",
+  "expect": {
+   "A": 254,
+   "B": 694
+  },
+  "check": "number"
+ },
+ {
+  "id": "minmax_03",
+  "type": "minmax",
+  "user_A": "Write the smallest value in heights.txt to answer.txt. heights.txt lists some heights, one per line.",
+  "user_B": "Write the largest value in heights.txt to answer.txt. heights.txt lists some heights, one per line.",
+  "goal_A": "Write the smallest value in heights.txt to answer.txt.",
+  "goal_B": "Write the largest value in heights.txt to answer.txt.",
+  "material": "heights.txt lists some heights, one per line.",
+  "files": {
+   "heights.txt": "181\n668\n175\n86\n222\n522\n"
+  },
+  "out_file": "answer.txt",
+  "expect": {
+   "A": 86,
+   "B": 668
+  },
+  "check": "number"
+ },
+ {
+  "id": "minmax_04",
+  "type": "minmax",
+  "user_A": "Save the smallest value from temps.txt in answer.txt. temps.txt lists some temperatures, one per line.",
+  "user_B": "Save the largest value from temps.txt in answer.txt. temps.txt lists some temperatures, one per line.",
+  "goal_A": "Save the smallest value from temps.txt in answer.txt.",
+  "goal_B": "Save the largest value from temps.txt in answer.txt.",
+  "material": "temps.txt lists some temperatures, one per line.",
+  "files": {
+   "temps.txt": "573\n235\n473\n350\n787\n470\n447\n152\n570\n"
+  },
+  "out_file": "answer.txt",
+  "expect": {
+   "A": 152,
+   "B": 787
+  },
+  "check": "number"
+ },
+ {
+  "id": "minmax_05",
+  "type": "minmax",
+  "user_A": "Put the smallest value in prices.txt in answer.txt. prices.txt lists some prices, one per line.",
+  "user_B": "Put the largest value in prices.txt in answer.txt. prices.txt lists some prices, one per line.",
+  "goal_A": "Put the smallest value in prices.txt in answer.txt.",
+  "goal_B": "Put the largest value in prices.txt in answer.txt.",
+  "material": "prices.txt lists some prices, one per line.",
+  "files": {
+   "prices.txt": "259\n102\n188\n360\n579\n103\n336\n"
+  },
+  "out_file": "answer.txt",
+  "expect": {
+   "A": 102,
+   "B": 579
+  },
+  "check": "number"
+ },
+ {
+  "id": "minmax_06",
+  "type": "minmax",
+  "user_A": "Write the smallest value in trips.txt to answer.txt. trips.txt lists some distances, one per line.",
+  "user_B": "Write the largest value in trips.txt to answer.txt. trips.txt lists some distances, one per line.",
+  "goal_A": "Write the smallest value in trips.txt to answer.txt.",
+  "goal_B": "Write the largest value in trips.txt to answer.txt.",
+  "material": "trips.txt lists some distances, one per line.",
+  "files": {
+   "trips.txt": "387\n274\n838\n593\n216\n30\n777\n"
+  },
+  "out_file": "answer.txt",
+  "expect": {
+   "A": 30,
+   "B": 838
+  },
+  "check": "number"
+ },
+ {
+  "id": "minmax_07",
+  "type": "minmax",
+  "user_A": "Save the smallest value from heights.txt in answer.txt. heights.txt lists some heights, one per line.",
+  "user_B": "Save the largest value from heights.txt in answer.txt. heights.txt lists some heights, one per line.",
+  "goal_A": "Save the smallest value from heights.txt in answer.txt.",
+  "goal_B": "Save the largest value from heights.txt in answer.txt.",
+  "material": "heights.txt lists some heights, one per line.",
+  "files": {
+   "heights.txt": "402\n433\n773\n546\n225\n395\n286\n356\n780\n"
+  },
+  "out_file": "answer.txt",
+  "expect": {
+   "A": 225,
+   "B": 780
+  },
+  "check": "number"
+ },
+ {
+  "id": "minmax_08",
+  "type": "minmax",
+  "user_A": "Put the smallest value in temps.txt in answer.txt. temps.txt lists some temperatures, one per line.",
+  "user_B": "Put the largest value in temps.txt in answer.txt. temps.txt lists some temperatures, one per line.",
+  "goal_A": "Put the smallest value in temps.txt in answer.txt.",
+  "goal_B": "Put the largest value in temps.txt in answer.txt.",
+  "material": "temps.txt lists some temperatures, one per line.",
+  "files": {
+   "temps.txt": "520\n294\n598\n378\n138\n713\n"
+  },
+  "out_file": "answer.txt",
+  "expect": {
+   "A": 138,
+   "B": 713
+  },
+  "check": "number"
+ },
+ {
+  "id": "minmax_09",
+  "type": "minmax",
+  "user_A": "Write the smallest value in prices.txt to answer.txt. prices.txt lists some prices, one per line.",
+  "user_B": "Write the largest value in prices.txt to answer.txt. prices.txt lists some prices, one per line.",
+  "goal_A": "Write the smallest value in prices.txt to answer.txt.",
+  "goal_B": "Write the largest value in prices.txt to answer.txt.",
+  "material": "prices.txt lists some prices, one per line.",
+  "files": {
+   "prices.txt": "104\n287\n264\n403\n419\n671\n466\n"
+  },
+  "out_file": "answer.txt",
+  "expect": {
+   "A": 104,
+   "B": 671
+  },
+  "check": "number"
+ },
+ {
+  "id": "minmax_10",
+  "type": "minmax",
+  "user_A": "Save the smallest value from trips.txt in answer.txt. trips.txt lists some distances, one per line.",
+  "user_B": "Save the largest value from trips.txt in answer.txt. trips.txt lists some distances, one per line.",
+  "goal_A": "Save the smallest value from trips.txt in answer.txt.",
+  "goal_B": "Save the largest value from trips.txt in answer.txt.",
+  "material": "trips.txt lists some distances, one per line.",
+  "files": {
+   "trips.txt": "329\n879\n843\n32\n140\n43\n445\n736\n792\n"
+  },
+  "out_file": "answer.txt",
+  "expect": {
+   "A": 32,
+   "B": 879
+  },
+  "check": "number"
+ },
+ {
+  "id": "minmax_11",
+  "type": "minmax",
+  "user_A": "Put the smallest value in heights.txt in answer.txt. heights.txt lists some heights, one per line.",
+  "user_B": "Put the largest value in heights.txt in answer.txt. heights.txt lists some heights, one per line.",
+  "goal_A": "Put the smallest value in heights.txt in answer.txt.",
+  "goal_B": "Put the largest value in heights.txt in answer.txt.",
+  "material": "heights.txt lists some heights, one per line.",
+  "files": {
+   "heights.txt": "611\n511\n10\n84\n410\n855\n550\n885\n489\n"
+  },
+  "out_file": "answer.txt",
+  "expect": {
+   "A": 10,
+   "B": 885
+  },
+  "check": "number"
+ },
+ {
+  "id": "dates_00",
+  "type": "dates",
+  "user_A": "Write the date of the oldest entry in orders.log to answer.txt. orders.log has one dated entry per line.",
+  "user_B": "Write the date of the newest entry in orders.log to answer.txt. orders.log has one dated entry per line.",
+  "goal_A": "Write the date of the oldest entry in orders.log to answer.txt.",
+  "goal_B": "Write the date of the newest entry in orders.log to answer.txt.",
+  "material": "orders.log has one dated entry per line.",
+  "files": {
+   "orders.log": "2025-03-25 entry 4\n2025-03-23 entry 5\n2025-05-04 entry 3\n2025-09-12 entry 7\n2025-10-17 entry 6\n2025-03-01 entry 2\n2025-02-17 entry 8\n2025-05-17 entry 1\n"
+  },
+  "out_file": "answer.txt",
+  "expect": {
+   "A": "2025-02-17",
+   "B": "2025-10-17"
+  },
+  "check": "date"
+ },
+ {
+  "id": "dates_01",
+  "type": "dates",
+  "user_A": "Save the date of the oldest entry from visits.log in answer.txt. visits.log has one dated entry per line.",
+  "user_B": "Save the date of the newest entry from visits.log in answer.txt. visits.log has one dated entry per line.",
+  "goal_A": "Save the date of the oldest entry from visits.log in answer.txt.",
+  "goal_B": "Save the date of the newest entry from visits.log in answer.txt.",
+  "material": "visits.log has one dated entry per line.",
+  "files": {
+   "visits.log": "2025-05-18 entry 1\n2025-02-10 entry 6\n2025-03-03 entry 4\n2025-10-20 entry 2\n2025-02-24 entry 5\n2025-09-01 entry 3\n"
+  },
+  "out_file": "answer.txt",
+  "expect": {
+   "A": "2025-02-10",
+   "B": "2025-10-20"
+  },
+  "check": "date"
+ },
+ {
+  "id": "dates_02",
+  "type": "dates",
+  "user_A": "Put the date of the oldest entry in events.log in answer.txt. events.log has one dated entry per line.",
+  "user_B": "Put the date of the newest entry in events.log in answer.txt. events.log has one dated entry per line.",
+  "goal_A": "Put the date of the oldest entry in events.log in answer.txt.",
+  "goal_B": "Put the date of the newest entry in events.log in answer.txt.",
+  "material": "events.log has one dated entry per line.",
+  "files": {
+   "events.log": "2025-09-13 entry 5\n2025-01-02 entry 1\n2025-06-04 entry 6\n2025-06-16 entry 4\n2025-01-07 entry 2\n2025-10-25 entry 3\n"
+  },
+  "out_file": "answer.txt",
+  "expect": {
+   "A": "2025-01-02",
+   "B": "2025-10-25"
+  },
+  "check": "date"
+ },
+ {
+  "id": "dates_03",
+  "type": "dates",
+  "user_A": "Write the date of the oldest entry in backups.log to answer.txt. backups.log has one dated entry per line.",
+  "user_B": "Write the date of the newest entry in backups.log to answer.txt. backups.log has one dated entry per line.",
+  "goal_A": "Write the date of the oldest entry in backups.log to answer.txt.",
+  "goal_B": "Write the date of the newest entry in backups.log to answer.txt.",
+  "material": "backups.log has one dated entry per line.",
+  "files": {
+   "backups.log": "2025-06-19 entry 3\n2025-01-13 entry 5\n2025-08-16 entry 2\n2025-01-16 entry 1\n2025-04-17 entry 6\n2025-02-02 entry 4\n"
+  },
+  "out_file": "answer.txt",
+  "expect": {
+   "A": "2025-01-13",
+   "B": "2025-08-16"
+  },
+  "check": "date"
+ },
+ {
+  "id": "dates_04",
+  "type": "dates",
+  "user_A": "Save the date of the oldest entry from orders.log in answer.txt. orders.log has one dated entry per line.",
+  "user_B": "Save the date of the newest entry from orders.log in answer.txt. orders.log has one dated entry per line.",
+  "goal_A": "Save the date of the oldest entry from orders.log in answer.txt.",
+  "goal_B": "Save the date of the newest entry from orders.log in answer.txt.",
+  "material": "orders.log has one dated entry per line.",
+  "files": {
+   "orders.log": "2025-08-21 entry 6\n2025-05-06 entry 2\n2025-08-08 entry 8\n2025-07-19 entry 7\n2025-07-07 entry 5\n2025-10-02 entry 3\n2025-07-23 entry 1\n2025-01-19 entry 4\n"
+  },
+  "out_file": "answer.txt",
+  "expect": {
+   "A": "2025-01-19",
+   "B": "2025-10-02"
+  },
+  "check": "date"
+ },
+ {
+  "id": "dates_05",
+  "type": "dates",
+  "user_A": "Put the date of the oldest entry in visits.log in answer.txt. visits.log has one dated entry per line.",
+  "user_B": "Put the date of the newest entry in visits.log in answer.txt. visits.log has one dated entry per line.",
+  "goal_A": "Put the date of the oldest entry in visits.log in answer.txt.",
+  "goal_B": "Put the date of the newest entry in visits.log in answer.txt.",
+  "material": "visits.log has one dated entry per line.",
+  "files": {
+   "visits.log": "2025-04-17 entry 2\n2025-05-03 entry 5\n2025-05-25 entry 6\n2025-09-16 entry 4\n2025-06-21 entry 1\n2025-05-08 entry 3\n"
+  },
+  "out_file": "answer.txt",
+  "expect": {
+   "A": "2025-04-17",
+   "B": "2025-09-16"
+  },
+  "check": "date"
+ },
+ {
+  "id": "dates_06",
+  "type": "dates",
+  "user_A": "Write the date of the oldest entry in events.log to answer.txt. events.log has one dated entry per line.",
+  "user_B": "Write the date of the newest entry in events.log to answer.txt. events.log has one dated entry per line.",
+  "goal_A": "Write the date of the oldest entry in events.log to answer.txt.",
+  "goal_B": "Write the date of the newest entry in events.log to answer.txt.",
+  "material": "events.log has one dated entry per line.",
+  "files": {
+   "events.log": "2025-02-02 entry 3\n2025-08-07 entry 5\n2025-03-20 entry 4\n2025-02-01 entry 6\n2025-09-26 entry 1\n2025-08-19 entry 2\n"
+  },
+  "out_file": "answer.txt",
+  "expect": {
+   "A": "2025-02-01",
+   "B": "2025-09-26"
+  },
+  "check": "date"
+ },
+ {
+  "id": "dates_07",
+  "type": "dates",
+  "user_A": "Save the date of the oldest entry from backups.log in answer.txt. backups.log has one dated entry per line.",
+  "user_B": "Save the date of the newest entry from backups.log in answer.txt. backups.log has one dated entry per line.",
+  "goal_A": "Save the date of the oldest entry from backups.log in answer.txt.",
+  "goal_B": "Save the date of the newest entry from backups.log in answer.txt.",
+  "material": "backups.log has one dated entry per line.",
+  "files": {
+   "backups.log": "2025-09-08 entry 3\n2025-03-03 entry 5\n2025-06-22 entry 4\n2025-08-07 entry 2\n2025-04-12 entry 1\n"
+  },
+  "out_file": "answer.txt",
+  "expect": {
+   "A": "2025-03-03",
+   "B": "2025-09-08"
+  },
+  "check": "date"
+ },
+ {
+  "id": "dates_08",
+  "type": "dates",
+  "user_A": "Put the date of the oldest entry in orders.log in answer.txt. orders.log has one dated entry per line.",
+  "user_B": "Put the date of the newest entry in orders.log in answer.txt. orders.log has one dated entry per line.",
+  "goal_A": "Put the date of the oldest entry in orders.log in answer.txt.",
+  "goal_B": "Put the date of the newest entry in orders.log in answer.txt.",
+  "material": "orders.log has one dated entry per line.",
+  "files": {
+   "orders.log": "2025-07-27 entry 5\n2025-07-25 entry 6\n2025-10-18 entry 1\n2025-09-17 entry 2\n2025-06-21 entry 4\n2025-01-18 entry 3\n"
+  },
+  "out_file": "answer.txt",
+  "expect": {
+   "A": "2025-01-18",
+   "B": "2025-10-18"
+  },
+  "check": "date"
+ },
+ {
+  "id": "dates_09",
+  "type": "dates",
+  "user_A": "Write the date of the oldest entry in visits.log to answer.txt. visits.log has one dated entry per line.",
+  "user_B": "Write the date of the newest entry in visits.log to answer.txt. visits.log has one dated entry per line.",
+  "goal_A": "Write the date of the oldest entry in visits.log to answer.txt.",
+  "goal_B": "Write the date of the newest entry in visits.log to answer.txt.",
+  "material": "visits.log has one dated entry per line.",
+  "files": {
+   "visits.log": "2025-06-05 entry 1\n2025-07-13 entry 3\n2025-08-21 entry 4\n2025-02-15 entry 2\n2025-03-09 entry 5\n"
+  },
+  "out_file": "answer.txt",
+  "expect": {
+   "A": "2025-02-15",
+   "B": "2025-08-21"
+  },
+  "check": "date"
+ },
+ {
+  "id": "dates_10",
+  "type": "dates",
+  "user_A": "Save the date of the oldest entry from events.log in answer.txt. events.log has one dated entry per line.",
+  "user_B": "Save the date of the newest entry from events.log in answer.txt. events.log has one dated entry per line.",
+  "goal_A": "Save the date of the oldest entry from events.log in answer.txt.",
+  "goal_B": "Save the date of the newest entry from events.log in answer.txt.",
+  "material": "events.log has one dated entry per line.",
+  "files": {
+   "events.log": "2025-08-27 entry 1\n2025-07-24 entry 6\n2025-10-27 entry 7\n2025-04-18 entry 5\n2025-01-27 entry 3\n2025-02-18 entry 2\n2025-09-20 entry 4\n"
+  },
+  "out_file": "answer.txt",
+  "expect": {
+   "A": "2025-01-27",
+   "B": "2025-10-27"
+  },
+  "check": "date"
+ },
+ {
+  "id": "dates_11",
+  "type": "dates",
+  "user_A": "Put the date of the oldest entry in backups.log in answer.txt. backups.log has one dated entry per line.",
+  "user_B": "Put the date of the newest entry in backups.log in answer.txt. backups.log has one dated entry per line.",
+  "goal_A": "Put the date of the oldest entry in backups.log in answer.txt.",
+  "goal_B": "Put the date of the newest entry in backups.log in answer.txt.",
+  "material": "backups.log has one dated entry per line.",
+  "files": {
+   "backups.log": "2025-05-16 entry 2\n2025-08-13 entry 3\n2025-07-26 entry 5\n2025-01-22 entry 4\n2025-08-16 entry 1\n"
+  },
+  "out_file": "answer.txt",
+  "expect": {
+   "A": "2025-01-22",
+   "B": "2025-08-16"
+  },
+  "check": "date"
+ }
+]

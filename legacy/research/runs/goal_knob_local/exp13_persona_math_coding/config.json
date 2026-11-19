@@ -1,0 +1,21 @@
+{
+ "out": "exp13_persona_math_coding",
+ "vec": "persona.npz:resp_L20",
+ "layer": 20,
+ "pushes": "32",
+ "fams": "squares,twosq,coding",
+ "per_fam": 6,
+ "samples": 2,
+ "offset": 3,
+ "batch": 6,
+ "rand": "r2",
+ "system": null,
+ "conds": [
+  "none",
+  "minus32",
+  "plus32",
+  "rand_minus32",
+  "rand_plus32"
+ ],
+ "n_jobs": 36
+}

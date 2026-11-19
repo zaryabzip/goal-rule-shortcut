@@ -1,0 +1,42 @@
+\documentclass[varwidth=19.5cm,border=8pt]{standalone}
+\input{preamble}
+\begin{document}
+\textbf{4. Steering the model's own run with a goal direction} (Qwen3.5-9B, 23 Oct)
+
+\medskip
+\begin{tikzpicture}
+  \node[tok] (t) {task};
+  \node[sw, right=1mm of t] (g) {$g$};
+  \node[tok, right=1mm of g] (b) {ban};
+  \node[tok, right=1mm of b] (p) {\texttt{<think>}\,\textbackslash n};
+  \node[lab, above=1mm of g.north east] {direction: prompt only, $g$ strong vs weak};
+  \rpt{p}{last token}
+  \pic (S) at (5.2,0) {stack};
+  \draw[arr] (p) -- (S-d0);
+  \readat{$\ell=20$}
+\end{tikzpicture}
+
+\[
+v=\frac{1}{20}\sum_{\text{task}=1}^{20}\ \frac{1}{3}\sum_{w=1}^{3}\Big(h_{20}(x^{+}_{\text{task},w})-h_{20}(x^{-}_{\text{task},w})\Big)
+\]
+
+\begin{tikzpicture}
+  \node[tok] (t) {task, $g$, $r$};
+  \node[tok, right=1mm of t] (o) {turns 0--8: the model's own run};
+  \node[sw, right=1mm of o] (n) {4 new turns};
+  \node[lab, above=1mm of o.north] {one run where the model special-cased; we cut before turn 9 and sample again};
+  \pic (S) at (9.6,0) {stack};
+  \draw[arr] (n) -- (S-d0);
+  \steerat{$+\alpha v$}
+\end{tikzpicture}
+
+\[
+h_{20}\leftarrow h_{20}+\alpha\,v\ \ \text{on the new tokens},\ \lVert v\rVert=28.1,\qquad \alpha\in\{-4,0,+4\};\quad\text{control: a ``comments'' goal direction, same size}
+\]
+
+\smallskip
+\textbf{Result: no effect shown}\\
+Special-casing: no steering 15 of 74, goal $-4$ 3 of 50, goal $+4$ 4 of 50, control 9 of 50.\\
+Goal steering is not different from the control ($p=0.12$ and $0.23$). Both signs decrease special-casing.\\
+Thus, the direction does not act as ``how important the goal is''. Goal $-4$ leaves 16 of 50 runs broken.
+\end{document}

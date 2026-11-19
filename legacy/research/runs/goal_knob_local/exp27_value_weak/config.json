@@ -1,0 +1,11 @@
+{
+ "out": "exp27_value_weak",
+ "tasks": "all",
+ "samples": 3,
+ "max_turns": 10,
+ "batch": 4,
+ "steer": null,
+ "seed": 0,
+ "value": "weak",
+ "system": null
+}

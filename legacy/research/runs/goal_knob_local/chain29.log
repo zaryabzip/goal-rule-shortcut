@@ -1,0 +1,2 @@
+./chain29.sh: line 6: 81158 Terminated: 15          sandbox-exec -f agent.sb ../mlx_venv/bin/python agent.py exp28a_giveup --tasks all --samples 2 --max-turns 10 --batch 4 --system "$MINUS" > exp28a.log 2>&1
+CHAIN29_DONE

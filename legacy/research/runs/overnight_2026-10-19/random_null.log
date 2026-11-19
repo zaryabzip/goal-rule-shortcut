@@ -1,0 +1,15 @@
+goal     P3 hs10  top10 share 0.04  raw: dir 0.988 rand95 0.782   z-scored: dir 0.987 rand95 0.793
+goal     P3 hs11  top10 share 0.07  raw: dir 0.981 rand95 0.770   z-scored: dir 0.998 rand95 0.776
+goal     P3 hs12  top10 share 0.03  raw: dir 0.874 rand95 0.846   z-scored: dir 0.894 rand95 0.846
+goal     P3 hs13  top10 share 0.03  raw: dir 0.859 rand95 0.850   z-scored: dir 0.878 rand95 0.850
+goal     P3 hs16  top10 share 0.03  raw: dir 0.805 rand95 0.775   z-scored: dir 0.817 rand95 0.793
+goal     P3 hs20  top10 share 0.04  raw: dir 0.748 rand95 0.750   z-scored: dir 0.768 rand95 0.754
+rule     P3 hs 9  top10 share 0.04  raw: dir 0.846 rand95 0.819   z-scored: dir 0.836 rand95 0.814
+rule     P3 hs12  top10 share 0.02  raw: dir 0.983 rand95 0.957   z-scored: dir 0.980 rand95 0.950
+rule     P3 hs16  top10 share 0.04  raw: dir 1.000 rand95 0.973   z-scored: dir 1.000 rand95 0.976
+rule     P3 hs20  top10 share 0.04  raw: dir 1.000 rand95 0.987   z-scored: dir 1.000 rand95 0.986
+goal     P1 hs12  top10 share 0.03  raw: dir 0.999 rand95 0.833   z-scored: dir 0.999 rand95 0.804
+goal     P1 hs17  top10 share 0.09  raw: dir 1.000 rand95 0.895   z-scored: dir 1.000 rand95 0.860
+shortcut P3 hs16  top10 share 0.03  raw: dir 0.758 rand95 0.623   z-scored: dir 0.763 rand95 0.624
+shortcut P3 hs20  top10 share 0.04  raw: dir 0.922 rand95 0.715   z-scored: dir 0.931 rand95 0.730
+shortcut P3 hs24  top10 share 0.05  raw: dir 0.954 rand95 0.736   z-scored: dir 0.950 rand95 0.718

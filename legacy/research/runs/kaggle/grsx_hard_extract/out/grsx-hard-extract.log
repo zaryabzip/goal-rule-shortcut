@@ -1,0 +1,20 @@
+[{"stream_name":"stdout","time":32.216794091,"data":"1280 items\n"}
+,{"stream_name":"stderr","time":32.363314114,"data":"Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.\n"}
+,{"stream_name":"stderr","time":112.672782342,"data":"\rFetching 5 files:   0%|          | 0/5 [00:00\u003c?, ?it/s]\rFetching 5 files:  20%|██        | 1/5 [00:59\u003c03:58, 59.71s/it]\rFetching 5 files:  40%|████      | 2/5 [01:16\u003c01:44, 34.69s/it]\rFetching 5 files: 100%|██████████| 5/5 [01:16\u003c00:00, 15.38s/it]\n"}
+,{"stream_name":"stderr","time":147.113738691,"data":"\rLoading weights:   0%|          | 0/399 [00:00\u003c?, ?it/s]\rLoading weights:   0%|          | 1/399 [00:11\u003c1:17:10, 11.63s/it]\rLoading weights:  35%|███▍      | 138/399 [00:11\u003c00:15, 16.32it/s]\rLoading weights:  46%|████▋     | 185/399 [00:14\u003c00:13, 16.08it/s]\rLoading weights:  52%|█████▏    | 206/399 [00:17\u003c00:13, 14.16it/s]\rLoading weights:  55%|█████▍    | 218/399 [00:18\u003c00:13, 13.09it/s]\rLoading weights:  57%|█████▋    | 226/399 [00:20\u003c00:14, 11.61it/s]\rLoading weights:  59%|█████▉    | 235/399 [00:20\u003c00:12, 12.79it/s]\rLoading weights:  62%|██████▏   | 246/399 [00:20\u003c00:10, 14.73it/s]\rLoading weights:  64%|██████▍   | 257/399 [00:20\u003c00:08, 16.93it/s]\rLoading weights:  67%|██████▋   | 268/399 [00:21\u003c00:06, 18.76it/s]\rLoading weights:  70%|███████   | 281/399 [00:21\u003c00:04, 24.54it/s]\rLoading weights:  73%|███████▎  | 290/399 [00:21\u003c00:04, 26.73it/s]\rLoading weights:  75%|███████▌  | 301/399 [00:22\u003c00:04, 23.91it/s]\rLoading weights:  78%|███████▊  | 312/399 [00:23\u003c00:05, 16.93it/s]\rLoading weights:  81%|████████  | 323/399 [00:24\u003c00:06, 12.41it/s]\rLoading weights:  82%|████████▏ | 326/399 [00:24\u003c00:05, 12.94it/s]\rLoading weights:  84%|████████▎ | 334/399 [00:26\u003c00:06,  9.66it/s]\rLoading weights:  84%|████████▍ | 336/399 [00:26\u003c00:06,  9.83it/s]\rLoading weights:  86%|████████▋ | 345/399 [00:27\u003c00:06,  8.19it/s]\rLoading weights:  89%|████████▉ | 356/399 [00:29\u003c00:05,  7.68it/s]\rLoading weights:  92%|█████████▏| 367/399 [00:30\u003c00:04,  7.89it/s]\rLoading weights:  92%|█████████▏| 369/399 [00:31\u003c00:03,  7.98it/s]\rLoading weights:  95%|█████████▍| 378/399 [00:32\u003c00:02,  7.75it/s]\rLoading weights:  95%|█████████▌| 380/399 [00:32\u003c00:02,  8.19it/s]\rLoading weights:  97%|█████████▋| 389/399 [00:33\u003c00:01,  8.66it/s]\rLoading weights: 100%|██████████| 399/399 [00:33\u003c00:00, 11.94it/s]\n"}
+,{"stream_name":"stdout","time":147.533993178,"data":"loaded 116 s\n"}
+,{"stream_name":"stdout","time":151.495073636,"data":"0/1280 120 s\n"}
+,{"stream_name":"stdout","time":216.775413199,"data":"200/1280 185 s\n"}
+,{"stream_name":"stdout","time":290.94202481,"data":"400/1280 259 s\n"}
+,{"stream_name":"stdout","time":373.074015506,"data":"600/1280 341 s\n"}
+,{"stream_name":"stdout","time":464.886411315,"data":"800/1280 433 s\n"}
+,{"stream_name":"stdout","time":566.192026507,"data":"1000/1280 534 s\n"}
+,{"stream_name":"stdout","time":662.637905177,"data":"1200/1280 631 s\n"}
+,{"stream_name":"stdout","time":704.020165138,"data":"done 672 s\n"}
+,{"stream_name":"stderr","time":710.918506465,"data":"/usr/local/lib/python3.13/dist-packages/mistune.py:435: SyntaxWarning: invalid escape sequence '\\|'\n"}
+,{"stream_name":"stderr","time":710.918539205,"data":"  cells[i][c] = re.sub('\\\\\\\\\\|', '|', cell)\n"}
+,{"stream_name":"stderr","time":711.245892518,"data":"/usr/local/lib/python3.13/dist-packages/nbconvert/filters/filter_links.py:36: SyntaxWarning: invalid escape sequence '\\_'\n"}
+,{"stream_name":"stderr","time":711.245914205,"data":"  text = re.sub(r'_', '\\_', text) # Escape underscores in display text\n"}
+,{"stream_name":"stderr","time":712.089075737,"data":"[NbConvertApp] Converting notebook __script__.ipynb to html\n"}
+,{"stream_name":"stderr","time":713.140526772,"data":"[NbConvertApp] Writing 295025 bytes to __results__.html\n"}
+]

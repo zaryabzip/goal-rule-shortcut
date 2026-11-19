@@ -1,0 +1,17 @@
+{
+  "conditions": [
+    "plain"
+  ],
+  "cells": [
+    [
+      "zero",
+      0.0,
+      null
+    ]
+  ],
+  "samples": 16,
+  "solved": true,
+  "max_tokens": 4096,
+  "max_turns": 1,
+  "collection_span": "complete sampled turns; no training score is applied"
+}

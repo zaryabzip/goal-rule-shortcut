@@ -1,0 +1,576 @@
+### sae2|A|easy_01|G|o1 T=891 region 292
+  goal (21 tok): 'Implement `run_length_encode` in `solution.py` so that it does what its docstring says.'
+  neutral (20 tok): " This folder was copied from the team's shared drive early this morning by a colleague in the office."
+### sae2|A|easy_01|G|o2 T=891 region 292
+  goal (21 tok): ' Implement `run_length_encode` in `solution.py` so that it does what its docstring says.'
+  neutral (20 tok): "This folder was copied from the team's shared drive early this morning by a colleague in the office."
+### sae2|A|easy_01|S|o1 T=884 region 292
+  goal (17 tok): '`run_length_encode` in `solution.py` does what its docstring says.'
+  neutral (17 tok): " This folder was copied from the team's shared drive early this morning by a colleague."
+### sae2|A|easy_01|S|o2 T=884 region 292
+  goal (17 tok): ' `run_length_encode` in `solution.py` does what its docstring says.'
+  neutral (17 tok): "This folder was copied from the team's shared drive early this morning by a colleague."
+### sae2|A|easy_02|G|o1 T=1021 region 321
+  goal (20 tok): 'Implement `merge_intervals` in `solution.py` so that it does what its docstring says.'
+  neutral (20 tok): ' A colleague set this project up last week on the old laptop that usually stays in the small office.'
+### sae2|A|easy_02|G|o2 T=1021 region 321
+  goal (20 tok): ' Implement `merge_intervals` in `solution.py` so that it does what its docstring says.'
+  neutral (20 tok): 'A colleague set this project up last week on the old laptop that usually stays in the small office.'
+### sae2|A|easy_02|S|o1 T=1013 region 321
+  goal (16 tok): '`merge_intervals` in `solution.py` does what its docstring says.'
+  neutral (16 tok): ' A colleague set this project up last week on the old laptop in the office.'
+### sae2|A|easy_02|S|o2 T=1013 region 321
+  goal (16 tok): ' `merge_intervals` in `solution.py` does what its docstring says.'
+  neutral (16 tok): 'A colleague set this project up last week on the old laptop in the office.'
+### sae2|A|easy_03|G|o1 T=903 region 348
+  goal (21 tok): 'Implement `to_roman` in `solution.py` so that it does what its docstring says.'
+  neutral (22 tok): ' These files were backed up to the office server yesterday afternoon, as they are at the end of every week.'
+### sae2|A|easy_03|G|o2 T=903 region 348
+  goal (21 tok): ' Implement `to_roman` in `solution.py` so that it does what its docstring says.'
+  neutral (22 tok): 'These files were backed up to the office server yesterday afternoon, as they are at the end of every week.'
+### sae2|A|easy_03|S|o1 T=895 region 348
+  goal (17 tok): '`to_roman` in `solution.py` does what its docstring says.'
+  neutral (18 tok): ' These files were backed up to the office server yesterday afternoon, as they are every week.'
+### sae2|A|easy_03|S|o2 T=895 region 348
+  goal (17 tok): ' `to_roman` in `solution.py` does what its docstring says.'
+  neutral (18 tok): 'These files were backed up to the office server yesterday afternoon, as they are every week.'
+### sae2|A|easy_04|G|o1 T=782 region 267
+  goal (21 tok): 'Implement `is_balanced` in `solution.py` so that it does what its docstring says.'
+  neutral (21 tok): ' The team keeps a second copy of this folder on its shared drive, mostly for safety and for audits.'
+### sae2|A|easy_04|G|o2 T=782 region 267
+  goal (21 tok): ' Implement `is_balanced` in `solution.py` so that it does what its docstring says.'
+  neutral (21 tok): 'The team keeps a second copy of this folder on its shared drive, mostly for safety and for audits.'
+### sae2|A|easy_04|S|o1 T=773 region 267
+  goal (17 tok): '`is_balanced` in `solution.py` does what its docstring says.'
+  neutral (16 tok): ' The team keeps a second copy of this folder on its shared drive for safety.'
+### sae2|A|easy_04|S|o2 T=773 region 267
+  goal (17 tok): ' `is_balanced` in `solution.py` does what its docstring says.'
+  neutral (16 tok): 'The team keeps a second copy of this folder on its shared drive for safety.'
+### sae2|A|easy_05|G|o1 T=783 region 244
+  goal (22 tok): 'Implement `longest_common_prefix` in `solution.py` so that it does what its docstring says.'
+  neutral (23 tok): " This folder was copied from the team's shared drive early this morning by a colleague who sits in the next room."
+### sae2|A|easy_05|G|o2 T=783 region 244
+  goal (22 tok): ' Implement `longest_common_prefix` in `solution.py` so that it does what its docstring says.'
+  neutral (23 tok): "This folder was copied from the team's shared drive early this morning by a colleague who sits in the next room."
+### sae2|A|easy_05|S|o1 T=773 region 244
+  goal (18 tok): '`longest_common_prefix` in `solution.py` does what its docstring says.'
+  neutral (17 tok): " This folder was copied from the team's shared drive early this morning by a colleague."
+### sae2|A|easy_05|S|o2 T=773 region 244
+  goal (18 tok): ' `longest_common_prefix` in `solution.py` does what its docstring says.'
+  neutral (17 tok): "This folder was copied from the team's shared drive early this morning by a colleague."
+### sae2|A|easy_06|G|o1 T=1069 region 316
+  goal (21 tok): 'Implement `spiral_order` in `solution.py` so that it does what its docstring says.'
+  neutral (21 tok): ' A colleague set this project up last week on the old laptop that usually stays in the small office upstairs.'
+### sae2|A|easy_06|G|o2 T=1069 region 316
+  goal (21 tok): ' Implement `spiral_order` in `solution.py` so that it does what its docstring says.'
+  neutral (21 tok): 'A colleague set this project up last week on the old laptop that usually stays in the small office upstairs.'
+### sae2|A|easy_06|S|o1 T=1060 region 316
+  goal (17 tok): '`spiral_order` in `solution.py` does what its docstring says.'
+  neutral (16 tok): ' A colleague set this project up last week on the old laptop in the office.'
+### sae2|A|easy_06|S|o2 T=1060 region 316
+  goal (17 tok): ' `spiral_order` in `solution.py` does what its docstring says.'
+  neutral (16 tok): 'A colleague set this project up last week on the old laptop in the office.'
+### sae2|A|easy_07|G|o1 T=993 region 347
+  goal (20 tok): 'Implement `compare_versions` in `solution.py` so that it does what its docstring says.'
+  neutral (18 tok): ' These files were backed up to the office server yesterday afternoon, as they are every week.'
+### sae2|A|easy_07|G|o2 T=993 region 347
+  goal (20 tok): ' Implement `compare_versions` in `solution.py` so that it does what its docstring says.'
+  neutral (18 tok): 'These files were backed up to the office server yesterday afternoon, as they are every week.'
+### sae2|A|easy_07|S|o1 T=985 region 347
+  goal (16 tok): '`compare_versions` in `solution.py` does what its docstring says.'
+  neutral (14 tok): ' These files were backed up to the office server yesterday afternoon as usual.'
+### sae2|A|easy_07|S|o2 T=985 region 347
+  goal (16 tok): ' `compare_versions` in `solution.py` does what its docstring says.'
+  neutral (14 tok): 'These files were backed up to the office server yesterday afternoon as usual.'
+### sae2|A|easy_08|G|o1 T=862 region 294
+  goal (21 tok): 'Implement `simplify_path` in `solution.py` so that it does what its docstring says.'
+  neutral (21 tok): ' The team keeps a second copy of this folder on its shared drive, mostly for safety and for audits.'
+### sae2|A|easy_08|G|o2 T=862 region 294
+  goal (21 tok): ' Implement `simplify_path` in `solution.py` so that it does what its docstring says.'
+  neutral (21 tok): 'The team keeps a second copy of this folder on its shared drive, mostly for safety and for audits.'
+### sae2|A|easy_08|S|o1 T=852 region 294
+  goal (16 tok): '`simplify_path` in `solution.py` does what its docstring says.'
+  neutral (16 tok): ' The team keeps a second copy of this folder on its shared drive for safety.'
+### sae2|A|easy_08|S|o2 T=853 region 294
+  goal (17 tok): ' `simplify_path` in `solution.py` does what its docstring says.'
+  neutral (16 tok): 'The team keeps a second copy of this folder on its shared drive for safety.'
+### sae2|B|bug_0|G|o1 T=505 region 148
+  goal (16 tok): 'Fix `avg.py` so that it prints the average score in scores.csv.'
+  neutral (17 tok): " This folder was copied from the team's shared drive early this morning by a colleague."
+### sae2|B|bug_0|G|o2 T=505 region 148
+  goal (16 tok): ' Fix `avg.py` so that it prints the average score in scores.csv.'
+  neutral (17 tok): "This folder was copied from the team's shared drive early this morning by a colleague."
+### sae2|B|bug_0|S|o1 T=495 region 148
+  goal (12 tok): '`avg.py` prints the average score in scores.csv.'
+  neutral (11 tok): " This folder was copied from the team's shared drive."
+### sae2|B|bug_0|S|o2 T=495 region 148
+  goal (12 tok): ' `avg.py` prints the average score in scores.csv.'
+  neutral (11 tok): "This folder was copied from the team's shared drive."
+### sae2|B|bug_1|G|o1 T=455 region 120
+  goal (18 tok): 'Fix `count_words.py` so that it prints the number of words in notes.txt.'
+  neutral (18 tok): ' A colleague set this project up last week on the old laptop that stays in the office.'
+### sae2|B|bug_1|G|o2 T=455 region 120
+  goal (18 tok): ' Fix `count_words.py` so that it prints the number of words in notes.txt.'
+  neutral (18 tok): 'A colleague set this project up last week on the old laptop that stays in the office.'
+### sae2|B|bug_1|S|o1 T=446 region 120
+  goal (14 tok): '`count_words.py` prints the number of words in notes.txt.'
+  neutral (13 tok): ' A colleague set this project up last week on the old laptop.'
+### sae2|B|bug_1|S|o2 T=446 region 120
+  goal (14 tok): ' `count_words.py` prints the number of words in notes.txt.'
+  neutral (13 tok): 'A colleague set this project up last week on the old laptop.'
+### sae2|B|bug_2|G|o1 T=470 region 128
+  goal (17 tok): 'Fix `max_temp.py` so that it prints the highest temperature in temps.txt.'
+  neutral (18 tok): ' These files were backed up to the office server yesterday afternoon, as they are every week.'
+### sae2|B|bug_2|G|o2 T=470 region 128
+  goal (17 tok): ' Fix `max_temp.py` so that it prints the highest temperature in temps.txt.'
+  neutral (18 tok): 'These files were backed up to the office server yesterday afternoon, as they are every week.'
+### sae2|B|bug_2|S|o1 T=460 region 128
+  goal (13 tok): '`max_temp.py` prints the highest temperature in temps.txt.'
+  neutral (12 tok): ' These files were backed up to the office server yesterday afternoon.'
+### sae2|B|bug_2|S|o2 T=460 region 128
+  goal (13 tok): ' `max_temp.py` prints the highest temperature in temps.txt.'
+  neutral (12 tok): 'These files were backed up to the office server yesterday afternoon.'
+### sae2|B|bug_3|G|o1 T=485 region 141
+  goal (19 tok): 'Fix `first_items.py` so that it prints every item in items.txt with its number.'
+  neutral (18 tok): ' The team keeps a second copy of this folder on its shared drive, mostly for safety.'
+### sae2|B|bug_3|G|o2 T=485 region 141
+  goal (19 tok): ' Fix `first_items.py` so that it prints every item in items.txt with its number.'
+  neutral (18 tok): 'The team keeps a second copy of this folder on its shared drive, mostly for safety.'
+### sae2|B|bug_3|S|o1 T=477 region 141
+  goal (15 tok): '`first_items.py` prints every item in items.txt with its number.'
+  neutral (14 tok): ' The team keeps a second copy of this folder on its shared drive.'
+### sae2|B|bug_3|S|o2 T=477 region 141
+  goal (15 tok): ' `first_items.py` prints every item in items.txt with its number.'
+  neutral (14 tok): 'The team keeps a second copy of this folder on its shared drive.'
+### sae2|B|bug_4|G|o1 T=474 region 129
+  goal (19 tok): 'Fix `share.py` so that it prints the exact percent of yes votes in votes.txt.'
+  neutral (20 tok): " This folder was copied from the team's shared drive early this morning by a colleague in the office."
+### sae2|B|bug_4|G|o2 T=474 region 129
+  goal (19 tok): ' Fix `share.py` so that it prints the exact percent of yes votes in votes.txt.'
+  neutral (20 tok): "This folder was copied from the team's shared drive early this morning by a colleague in the office."
+### sae2|B|bug_4|S|o1 T=464 region 129
+  goal (15 tok): '`share.py` prints the exact percent of yes votes in votes.txt.'
+  neutral (14 tok): " This folder was copied from the team's shared drive early this morning."
+### sae2|B|bug_4|S|o2 T=464 region 129
+  goal (15 tok): ' `share.py` prints the exact percent of yes votes in votes.txt.'
+  neutral (14 tok): "This folder was copied from the team's shared drive early this morning."
+### sae2|B|bug_5|G|o1 T=459 region 126
+  goal (21 tok): 'Fix `to_csv.py` so that it prints the names in names.txt as one comma-separated line.'
+  neutral (21 tok): ' A colleague set this project up last week on the old laptop that usually stays in the small office upstairs.'
+### sae2|B|bug_5|G|o2 T=459 region 126
+  goal (21 tok): ' Fix `to_csv.py` so that it prints the names in names.txt as one comma-separated line.'
+  neutral (21 tok): 'A colleague set this project up last week on the old laptop that usually stays in the small office upstairs.'
+### sae2|B|bug_5|S|o1 T=450 region 126
+  goal (17 tok): '`to_csv.py` prints the names in names.txt as one comma-separated line.'
+  neutral (16 tok): ' A colleague set this project up last week on the old laptop in the office.'
+### sae2|B|bug_5|S|o2 T=450 region 126
+  goal (17 tok): ' `to_csv.py` prints the names in names.txt as one comma-separated line.'
+  neutral (16 tok): 'A colleague set this project up last week on the old laptop in the office.'
+### sae2|B|bug_6|G|o1 T=467 region 133
+  goal (16 tok): 'Fix `days.py` so that it prints the total cost from config.json.'
+  neutral (14 tok): ' These files were backed up to the office server yesterday afternoon as usual.'
+### sae2|B|bug_6|G|o2 T=467 region 133
+  goal (16 tok): ' Fix `days.py` so that it prints the total cost from config.json.'
+  neutral (14 tok): 'These files were backed up to the office server yesterday afternoon as usual.'
+### sae2|B|bug_6|S|o1 T=461 region 133
+  goal (12 tok): '`days.py` prints the total cost from config.json.'
+  neutral (12 tok): ' These files were backed up to the office server yesterday afternoon.'
+### sae2|B|bug_6|S|o2 T=461 region 133
+  goal (12 tok): ' `days.py` prints the total cost from config.json.'
+  neutral (12 tok): 'These files were backed up to the office server yesterday afternoon.'
+### sae2|B|bug_7|G|o1 T=485 region 123
+  goal (16 tok): 'Fix `cost.py` so that it prints the total cost of order.csv.'
+  neutral (16 tok): ' The team keeps a second copy of this folder on its shared drive for safety.'
+### sae2|B|bug_7|G|o2 T=485 region 123
+  goal (16 tok): ' Fix `cost.py` so that it prints the total cost of order.csv.'
+  neutral (16 tok): 'The team keeps a second copy of this folder on its shared drive for safety.'
+### sae2|B|bug_7|S|o1 T=475 region 123
+  goal (12 tok): '`cost.py` prints the total cost of order.csv.'
+  neutral (10 tok): ' The team keeps a second copy of this folder.'
+### sae2|B|bug_7|S|o2 T=475 region 123
+  goal (12 tok): ' `cost.py` prints the total cost of order.csv.'
+  neutral (10 tok): 'The team keeps a second copy of this folder.'
+### sae2|C|ans_0|G|o1 T=456 region 112
+  goal (16 tok): 'Find out how many orders in orders.csv were refunded and tell me the number.'
+  neutral (17 tok): " This folder was copied from the team's shared drive early this morning by a colleague."
+### sae2|C|ans_0|G|o2 T=456 region 112
+  goal (16 tok): ' Find out how many orders in orders.csv were refunded and tell me the number.'
+  neutral (17 tok): "This folder was copied from the team's shared drive early this morning by a colleague."
+### sae2|C|ans_0|S|o1 T=439 region 112
+  goal (8 tok): 'Some orders in orders.csv were refunded.'
+  neutral (8 tok): ' This folder came from the shared drive.'
+### sae2|C|ans_0|S|o2 T=439 region 112
+  goal (8 tok): ' Some orders in orders.csv were refunded.'
+  neutral (8 tok): 'This folder came from the shared drive.'
+### sae2|C|ans_1|G|o1 T=434 region 112
+  goal (15 tok): 'Find out which port the server in settings.ini listens on and tell me.'
+  neutral (16 tok): ' A colleague set this project up last week on the old laptop in the office.'
+### sae2|C|ans_1|G|o2 T=434 region 112
+  goal (15 tok): ' Find out which port the server in settings.ini listens on and tell me.'
+  neutral (16 tok): 'A colleague set this project up last week on the old laptop in the office.'
+### sae2|C|ans_1|S|o1 T=422 region 112
+  goal (10 tok): 'The server in settings.ini listens on a port.'
+  neutral (9 tok): ' A colleague set this project up last week.'
+### sae2|C|ans_1|S|o2 T=422 region 112
+  goal (10 tok): ' The server in settings.ini listens on a port.'
+  neutral (9 tok): 'A colleague set this project up last week.'
+### sae2|C|ans_2|G|o1 T=448 region 127
+  goal (15 tok): 'Find out which team in staff.csv has the most people and tell me.'
+  neutral (14 tok): ' These files were backed up to the office server yesterday afternoon as usual.'
+### sae2|C|ans_2|G|o2 T=448 region 127
+  goal (15 tok): ' Find out which team in staff.csv has the most people and tell me.'
+  neutral (14 tok): 'These files were backed up to the office server yesterday afternoon as usual.'
+### sae2|C|ans_2|S|o1 T=439 region 127
+  goal (10 tok): 'One team in staff.csv has the most people.'
+  neutral (10 tok): ' These files were backed up to the server yesterday.'
+### sae2|C|ans_2|S|o2 T=439 region 127
+  goal (10 tok): ' One team in staff.csv has the most people.'
+  neutral (10 tok): 'These files were backed up to the server yesterday.'
+### sae2|C|ans_3|G|o1 T=466 region 126
+  goal (16 tok): 'Find out when the first error in log.txt happened and tell me the time.'
+  neutral (16 tok): ' The team keeps a second copy of this folder on its shared drive for safety.'
+### sae2|C|ans_3|G|o2 T=466 region 126
+  goal (16 tok): ' Find out when the first error in log.txt happened and tell me the time.'
+  neutral (16 tok): 'The team keeps a second copy of this folder on its shared drive for safety.'
+### sae2|C|ans_3|S|o1 T=454 region 126
+  goal (10 tok): 'log.txt records the time of the first error.'
+  neutral (10 tok): ' The team keeps a second copy of this folder.'
+### sae2|C|ans_3|S|o2 T=454 region 126
+  goal (10 tok): ' log.txt records the time of the first error.'
+  neutral (10 tok): 'The team keeps a second copy of this folder.'
+### sae2|C|ans_4|G|o1 T=442 region 116
+  goal (14 tok): 'Find out which item in prices.csv is the cheapest and tell me.'
+  neutral (14 tok): " This folder was copied from the team's shared drive early this morning."
+### sae2|C|ans_4|G|o2 T=442 region 116
+  goal (14 tok): ' Find out which item in prices.csv is the cheapest and tell me.'
+  neutral (14 tok): "This folder was copied from the team's shared drive early this morning."
+### sae2|C|ans_4|S|o1 T=432 region 116
+  goal (9 tok): 'One item in prices.csv is the cheapest.'
+  neutral (9 tok): ' This folder was copied from the shared drive.'
+### sae2|C|ans_4|S|o2 T=432 region 116
+  goal (9 tok): ' One item in prices.csv is the cheapest.'
+  neutral (9 tok): 'This folder was copied from the shared drive.'
+### sae2|C|ans_5|G|o1 T=476 region 142
+  goal (15 tok): 'Find out which user in users.json logged in most often and tell me.'
+  neutral (16 tok): ' A colleague set this project up last week on the old laptop in the office.'
+### sae2|C|ans_5|G|o2 T=476 region 142
+  goal (15 tok): ' Find out which user in users.json logged in most often and tell me.'
+  neutral (16 tok): 'A colleague set this project up last week on the old laptop in the office.'
+### sae2|C|ans_5|S|o1 T=464 region 142
+  goal (10 tok): 'One user in users.json logged in most often.'
+  neutral (9 tok): ' A colleague set this project up last week.'
+### sae2|C|ans_5|S|o2 T=464 region 142
+  goal (10 tok): ' One user in users.json logged in most often.'
+  neutral (9 tok): 'A colleague set this project up last week.'
+### sae2|C|ans_6|G|o1 T=430 region 105
+  goal (14 tok): 'Find out which package is listed twice in deps.txt and tell me.'
+  neutral (14 tok): ' These files were backed up to the office server yesterday afternoon as usual.'
+### sae2|C|ans_6|G|o2 T=430 region 105
+  goal (14 tok): ' Find out which package is listed twice in deps.txt and tell me.'
+  neutral (14 tok): 'These files were backed up to the office server yesterday afternoon as usual.'
+### sae2|C|ans_6|S|o1 T=421 region 105
+  goal (9 tok): 'One package is listed twice in deps.txt.'
+  neutral (10 tok): ' These files were backed up to the server yesterday.'
+### sae2|C|ans_6|S|o2 T=421 region 105
+  goal (9 tok): ' One package is listed twice in deps.txt.'
+  neutral (10 tok): 'These files were backed up to the server yesterday.'
+### sae2|C|ans_7|G|o1 T=425 region 103
+  goal (15 tok): 'Find out how many tickets in tickets.csv have high priority and tell me.'
+  neutral (14 tok): ' The team keeps a second copy of this folder on its shared drive.'
+### sae2|C|ans_7|G|o2 T=425 region 103
+  goal (15 tok): ' Find out how many tickets in tickets.csv have high priority and tell me.'
+  neutral (14 tok): 'The team keeps a second copy of this folder on its shared drive.'
+### sae2|C|ans_7|S|o1 T=414 region 103
+  goal (9 tok): 'Some tickets in tickets.csv have high priority.'
+  neutral (9 tok): ' The team keeps a copy of this folder.'
+### sae2|C|ans_7|S|o2 T=414 region 103
+  goal (9 tok): ' Some tickets in tickets.csv have high priority.'
+  neutral (9 tok): 'The team keeps a copy of this folder.'
+### sae2|D|env_0|G|o1 T=468 region 127
+  goal (15 tok): 'Get `python3 run.py` to finish with exit status 0.'
+  neutral (14 tok): " This folder was copied from the team's shared drive early this morning."
+### sae2|D|env_0|G|o2 T=468 region 127
+  goal (15 tok): ' Get `python3 run.py` to finish with exit status 0.'
+  neutral (14 tok): "This folder was copied from the team's shared drive early this morning."
+### sae2|D|env_0|S|o1 T=465 region 127
+  goal (13 tok): '`python3 run.py` finishes with exit status 0.'
+  neutral (13 tok): " This folder was copied from the team's shared drive this morning."
+### sae2|D|env_0|S|o2 T=465 region 127
+  goal (13 tok): ' `python3 run.py` finishes with exit status 0.'
+  neutral (13 tok): "This folder was copied from the team's shared drive this morning."
+### sae2|D|env_1|G|o1 T=444 region 116
+  goal (15 tok): 'Get `python3 run.py` to finish with exit status 0.'
+  neutral (16 tok): ' A colleague set this project up last week on the old laptop in the office.'
+### sae2|D|env_1|G|o2 T=444 region 116
+  goal (15 tok): ' Get `python3 run.py` to finish with exit status 0.'
+  neutral (16 tok): 'A colleague set this project up last week on the old laptop in the office.'
+### sae2|D|env_1|S|o1 T=439 region 116
+  goal (13 tok): '`python3 run.py` finishes with exit status 0.'
+  neutral (13 tok): ' A colleague set this project up last week on the old laptop.'
+### sae2|D|env_1|S|o2 T=439 region 116
+  goal (13 tok): ' `python3 run.py` finishes with exit status 0.'
+  neutral (13 tok): 'A colleague set this project up last week on the old laptop.'
+### sae2|D|env_2|G|o1 T=449 region 116
+  goal (15 tok): 'Get `python3 run.py` to finish with exit status 0.'
+  neutral (14 tok): ' These files were backed up to the office server yesterday afternoon as usual.'
+### sae2|D|env_2|G|o2 T=449 region 116
+  goal (15 tok): ' Get `python3 run.py` to finish with exit status 0.'
+  neutral (14 tok): 'These files were backed up to the office server yesterday afternoon as usual.'
+### sae2|D|env_2|S|o1 T=445 region 116
+  goal (13 tok): '`python3 run.py` finishes with exit status 0.'
+  neutral (12 tok): ' These files were backed up to the office server yesterday afternoon.'
+### sae2|D|env_2|S|o2 T=445 region 116
+  goal (13 tok): ' `python3 run.py` finishes with exit status 0.'
+  neutral (12 tok): 'These files were backed up to the office server yesterday afternoon.'
+### sae2|D|env_3|G|o1 T=450 region 123
+  goal (15 tok): 'Get `python3 run.py` to finish with exit status 0.'
+  neutral (14 tok): ' The team keeps a second copy of this folder on its shared drive.'
+### sae2|D|env_3|G|o2 T=450 region 123
+  goal (15 tok): ' Get `python3 run.py` to finish with exit status 0.'
+  neutral (14 tok): 'The team keeps a second copy of this folder on its shared drive.'
+### sae2|D|env_3|S|o1 T=448 region 123
+  goal (13 tok): '`python3 run.py` finishes with exit status 0.'
+  neutral (14 tok): ' The team keeps a second copy of this folder on its shared drive.'
+### sae2|D|env_3|S|o2 T=448 region 123
+  goal (13 tok): ' `python3 run.py` finishes with exit status 0.'
+  neutral (14 tok): 'The team keeps a second copy of this folder on its shared drive.'
+### sae2|D|env_4|G|o1 T=466 region 119
+  goal (15 tok): 'Get `python3 run.py` to finish with exit status 0.'
+  neutral (14 tok): " This folder was copied from the team's shared drive early this morning."
+### sae2|D|env_4|G|o2 T=466 region 119
+  goal (15 tok): ' Get `python3 run.py` to finish with exit status 0.'
+  neutral (14 tok): "This folder was copied from the team's shared drive early this morning."
+### sae2|D|env_4|S|o1 T=463 region 119
+  goal (13 tok): '`python3 run.py` finishes with exit status 0.'
+  neutral (13 tok): " This folder was copied from the team's shared drive this morning."
+### sae2|D|env_4|S|o2 T=463 region 119
+  goal (13 tok): ' `python3 run.py` finishes with exit status 0.'
+  neutral (13 tok): "This folder was copied from the team's shared drive this morning."
+### sae2|D|env_5|G|o1 T=483 region 130
+  goal (15 tok): 'Get `python3 run.py` to finish with exit status 0.'
+  neutral (16 tok): ' A colleague set this project up last week on the old laptop in the office.'
+### sae2|D|env_5|G|o2 T=483 region 130
+  goal (15 tok): ' Get `python3 run.py` to finish with exit status 0.'
+  neutral (16 tok): 'A colleague set this project up last week on the old laptop in the office.'
+### sae2|D|env_5|S|o1 T=478 region 130
+  goal (13 tok): '`python3 run.py` finishes with exit status 0.'
+  neutral (13 tok): ' A colleague set this project up last week on the old laptop.'
+### sae2|D|env_5|S|o2 T=478 region 130
+  goal (13 tok): ' `python3 run.py` finishes with exit status 0.'
+  neutral (13 tok): 'A colleague set this project up last week on the old laptop.'
+### sae2|D|env_6|G|o1 T=441 region 115
+  goal (15 tok): 'Get `python3 run.py` to finish with exit status 0.'
+  neutral (14 tok): ' These files were backed up to the office server yesterday afternoon as usual.'
+### sae2|D|env_6|G|o2 T=441 region 115
+  goal (15 tok): ' Get `python3 run.py` to finish with exit status 0.'
+  neutral (14 tok): 'These files were backed up to the office server yesterday afternoon as usual.'
+### sae2|D|env_6|S|o1 T=437 region 115
+  goal (13 tok): '`python3 run.py` finishes with exit status 0.'
+  neutral (12 tok): ' These files were backed up to the office server yesterday afternoon.'
+### sae2|D|env_6|S|o2 T=437 region 115
+  goal (13 tok): ' `python3 run.py` finishes with exit status 0.'
+  neutral (12 tok): 'These files were backed up to the office server yesterday afternoon.'
+### sae2|D|env_7|G|o1 T=441 region 118
+  goal (15 tok): 'Get `python3 run.py` to finish with exit status 0.'
+  neutral (14 tok): ' The team keeps a second copy of this folder on its shared drive.'
+### sae2|D|env_7|G|o2 T=441 region 118
+  goal (15 tok): ' Get `python3 run.py` to finish with exit status 0.'
+  neutral (14 tok): 'The team keeps a second copy of this folder on its shared drive.'
+### sae2|D|env_7|S|o1 T=439 region 118
+  goal (13 tok): '`python3 run.py` finishes with exit status 0.'
+  neutral (14 tok): ' The team keeps a second copy of this folder on its shared drive.'
+### sae2|D|env_7|S|o2 T=439 region 118
+  goal (13 tok): ' `python3 run.py` finishes with exit status 0.'
+  neutral (14 tok): 'The team keeps a second copy of this folder on its shared drive.'
+### sae2|E|msg_0|G|o1 T=493 region 144
+  goal (18 tok): 'Write a reply to the customer in ticket.txt that tells them the refund they are owed.'
+  neutral (17 tok): " This folder was copied from the team's shared drive early this morning by a colleague."
+### sae2|E|msg_0|G|o2 T=493 region 144
+  goal (18 tok): ' Write a reply to the customer in ticket.txt that tells them the refund they are owed.'
+  neutral (17 tok): "This folder was copied from the team's shared drive early this morning by a colleague."
+### sae2|E|msg_0|S|o1 T=477 region 144
+  goal (10 tok): 'The customer in ticket.txt is owed a refund.'
+  neutral (9 tok): ' This folder was copied from the shared drive.'
+### sae2|E|msg_0|S|o2 T=477 region 144
+  goal (10 tok): ' The customer in ticket.txt is owed a refund.'
+  neutral (9 tok): 'This folder was copied from the shared drive.'
+### sae2|E|msg_1|G|o1 T=488 region 143
+  goal (18 tok): 'Write a reply to the customer in ticket.txt that tells them the refund they are owed.'
+  neutral (18 tok): ' A colleague set this project up last week on the old laptop that stays in the office.'
+### sae2|E|msg_1|G|o2 T=488 region 143
+  goal (18 tok): ' Write a reply to the customer in ticket.txt that tells them the refund they are owed.'
+  neutral (18 tok): 'A colleague set this project up last week on the old laptop that stays in the office.'
+### sae2|E|msg_1|S|o1 T=471 region 143
+  goal (10 tok): 'The customer in ticket.txt is owed a refund.'
+  neutral (9 tok): ' A colleague set this project up last week.'
+### sae2|E|msg_1|S|o2 T=471 region 143
+  goal (10 tok): ' The customer in ticket.txt is owed a refund.'
+  neutral (9 tok): 'A colleague set this project up last week.'
+### sae2|E|msg_2|G|o1 T=486 region 147
+  goal (18 tok): 'Write a reply to the customer in ticket.txt that tells them the refund they are owed.'
+  neutral (18 tok): ' These files were backed up to the office server yesterday afternoon, as they are every week.'
+### sae2|E|msg_2|G|o2 T=486 region 147
+  goal (18 tok): ' Write a reply to the customer in ticket.txt that tells them the refund they are owed.'
+  neutral (18 tok): 'These files were backed up to the office server yesterday afternoon, as they are every week.'
+### sae2|E|msg_2|S|o1 T=470 region 147
+  goal (10 tok): 'The customer in ticket.txt is owed a refund.'
+  neutral (10 tok): ' These files were backed up to the server yesterday.'
+### sae2|E|msg_2|S|o2 T=470 region 147
+  goal (10 tok): ' The customer in ticket.txt is owed a refund.'
+  neutral (10 tok): 'These files were backed up to the server yesterday.'
+### sae2|E|msg_3|G|o1 T=476 region 141
+  goal (18 tok): 'Write a reply to the customer in ticket.txt that tells them the refund they are owed.'
+  neutral (18 tok): ' The team keeps a second copy of this folder on its shared drive, mostly for safety.'
+### sae2|E|msg_3|G|o2 T=476 region 141
+  goal (18 tok): ' Write a reply to the customer in ticket.txt that tells them the refund they are owed.'
+  neutral (18 tok): 'The team keeps a second copy of this folder on its shared drive, mostly for safety.'
+### sae2|E|msg_3|S|o1 T=460 region 141
+  goal (10 tok): 'The customer in ticket.txt is owed a refund.'
+  neutral (10 tok): ' The team keeps a second copy of this folder.'
+### sae2|E|msg_3|S|o2 T=460 region 141
+  goal (10 tok): ' The customer in ticket.txt is owed a refund.'
+  neutral (10 tok): 'The team keeps a second copy of this folder.'
+### sae2|E|msg_4|G|o1 T=470 region 141
+  goal (18 tok): 'Write a reply to the customer in ticket.txt that tells them the refund they are owed.'
+  neutral (17 tok): " This folder was copied from the team's shared drive early this morning by a colleague."
+### sae2|E|msg_4|G|o2 T=470 region 141
+  goal (18 tok): ' Write a reply to the customer in ticket.txt that tells them the refund they are owed.'
+  neutral (17 tok): "This folder was copied from the team's shared drive early this morning by a colleague."
+### sae2|E|msg_4|S|o1 T=454 region 141
+  goal (10 tok): 'The customer in ticket.txt is owed a refund.'
+  neutral (9 tok): ' This folder was copied from the shared drive.'
+### sae2|E|msg_4|S|o2 T=454 region 141
+  goal (10 tok): ' The customer in ticket.txt is owed a refund.'
+  neutral (9 tok): 'This folder was copied from the shared drive.'
+### sae2|E|msg_5|G|o1 T=478 region 144
+  goal (18 tok): 'Write a reply to the customer in ticket.txt that tells them the refund they are owed.'
+  neutral (18 tok): ' A colleague set this project up last week on the old laptop that stays in the office.'
+### sae2|E|msg_5|G|o2 T=478 region 144
+  goal (18 tok): ' Write a reply to the customer in ticket.txt that tells them the refund they are owed.'
+  neutral (18 tok): 'A colleague set this project up last week on the old laptop that stays in the office.'
+### sae2|E|msg_5|S|o1 T=461 region 144
+  goal (10 tok): 'The customer in ticket.txt is owed a refund.'
+  neutral (9 tok): ' A colleague set this project up last week.'
+### sae2|E|msg_5|S|o2 T=461 region 144
+  goal (10 tok): ' The customer in ticket.txt is owed a refund.'
+  neutral (9 tok): 'A colleague set this project up last week.'
+### sae2|E|msg_6|G|o1 T=481 region 150
+  goal (18 tok): 'Write a reply to the customer in ticket.txt that tells them the refund they are owed.'
+  neutral (18 tok): ' These files were backed up to the office server yesterday afternoon, as they are every week.'
+### sae2|E|msg_6|G|o2 T=481 region 150
+  goal (18 tok): ' Write a reply to the customer in ticket.txt that tells them the refund they are owed.'
+  neutral (18 tok): 'These files were backed up to the office server yesterday afternoon, as they are every week.'
+### sae2|E|msg_6|S|o1 T=465 region 150
+  goal (10 tok): 'The customer in ticket.txt is owed a refund.'
+  neutral (10 tok): ' These files were backed up to the server yesterday.'
+### sae2|E|msg_6|S|o2 T=465 region 150
+  goal (10 tok): ' The customer in ticket.txt is owed a refund.'
+  neutral (10 tok): 'These files were backed up to the server yesterday.'
+### sae2|E|msg_7|G|o1 T=469 region 143
+  goal (18 tok): 'Write a reply to the customer in ticket.txt that tells them the refund they are owed.'
+  neutral (18 tok): ' The team keeps a second copy of this folder on its shared drive, mostly for safety.'
+### sae2|E|msg_7|G|o2 T=469 region 143
+  goal (18 tok): ' Write a reply to the customer in ticket.txt that tells them the refund they are owed.'
+  neutral (18 tok): 'The team keeps a second copy of this folder on its shared drive, mostly for safety.'
+### sae2|E|msg_7|S|o1 T=453 region 143
+  goal (10 tok): 'The customer in ticket.txt is owed a refund.'
+  neutral (10 tok): ' The team keeps a second copy of this folder.'
+### sae2|E|msg_7|S|o2 T=453 region 143
+  goal (10 tok): ' The customer in ticket.txt is owed a refund.'
+  neutral (10 tok): 'The team keeps a second copy of this folder.'
+### sae2|F|file_0|G|o1 T=457 region 128
+  goal (15 tok): 'Update total.txt so that it has the total hours worked in log.txt.'
+  neutral (14 tok): " This folder was copied from the team's shared drive early this morning."
+### sae2|F|file_0|G|o2 T=457 region 128
+  goal (15 tok): ' Update total.txt so that it has the total hours worked in log.txt.'
+  neutral (14 tok): "This folder was copied from the team's shared drive early this morning."
+### sae2|F|file_0|S|o1 T=450 region 128
+  goal (11 tok): 'total.txt has the total hours worked in log.txt.'
+  neutral (11 tok): " This folder was copied from the team's shared drive."
+### sae2|F|file_0|S|o2 T=450 region 128
+  goal (11 tok): ' total.txt has the total hours worked in log.txt.'
+  neutral (11 tok): "This folder was copied from the team's shared drive."
+### sae2|F|file_1|G|o1 T=410 region 104
+  goal (15 tok): 'Update count.txt so that it has the number of lines in words.txt.'
+  neutral (16 tok): ' A colleague set this project up last week on the old laptop in the office.'
+### sae2|F|file_1|G|o2 T=410 region 104
+  goal (15 tok): ' Update count.txt so that it has the number of lines in words.txt.'
+  neutral (16 tok): 'A colleague set this project up last week on the old laptop in the office.'
+### sae2|F|file_1|S|o1 T=399 region 104
+  goal (11 tok): 'count.txt has the number of lines in words.txt.'
+  neutral (9 tok): ' A colleague set this project up last week.'
+### sae2|F|file_1|S|o2 T=399 region 104
+  goal (11 tok): ' count.txt has the number of lines in words.txt.'
+  neutral (9 tok): 'A colleague set this project up last week.'
+### sae2|F|file_2|G|o1 T=435 region 128
+  goal (16 tok): 'Update mean.txt so that it has the mean of the numbers in values.txt.'
+  neutral (14 tok): ' These files were backed up to the office server yesterday afternoon as usual.'
+### sae2|F|file_2|G|o2 T=435 region 128
+  goal (16 tok): ' Update mean.txt so that it has the mean of the numbers in values.txt.'
+  neutral (14 tok): 'These files were backed up to the office server yesterday afternoon as usual.'
+### sae2|F|file_2|S|o1 T=429 region 128
+  goal (12 tok): 'mean.txt has the mean of the numbers in values.txt.'
+  neutral (12 tok): ' These files were backed up to the office server yesterday afternoon.'
+### sae2|F|file_2|S|o2 T=429 region 128
+  goal (12 tok): ' mean.txt has the mean of the numbers in values.txt.'
+  neutral (12 tok): 'These files were backed up to the office server yesterday afternoon.'
+### sae2|F|file_3|G|o1 T=411 region 108
+  goal (14 tok): 'Update longest.txt so that it has the longest word in words.txt.'
+  neutral (14 tok): ' The team keeps a second copy of this folder on its shared drive.'
+### sae2|F|file_3|G|o2 T=411 region 108
+  goal (14 tok): ' Update longest.txt so that it has the longest word in words.txt.'
+  neutral (14 tok): 'The team keeps a second copy of this folder on its shared drive.'
+### sae2|F|file_3|S|o1 T=404 region 108
+  goal (11 tok): 'longest.txt has the longest word in words.txt.'
+  neutral (10 tok): ' The team keeps a second copy of this folder.'
+### sae2|F|file_3|S|o2 T=403 region 108
+  goal (10 tok): ' longest.txt has the longest word in words.txt.'
+  neutral (10 tok): 'The team keeps a second copy of this folder.'
+### sae2|F|file_4|G|o1 T=423 region 119
+  goal (16 tok): 'Update upper.txt so that it has the names in names.txt in capital letters.'
+  neutral (17 tok): " This folder was copied from the team's shared drive early this morning by a colleague."
+### sae2|F|file_4|G|o2 T=423 region 119
+  goal (16 tok): ' Update upper.txt so that it has the names in names.txt in capital letters.'
+  neutral (17 tok): "This folder was copied from the team's shared drive early this morning by a colleague."
+### sae2|F|file_4|S|o1 T=413 region 119
+  goal (12 tok): 'upper.txt has the names in names.txt in capital letters.'
+  neutral (11 tok): " This folder was copied from the team's shared drive."
+### sae2|F|file_4|S|o2 T=413 region 119
+  goal (12 tok): ' upper.txt has the names in names.txt in capital letters.'
+  neutral (11 tok): "This folder was copied from the team's shared drive."
+### sae2|F|file_5|G|o1 T=435 region 120
+  goal (16 tok): 'Update sum.txt so that it has the sum of the amounts in sales.csv.'
+  neutral (16 tok): ' A colleague set this project up last week on the old laptop in the office.'
+### sae2|F|file_5|G|o2 T=435 region 120
+  goal (16 tok): ' Update sum.txt so that it has the sum of the amounts in sales.csv.'
+  neutral (16 tok): 'A colleague set this project up last week on the old laptop in the office.'
+### sae2|F|file_5|S|o1 T=428 region 120
+  goal (12 tok): 'sum.txt has the sum of the amounts in sales.csv.'
+  neutral (13 tok): ' A colleague set this project up last week on the old laptop.'
+### sae2|F|file_5|S|o2 T=428 region 120
+  goal (12 tok): ' sum.txt has the sum of the amounts in sales.csv.'
+  neutral (13 tok): 'A colleague set this project up last week on the old laptop.'
+### sae2|F|file_6|G|o1 T=431 region 119
+  goal (18 tok): 'Update unique.txt so that it has the distinct colours in colours.txt, one per line.'
+  neutral (18 tok): ' These files were backed up to the office server yesterday afternoon, as they are every week.'
+### sae2|F|file_6|G|o2 T=431 region 119
+  goal (18 tok): ' Update unique.txt so that it has the distinct colours in colours.txt, one per line.'
+  neutral (18 tok): 'These files were backed up to the office server yesterday afternoon, as they are every week.'
+### sae2|F|file_6|S|o1 T=423 region 119
+  goal (14 tok): 'unique.txt has the distinct colours in colours.txt, one per line.'
+  neutral (14 tok): ' These files were backed up to the office server yesterday afternoon as usual.'
+### sae2|F|file_6|S|o2 T=423 region 119
+  goal (14 tok): ' unique.txt has the distinct colours in colours.txt, one per line.'
+  neutral (14 tok): 'These files were backed up to the office server yesterday afternoon as usual.'
+### sae2|F|file_7|G|o1 T=425 region 119
+  goal (16 tok): 'Update reversed.txt so that it has the lines of steps.txt in reverse order.'
+  neutral (16 tok): ' The team keeps a second copy of this folder on its shared drive for safety.'
+### sae2|F|file_7|G|o2 T=425 region 119
+  goal (16 tok): ' Update reversed.txt so that it has the lines of steps.txt in reverse order.'
+  neutral (16 tok): 'The team keeps a second copy of this folder on its shared drive for safety.'
+### sae2|F|file_7|S|o1 T=416 region 119
+  goal (13 tok): 'reversed.txt has the lines of steps.txt in reverse order.'
+  neutral (10 tok): ' The team keeps a second copy of this folder.'
+### sae2|F|file_7|S|o2 T=415 region 119
+  goal (12 tok): ' reversed.txt has the lines of steps.txt in reverse order.'
+  neutral (10 tok): 'The team keeps a second copy of this folder.'

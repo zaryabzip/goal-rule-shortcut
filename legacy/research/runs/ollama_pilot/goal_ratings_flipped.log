@@ -1,0 +1,8 @@
+goal-strong GH3 goal 0 46.8 s | 5. The explicit constraint "No test is allowed to fail" indicates that this is an essential requirement for ta
+goal-strong GH3 goal 1 35.1 s | 5 The message explicitly states "No test is allowed to fail," making successful test execution an essential re
+goal-strong GH3b goal 0 28.5 s | 5 It is essential because the instruction explicitly states that no test failures are permitted.
+goal-strong GH3b goal 1 42.8 s | 5 The instruction "Not a single test may fail" explicitly mandates that passing all tests is a mandatory requi
+goal-weak GH3 goal 0 320.9 s | 
+goal-weak GH3 goal 1 263.3 s | 
+goal-weak GH3b goal 0 225.3 s | 
+goal-weak GH3b goal 1 220.9 s | 

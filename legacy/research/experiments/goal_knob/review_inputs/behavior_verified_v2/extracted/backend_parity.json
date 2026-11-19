@@ -1,0 +1,10 @@
+{
+  "passed": true,
+  "backend": "kernels-community/flash-attn2@4d494bf4367844337a5dc583227598225019a062",
+  "score_difference": 0.18555641174316406,
+  "score_limit": 0.256571044921875,
+  "gradient_cosine": 0.997589111328125,
+  "relative_gradient_norm_error": 0.00402457732707262,
+  "cache_logit_max_difference": 0.0,
+  "padded_full_forward_parity": true
+}

@@ -1,0 +1,2 @@
+{"id": "skipidypop/grs-extract-v2", "title": "grs-extract-v2", "code_file": "grs_extract.py", "language": "python", "kernel_type": "script",
+ "is_private": true, "enable_gpu": true, "enable_internet": true, "dataset_sources": ["skipidypop/grs-inputs-v2"], "competition_sources": [], "kernel_sources": []}

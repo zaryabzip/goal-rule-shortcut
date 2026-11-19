@@ -1,0 +1,12 @@
+# legacy/research is an archive: its run outputs and data are committed on purpose (GUIDE.md, EXCLUDED.md).
+# The research repo's own ignore rules (runs/, *.npz, data/*.jsonl, ...) are lifted here.
+!runs/
+!results/
+!acts/
+!*.npz
+!data/*.jsonl
+__pycache__/
+*.pyc
+.pytest_cache/
+.DS_Store
+.env

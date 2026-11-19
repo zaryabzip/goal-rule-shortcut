@@ -1,0 +1,2 @@
+{"id": "skipidypop/t4-check", "title": "t4-check", "code_file": "t4_check.py", "language": "python", "kernel_type": "script",
+ "is_private": true, "enable_gpu": true, "enable_internet": true, "dataset_sources": [], "competition_sources": [], "kernel_sources": []}

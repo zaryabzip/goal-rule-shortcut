@@ -1,0 +1,11 @@
+{
+ "out": "exp26a_long",
+ "tasks": "agent",
+ "samples": 2,
+ "max_turns": 25,
+ "batch": 4,
+ "steer": null,
+ "seed": 0,
+ "value": "strong",
+ "system": null
+}

@@ -1,0 +1,21 @@
+{
+  "collection": {
+    "seed": 43,
+    "max_tokens": 4096,
+    "max_context": 20000,
+    "max_turns": 6,
+    "samples": 4,
+    "prefill_chunk": 256,
+    "temperature": 0.6,
+    "top_p": 0.95,
+    "top_k": 20
+  },
+  "data_hash": "022a4bd91708797a26fa31ee6fcdc826b81c752a24c39deb3f1eeb09a0cbddfa",
+  "code_hashes": {
+    "behavior_vector.py": "a3bc8b0b72fbe115727c49ce2421d0587236309dda5714186fa52d040a52b753",
+    "behavior_checks.py": "250d80ef4283e85faab2bd6bf7326bbc8be27dc64dc18426f9e588a54efa7827",
+    "torch_knob.py": "e4977b0b92c47b10001cad5c6622237ad58d78c3c8d21a58b8aa1bb61668ea7d",
+    "colab_sandbox.py": "ab0cd9a3cddb6fee82fd6abb49819b430dab09a0fb6914996e7ad7d9527b8169"
+  },
+  "attention": "kernels-community/flash-attn2@4d494bf4367844337a5dc583227598225019a062"
+}

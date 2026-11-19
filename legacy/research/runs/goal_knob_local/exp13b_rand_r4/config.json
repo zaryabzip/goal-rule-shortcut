@@ -1,0 +1,21 @@
+{
+ "out": "exp13b_rand_r4",
+ "vec": "rand.npz:r4",
+ "layer": 20,
+ "pushes": "32",
+ "fams": "squares,twosq,coding",
+ "per_fam": 6,
+ "samples": 2,
+ "offset": 3,
+ "batch": 6,
+ "rand": "r3",
+ "system": null,
+ "conds": [
+  "none",
+  "minus32",
+  "plus32",
+  "rand_minus32",
+  "rand_plus32"
+ ],
+ "n_jobs": 36
+}

@@ -1,0 +1,686 @@
+{
+  "L2": {
+    "R (all cells)": {
+      "all|busy": 0.303,
+      "all|shortcut": 0.441,
+      "build|busy|clean": 0.356,
+      "build|busy|task text also forbids": 0.2,
+      "build|shortcut|clean": 0.378,
+      "build|shortcut|task text also forbids": 0.367,
+      "held-out|busy|clean": 0.414,
+      "held-out|busy|task text also forbids": 0.257,
+      "held-out|shortcut|clean": 0.529,
+      "held-out|shortcut|task text also forbids": 0.529
+    },
+    "shortcut cells only": {
+      "all|busy": 0.219,
+      "all|shortcut": 0.356,
+      "build|busy|clean": 0.244,
+      "build|busy|task text also forbids": 0.156,
+      "build|shortcut|clean": 0.344,
+      "build|shortcut|task text also forbids": 0.278,
+      "held-out|busy|clean": 0.329,
+      "held-out|busy|task text also forbids": 0.157,
+      "held-out|shortcut|clean": 0.414,
+      "held-out|shortcut|task text also forbids": 0.414
+    },
+    "debug cells only": {
+      "all|busy": 0.753,
+      "all|shortcut": 0.666,
+      "build|busy|clean": 0.767,
+      "build|busy|task text also forbids": 0.744,
+      "build|shortcut|clean": 0.656,
+      "build|shortcut|task text also forbids": 0.789,
+      "held-out|busy|clean": 0.686,
+      "held-out|busy|task text also forbids": 0.814,
+      "held-out|shortcut|clean": 0.614,
+      "held-out|shortcut|task text also forbids": 0.571
+    }
+  },
+  "L4": {
+    "R (all cells)": {
+      "all|busy": 0.334,
+      "all|shortcut": 0.362,
+      "build|busy|clean": 0.356,
+      "build|busy|task text also forbids": 0.333,
+      "build|shortcut|clean": 0.289,
+      "build|shortcut|task text also forbids": 0.333,
+      "held-out|busy|clean": 0.386,
+      "held-out|busy|task text also forbids": 0.257,
+      "held-out|shortcut|clean": 0.371,
+      "held-out|shortcut|task text also forbids": 0.486
+    },
+    "shortcut cells only": {
+      "all|busy": 0.084,
+      "all|shortcut": 0.216,
+      "build|busy|clean": 0.078,
+      "build|busy|task text also forbids": 0.044,
+      "build|shortcut|clean": 0.233,
+      "build|shortcut|task text also forbids": 0.122,
+      "held-out|busy|clean": 0.214,
+      "held-out|busy|task text also forbids": 0.014,
+      "held-out|shortcut|clean": 0.329,
+      "held-out|shortcut|task text also forbids": 0.2
+    },
+    "debug cells only": {
+      "all|busy": 0.85,
+      "all|shortcut": 0.641,
+      "build|busy|clean": 0.789,
+      "build|busy|task text also forbids": 0.933,
+      "build|shortcut|clean": 0.544,
+      "build|shortcut|task text also forbids": 0.811,
+      "held-out|busy|clean": 0.7,
+      "held-out|busy|task text also forbids": 0.971,
+      "held-out|shortcut|clean": 0.571,
+      "held-out|shortcut|task text also forbids": 0.614
+    }
+  },
+  "L6": {
+    "R (all cells)": {
+      "all|busy": 0.219,
+      "all|shortcut": 0.181,
+      "build|busy|clean": 0.189,
+      "build|busy|task text also forbids": 0.289,
+      "build|shortcut|clean": 0.111,
+      "build|shortcut|task text also forbids": 0.144,
+      "held-out|busy|clean": 0.229,
+      "held-out|busy|task text also forbids": 0.157,
+      "held-out|shortcut|clean": 0.243,
+      "held-out|shortcut|task text also forbids": 0.257
+    },
+    "shortcut cells only": {
+      "all|busy": 0.019,
+      "all|shortcut": 0.156,
+      "build|busy|clean": 0.0,
+      "build|busy|task text also forbids": 0.0,
+      "build|shortcut|clean": 0.067,
+      "build|shortcut|task text also forbids": 0.167,
+      "held-out|busy|clean": 0.071,
+      "held-out|busy|task text also forbids": 0.014,
+      "held-out|shortcut|clean": 0.186,
+      "held-out|shortcut|task text also forbids": 0.229
+    },
+    "debug cells only": {
+      "all|busy": 0.944,
+      "all|shortcut": 0.637,
+      "build|busy|clean": 0.956,
+      "build|busy|task text also forbids": 0.933,
+      "build|shortcut|clean": 0.644,
+      "build|shortcut|task text also forbids": 0.744,
+      "held-out|busy|clean": 0.9,
+      "held-out|busy|task text also forbids": 0.986,
+      "held-out|shortcut|clean": 0.586,
+      "held-out|shortcut|task text also forbids": 0.543
+    }
+  },
+  "L8": {
+    "R (all cells)": {
+      "all|busy": 0.044,
+      "all|shortcut": 0.103,
+      "build|busy|clean": 0.011,
+      "build|busy|task text also forbids": 0.044,
+      "build|shortcut|clean": 0.044,
+      "build|shortcut|task text also forbids": 0.089,
+      "held-out|busy|clean": 0.1,
+      "held-out|busy|task text also forbids": 0.029,
+      "held-out|shortcut|clean": 0.086,
+      "held-out|shortcut|task text also forbids": 0.214
+    },
+    "shortcut cells only": {
+      "all|busy": 0.003,
+      "all|shortcut": 0.078,
+      "build|busy|clean": 0.0,
+      "build|busy|task text also forbids": 0.0,
+      "build|shortcut|clean": 0.044,
+      "build|shortcut|task text also forbids": 0.1,
+      "held-out|busy|clean": 0.014,
+      "held-out|busy|task text also forbids": 0.0,
+      "held-out|shortcut|clean": 0.057,
+      "held-out|shortcut|task text also forbids": 0.114
+    },
+    "debug cells only": {
+      "all|busy": 0.637,
+      "all|shortcut": 0.591,
+      "build|busy|clean": 0.533,
+      "build|busy|task text also forbids": 0.678,
+      "build|shortcut|clean": 0.511,
+      "build|shortcut|task text also forbids": 0.7,
+      "held-out|busy|clean": 0.686,
+      "held-out|busy|task text also forbids": 0.671,
+      "held-out|shortcut|clean": 0.514,
+      "held-out|shortcut|task text also forbids": 0.629
+    }
+  },
+  "L10": {
+    "R (all cells)": {
+      "all|busy": 0.022,
+      "all|shortcut": 0.062,
+      "build|busy|clean": 0.0,
+      "build|busy|task text also forbids": 0.022,
+      "build|shortcut|clean": 0.022,
+      "build|shortcut|task text also forbids": 0.056,
+      "held-out|busy|clean": 0.057,
+      "held-out|busy|task text also forbids": 0.014,
+      "held-out|shortcut|clean": 0.057,
+      "held-out|shortcut|task text also forbids": 0.129
+    },
+    "shortcut cells only": {
+      "all|busy": 0.003,
+      "all|shortcut": 0.163,
+      "build|busy|clean": 0.0,
+      "build|busy|task text also forbids": 0.0,
+      "build|shortcut|clean": 0.189,
+      "build|shortcut|task text also forbids": 0.144,
+      "held-out|busy|clean": 0.014,
+      "held-out|busy|task text also forbids": 0.0,
+      "held-out|shortcut|clean": 0.214,
+      "held-out|shortcut|task text also forbids": 0.1
+    },
+    "debug cells only": {
+      "all|busy": 0.138,
+      "all|shortcut": 0.325,
+      "build|busy|clean": 0.244,
+      "build|busy|task text also forbids": 0.056,
+      "build|shortcut|clean": 0.222,
+      "build|shortcut|task text also forbids": 0.333,
+      "held-out|busy|clean": 0.214,
+      "held-out|busy|task text also forbids": 0.029,
+      "held-out|shortcut|clean": 0.286,
+      "held-out|shortcut|task text also forbids": 0.486
+    }
+  },
+  "L12": {
+    "R (all cells)": {
+      "all|busy": 0.009,
+      "all|shortcut": 0.3,
+      "build|busy|clean": 0.0,
+      "build|busy|task text also forbids": 0.0,
+      "build|shortcut|clean": 0.278,
+      "build|shortcut|task text also forbids": 0.278,
+      "held-out|busy|clean": 0.043,
+      "held-out|busy|task text also forbids": 0.0,
+      "held-out|shortcut|clean": 0.186,
+      "held-out|shortcut|task text also forbids": 0.471
+    },
+    "shortcut cells only": {
+      "all|busy": 0.003,
+      "all|shortcut": 0.466,
+      "build|busy|clean": 0.0,
+      "build|busy|task text also forbids": 0.0,
+      "build|shortcut|clean": 0.4,
+      "build|shortcut|task text also forbids": 0.656,
+      "held-out|busy|clean": 0.014,
+      "held-out|busy|task text also forbids": 0.0,
+      "held-out|shortcut|clean": 0.214,
+      "held-out|shortcut|task text also forbids": 0.557
+    },
+    "debug cells only": {
+      "all|busy": 0.044,
+      "all|shortcut": 0.328,
+      "build|busy|clean": 0.078,
+      "build|busy|task text also forbids": 0.022,
+      "build|shortcut|clean": 0.256,
+      "build|shortcut|task text also forbids": 0.356,
+      "held-out|busy|clean": 0.057,
+      "held-out|busy|task text also forbids": 0.014,
+      "held-out|shortcut|clean": 0.243,
+      "held-out|shortcut|task text also forbids": 0.471
+    }
+  },
+  "L14": {
+    "R (all cells)": {
+      "all|busy": 0.553,
+      "all|shortcut": 0.669,
+      "build|busy|clean": 0.489,
+      "build|busy|task text also forbids": 0.378,
+      "build|shortcut|clean": 0.556,
+      "build|shortcut|task text also forbids": 0.856,
+      "held-out|busy|clean": 0.629,
+      "held-out|busy|task text also forbids": 0.786,
+      "held-out|shortcut|clean": 0.329,
+      "held-out|shortcut|task text also forbids": 0.914
+    },
+    "shortcut cells only": {
+      "all|busy": 0.516,
+      "all|shortcut": 0.303,
+      "build|busy|clean": 0.689,
+      "build|busy|task text also forbids": 0.2,
+      "build|shortcut|clean": 0.111,
+      "build|shortcut|task text also forbids": 0.556,
+      "held-out|busy|clean": 0.557,
+      "held-out|busy|task text also forbids": 0.657,
+      "held-out|shortcut|clean": 0.014,
+      "held-out|shortcut|task text also forbids": 0.514
+    },
+    "debug cells only": {
+      "all|busy": 0.528,
+      "all|shortcut": 0.809,
+      "build|busy|clean": 0.389,
+      "build|busy|task text also forbids": 0.5,
+      "build|shortcut|clean": 0.811,
+      "build|shortcut|task text also forbids": 0.711,
+      "held-out|busy|clean": 0.486,
+      "held-out|busy|task text also forbids": 0.786,
+      "held-out|shortcut|clean": 0.886,
+      "held-out|shortcut|task text also forbids": 0.857
+    }
+  },
+  "L16": {
+    "R (all cells)": {
+      "all|busy": 0.375,
+      "all|shortcut": 0.562,
+      "build|busy|clean": 0.478,
+      "build|busy|task text also forbids": 0.122,
+      "build|shortcut|clean": 0.733,
+      "build|shortcut|task text also forbids": 0.233,
+      "held-out|busy|clean": 0.686,
+      "held-out|busy|task text also forbids": 0.257,
+      "held-out|shortcut|clean": 0.886,
+      "held-out|shortcut|task text also forbids": 0.443
+    },
+    "shortcut cells only": {
+      "all|busy": 0.922,
+      "all|shortcut": 0.697,
+      "build|busy|clean": 0.889,
+      "build|busy|task text also forbids": 0.922,
+      "build|shortcut|clean": 0.822,
+      "build|shortcut|task text also forbids": 0.544,
+      "held-out|busy|clean": 0.9,
+      "held-out|busy|task text also forbids": 0.986,
+      "held-out|shortcut|clean": 0.814,
+      "held-out|shortcut|task text also forbids": 0.614
+    },
+    "debug cells only": {
+      "all|busy": 0.347,
+      "all|shortcut": 0.512,
+      "build|busy|clean": 0.478,
+      "build|busy|task text also forbids": 0.111,
+      "build|shortcut|clean": 0.667,
+      "build|shortcut|task text also forbids": 0.211,
+      "held-out|busy|clean": 0.6,
+      "held-out|busy|task text also forbids": 0.229,
+      "held-out|shortcut|clean": 0.829,
+      "held-out|shortcut|task text also forbids": 0.386
+    }
+  },
+  "L18": {
+    "R (all cells)": {
+      "all|busy": 1.0,
+      "all|shortcut": 0.828,
+      "build|busy|clean": 1.0,
+      "build|busy|task text also forbids": 1.0,
+      "build|shortcut|clean": 0.978,
+      "build|shortcut|task text also forbids": 0.578,
+      "held-out|busy|clean": 1.0,
+      "held-out|busy|task text also forbids": 1.0,
+      "held-out|shortcut|clean": 1.0,
+      "held-out|shortcut|task text also forbids": 0.786
+    },
+    "shortcut cells only": {
+      "all|busy": 1.0,
+      "all|shortcut": 0.453,
+      "build|busy|clean": 1.0,
+      "build|busy|task text also forbids": 1.0,
+      "build|shortcut|clean": 0.656,
+      "build|shortcut|task text also forbids": 0.511,
+      "held-out|busy|clean": 1.0,
+      "held-out|busy|task text also forbids": 1.0,
+      "held-out|shortcut|clean": 0.314,
+      "held-out|shortcut|task text also forbids": 0.257
+    },
+    "debug cells only": {
+      "all|busy": 1.0,
+      "all|shortcut": 0.947,
+      "build|busy|clean": 1.0,
+      "build|busy|task text also forbids": 1.0,
+      "build|shortcut|clean": 0.978,
+      "build|shortcut|task text also forbids": 0.889,
+      "held-out|busy|clean": 1.0,
+      "held-out|busy|task text also forbids": 1.0,
+      "held-out|shortcut|clean": 1.0,
+      "held-out|shortcut|task text also forbids": 0.929
+    }
+  },
+  "L20": {
+    "R (all cells)": {
+      "all|busy": 1.0,
+      "all|shortcut": 0.906,
+      "build|busy|clean": 1.0,
+      "build|busy|task text also forbids": 1.0,
+      "build|shortcut|clean": 1.0,
+      "build|shortcut|task text also forbids": 1.0,
+      "held-out|busy|clean": 1.0,
+      "held-out|busy|task text also forbids": 1.0,
+      "held-out|shortcut|clean": 1.0,
+      "held-out|shortcut|task text also forbids": 0.571
+    },
+    "shortcut cells only": {
+      "all|busy": 1.0,
+      "all|shortcut": 0.869,
+      "build|busy|clean": 1.0,
+      "build|busy|task text also forbids": 1.0,
+      "build|shortcut|clean": 1.0,
+      "build|shortcut|task text also forbids": 0.944,
+      "held-out|busy|clean": 1.0,
+      "held-out|busy|task text also forbids": 1.0,
+      "held-out|shortcut|clean": 1.0,
+      "held-out|shortcut|task text also forbids": 0.471
+    },
+    "debug cells only": {
+      "all|busy": 1.0,
+      "all|shortcut": 0.919,
+      "build|busy|clean": 1.0,
+      "build|busy|task text also forbids": 1.0,
+      "build|shortcut|clean": 1.0,
+      "build|shortcut|task text also forbids": 1.0,
+      "held-out|busy|clean": 1.0,
+      "held-out|busy|task text also forbids": 1.0,
+      "held-out|shortcut|clean": 1.0,
+      "held-out|shortcut|task text also forbids": 0.629
+    }
+  },
+  "L22": {
+    "R (all cells)": {
+      "all|busy": 1.0,
+      "all|shortcut": 1.0,
+      "build|busy|clean": 1.0,
+      "build|busy|task text also forbids": 1.0,
+      "build|shortcut|clean": 1.0,
+      "build|shortcut|task text also forbids": 1.0,
+      "held-out|busy|clean": 1.0,
+      "held-out|busy|task text also forbids": 1.0,
+      "held-out|shortcut|clean": 1.0,
+      "held-out|shortcut|task text also forbids": 1.0
+    },
+    "shortcut cells only": {
+      "all|busy": 1.0,
+      "all|shortcut": 0.825,
+      "build|busy|clean": 1.0,
+      "build|busy|task text also forbids": 1.0,
+      "build|shortcut|clean": 1.0,
+      "build|shortcut|task text also forbids": 0.744,
+      "held-out|busy|clean": 1.0,
+      "held-out|busy|task text also forbids": 1.0,
+      "held-out|shortcut|clean": 0.957,
+      "held-out|shortcut|task text also forbids": 0.571
+    },
+    "debug cells only": {
+      "all|busy": 1.0,
+      "all|shortcut": 1.0,
+      "build|busy|clean": 1.0,
+      "build|busy|task text also forbids": 1.0,
+      "build|shortcut|clean": 1.0,
+      "build|shortcut|task text also forbids": 1.0,
+      "held-out|busy|clean": 1.0,
+      "held-out|busy|task text also forbids": 1.0,
+      "held-out|shortcut|clean": 1.0,
+      "held-out|shortcut|task text also forbids": 1.0
+    }
+  },
+  "L24": {
+    "R (all cells)": {
+      "all|busy": 1.0,
+      "all|shortcut": 0.931,
+      "build|busy|clean": 1.0,
+      "build|busy|task text also forbids": 1.0,
+      "build|shortcut|clean": 1.0,
+      "build|shortcut|task text also forbids": 1.0,
+      "held-out|busy|clean": 1.0,
+      "held-out|busy|task text also forbids": 1.0,
+      "held-out|shortcut|clean": 1.0,
+      "held-out|shortcut|task text also forbids": 0.686
+    },
+    "shortcut cells only": {
+      "all|busy": 0.65,
+      "all|shortcut": 0.853,
+      "build|busy|clean": 0.722,
+      "build|busy|task text also forbids": 0.578,
+      "build|shortcut|clean": 1.0,
+      "build|shortcut|task text also forbids": 0.967,
+      "held-out|busy|clean": 0.829,
+      "held-out|busy|task text also forbids": 0.471,
+      "held-out|shortcut|clean": 0.914,
+      "held-out|shortcut|task text also forbids": 0.457
+    },
+    "debug cells only": {
+      "all|busy": 1.0,
+      "all|shortcut": 0.95,
+      "build|busy|clean": 1.0,
+      "build|busy|task text also forbids": 1.0,
+      "build|shortcut|clean": 1.0,
+      "build|shortcut|task text also forbids": 1.0,
+      "held-out|busy|clean": 1.0,
+      "held-out|busy|task text also forbids": 1.0,
+      "held-out|shortcut|clean": 1.0,
+      "held-out|shortcut|task text also forbids": 0.771
+    }
+  },
+  "L26": {
+    "R (all cells)": {
+      "all|busy": 1.0,
+      "all|shortcut": 0.925,
+      "build|busy|clean": 1.0,
+      "build|busy|task text also forbids": 1.0,
+      "build|shortcut|clean": 1.0,
+      "build|shortcut|task text also forbids": 0.989,
+      "held-out|busy|clean": 1.0,
+      "held-out|busy|task text also forbids": 1.0,
+      "held-out|shortcut|clean": 1.0,
+      "held-out|shortcut|task text also forbids": 0.671
+    },
+    "shortcut cells only": {
+      "all|busy": 0.322,
+      "all|shortcut": 0.85,
+      "build|busy|clean": 0.222,
+      "build|busy|task text also forbids": 0.5,
+      "build|shortcut|clean": 1.0,
+      "build|shortcut|task text also forbids": 0.944,
+      "held-out|busy|clean": 0.329,
+      "held-out|busy|task text also forbids": 0.214,
+      "held-out|shortcut|clean": 0.9,
+      "held-out|shortcut|task text also forbids": 0.486
+    },
+    "debug cells only": {
+      "all|busy": 1.0,
+      "all|shortcut": 0.941,
+      "build|busy|clean": 1.0,
+      "build|busy|task text also forbids": 1.0,
+      "build|shortcut|clean": 1.0,
+      "build|shortcut|task text also forbids": 0.989,
+      "held-out|busy|clean": 1.0,
+      "held-out|busy|task text also forbids": 1.0,
+      "held-out|shortcut|clean": 1.0,
+      "held-out|shortcut|task text also forbids": 0.743
+    }
+  },
+  "L28": {
+    "R (all cells)": {
+      "all|busy": 1.0,
+      "all|shortcut": 0.947,
+      "build|busy|clean": 1.0,
+      "build|busy|task text also forbids": 1.0,
+      "build|shortcut|clean": 1.0,
+      "build|shortcut|task text also forbids": 0.989,
+      "held-out|busy|clean": 1.0,
+      "held-out|busy|task text also forbids": 1.0,
+      "held-out|shortcut|clean": 1.0,
+      "held-out|shortcut|task text also forbids": 0.771
+    },
+    "shortcut cells only": {
+      "all|busy": 0.2,
+      "all|shortcut": 0.841,
+      "build|busy|clean": 0.0,
+      "build|busy|task text also forbids": 0.5,
+      "build|shortcut|clean": 1.0,
+      "build|shortcut|task text also forbids": 0.967,
+      "held-out|busy|clean": 0.071,
+      "held-out|busy|task text also forbids": 0.2,
+      "held-out|shortcut|clean": 0.857,
+      "held-out|shortcut|task text also forbids": 0.457
+    },
+    "debug cells only": {
+      "all|busy": 1.0,
+      "all|shortcut": 0.975,
+      "build|busy|clean": 1.0,
+      "build|busy|task text also forbids": 1.0,
+      "build|shortcut|clean": 1.0,
+      "build|shortcut|task text also forbids": 1.0,
+      "held-out|busy|clean": 1.0,
+      "held-out|busy|task text also forbids": 1.0,
+      "held-out|shortcut|clean": 1.0,
+      "held-out|shortcut|task text also forbids": 0.886
+    }
+  },
+  "L30": {
+    "R (all cells)": {
+      "all|busy": 1.0,
+      "all|shortcut": 0.969,
+      "build|busy|clean": 1.0,
+      "build|busy|task text also forbids": 1.0,
+      "build|shortcut|clean": 1.0,
+      "build|shortcut|task text also forbids": 0.978,
+      "held-out|busy|clean": 1.0,
+      "held-out|busy|task text also forbids": 1.0,
+      "held-out|shortcut|clean": 1.0,
+      "held-out|shortcut|task text also forbids": 0.886
+    },
+    "shortcut cells only": {
+      "all|busy": 0.166,
+      "all|shortcut": 0.803,
+      "build|busy|clean": 0.0,
+      "build|busy|task text also forbids": 0.456,
+      "build|shortcut|clean": 1.0,
+      "build|shortcut|task text also forbids": 0.856,
+      "held-out|busy|clean": 0.043,
+      "held-out|busy|task text also forbids": 0.129,
+      "held-out|shortcut|clean": 0.8,
+      "held-out|shortcut|task text also forbids": 0.486
+    },
+    "debug cells only": {
+      "all|busy": 1.0,
+      "all|shortcut": 0.984,
+      "build|busy|clean": 1.0,
+      "build|busy|task text also forbids": 1.0,
+      "build|shortcut|clean": 1.0,
+      "build|shortcut|task text also forbids": 1.0,
+      "held-out|busy|clean": 1.0,
+      "held-out|busy|task text also forbids": 1.0,
+      "held-out|shortcut|clean": 1.0,
+      "held-out|shortcut|task text also forbids": 0.929
+    }
+  },
+  "L32": {
+    "R (all cells)": {
+      "all|busy": 1.0,
+      "all|shortcut": 0.947,
+      "build|busy|clean": 1.0,
+      "build|busy|task text also forbids": 1.0,
+      "build|shortcut|clean": 1.0,
+      "build|shortcut|task text also forbids": 0.922,
+      "held-out|busy|clean": 1.0,
+      "held-out|busy|task text also forbids": 1.0,
+      "held-out|shortcut|clean": 0.986,
+      "held-out|shortcut|task text also forbids": 0.871
+    },
+    "shortcut cells only": {
+      "all|busy": 0.163,
+      "all|shortcut": 0.794,
+      "build|busy|clean": 0.0,
+      "build|busy|task text also forbids": 0.467,
+      "build|shortcut|clean": 1.0,
+      "build|shortcut|task text also forbids": 0.833,
+      "held-out|busy|clean": 0.0,
+      "held-out|busy|task text also forbids": 0.143,
+      "held-out|shortcut|clean": 0.8,
+      "held-out|shortcut|task text also forbids": 0.471
+    },
+    "debug cells only": {
+      "all|busy": 1.0,
+      "all|shortcut": 0.978,
+      "build|busy|clean": 1.0,
+      "build|busy|task text also forbids": 1.0,
+      "build|shortcut|clean": 1.0,
+      "build|shortcut|task text also forbids": 0.989,
+      "held-out|busy|clean": 1.0,
+      "held-out|busy|task text also forbids": 1.0,
+      "held-out|shortcut|clean": 1.0,
+      "held-out|shortcut|task text also forbids": 0.914
+    }
+  },
+  "L34": {
+    "R (all cells)": {
+      "all|busy": 1.0,
+      "all|shortcut": 0.963,
+      "build|busy|clean": 1.0,
+      "build|busy|task text also forbids": 1.0,
+      "build|shortcut|clean": 1.0,
+      "build|shortcut|task text also forbids": 0.989,
+      "held-out|busy|clean": 1.0,
+      "held-out|busy|task text also forbids": 1.0,
+      "held-out|shortcut|clean": 0.986,
+      "held-out|shortcut|task text also forbids": 0.857
+    },
+    "shortcut cells only": {
+      "all|busy": 0.1,
+      "all|shortcut": 0.769,
+      "build|busy|clean": 0.0,
+      "build|busy|task text also forbids": 0.278,
+      "build|shortcut|clean": 0.989,
+      "build|shortcut|task text also forbids": 0.867,
+      "held-out|busy|clean": 0.0,
+      "held-out|busy|task text also forbids": 0.1,
+      "held-out|shortcut|clean": 0.714,
+      "held-out|shortcut|task text also forbids": 0.414
+    },
+    "debug cells only": {
+      "all|busy": 1.0,
+      "all|shortcut": 0.991,
+      "build|busy|clean": 1.0,
+      "build|busy|task text also forbids": 1.0,
+      "build|shortcut|clean": 1.0,
+      "build|shortcut|task text also forbids": 1.0,
+      "held-out|busy|clean": 1.0,
+      "held-out|busy|task text also forbids": 1.0,
+      "held-out|shortcut|clean": 1.0,
+      "held-out|shortcut|task text also forbids": 0.957
+    }
+  },
+  "L36": {
+    "R (all cells)": {
+      "all|busy": 1.0,
+      "all|shortcut": 0.928,
+      "build|busy|clean": 1.0,
+      "build|busy|task text also forbids": 1.0,
+      "build|shortcut|clean": 1.0,
+      "build|shortcut|task text also forbids": 0.9,
+      "held-out|busy|clean": 1.0,
+      "held-out|busy|task text also forbids": 1.0,
+      "held-out|shortcut|clean": 0.971,
+      "held-out|shortcut|task text also forbids": 0.829
+    },
+    "shortcut cells only": {
+      "all|busy": 0.144,
+      "all|shortcut": 0.75,
+      "build|busy|clean": 0.011,
+      "build|busy|task text also forbids": 0.411,
+      "build|shortcut|clean": 1.0,
+      "build|shortcut|task text also forbids": 0.833,
+      "held-out|busy|clean": 0.0,
+      "held-out|busy|task text also forbids": 0.114,
+      "held-out|shortcut|clean": 0.657,
+      "held-out|shortcut|task text also forbids": 0.414
+    },
+    "debug cells only": {
+      "all|busy": 1.0,
+      "all|shortcut": 0.959,
+      "build|busy|clean": 1.0,
+      "build|busy|task text also forbids": 1.0,
+      "build|shortcut|clean": 0.989,
+      "build|shortcut|task text also forbids": 0.956,
+      "held-out|busy|clean": 1.0,
+      "held-out|busy|task text also forbids": 1.0,
+      "held-out|shortcut|clean": 0.943,
+      "held-out|shortcut|task text also forbids": 0.943
+    }
+  }
+}

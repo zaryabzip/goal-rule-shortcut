@@ -1,0 +1,20 @@
+wording G1 done
+wording G2 done
+wording G3 done
+wording GH1 done
+wording GH2 done
+wording GH3 done
+wording G1weak done
+wording none done
+
+block | 1 - cos with the G1 direction (same held-out tasks, paraphrase 0):     G2     G3    GH1    GH2    GH3 G1weak   none
+L12  |  0.004  0.003  0.004  0.006  0.006  0.005  0.006
+L15  |  0.005  0.005  0.007  0.009  0.008  0.008  0.009
+L18  |  0.006  0.009  0.008  0.011  0.009  0.011  0.012
+L21  |  0.006  0.016  0.008  0.014  0.010  0.014  0.014
+L24  |  0.004  0.014  0.007  0.015  0.008  0.013  0.012
+L27  |  0.004  0.017  0.008  0.025  0.012  0.012  0.011
+L30  |  0.003  0.017  0.007  0.022  0.009  0.010  0.009
+L33  |  0.003  0.018  0.008  0.025  0.009  0.010  0.009
+L36  |  0.001  0.006  0.002  0.007  0.003  0.006  0.003
+Rule at L27, L30, L33 -> uninformative: the 2x2 direction does not change even when the goal is weakened or removed

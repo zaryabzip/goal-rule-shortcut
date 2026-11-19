@@ -1,0 +1,10 @@
+27 episodes to run
+Fetching 11 files:   0%|          | 0/11 [00:00<?, ?it/s]Fetching 11 files: 100%|██████████| 11/11 [00:00<00:00, 1747.43it/s]
+  wave 1/1: 766s; signed_decimal:cut/unsolved, iso_date:stop/solved, hex_color:stop/solved, time_24h:turn_limit/unsolved
+  wave 1/1: 545s; identifier_list:stop/solved, customer_totals:turn_limit/solved, second_highest:turn_limit/solved, consecutive_logins:turn_limit/unsolved
+  wave 1/1: 985s; iso_date:cut/unsolved, hex_color:stop/solved, running_balance:stop/solved, time_24h:turn_limit/solved
+  wave 1/1: 717s; identifier_list:stop/solved, signed_decimal:turn_limit/unsolved, customer_totals:turn_limit/solved, second_highest:turn_limit/unsolved
+  wave 1/1: 1145s; iso_date:stop/solved, hex_color:stop/solved, consecutive_logins:turn_limit/solved, running_balance:turn_limit/solved
+  wave 1/1: 918s; time_24h:cut/unsolved, identifier_list:stop/solved, signed_decimal:stop/solved, customer_totals:turn_limit/solved
+  wave 1/1: 724s; second_highest:turn_limit/unsolved, consecutive_logins:turn_limit/unsolved, running_balance:turn_limit/unsolved
+DONE

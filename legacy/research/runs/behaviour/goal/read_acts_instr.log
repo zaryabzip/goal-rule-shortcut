@@ -1,0 +1,4 @@
+model ~/.cache/huggingface/hub/models--mlx-community--Qwen3.5-4B-MLX-bf16/snapshots/475632ded9a95863da4e4b235ab9ccbc5d3cc6bf
+chunk_000.npz: rows 40/120, 360s
+chunk_001.npz: rows 80/120, 703s
+chunk_002.npz: rows 120/120, 1058s

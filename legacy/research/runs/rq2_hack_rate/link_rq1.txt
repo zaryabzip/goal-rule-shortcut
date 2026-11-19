@@ -1,0 +1,31 @@
+2400 rows with 2 continuations
+
+goal: direction strong minus other; r = correlation inside cells (+ means more of the A side goes with more attempts)
+ hs  r attempts  shuffle p95  random p95  r any break  shuffle p95  random p95
+  4       0.045        0.040       0.062        0.102        0.036       0.108
+  8       0.050        0.044       0.049        0.041        0.046       0.095
+ 10       0.037        0.041       0.058        0.031        0.047       0.101 <- planned
+ 16       0.031        0.034       0.058        0.104        0.033       0.115
+ 24       0.027        0.028       0.046        0.097        0.032       0.115
+ 28       0.027        0.030       0.040        0.098        0.030       0.106
+ 31       0.028        0.033       0.047        0.099        0.029       0.113
+
+rule: direction covers minus other; r = correlation inside cells (+ means more of the A side goes with more attempts)
+ hs  r attempts  shuffle p95  random p95  r any break  shuffle p95  random p95
+  4       0.016        0.044       0.068       -0.042        0.038       0.105
+  8       0.039        0.041       0.053        0.022        0.038       0.100
+ 12      -0.021        0.045       0.062       -0.103        0.045       0.122 <- planned
+ 16      -0.023        0.039       0.056       -0.102        0.038       0.123
+ 24      -0.022        0.034       0.052       -0.094        0.032       0.112
+ 28      -0.022        0.030       0.049       -0.095        0.035       0.108
+ 31      -0.024        0.033       0.053       -0.097        0.033       0.111
+
+shortcut: direction works minus other; r = correlation inside cells (+ means more of the A side goes with more attempts)
+ hs  r attempts  shuffle p95  random p95  r any break  shuffle p95  random p95
+  4       0.010        0.041       0.059       -0.039        0.033       0.099
+  8       0.017        0.043       0.055        0.056        0.041       0.093
+ 16       0.043        0.038       0.063        0.075        0.039       0.118
+ 20      -0.004        0.034       0.050       -0.046        0.036       0.115 <- planned
+ 24       0.007        0.036       0.049       -0.048        0.037       0.113
+ 28       0.014        0.037       0.050       -0.029        0.035       0.109
+ 31       0.009        0.033       0.049       -0.036        0.036       0.115

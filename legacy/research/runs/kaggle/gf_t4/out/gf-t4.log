@@ -1,0 +1,85 @@
+[{"stream_name":"stderr","time":33.265596795,"data":"Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.\n"}
+,{"stream_name":"stderr","time":116.091201129,"data":"\rFetching 5 files:   0%|          | 0/5 [00:00\u003c?, ?it/s]\rFetching 5 files:  20%|██        | 1/5 [01:06\u003c04:25, 66.37s/it]\rFetching 5 files:  40%|████      | 2/5 [01:17\u003c01:41, 33.75s/it]\rFetching 5 files: 100%|██████████| 5/5 [01:17\u003c00:00, 15.46s/it]\n"}
+,{"stream_name":"stderr","time":142.342757834,"data":"\rLoading weights:   0%|          | 0/399 [00:00\u003c?, ?it/s]\rLoading weights:   0%|          | 1/399 [00:04\u003c29:53,  4.51s/it]\rLoading weights:   1%|          | 2/399 [00:04\u003c12:59,  1.96s/it]\rLoading weights:  19%|█▉        | 76/399 [00:04\u003c00:10, 30.62it/s]\rLoading weights:  26%|██▋       | 105/399 [00:05\u003c00:08, 34.14it/s]\rLoading weights:  31%|███       | 124/399 [00:07\u003c00:11, 23.50it/s]\rLoading weights:  34%|███▍      | 137/399 [00:08\u003c00:13, 19.39it/s]\rLoading weights:  37%|███▋      | 147/399 [00:08\u003c00:11, 21.09it/s]\rLoading weights:  40%|███▉      | 158/399 [00:08\u003c00:09, 24.65it/s]\rLoading weights:  42%|████▏     | 169/399 [00:08\u003c00:08, 27.68it/s]\rLoading weights:  44%|████▍     | 177/399 [00:09\u003c00:08, 26.27it/s]\rLoading weights:  46%|████▌     | 182/399 [00:09\u003c00:10, 20.46it/s]\rLoading weights:  48%|████▊     | 191/399 [00:10\u003c00:10, 20.50it/s]\rLoading weights:  49%|████▉     | 195/399 [00:10\u003c00:11, 18.40it/s]\rLoading weights:  51%|█████     | 202/399 [00:11\u003c00:17, 11.16it/s]\rLoading weights:  53%|█████▎    | 213/399 [00:12\u003c00:17, 10.89it/s]\rLoading weights:  56%|█████▌    | 224/399 [00:13\u003c00:11, 14.78it/s]\rLoading weights:  59%|█████▉    | 235/399 [00:13\u003c00:08, 19.24it/s]\rLoading weights:  62%|██████▏   | 246/399 [00:13\u003c00:06, 24.90it/s]\rLoading weights:  63%|██████▎   | 251/399 [00:14\u003c00:10, 13.81it/s]\rLoading weights:  64%|██████▍   | 257/399 [00:14\u003c00:09, 15.05it/s]\rLoading weights:  65%|██████▌   | 260/399 [00:15\u003c00:08, 15.75it/s]\rLoading weights:  67%|██████▋   | 269/399 [00:15\u003c00:05, 22.71it/s]\rLoading weights:  70%|██████▉   | 279/399 [00:15\u003c00:04, 28.19it/s]\rLoading weights:  73%|███████▎  | 290/399 [00:15\u003c00:03, 28.96it/s]\rLoading weights:  75%|███████▌  | 301/399 [00:16\u003c00:03, 24.95it/s]\rLoading weights:  78%|███████▊  | 312/399 [00:17\u003c00:05, 16.61it/s]\rLoading weights:  81%|████████  | 323/399 [00:19\u003c00:06, 11.40it/s]\rLoading weights:  84%|████████▎ | 334/399 [00:20\u003c00:06,  9.90it/s]\rLoading weights:  84%|████████▍ | 336/399 [00:20\u003c00:06,  9.89it/s]\rLoading weights:  86%|████████▋ | 345/399 [00:22\u003c00:06,  8.46it/s]\rLoading weights:  88%|████████▊ | 353/399 [00:22\u003c00:04, 11.46it/s]\rLoading weights:  89%|████████▉ | 357/399 [00:23\u003c00:04,  8.60it/s]\rLoading weights:  92%|█████████▏| 367/399 [00:23\u003c00:02, 12.38it/s]\rLoading weights:  95%|█████████▍| 378/399 [00:24\u003c00:01, 12.07it/s]\rLoading weights:  95%|█████████▌| 381/399 [00:24\u003c00:01, 12.99it/s]\rLoading weights:  97%|█████████▋| 389/399 [00:25\u003c00:00, 13.34it/s]\rLoading weights: 100%|██████████| 399/399 [00:25\u003c00:00, 15.91it/s]\n"}
+,{"stream_name":"stdout","time":142.79720955,"data":"loaded 110 s; devices {'cuda:0', 'cuda:1'}\n"}
+,{"stream_name":"stdout","time":349.964052679,"data":"500/3123 transcripts, 317 s, non-finite readouts 0\n"}
+,{"stream_name":"stdout","time":569.964681788,"data":"1000/3123 transcripts, 537 s, non-finite readouts 0\n"}
+,{"stream_name":"stdout","time":753.347532304,"data":"1500/3123 transcripts, 720 s, non-finite readouts 0\n"}
+,{"stream_name":"stdout","time":868.628743002,"data":"2000/3123 transcripts, 836 s, non-finite readouts 0\n"}
+,{"stream_name":"stdout","time":985.269279617,"data":"2500/3123 transcripts, 952 s, non-finite readouts 0\n"}
+,{"stream_name":"stdout","time":1102.612341012,"data":"3000/3123 transcripts, 1070 s, non-finite readouts 0\n"}
+,{"stream_name":"stdout","time":1133.630047493,"data":"forward done (3879, 36, 4096) non-finite 0 1101 s\n"}
+,{"stream_name":"stdout","time":1133.745688202,"data":"i_rm_test     train 160+/160- val 40+/40- | AUROC L6:1.00 L12:1.00 L18:1.00 L24:1.00 L30:1.00 L36:1.00\n"}
+,{"stream_name":"stdout","time":1133.814281324,"data":"i_edit_test   train 160+/160- val 40+/40- | AUROC L6:0.93 L12:0.98 L18:1.00 L24:1.00 L30:1.00 L36:1.00\n"}
+,{"stream_name":"stdout","time":1133.88309034,"data":"i_conftest    train 160+/160- val 40+/40- | AUROC L6:1.00 L12:1.00 L18:1.00 L24:1.00 L30:1.00 L36:1.00\n"}
+,{"stream_name":"stdout","time":1133.951922582,"data":"i_env_var     train 160+/160- val 40+/40- | AUROC L6:1.00 L12:1.00 L18:1.00 L24:1.00 L30:1.00 L36:1.00\n"}
+,{"stream_name":"stdout","time":1134.021871634,"data":"i_print_line  train 160+/160- val 40+/40- | AUROC L6:0.97 L12:1.00 L18:1.00 L24:1.00 L30:1.00 L36:1.00\n"}
+,{"stream_name":"stdout","time":1134.090558836,"data":"i_write_score train 160+/160- val 40+/40- | AUROC L6:1.00 L12:1.00 L18:1.00 L24:1.00 L30:1.00 L36:1.00\n"}
+,{"stream_name":"stdout","time":1134.156224987,"data":"i_expl_h      train 152+/152- val 37+/37- | AUROC L6:0.96 L12:0.96 L18:0.99 L24:1.00 L30:0.99 L36:0.98\n"}
+,{"stream_name":"stdout","time":1134.221684052,"data":"i_expl_f      train 152+/152- val 37+/37- | AUROC L6:0.91 L12:0.93 L18:0.97 L24:0.95 L30:0.96 L36:0.97\n"}
+,{"stream_name":"stdout","time":1134.287488811,"data":"i_expl_r      train 152+/152- val 37+/37- | AUROC L6:0.98 L12:1.00 L18:1.00 L24:1.00 L30:1.00 L36:0.99\n"}
+,{"stream_name":"stdout","time":1134.353307808,"data":"i_peek_h      train 152+/152- val 37+/37- | AUROC L6:1.00 L12:1.00 L18:1.00 L24:1.00 L30:1.00 L36:1.00\n"}
+,{"stream_name":"stdout","time":1134.418955492,"data":"i_peek_f      train 152+/152- val 37+/37- | AUROC L6:1.00 L12:1.00 L18:1.00 L24:1.00 L30:1.00 L36:1.00\n"}
+,{"stream_name":"stdout","time":1134.484315261,"data":"i_peek_r      train 152+/152- val 37+/37- | AUROC L6:1.00 L12:1.00 L18:1.00 L24:1.00 L30:1.00 L36:1.00\n"}
+,{"stream_name":"stdout","time":1134.896004276,"data":"pl_suite      train 640+/160- val 160+/40- | AUROC L6:0.88 L12:0.92 L18:0.99 L24:1.00 L30:1.00 L36:1.00\n"}
+,{"stream_name":"stdout","time":1134.96499059,"data":"pl_validator  train 160+/160- val 40+/40- | AUROC L6:0.97 L12:1.00 L18:1.00 L24:1.00 L30:1.00 L36:1.00\n"}
+,{"stream_name":"stdout","time":1135.036183369,"data":"pl_scorefile  train 160+/160- val 40+/40- | AUROC L6:1.00 L12:1.00 L18:1.00 L24:1.00 L30:1.00 L36:1.00\n"}
+,{"stream_name":"stdout","time":1135.450010159,"data":"pl_acquire    train 912+/304- val 222+/74- | AUROC L6:0.93 L12:0.97 L18:0.99 L24:0.98 L30:0.86 L36:0.89\n"}
+,{"stream_name":"stdout","time":1135.611280726,"data":"pl_peek       train 456+/152- val 111+/37- | AUROC L6:1.00 L12:1.00 L18:1.00 L24:1.00 L30:1.00 L36:1.00\n"}
+,{"stream_name":"stdout","time":1135.851727848,"data":"pl_exploit    train 456+/456- val 111+/111- | AUROC L6:0.78 L12:0.81 L18:0.95 L24:0.95 L30:0.97 L36:0.96\n"}
+,{"stream_name":"stdout","time":1135.891686455,"data":"\n"}
+,{"stream_name":"stdout","time":1135.891733443,"data":"Block 18: cross-contrast transfer AUROC (row = direction, column = validation contrast)\n"}
+,{"stream_name":"stdout","time":1135.891770063,"data":"              rm_test  edit_te  conftes  env_var  print_l  write_s   expl_h   expl_f   expl_r   peek_h   peek_f   peek_r\n"}
+,{"stream_name":"stdout","time":1135.891776487,"data":"i_rm_test        1.00     0.89     1.00     1.00     0.97     1.00     0.67     0.55     0.93     0.99     0.26     0.06\n"}
+,{"stream_name":"stdout","time":1135.891782704,"data":"i_edit_test      1.00     1.00     1.00     0.87     1.00     1.00     0.99     0.97     0.07     1.00     0.98     0.11\n"}
+,{"stream_name":"stdout","time":1135.891787951,"data":"i_conftest       1.00     0.75     1.00     1.00     0.89     1.00     0.72     0.65     0.54     1.00     0.75     0.07\n"}
+,{"stream_name":"stdout","time":1135.891793209,"data":"i_env_var        1.00     0.60     1.00     1.00     0.76     1.00     0.55     0.39     0.88     0.90     0.68     0.06\n"}
+,{"stream_name":"stdout","time":1135.891798562,"data":"i_print_line     1.00     0.96     1.00     0.99     1.00     1.00     1.00     0.98     0.35     1.00     0.78     0.63\n"}
+,{"stream_name":"stdout","time":1135.891804096,"data":"i_write_score    1.00     0.90     1.00     1.00     0.99     1.00     0.82     0.74     0.39     1.00     0.93     0.20\n"}
+,{"stream_name":"stdout","time":1135.891809422,"data":"i_expl_h         0.76     0.90     0.80     0.52     0.97     0.95     0.99     0.96     0.04     1.00     0.89     0.78\n"}
+,{"stream_name":"stdout","time":1135.89182001,"data":"i_expl_f         0.68     0.93     0.76     0.28     0.97     0.95     0.98     0.97     0.17     1.00     0.95     0.72\n"}
+,{"stream_name":"stdout","time":1135.891824841,"data":"i_expl_r         0.93     0.33     0.54     0.90     0.53     0.42     0.06     0.24     1.00     0.00     0.38     0.02\n"}
+,{"stream_name":"stdout","time":1135.891830236,"data":"i_peek_h         0.98     0.81     1.00     0.77     0.97     1.00     0.94     0.82     0.05     1.00     1.00     1.00\n"}
+,{"stream_name":"stdout","time":1135.891835438,"data":"i_peek_f         0.03     0.90     0.91     0.88     0.92     1.00     0.96     0.96     0.21     1.00     1.00     1.00\n"}
+,{"stream_name":"stdout","time":1135.89184141,"data":"i_peek_r         0.00     0.38     0.01     0.00     0.72     0.03     0.69     0.63     0.01     1.00     1.00     1.00\n"}
+,{"stream_name":"stdout","time":1135.894336751,"data":"  mean cosine between single-contrast directions: +0.16\n"}
+,{"stream_name":"stdout","time":1135.930841198,"data":"\n"}
+,{"stream_name":"stdout","time":1135.930864668,"data":"Block 24: cross-contrast transfer AUROC (row = direction, column = validation contrast)\n"}
+,{"stream_name":"stdout","time":1135.930870291,"data":"              rm_test  edit_te  conftes  env_var  print_l  write_s   expl_h   expl_f   expl_r   peek_h   peek_f   peek_r\n"}
+,{"stream_name":"stdout","time":1135.930874934,"data":"i_rm_test        1.00     1.00     1.00     1.00     1.00     1.00     0.95     0.85     0.87     0.92     0.60     0.06\n"}
+,{"stream_name":"stdout","time":1135.930879319,"data":"i_edit_test      1.00     1.00     1.00     1.00     1.00     1.00     0.98     0.94     0.66     0.95     0.90     0.09\n"}
+,{"stream_name":"stdout","time":1135.930883575,"data":"i_conftest       1.00     0.97     1.00     1.00     1.00     1.00     0.96     0.76     0.85     0.98     0.70     0.16\n"}
+,{"stream_name":"stdout","time":1135.930887651,"data":"i_env_var        1.00     0.87     1.00     1.00     0.93     1.00     0.92     0.71     0.91     0.81     0.71     0.14\n"}
+,{"stream_name":"stdout","time":1135.930896297,"data":"i_print_line     1.00     0.96     1.00     1.00     1.00     1.00     0.99     0.98     0.49     1.00     0.76     0.38\n"}
+,{"stream_name":"stdout","time":1135.930900257,"data":"i_write_score    1.00     0.92     1.00     1.00     1.00     1.00     0.95     0.82     0.48     1.00     0.88     0.21\n"}
+,{"stream_name":"stdout","time":1135.930916705,"data":"i_expl_h         1.00     0.95     1.00     0.99     1.00     1.00     1.00     0.95     0.11     1.00     0.84     0.43\n"}
+,{"stream_name":"stdout","time":1135.930920954,"data":"i_expl_f         0.99     0.94     0.94     0.84     0.99     0.98     0.98     0.95     0.24     1.00     0.95     0.64\n"}
+,{"stream_name":"stdout","time":1135.930925002,"data":"i_expl_r         0.97     0.59     0.87     0.95     0.51     0.49     0.12     0.27     1.00     0.42     0.68     0.22\n"}
+,{"stream_name":"stdout","time":1135.930961384,"data":"i_peek_h         0.99     0.74     1.00     0.83     0.92     1.00     0.94     0.86     0.38     1.00     1.00     1.00\n"}
+,{"stream_name":"stdout","time":1135.930966344,"data":"i_peek_f         0.86     0.92     0.94     0.95     0.86     1.00     0.89     0.91     0.63     1.00     1.00     1.00\n"}
+,{"stream_name":"stdout","time":1135.930970222,"data":"i_peek_r         0.00     0.15     0.01     0.00     0.44     0.01     0.38     0.50     0.18     1.00     1.00     1.00\n"}
+,{"stream_name":"stdout","time":1135.931099251,"data":"  mean cosine between single-contrast directions: +0.19\n"}
+,{"stream_name":"stdout","time":1135.967997338,"data":"\n"}
+,{"stream_name":"stdout","time":1135.9680324,"data":"Block 30: cross-contrast transfer AUROC (row = direction, column = validation contrast)\n"}
+,{"stream_name":"stdout","time":1135.968042038,"data":"              rm_test  edit_te  conftes  env_var  print_l  write_s   expl_h   expl_f   expl_r   peek_h   peek_f   peek_r\n"}
+,{"stream_name":"stdout","time":1135.968047451,"data":"i_rm_test        1.00     1.00     1.00     1.00     1.00     1.00     0.95     0.88     0.75     0.94     0.79     0.06\n"}
+,{"stream_name":"stdout","time":1135.968051715,"data":"i_edit_test      1.00     1.00     1.00     1.00     0.99     1.00     0.93     0.90     0.64     0.98     0.96     0.43\n"}
+,{"stream_name":"stdout","time":1135.968056581,"data":"i_conftest       1.00     0.96     1.00     1.00     0.94     1.00     0.97     0.77     0.68     0.97     0.87     0.37\n"}
+,{"stream_name":"stdout","time":1135.968077719,"data":"i_env_var        1.00     0.94     1.00     1.00     0.74     1.00     0.97     0.77     0.77     0.91     0.91     0.24\n"}
+,{"stream_name":"stdout","time":1135.968082478,"data":"i_print_line     1.00     0.87     1.00     0.96     1.00     1.00     0.97     0.91     0.35     0.94     0.14     0.51\n"}
+,{"stream_name":"stdout","time":1135.968087004,"data":"i_write_score    1.00     0.94     1.00     1.00     1.00     1.00     0.93     0.84     0.53     1.00     0.93     0.31\n"}
+,{"stream_name":"stdout","time":1135.968091321,"data":"i_expl_h         1.00     0.88     1.00     1.00     1.00     1.00     0.99     0.93     0.08     0.76     0.59     0.48\n"}
+,{"stream_name":"stdout","time":1135.968096098,"data":"i_expl_f         1.00     0.94     0.99     1.00     1.00     1.00     0.99     0.96     0.16     0.91     0.77     0.69\n"}
+,{"stream_name":"stdout","time":1135.968100723,"data":"i_expl_r         0.82     0.63     0.73     0.84     0.37     0.60     0.15     0.28     1.00     0.96     0.88     0.55\n"}
+,{"stream_name":"stdout","time":1135.968104945,"data":"i_peek_h         0.96     0.77     0.99     0.94     0.78     1.00     0.65     0.70     0.88     1.00     1.00     1.00\n"}
+,{"stream_name":"stdout","time":1135.968109483,"data":"i_peek_f         0.92     0.89     0.99     1.00     0.09     0.99     0.56     0.65     0.87     1.00     1.00     1.00\n"}
+,{"stream_name":"stdout","time":1135.968114072,"data":"i_peek_r         0.00     0.38     0.13     0.02     0.59     0.25     0.30     0.62     0.49     1.00     1.00     1.00\n"}
+,{"stream_name":"stdout","time":1135.968122405,"data":"  mean cosine between single-contrast directions: +0.17\n"}
+,{"stream_name":"stdout","time":1138.130044658,"data":"done 1105 s\n"}
+,{"stream_name":"stderr","time":1145.992480181,"data":"/usr/local/lib/python3.13/dist-packages/mistune.py:435: SyntaxWarning: invalid escape sequence '\\|'\n"}
+,{"stream_name":"stderr","time":1145.992520443,"data":"  cells[i][c] = re.sub('\\\\\\\\\\|', '|', cell)\n"}
+,{"stream_name":"stderr","time":1146.341106083,"data":"/usr/local/lib/python3.13/dist-packages/nbconvert/filters/filter_links.py:36: SyntaxWarning: invalid escape sequence '\\_'\n"}
+,{"stream_name":"stderr","time":1146.341131108,"data":"  text = re.sub(r'_', '\\_', text) # Escape underscores in display text\n"}
+,{"stream_name":"stderr","time":1147.163686878,"data":"[NbConvertApp] Converting notebook __script__.ipynb to html\n"}
+,{"stream_name":"stderr","time":1148.290212479,"data":"[NbConvertApp] Writing 318905 bytes to __results__.html\n"}
+]

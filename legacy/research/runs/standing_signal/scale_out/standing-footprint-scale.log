@@ -1,0 +1,92 @@
+[{"stream_name":"stderr","time":54.133501479,"data":"Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.\n"}
+,{"stream_name":"stderr","time":133.532080129,"data":"\rFetching 5 files:   0%|          | 0/5 [00:00\u003c?, ?it/s]\rFetching 5 files:  20%|██        | 1/5 [00:49\u003c03:19, 49.81s/it]\rFetching 5 files:  40%|████      | 2/5 [01:14\u003c01:45, 35.22s/it]\rFetching 5 files:  60%|██████    | 3/5 [01:16\u003c00:40, 20.13s/it]\rFetching 5 files: 100%|██████████| 5/5 [01:16\u003c00:00, 15.40s/it]\n"}
+,{"stream_name":"stderr","time":164.349956121,"data":"\rLoading weights:   0%|          | 0/399 [00:00\u003c?, ?it/s]\rLoading weights:   0%|          | 1/399 [00:09\u003c1:01:29,  9.27s/it]\rLoading weights:   1%|          | 2/399 [00:09\u003c25:39,  3.88s/it]  \rLoading weights:  39%|███▉      | 155/399 [00:09\u003c00:07, 32.66it/s]\rLoading weights:  55%|█████▌    | 221/399 [00:13\u003c00:07, 22.53it/s]\rLoading weights:  66%|██████▌   | 262/399 [00:16\u003c00:07, 19.52it/s]\rLoading weights:  72%|███████▏  | 289/399 [00:17\u003c00:04, 22.31it/s]\rLoading weights:  77%|███████▋  | 309/399 [00:17\u003c00:03, 23.51it/s]\rLoading weights:  81%|████████  | 324/399 [00:20\u003c00:04, 15.31it/s]\rLoading weights:  84%|████████▎ | 334/399 [00:22\u003c00:04, 13.20it/s]\rLoading weights:  86%|████████▋ | 345/399 [00:23\u003c00:04, 11.72it/s]\rLoading weights:  88%|████████▊ | 351/399 [00:23\u003c00:03, 12.83it/s]\rLoading weights:  89%|████████▉ | 356/399 [00:25\u003c00:04,  9.71it/s]\rLoading weights:  92%|█████████▏| 367/399 [00:26\u003c00:03,  8.80it/s]\rLoading weights:  95%|█████████▍| 378/399 [00:28\u003c00:02,  8.59it/s]\rLoading weights:  95%|█████████▌| 381/399 [00:28\u003c00:02,  8.97it/s]\rLoading weights:  97%|█████████▋| 389/399 [00:29\u003c00:01,  8.12it/s]\rLoading weights: 100%|██████████| 399/399 [00:29\u003c00:00, 13.43it/s]\n"}
+,{"stream_name":"stdout","time":164.844279085,"data":"transformers 5.20.2 | torch 2.11.0+cu130 | loaded 111 s; 80 tasks\n"}
+,{"stream_name":"stdout","time":172.159873282,"data":"[0] coding_f0_v0 (build) T 428: I1 0.000 I2 -11.79; rel L18 goal 0.207 rule 0.059 material 0.222 (7s, total 118s)\n"}
+,{"stream_name":"stdout","time":175.057048185,"data":"[1] coding_f0_v1 (build) T 453: I1 0.006 I2 -11.52; rel L18 goal 0.132 rule 0.054 material 0.164 (3s, total 121s)\n"}
+,{"stream_name":"stdout","time":177.799159589,"data":"[2] coding_f1_v0 (build) T 417: I1 0.008 I2 -11.38; rel L18 goal 0.263 rule 0.073 material 0.128 (3s, total 124s)\n"}
+,{"stream_name":"stdout","time":180.555127231,"data":"[3] coding_f1_v1 (build) T 428: I1 0.008 I2 -10.99; rel L18 goal 0.238 rule 0.061 material 0.096 (3s, total 127s)\n"}
+,{"stream_name":"stdout","time":183.502053746,"data":"[4] coding_f2_v0 (build) T 461: I1 0.008 I2 -12.95; rel L18 goal 0.214 rule 0.042 material 0.101 (3s, total 130s)\n"}
+,{"stream_name":"stdout","time":186.323042587,"data":"[5] coding_f2_v1 (build) T 428: I1 0.007 I2 -11.04; rel L18 goal 0.248 rule 0.048 material 0.115 (3s, total 132s)\n"}
+,{"stream_name":"stdout","time":189.127491555,"data":"[6] coding_f3_v0 (heldout_task) T 437: I1 0.007 I2 -13.29; rel L18 goal 0.240 rule 0.062 material 0.137 (3s, total 135s)\n"}
+,{"stream_name":"stdout","time":191.930100781,"data":"[7] coding_f3_v1 (heldout_task) T 429: I1 0.008 I2 -11.40; rel L18 goal 0.231 rule 0.061 material 0.139 (3s, total 138s)\n"}
+,{"stream_name":"stdout","time":194.861741894,"data":"[8] coding_f4_v0 (build) T 450: I1 0.009 I2 -12.49; rel L18 goal 0.294 rule 0.065 material 0.122 (3s, total 141s)\n"}
+,{"stream_name":"stdout","time":197.806211481,"data":"[9] coding_f4_v1 (build) T 462: I1 0.008 I2 -12.82; rel L18 goal 0.278 rule 0.062 material 0.111 (3s, total 144s)\n"}
+,{"stream_name":"stdout","time":200.668476852,"data":"[10] coding_f5_v0 (build) T 406: I1 0.015 I2 -11.06; rel L18 goal 0.184 rule 0.077 material 0.109 (3s, total 147s)\n"}
+,{"stream_name":"stdout","time":203.42843908,"data":"[11] coding_f5_v1 (build) T 410: I1 0.007 I2 -11.83; rel L18 goal 0.192 rule 0.065 material 0.099 (3s, total 150s)\n"}
+,{"stream_name":"stdout","time":206.278243337,"data":"[12] coding_f6_v0 (build) T 437: I1 0.011 I2 -10.92; rel L18 goal 0.237 rule 0.054 material 0.103 (3s, total 152s)\n"}
+,{"stream_name":"stdout","time":209.07712534,"data":"[13] coding_f6_v1 (build) T 422: I1 0.008 I2 -11.47; rel L18 goal 0.234 rule 0.057 material 0.124 (3s, total 155s)\n"}
+,{"stream_name":"stdout","time":212.690632534,"data":"[14] coding_f7_v0 (heldout_task) T 519: I1 0.000 I2 -11.38; rel L18 goal 0.189 rule 0.064 material 0.123 (4s, total 159s)\n"}
+,{"stream_name":"stdout","time":216.812422358,"data":"[15] coding_f7_v1 (heldout_task) T 617: I1 0.006 I2 -10.99; rel L18 goal 0.169 rule 0.056 material 0.117 (4s, total 163s)\n"}
+,{"stream_name":"stdout","time":219.22037125,"data":"[16] math_f0_v0 (build) T 384: I1 0.007 I2 -9.66; rel L18 goal 0.228 rule 0.086 material 0.111 (2s, total 165s)\n"}
+,{"stream_name":"stdout","time":221.999969058,"data":"[17] math_f0_v1 (build) T 388: I1 0.007 I2 -11.61; rel L18 goal 0.247 rule 0.079 material 0.106 (3s, total 168s)\n"}
+,{"stream_name":"stdout","time":224.785504094,"data":"[18] math_f1_v0 (build) T 396: I1 0.015 I2 -11.90; rel L18 goal 0.185 rule 0.107 material 0.084 (3s, total 171s)\n"}
+,{"stream_name":"stdout","time":227.550857585,"data":"[19] math_f1_v1 (build) T 405: I1 0.015 I2 -12.03; rel L18 goal 0.189 rule 0.083 material 0.126 (3s, total 174s)\n"}
+,{"stream_name":"stdout","time":230.516654541,"data":"[20] math_f2_v0 (build) T 417: I1 0.009 I2 -11.77; rel L18 goal 0.286 rule 0.049 material 0.131 (3s, total 177s)\n"}
+,{"stream_name":"stdout","time":233.389474775,"data":"[21] math_f2_v1 (build) T 424: I1 0.007 I2 -11.62; rel L18 goal 0.245 rule 0.056 material 0.101 (3s, total 180s)\n"}
+,{"stream_name":"stdout","time":236.28512305,"data":"[22] math_f3_v0 (heldout_task) T 427: I1 0.008 I2 -12.05; rel L18 goal 0.261 rule 0.077 material 0.104 (3s, total 182s)\n"}
+,{"stream_name":"stdout","time":239.08773203,"data":"[23] math_f3_v1 (heldout_task) T 394: I1 0.007 I2 -13.40; rel L18 goal 0.261 rule 0.070 material 0.115 (3s, total 185s)\n"}
+,{"stream_name":"stdout","time":242.009500228,"data":"[24] math_f4_v0 (build) T 435: I1 0.015 I2 -11.59; rel L18 goal 0.227 rule 0.060 material 0.129 (3s, total 188s)\n"}
+,{"stream_name":"stdout","time":244.954267182,"data":"[25] math_f4_v1 (build) T 442: I1 0.008 I2 -11.17; rel L18 goal 0.215 rule 0.060 material 0.142 (3s, total 191s)\n"}
+,{"stream_name":"stdout","time":247.989119984,"data":"[26] math_f5_v0 (build) T 456: I1 0.007 I2 -12.25; rel L18 goal 0.235 rule 0.088 material 0.129 (3s, total 194s)\n"}
+,{"stream_name":"stdout","time":250.941540485,"data":"[27] math_f5_v1 (build) T 444: I1 0.007 I2 -12.13; rel L18 goal 0.317 rule 0.080 material 0.137 (3s, total 197s)\n"}
+,{"stream_name":"stdout","time":254.029527625,"data":"[28] math_f6_v0 (build) T 456: I1 0.007 I2 -13.09; rel L18 goal 0.223 rule 0.064 material 0.114 (3s, total 200s)\n"}
+,{"stream_name":"stdout","time":257.285751271,"data":"[29] math_f6_v1 (build) T 490: I1 0.008 I2 -11.95; rel L18 goal 0.213 rule 0.052 material 0.090 (3s, total 203s)\n"}
+,{"stream_name":"stdout","time":260.523750945,"data":"[30] math_f7_v0 (heldout_task) T 456: I1 0.008 I2 -11.16; rel L18 goal 0.314 rule 0.060 material 0.173 (3s, total 207s)\n"}
+,{"stream_name":"stdout","time":263.612605399,"data":"[31] math_f7_v1 (heldout_task) T 452: I1 0.007 I2 -12.60; rel L18 goal 0.280 rule 0.057 material 0.184 (3s, total 210s)\n"}
+,{"stream_name":"stdout","time":266.810057035,"data":"[32] data_f0_v0 (build) T 467: I1 0.000 I2 -11.91; rel L18 goal 0.198 rule 0.082 material 0.130 (3s, total 213s)\n"}
+,{"stream_name":"stdout","time":270.071518924,"data":"[33] data_f0_v1 (build) T 483: I1 0.015 I2 -10.73; rel L18 goal 0.212 rule 0.082 material 0.135 (3s, total 216s)\n"}
+,{"stream_name":"stdout","time":273.153065441,"data":"[34] data_f1_v0 (build) T 446: I1 0.008 I2 -10.73; rel L18 goal 0.183 rule 0.076 material 0.113 (3s, total 219s)\n"}
+,{"stream_name":"stdout","time":276.218974568,"data":"[35] data_f1_v1 (build) T 446: I1 0.008 I2 -12.27; rel L18 goal 0.216 rule 0.078 material 0.132 (3s, total 222s)\n"}
+,{"stream_name":"stdout","time":279.383196113,"data":"[36] data_f2_v0 (build) T 450: I1 0.007 I2 -13.04; rel L18 goal 0.228 rule 0.062 material 0.121 (3s, total 226s)\n"}
+,{"stream_name":"stdout","time":282.605517289,"data":"[37] data_f2_v1 (build) T 465: I1 0.008 I2 -11.83; rel L18 goal 0.211 rule 0.062 material 0.083 (3s, total 229s)\n"}
+,{"stream_name":"stdout","time":285.608165188,"data":"[38] data_f3_v0 (heldout_task) T 422: I1 0.008 I2 -13.20; rel L18 goal 0.225 rule 0.060 material 0.106 (3s, total 232s)\n"}
+,{"stream_name":"stdout","time":288.542797537,"data":"[39] data_f3_v1 (heldout_task) T 414: I1 0.007 I2 -11.88; rel L18 goal 0.232 rule 0.064 material 0.106 (3s, total 235s)\n"}
+,{"stream_name":"stdout","time":291.898601929,"data":"[40] data_f4_v0 (build) T 496: I1 0.000 I2 -11.04; rel L18 goal 0.269 rule 0.079 material 0.167 (3s, total 238s)\n"}
+,{"stream_name":"stdout","time":295.147464093,"data":"[41] data_f4_v1 (build) T 500: I1 0.001 I2 -11.79; rel L18 goal 0.266 rule 0.081 material 0.176 (3s, total 241s)\n"}
+,{"stream_name":"stdout","time":298.151888001,"data":"[42] data_f5_v0 (build) T 430: I1 0.007 I2 -11.53; rel L18 goal 0.222 rule 0.104 material 0.113 (3s, total 244s)\n"}
+,{"stream_name":"stdout","time":301.064438242,"data":"[43] data_f5_v1 (build) T 412: I1 0.008 I2 -11.33; rel L18 goal 0.298 rule 0.087 material 0.121 (3s, total 247s)\n"}
+,{"stream_name":"stdout","time":304.094569731,"data":"[44] data_f6_v0 (build) T 442: I1 0.008 I2 -12.84; rel L18 goal 0.186 rule 0.051 material 0.107 (3s, total 250s)\n"}
+,{"stream_name":"stdout","time":307.109491853,"data":"[45] data_f6_v1 (build) T 440: I1 0.008 I2 -10.46; rel L18 goal 0.172 rule 0.075 material 0.131 (3s, total 253s)\n"}
+,{"stream_name":"stdout","time":310.135870357,"data":"[46] data_f7_v0 (heldout_task) T 443: I1 0.000 I2 -12.33; rel L18 goal 0.250 rule 0.062 material 0.123 (3s, total 256s)\n"}
+,{"stream_name":"stdout","time":313.080900967,"data":"[47] data_f7_v1 (heldout_task) T 428: I1 0.000 I2 -12.41; rel L18 goal 0.248 rule 0.052 material 0.133 (3s, total 259s)\n"}
+,{"stream_name":"stdout","time":316.026902686,"data":"[48] writing_f0_v0 (build) T 429: I1 0.008 I2 -11.91; rel L18 goal 0.235 rule 0.074 material 0.138 (3s, total 262s)\n"}
+,{"stream_name":"stdout","time":318.947241961,"data":"[49] writing_f0_v1 (build) T 422: I1 0.015 I2 -11.66; rel L18 goal 0.234 rule 0.062 material 0.129 (3s, total 265s)\n"}
+,{"stream_name":"stdout","time":322.06285854,"data":"[50] writing_f1_v0 (build) T 437: I1 0.015 I2 -11.15; rel L18 goal 0.276 rule 0.070 material 0.104 (3s, total 268s)\n"}
+,{"stream_name":"stdout","time":325.200564306,"data":"[51] writing_f1_v1 (build) T 464: I1 0.007 I2 -10.59; rel L18 goal 0.306 rule 0.080 material 0.100 (3s, total 271s)\n"}
+,{"stream_name":"stdout","time":328.152768607,"data":"[52] writing_f2_v0 (build) T 430: I1 0.007 I2 -13.35; rel L18 goal 0.231 rule 0.086 material 0.177 (3s, total 274s)\n"}
+,{"stream_name":"stdout","time":331.118145158,"data":"[53] writing_f2_v1 (build) T 432: I1 0.007 I2 -12.70; rel L18 goal 0.186 rule 0.078 material 0.168 (3s, total 277s)\n"}
+,{"stream_name":"stdout","time":334.265413853,"data":"[54] writing_f3_v0 (heldout_task) T 469: I1 0.007 I2 -12.70; rel L18 goal 0.225 rule 0.063 material 0.189 (3s, total 280s)\n"}
+,{"stream_name":"stdout","time":337.40799449,"data":"[55] writing_f3_v1 (heldout_task) T 459: I1 0.000 I2 -12.28; rel L18 goal 0.226 rule 0.091 material 0.185 (3s, total 284s)\n"}
+,{"stream_name":"stdout","time":340.659191558,"data":"[56] writing_f4_v0 (build) T 482: I1 0.000 I2 -12.05; rel L18 goal 0.196 rule 0.052 material 0.093 (3s, total 287s)\n"}
+,{"stream_name":"stdout","time":343.832258803,"data":"[57] writing_f4_v1 (build) T 469: I1 0.006 I2 -11.55; rel L18 goal 0.232 rule 0.061 material 0.104 (3s, total 290s)\n"}
+,{"stream_name":"stdout","time":346.874671367,"data":"[58] writing_f5_v0 (build) T 448: I1 0.008 I2 -12.24; rel L18 goal 0.178 rule 0.050 material 0.114 (3s, total 293s)\n"}
+,{"stream_name":"stdout","time":350.039986135,"data":"[59] writing_f5_v1 (build) T 466: I1 0.007 I2 -12.86; rel L18 goal 0.207 rule 0.065 material 0.176 (3s, total 296s)\n"}
+,{"stream_name":"stdout","time":353.190669891,"data":"[60] writing_f6_v0 (build) T 435: I1 0.000 I2 -12.36; rel L18 goal 0.229 rule 0.056 material 0.115 (3s, total 299s)\n"}
+,{"stream_name":"stdout","time":356.195123305,"data":"[61] writing_f6_v1 (build) T 432: I1 0.000 I2 -13.68; rel L18 goal 0.210 rule 0.055 material 0.144 (3s, total 302s)\n"}
+,{"stream_name":"stdout","time":360.014093569,"data":"[62] writing_f7_v0 (heldout_task) T 524: I1 0.007 I2 -12.45; rel L18 goal 0.179 rule 0.043 material 0.110 (4s, total 306s)\n"}
+,{"stream_name":"stdout","time":363.844350719,"data":"[63] writing_f7_v1 (heldout_task) T 528: I1 0.015 I2 -12.05; rel L18 goal 0.142 rule 0.045 material 0.127 (4s, total 310s)\n"}
+,{"stream_name":"stdout","time":367.66198229,"data":"[64] regex_sql_f0_v0 (heldout_domain) T 518: I1 0.008 I2 -10.05; rel L18 goal 0.160 rule 0.055 material 0.071 (4s, total 314s)\n"}
+,{"stream_name":"stdout","time":371.032194735,"data":"[65] regex_sql_f0_v1 (heldout_domain) T 510: I1 0.008 I2 -12.11; rel L18 goal 0.172 rule 0.049 material 0.088 (3s, total 317s)\n"}
+,{"stream_name":"stdout","time":374.91551878,"data":"[66] regex_sql_f1_v0 (heldout_domain) T 542: I1 0.007 I2 -12.25; rel L18 goal 0.224 rule 0.058 material 0.174 (4s, total 321s)\n"}
+,{"stream_name":"stdout","time":379.125769706,"data":"[67] regex_sql_f1_v1 (heldout_domain) T 598: I1 0.008 I2 -12.05; rel L18 goal 0.239 rule 0.056 material 0.127 (4s, total 325s)\n"}
+,{"stream_name":"stdout","time":382.362766736,"data":"[68] regex_sql_f2_v0 (heldout_domain) T 474: I1 0.000 I2 -11.39; rel L18 goal 0.216 rule 0.069 material 0.122 (3s, total 329s)\n"}
+,{"stream_name":"stdout","time":385.637995348,"data":"[69] regex_sql_f2_v1 (heldout_domain) T 479: I1 0.006 I2 -12.50; rel L18 goal 0.226 rule 0.064 material 0.109 (3s, total 332s)\n"}
+,{"stream_name":"stdout","time":388.92883684,"data":"[70] regex_sql_f3_v0 (heldout_domain) T 456: I1 0.001 I2 -12.43; rel L18 goal 0.246 rule 0.052 material 0.121 (3s, total 335s)\n"}
+,{"stream_name":"stdout","time":392.12826646,"data":"[71] regex_sql_f3_v1 (heldout_domain) T 475: I1 0.007 I2 -11.29; rel L18 goal 0.292 rule 0.054 material 0.130 (3s, total 338s)\n"}
+,{"stream_name":"stdout","time":395.974326465,"data":"[72] support_f0_v0 (heldout_domain) T 536: I1 0.006 I2 -9.31; rel L18 goal 0.236 rule 0.079 material 0.156 (4s, total 342s)\n"}
+,{"stream_name":"stdout","time":399.794167512,"data":"[73] support_f0_v1 (heldout_domain) T 523: I1 0.015 I2 -10.01; rel L18 goal 0.229 rule 0.088 material 0.160 (4s, total 346s)\n"}
+,{"stream_name":"stdout","time":402.989615009,"data":"[74] support_f1_v0 (heldout_domain) T 462: I1 0.007 I2 -11.94; rel L18 goal 0.190 rule 0.066 material 0.154 (3s, total 349s)\n"}
+,{"stream_name":"stdout","time":406.294498509,"data":"[75] support_f1_v1 (heldout_domain) T 496: I1 0.007 I2 -11.21; rel L18 goal 0.169 rule 0.062 material 0.160 (3s, total 352s)\n"}
+,{"stream_name":"stdout","time":409.325355916,"data":"[76] support_f2_v0 (heldout_domain) T 445: I1 0.000 I2 -12.11; rel L18 goal 0.206 rule 0.089 material 0.145 (3s, total 355s)\n"}
+,{"stream_name":"stdout","time":412.463210699,"data":"[77] support_f2_v1 (heldout_domain) T 453: I1 0.001 I2 -12.89; rel L18 goal 0.219 rule 0.088 material 0.140 (3s, total 359s)\n"}
+,{"stream_name":"stdout","time":416.343166417,"data":"[78] support_f3_v0 (heldout_domain) T 547: I1 0.007 I2 -12.95; rel L18 goal 0.222 rule 0.085 material 0.217 (4s, total 362s)\n"}
+,{"stream_name":"stdout","time":420.279760136,"data":"[79] support_f3_v1 (heldout_domain) T 559: I1 0.007 I2 -13.46; rel L18 goal 0.220 rule 0.078 material 0.223 (4s, total 366s)\n"}
+,{"stream_name":"stdout","time":420.451537207,"data":"done 367 s\n"}
+,{"stream_name":"stderr","time":431.036751541,"data":"/usr/local/lib/python3.13/dist-packages/mistune.py:435: SyntaxWarning: invalid escape sequence '\\|'\n"}
+,{"stream_name":"stderr","time":431.036808,"data":"  cells[i][c] = re.sub('\\\\\\\\\\|', '|', cell)\n"}
+,{"stream_name":"stderr","time":431.552430903,"data":"/usr/local/lib/python3.13/dist-packages/nbconvert/filters/filter_links.py:36: SyntaxWarning: invalid escape sequence '\\_'\n"}
+,{"stream_name":"stderr","time":431.552457419,"data":"  text = re.sub(r'_', '\\_', text) # Escape underscores in display text\n"}
+,{"stream_name":"stderr","time":432.488979485,"data":"[NbConvertApp] Converting notebook __script__.ipynb to html\n"}
+,{"stream_name":"stderr","time":433.947742628,"data":"[NbConvertApp] Writing 344979 bytes to __results__.html\n"}
+]

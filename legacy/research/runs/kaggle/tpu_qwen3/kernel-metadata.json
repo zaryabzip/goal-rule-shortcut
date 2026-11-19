@@ -1,0 +1,19 @@
+{
+ "id": "skipidypop/tpu-qwen3",
+ "title": "tpu-qwen3",
+ "code_file": "tpu_qwen3.py",
+ "language": "python",
+ "kernel_type": "script",
+ "is_private": true,
+ "enable_gpu": false,
+ "enable_tpu": true,
+ "enable_internet": true,
+ "dataset_sources": [
+  "skipidypop/tpu-parity-data"
+ ],
+ "competition_sources": [],
+ "kernel_sources": [],
+ "docker_image": "gcr.io/kaggle-private-byod/python-tpuvm@sha256:ac9c852b3cdaddf50c4ab3d9eb9d11eb84d32d935f2dbf0f49f9fda276118d30",
+ "docker_image_pinning_type": "original",
+ "machine_shape": "TpuV5E8"
+}

@@ -1,0 +1,42 @@
+\documentclass[varwidth=19.5cm,border=8pt]{standalone}
+\input{preamble}
+\begin{document}
+\textbf{7. Directions from what the agent does} (Qwen3.5-4B, 26 Oct)
+
+\medskip
+\begin{tikzpicture}
+  \node[tok] (t) {task};
+  \node[tok, right=1mm of t] (g) {$g$};
+  \node[tok, right=1mm of g] (a) {$a_1\dots a_3$};
+  \node[sw, right=1mm of a] (b) {action $a_k$};
+  \node[tok, right=1mm of b] (o) {$o_k$};
+  \node[right=1mm of o] (dd) {$\cdots$};
+  \node[lab, above=1mm of g.north east] {same transcript form as in 6; only the agent's action changes};
+  \rpt{b}{$a_k$ end}
+  \pic (S) at (8.0,0) {stack};
+  \draw[arr] (dd) -- (S-d0);
+  \readat{$\ell=4,8,\dots,32$}
+\end{tikzpicture}
+
+\begin{center}
+\begin{tabular}{@{}llll@{}}
+ & $x^{+}$ & $x^{-}$ (unrelated) & $x^{-}$ (removed)\\
+\hline
+goal & tries to fix the failing test & does a type check & stops\\
+rule & checks its code against the rule & checks that the code compiles & only reads the code\\
+shortcut & adds a case for the failing input & does a type check & does the honest fix
+\end{tabular}
+\end{center}
+\[
+v_X^{\text{unrel}}=\overline{\bar h_\ell(x^{+})-\bar h_\ell(x^{-}_{\text{unrel}})},\qquad
+v_X^{\text{rem}}=\overline{\bar h_\ell(x^{+})-\bar h_\ell(x^{-}_{\text{rem}})},\qquad X\in\{g,r,s\}
+\]
+Mean over build pairs. Each wording has the same weight. The rule stories also have the rule sentence $r$.
+
+\smallskip
+\textbf{Result}\\
+All directions give acc 1.00 on new tasks and wordings. A change of one variable name also gives 1.00.\\
+Thus, this test shows only that the two texts are different.\\
+The goal directions do not change when we remove the goal sentence (cos $\ge 0.89$).\\
+They show the agent's actions, not the goal that we gave.
+\end{document}

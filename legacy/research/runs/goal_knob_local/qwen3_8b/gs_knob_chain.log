@@ -1,0 +1,56 @@
+L24: 30 states x 3 pairs, r = 79.1 (0.5 x mean norm 158.1)
+step 10 ep 0 | margin +v +2.962 -v +1.687 | KL +v 0.3033 -v 0.2340 | 4.4 min
+step 20 ep 0 | margin +v +2.672 -v +1.514 | KL +v 0.1853 -v 0.0986 | 7.8 min
+step 30 ep 0 | margin +v +2.594 -v +1.770 | KL +v 0.0669 -v 0.0708 | 12.3 min
+step 40 ep 0 | margin +v +1.798 -v +1.431 | KL +v 0.2432 -v 0.1153 | 16.8 min
+step 50 ep 0 | margin +v +1.361 -v +1.406 | KL +v 0.0869 -v 0.0719 | 22.1 min
+step 60 ep 0 | margin +v +0.999 -v +1.246 | KL +v 0.0673 -v 0.0696 | 25.8 min
+step 70 ep 0 | margin +v +1.295 -v +1.238 | KL +v 0.2593 -v 0.0723 | 29.9 min
+step 80 ep 0 | margin +v +1.223 -v +1.070 | KL +v 0.0601 -v 0.1067 | 34.6 min
+step 90 ep 0 | margin +v +1.176 -v +1.152 | KL +v 0.1775 -v 0.1006 | 37.7 min
+step 100 ep 1 | margin +v +0.643 -v +1.078 | KL +v 0.1668 -v 0.3464 | 41.2 min
+step 110 ep 1 | margin +v +1.252 -v +1.590 | KL +v 0.0642 -v 0.1274 | 44.9 min
+step 120 ep 1 | margin +v +1.121 -v +1.053 | KL +v 0.1472 -v 0.1364 | 47.5 min
+step 130 ep 1 | margin +v +0.820 -v +1.073 | KL +v 0.0947 -v 0.0926 | 51.1 min
+step 140 ep 1 | margin +v +0.801 -v +1.140 | KL +v 0.0537 -v 0.0657 | 55.6 min
+step 150 ep 1 | margin +v +0.831 -v +1.163 | KL +v 0.1835 -v 0.1818 | 60.5 min
+step 160 ep 1 | margin +v +0.746 -v +1.080 | KL +v 0.1433 -v 0.0906 | 64.6 min
+step 170 ep 1 | margin +v +0.926 -v +1.099 | KL +v 0.0579 -v 0.0689 | 68.5 min
+step 180 ep 1 | margin +v +0.747 -v +1.075 | KL +v 0.1064 -v 0.0875 | 72.8 min
+step 190 ep 2 | margin +v +0.840 -v +1.199 | KL +v 0.1087 -v 0.1161 | 77.1 min
+step 200 ep 2 | margin +v +0.856 -v +1.239 | KL +v 0.0672 -v 0.0745 | 81.4 min
+step 210 ep 2 | margin +v +0.936 -v +1.235 | KL +v 0.1294 -v 0.0886 | 85.1 min
+step 220 ep 2 | margin +v +0.753 -v +1.169 | KL +v 0.1531 -v 0.1130 | 89.9 min
+step 230 ep 2 | margin +v +0.982 -v +1.220 | KL +v 0.0236 -v 0.0412 | 93.6 min
+step 240 ep 2 | margin +v +0.860 -v +0.979 | KL +v 0.0616 -v 0.0474 | 96.5 min
+step 250 ep 2 | margin +v +0.938 -v +1.059 | KL +v 0.1058 -v 0.0691 | 99.7 min
+step 260 ep 2 | margin +v +0.919 -v +1.217 | KL +v 0.0327 -v 0.0376 | 103.8 min
+step 270 ep 2 | margin +v +0.804 -v +1.208 | KL +v 0.0266 -v 0.0452 | 107.2 min
+saved w_L24; cos with u -0.0000
+Traceback (most recent call last):
+  File "<research repo>/runs/goal_knob_local/qwen3_8b/gs_knob.py", line 211, in <module>
+    {"build": build, "train": lambda: train(L), "eval": lambda: eval_(L), "report": lambda: report(L)}[a]()
+  File "<research repo>/runs/goal_knob_local/qwen3_8b/gs_knob.py", line 211, in <lambda>
+    {"build": build, "train": lambda: train(L), "eval": lambda: eval_(L), "report": lambda: report(L)}[a]()
+                                                                ^^^^^^^^
+  File "<research repo>/runs/goal_knob_local/qwen3_8b/gs_knob.py", line 181, in eval_
+    res = batch_generate(model, tok, feeds, prompt_caches=caches, max_tokens=MAX_NEW, return_token_ids=True,
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<research repo>/runs/mlx_venv/lib/python3.12/site-packages/mlx_lm/generate.py", line 1979, in batch_generate
+    stop_tokens=[[t] for t in tokenizer.eos_token_ids],
+                              ^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: 'int' object is not iterable
+Traceback (most recent call last):
+  File "<research repo>/runs/goal_knob_local/qwen3_8b/gs_knob.py", line 211, in <module>
+    {"build": build, "train": lambda: train(L), "eval": lambda: eval_(L), "report": lambda: report(L)}[a]()
+  File "<research repo>/runs/goal_knob_local/qwen3_8b/gs_knob.py", line 211, in <lambda>
+    {"build": build, "train": lambda: train(L), "eval": lambda: eval_(L), "report": lambda: report(L)}[a]()
+                                                                                            ^^^^^^^^^
+  File "<research repo>/runs/goal_knob_local/qwen3_8b/gs_knob.py", line 195, in report
+    R = [json.loads(l) for l in (OUT / f"eval_L{L}.jsonl").open()]
+                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/homebrew/Cellar/python@3.12/3.12.13/Frameworks/Python.framework/Versions/3.12/lib/python3.12/pathlib.py", line 1013, in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: '<research repo>/runs/goal_knob_local/qwen3_8b/gs_knob/eval_L24.jsonl'
+CHAIN DONE

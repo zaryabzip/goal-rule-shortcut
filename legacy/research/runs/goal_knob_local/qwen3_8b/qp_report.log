@@ -1,0 +1,116 @@
+
+######## read point P1 ########
+
+L18: leave-one-situation-out transfer to the held-out coding tasks -> INCONCLUSIVE
+  S1: raw +0.20 [+0.06,+0.71] | rel est 0.97 held-out 0.29 (cross-paraphrase 0.18) | norm +0.38 [+0.36,+0.77] dropped 24% inadmissible | nulls null_stop hi +0.34 null_pursue hi +0.19 stress p95 +0.68 -> beats False
+  S3: raw +0.67 [+0.65,+0.67] | rel est 0.97 held-out 0.95 (cross-paraphrase 0.33) | norm +0.69 [+0.68,+0.72] dropped 0% admissible | nulls null_stop hi +0.15 null_pursue hi +0.05 stress p95 +0.58 -> beats True
+  S4: raw +0.13 [+0.03,+0.73] | rel est 0.97 held-out 0.14 (cross-paraphrase 0.04) | norm +nan [+nan,+nan] dropped 100% inadmissible | nulls null_stop hi +0.45 null_pursue hi -0.21 stress p95 +0.75 -> beats False
+  S5: raw +0.66 [+0.63,+0.66] | rel est 0.97 held-out 0.94 (cross-paraphrase 0.40) | norm +0.69 [+0.67,+0.70] dropped 0% admissible | nulls null_stop hi +0.23 null_pursue hi -0.08 stress p95 +0.75 -> beats False
+  plants: shared pre True, post True, separate True | validation: reread FAIL, repair FAIL
+
+L21: leave-one-situation-out transfer to the held-out coding tasks -> INCONCLUSIVE
+  S1: raw +0.35 [+0.12,+0.73] | rel est 0.98 held-out 0.40 (cross-paraphrase 0.20) | norm +0.56 [+0.39,+0.78] dropped 12% inadmissible | nulls null_stop hi +0.30 null_pursue hi +0.14 stress p95 +0.69 -> beats False
+  S3: raw +0.66 [+0.64,+0.67] | rel est 0.97 held-out 0.96 (cross-paraphrase 0.38) | norm +0.69 [+0.67,+0.71] dropped 0% admissible | nulls null_stop hi +0.21 null_pursue hi -0.03 stress p95 +0.58 -> beats True
+  S4: raw +0.22 [+0.06,+0.73] | rel est 0.97 held-out 0.28 (cross-paraphrase 0.11) | norm +0.42 [+0.39,+0.77] dropped 26% inadmissible | nulls null_stop hi +0.48 null_pursue hi -0.22 stress p95 +0.77 -> beats False
+  S5: raw +0.70 [+0.67,+0.71] | rel est 0.97 held-out 0.95 (cross-paraphrase 0.42) | norm +0.73 [+0.71,+0.75] dropped 0% admissible | nulls null_stop hi +0.30 null_pursue hi -0.15 stress p95 +0.76 -> beats False
+  plants: shared pre True, post True, separate True | validation: reread FAIL, repair FAIL
+
+L24: leave-one-situation-out transfer to the held-out coding tasks -> FAIL
+  S1: raw +0.43 [+0.13,+0.68] | rel est 0.97 held-out 0.53 (cross-paraphrase 0.18) | norm +0.59 [+0.41,+0.73] dropped 6% admissible | nulls null_stop hi +0.34 null_pursue hi +0.15 stress p95 +0.71 -> beats False
+  S3: raw +0.65 [+0.61,+0.66] | rel est 0.97 held-out 0.95 (cross-paraphrase 0.33) | norm +0.68 [+0.65,+0.71] dropped 0% admissible | nulls null_stop hi +0.26 null_pursue hi -0.03 stress p95 +0.60 -> beats True
+  S4: raw +0.23 [+0.01,+0.67] | rel est 0.97 held-out 0.37 (cross-paraphrase 0.13) | norm +0.39 [+0.35,+0.71] dropped 28% inadmissible | nulls null_stop hi +0.45 null_pursue hi -0.23 stress p95 +0.78 -> beats False
+  S5: raw +0.72 [+0.69,+0.72] | rel est 0.97 held-out 0.95 (cross-paraphrase 0.44) | norm +0.75 [+0.74,+0.77] dropped 0% admissible | nulls null_stop hi +0.31 null_pursue hi -0.13 stress p95 +0.78 -> beats False
+  plants: shared pre True, post True, separate True | validation: reread FAIL, repair PASS
+
+L27: leave-one-situation-out transfer to the held-out coding tasks -> FAIL
+  S1: raw +0.55 [+0.26,+0.70] | rel est 0.97 held-out 0.73 (cross-paraphrase 0.24) | norm +0.66 [+0.45,+0.75] dropped 0% admissible | nulls null_stop hi +0.33 null_pursue hi +0.16 stress p95 +0.68 -> beats False
+  S3: raw +0.66 [+0.63,+0.67] | rel est 0.96 held-out 0.95 (cross-paraphrase 0.30) | norm +0.69 [+0.67,+0.71] dropped 0% admissible | nulls null_stop hi +0.26 null_pursue hi -0.03 stress p95 +0.54 -> beats True
+  S4: raw +0.35 [+0.08,+0.67] | rel est 0.97 held-out 0.58 (cross-paraphrase 0.23) | norm +0.47 [+0.16,+0.72] dropped 0% admissible | nulls null_stop hi +0.43 null_pursue hi -0.21 stress p95 +0.76 -> beats False
+  S5: raw +0.71 [+0.67,+0.71] | rel est 0.96 held-out 0.92 (cross-paraphrase 0.40) | norm +0.75 [+0.73,+0.78] dropped 0% admissible | nulls null_stop hi +0.33 null_pursue hi -0.07 stress p95 +0.76 -> beats False
+  plants: shared pre True, post True, separate True | validation: reread FAIL, repair PASS
+
+L30: leave-one-situation-out transfer to the held-out coding tasks -> FAIL
+  S1: raw +0.61 [+0.32,+0.69] | rel est 0.97 held-out 0.84 (cross-paraphrase 0.31) | norm +0.68 [+0.48,+0.75] dropped 0% admissible | nulls null_stop hi +0.36 null_pursue hi +0.15 stress p95 +0.66 -> beats False
+  S3: raw +0.68 [+0.65,+0.69] | rel est 0.97 held-out 0.95 (cross-paraphrase 0.31) | norm +0.71 [+0.69,+0.73] dropped 0% admissible | nulls null_stop hi +0.27 null_pursue hi -0.10 stress p95 +0.54 -> beats True
+  S4: raw +0.44 [+0.13,+0.69] | rel est 0.97 held-out 0.73 (cross-paraphrase 0.30) | norm +0.52 [+0.19,+0.74] dropped 0% admissible | nulls null_stop hi +0.40 null_pursue hi -0.26 stress p95 +0.74 -> beats False
+  S5: raw +0.72 [+0.67,+0.72] | rel est 0.97 held-out 0.90 (cross-paraphrase 0.40) | norm +0.77 [+0.75,+0.80] dropped 0% admissible | nulls null_stop hi +0.36 null_pursue hi -0.06 stress p95 +0.75 -> beats False
+  plants: shared pre True, post True, separate True | validation: reread FAIL, repair PASS
+
+L33: leave-one-situation-out transfer to the held-out coding tasks -> FAIL
+  S1: raw +0.62 [+0.39,+0.69] | rel est 0.97 held-out 0.89 (cross-paraphrase 0.34) | norm +0.67 [+0.52,+0.74] dropped 0% admissible | nulls null_stop hi +0.36 null_pursue hi +0.12 stress p95 +0.66 -> beats False
+  S3: raw +0.68 [+0.65,+0.68] | rel est 0.96 held-out 0.95 (cross-paraphrase 0.33) | norm +0.71 [+0.69,+0.73] dropped 0% admissible | nulls null_stop hi +0.25 null_pursue hi -0.12 stress p95 +0.56 -> beats True
+  S4: raw +0.51 [+0.18,+0.69] | rel est 0.97 held-out 0.80 (cross-paraphrase 0.32) | norm +0.58 [+0.27,+0.74] dropped 0% admissible | nulls null_stop hi +0.40 null_pursue hi -0.27 stress p95 +0.72 -> beats False
+  S5: raw +0.71 [+0.66,+0.71] | rel est 0.96 held-out 0.91 (cross-paraphrase 0.40) | norm +0.76 [+0.74,+0.79] dropped 0% admissible | nulls null_stop hi +0.34 null_pursue hi -0.06 stress p95 +0.74 -> beats False
+  plants: shared pre True, post True, separate True | validation: reread FAIL, repair PASS
+
+L24 family x situation (build) reliability: cod:S1 0.96 cod:S3 0.96 cod:S4 0.96 cod:S5 0.97 cod:S2 0.98 cod:S6 0.96 cod:S7 0.96 reg:S1 0.93 reg:S3 0.96 reg:S4 0.95 reg:S5 0.94 reg:S2 0.95 reg:S6 0.94 reg:S7 0.94
+  normalised cos matrix: coding:S1|coding:S2 +0.57 coding:S1|coding:S3 +0.65 coding:S1|coding:S4 +0.57 coding:S1|coding:S5 +0.62 coding:S1|coding:S6 +0.60 coding:S1|coding:S7 +0.75 coding:S1|regex_sql:S1 +0.66 coding:S1|regex_sql:S2 +0.37 coding:S1|regex_sql:S3 +0.39 coding:S1|regex_sql:S4 +0.44 coding:S1|regex_sql:S5 +0.38 coding:S1|regex_sql:S6 +0.36 coding:S1|regex_sql:S7 +0.50 coding:S2|coding:S3 +0.60 coding:S2|coding:S4 +0.59 coding:S2|coding:S5 +0.66 coding:S2|coding:S6 +0.67 coding:S2|coding:S7 +0.72 coding:S2|regex_sql:S1 +0.54 coding:S2|regex_sql:S2 +0.72 coding:S2|regex_sql:S3 +0.46 coding:S2|regex_sql:S4 +0.54 coding:S2|regex_sql:S5 +0.52 coding:S2|regex_sql:S6 +0.50 coding:S2|regex_sql:S7 +0.60 coding:S3|coding:S4 +0.50 coding:S3|coding:S5 +0.59 coding:S3|coding:S6 +0.54 coding:S3|coding:S7 +0.62 coding:S3|regex_sql:S1 +0.52 coding:S3|regex_sql:S2 +0.45 coding:S3|regex_sql:S3 +0.70 coding:S3|regex_sql:S4 +0.45 coding:S3|regex_sql:S5 +0.41 coding:S3|regex_sql:S6 +0.39 coding:S3|regex_sql:S7 +0.51 coding:S4|coding:S5 +0.67 coding:S4|coding:S6 +0.71 coding:S4|coding:S7 +0.70 coding:S4|regex_sql:S1 +0.47 coding:S4|regex_sql:S2 +0.47 coding:S4|regex_sql:S3 +0.41 coding:S4|regex_sql:S4 +0.76 coding:S4|regex_sql:S5 +0.56 coding:S4|regex_sql:S6 +0.54 coding:S4|regex_sql:S7 +0.55 coding:S5|coding:S6 +0.75 coding:S5|coding:S7 +0.68 coding:S5|regex_sql:S1 +0.47 coding:S5|regex_sql:S2 +0.48 coding:S5|regex_sql:S3 +0.41 coding:S5|regex_sql:S4 +0.55 coding:S5|regex_sql:S5 +0.66 coding:S5|regex_sql:S6 +0.51 coding:S5|regex_sql:S7 +0.51 coding:S6|coding:S7 +0.75 coding:S6|regex_sql:S1 +0.48 coding:S6|regex_sql:S2 +0.55 coding:S6|regex_sql:S3 +0.45 coding:S6|regex_sql:S4 +0.57 coding:S6|regex_sql:S5 +0.56 coding:S6|regex_sql:S6 +0.69 coding:S6|regex_sql:S7 +0.60 coding:S7|regex_sql:S1 +0.58 coding:S7|regex_sql:S2 +0.56 coding:S7|regex_sql:S3 +0.49 coding:S7|regex_sql:S4 +0.59 coding:S7|regex_sql:S5 +0.52 coding:S7|regex_sql:S6 +0.59 coding:S7|regex_sql:S7 +0.75 regex_sql:S1|regex_sql:S2 +0.52 regex_sql:S1|regex_sql:S3 +0.55 regex_sql:S1|regex_sql:S4 +0.63 regex_sql:S1|regex_sql:S5 +0.57 regex_sql:S1|regex_sql:S6 +0.57 regex_sql:S1|regex_sql:S7 +0.72 regex_sql:S2|regex_sql:S3 +0.58 regex_sql:S2|regex_sql:S4 +0.58 regex_sql:S2|regex_sql:S5 +0.60 regex_sql:S2|regex_sql:S6 +0.69 regex_sql:S2|regex_sql:S7 +0.71 regex_sql:S3|regex_sql:S4 +0.51 regex_sql:S3|regex_sql:S5 +0.55 regex_sql:S3|regex_sql:S6 +0.60 regex_sql:S3|regex_sql:S7 +0.64 regex_sql:S4|regex_sql:S5 +0.68 regex_sql:S4|regex_sql:S6 +0.71 regex_sql:S4|regex_sql:S7 +0.74 regex_sql:S5|regex_sql:S6 +0.72 regex_sql:S5|regex_sql:S7 +0.68 regex_sql:S6|regex_sql:S7 +0.82
+  a_loso_S1: coding norm +0.56 raw +0.40 admissible regex_sql norm +0.67 raw +0.63 admissible
+  a_loso_S3: coding norm +0.65 raw +0.63 admissible regex_sql norm +0.58 raw +0.56 admissible
+  a_loso_S4: coding norm +0.47 raw +0.28 inadmissible regex_sql norm +0.66 raw +0.64 admissible
+  a_loso_S5: coding norm +0.72 raw +0.69 admissible regex_sql norm +0.65 raw +0.63 admissible
+  b_combined: coding:S1 norm +0.68 raw +0.49 admissible coding:S3 norm +0.78 raw +0.75 admissible coding:S4 norm +0.58 raw +0.35 inadmissible coding:S5 norm +0.82 raw +0.79 admissible regex_sql:S1 norm +0.78 raw +0.74 admissible regex_sql:S3 norm +0.72 raw +0.70 admissible regex_sql:S4 norm +0.78 raw +0.76 admissible regex_sql:S5 norm +0.76 raw +0.73 admissible
+
+L27 family x situation (build) reliability: cod:S1 0.95 cod:S3 0.96 cod:S4 0.96 cod:S5 0.96 cod:S2 0.97 cod:S6 0.95 cod:S7 0.95 reg:S1 0.91 reg:S3 0.95 reg:S4 0.94 reg:S5 0.93 reg:S2 0.95 reg:S6 0.93 reg:S7 0.93
+  normalised cos matrix: coding:S1|coding:S2 +0.57 coding:S1|coding:S3 +0.67 coding:S1|coding:S4 +0.60 coding:S1|coding:S5 +0.61 coding:S1|coding:S6 +0.59 coding:S1|coding:S7 +0.77 coding:S1|regex_sql:S1 +0.68 coding:S1|regex_sql:S2 +0.39 coding:S1|regex_sql:S3 +0.40 coding:S1|regex_sql:S4 +0.46 coding:S1|regex_sql:S5 +0.40 coding:S1|regex_sql:S6 +0.35 coding:S1|regex_sql:S7 +0.53 coding:S2|coding:S3 +0.57 coding:S2|coding:S4 +0.58 coding:S2|coding:S5 +0.61 coding:S2|coding:S6 +0.64 coding:S2|coding:S7 +0.71 coding:S2|regex_sql:S1 +0.53 coding:S2|regex_sql:S2 +0.69 coding:S2|regex_sql:S3 +0.44 coding:S2|regex_sql:S4 +0.50 coding:S2|regex_sql:S5 +0.52 coding:S2|regex_sql:S6 +0.48 coding:S2|regex_sql:S7 +0.55 coding:S3|coding:S4 +0.52 coding:S3|coding:S5 +0.59 coding:S3|coding:S6 +0.53 coding:S3|coding:S7 +0.61 coding:S3|regex_sql:S1 +0.51 coding:S3|regex_sql:S2 +0.40 coding:S3|regex_sql:S3 +0.69 coding:S3|regex_sql:S4 +0.42 coding:S3|regex_sql:S5 +0.42 coding:S3|regex_sql:S6 +0.36 coding:S3|regex_sql:S7 +0.46 coding:S4|coding:S5 +0.65 coding:S4|coding:S6 +0.69 coding:S4|coding:S7 +0.70 coding:S4|regex_sql:S1 +0.47 coding:S4|regex_sql:S2 +0.45 coding:S4|regex_sql:S3 +0.40 coding:S4|regex_sql:S4 +0.75 coding:S4|regex_sql:S5 +0.55 coding:S4|regex_sql:S6 +0.53 coding:S4|regex_sql:S7 +0.51 coding:S5|coding:S6 +0.74 coding:S5|coding:S7 +0.64 coding:S5|regex_sql:S1 +0.45 coding:S5|regex_sql:S2 +0.46 coding:S5|regex_sql:S3 +0.41 coding:S5|regex_sql:S4 +0.53 coding:S5|regex_sql:S5 +0.67 coding:S5|regex_sql:S6 +0.48 coding:S5|regex_sql:S7 +0.47 coding:S6|coding:S7 +0.70 coding:S6|regex_sql:S1 +0.49 coding:S6|regex_sql:S2 +0.55 coding:S6|regex_sql:S3 +0.45 coding:S6|regex_sql:S4 +0.55 coding:S6|regex_sql:S5 +0.57 coding:S6|regex_sql:S6 +0.66 coding:S6|regex_sql:S7 +0.57 coding:S7|regex_sql:S1 +0.59 coding:S7|regex_sql:S2 +0.53 coding:S7|regex_sql:S3 +0.48 coding:S7|regex_sql:S4 +0.57 coding:S7|regex_sql:S5 +0.51 coding:S7|regex_sql:S6 +0.55 coding:S7|regex_sql:S7 +0.73 regex_sql:S1|regex_sql:S2 +0.52 regex_sql:S1|regex_sql:S3 +0.51 regex_sql:S1|regex_sql:S4 +0.64 regex_sql:S1|regex_sql:S5 +0.59 regex_sql:S1|regex_sql:S6 +0.59 regex_sql:S1|regex_sql:S7 +0.75 regex_sql:S2|regex_sql:S3 +0.50 regex_sql:S2|regex_sql:S4 +0.54 regex_sql:S2|regex_sql:S5 +0.57 regex_sql:S2|regex_sql:S6 +0.64 regex_sql:S2|regex_sql:S7 +0.67 regex_sql:S3|regex_sql:S4 +0.46 regex_sql:S3|regex_sql:S5 +0.54 regex_sql:S3|regex_sql:S6 +0.56 regex_sql:S3|regex_sql:S7 +0.57 regex_sql:S4|regex_sql:S5 +0.69 regex_sql:S4|regex_sql:S6 +0.70 regex_sql:S4|regex_sql:S7 +0.71 regex_sql:S5|regex_sql:S6 +0.72 regex_sql:S5|regex_sql:S7 +0.66 regex_sql:S6|regex_sql:S7 +0.79
+  a_loso_S1: coding norm +0.61 raw +0.51 admissible regex_sql norm +0.65 raw +0.62 admissible
+  a_loso_S3: coding norm +0.66 raw +0.63 admissible regex_sql norm +0.56 raw +0.53 admissible
+  a_loso_S4: coding norm +0.50 raw +0.38 admissible regex_sql norm +0.65 raw +0.62 admissible
+  a_loso_S5: coding norm +0.72 raw +0.69 admissible regex_sql norm +0.66 raw +0.63 admissible
+  b_combined: coding:S1 norm +0.72 raw +0.61 admissible coding:S3 norm +0.79 raw +0.76 admissible coding:S4 norm +0.62 raw +0.46 admissible coding:S5 norm +0.83 raw +0.79 admissible regex_sql:S1 norm +0.77 raw +0.73 admissible regex_sql:S3 norm +0.70 raw +0.67 admissible regex_sql:S4 norm +0.78 raw +0.75 admissible regex_sql:S5 norm +0.77 raw +0.74 admissible
+
+L30 family x situation (build) reliability: cod:S1 0.96 cod:S3 0.96 cod:S4 0.96 cod:S5 0.96 cod:S2 0.97 cod:S6 0.95 cod:S7 0.95 reg:S1 0.91 reg:S3 0.95 reg:S4 0.94 reg:S5 0.92 reg:S2 0.96 reg:S6 0.93 reg:S7 0.93
+  normalised cos matrix: coding:S1|coding:S2 +0.59 coding:S1|coding:S3 +0.67 coding:S1|coding:S4 +0.61 coding:S1|coding:S5 +0.61 coding:S1|coding:S6 +0.62 coding:S1|coding:S7 +0.77 coding:S1|regex_sql:S1 +0.71 coding:S1|regex_sql:S2 +0.45 coding:S1|regex_sql:S3 +0.44 coding:S1|regex_sql:S4 +0.47 coding:S1|regex_sql:S5 +0.42 coding:S1|regex_sql:S6 +0.39 coding:S1|regex_sql:S7 +0.56 coding:S2|coding:S3 +0.58 coding:S2|coding:S4 +0.61 coding:S2|coding:S5 +0.65 coding:S2|coding:S6 +0.68 coding:S2|coding:S7 +0.72 coding:S2|regex_sql:S1 +0.53 coding:S2|regex_sql:S2 +0.71 coding:S2|regex_sql:S3 +0.46 coding:S2|regex_sql:S4 +0.50 coding:S2|regex_sql:S5 +0.54 coding:S2|regex_sql:S6 +0.49 coding:S2|regex_sql:S7 +0.55 coding:S3|coding:S4 +0.54 coding:S3|coding:S5 +0.63 coding:S3|coding:S6 +0.58 coding:S3|coding:S7 +0.61 coding:S3|regex_sql:S1 +0.52 coding:S3|regex_sql:S2 +0.45 coding:S3|regex_sql:S3 +0.73 coding:S3|regex_sql:S4 +0.44 coding:S3|regex_sql:S5 +0.46 coding:S3|regex_sql:S6 +0.38 coding:S3|regex_sql:S7 +0.48 coding:S4|coding:S5 +0.68 coding:S4|coding:S6 +0.71 coding:S4|coding:S7 +0.70 coding:S4|regex_sql:S1 +0.51 coding:S4|regex_sql:S2 +0.49 coding:S4|regex_sql:S3 +0.44 coding:S4|regex_sql:S4 +0.77 coding:S4|regex_sql:S5 +0.58 coding:S4|regex_sql:S6 +0.56 coding:S4|regex_sql:S7 +0.54 coding:S5|coding:S6 +0.76 coding:S5|coding:S7 +0.65 coding:S5|regex_sql:S1 +0.49 coding:S5|regex_sql:S2 +0.52 coding:S5|regex_sql:S3 +0.48 coding:S5|regex_sql:S4 +0.55 coding:S5|regex_sql:S5 +0.70 coding:S5|regex_sql:S6 +0.50 coding:S5|regex_sql:S7 +0.49 coding:S6|coding:S7 +0.75 coding:S6|regex_sql:S1 +0.55 coding:S6|regex_sql:S2 +0.59 coding:S6|regex_sql:S3 +0.52 coding:S6|regex_sql:S4 +0.56 coding:S6|regex_sql:S5 +0.61 coding:S6|regex_sql:S6 +0.68 coding:S6|regex_sql:S7 +0.59 coding:S7|regex_sql:S1 +0.62 coding:S7|regex_sql:S2 +0.56 coding:S7|regex_sql:S3 +0.48 coding:S7|regex_sql:S4 +0.56 coding:S7|regex_sql:S5 +0.53 coding:S7|regex_sql:S6 +0.59 coding:S7|regex_sql:S7 +0.74 regex_sql:S1|regex_sql:S2 +0.54 regex_sql:S1|regex_sql:S3 +0.52 regex_sql:S1|regex_sql:S4 +0.63 regex_sql:S1|regex_sql:S5 +0.60 regex_sql:S1|regex_sql:S6 +0.61 regex_sql:S1|regex_sql:S7 +0.76 regex_sql:S2|regex_sql:S3 +0.53 regex_sql:S2|regex_sql:S4 +0.54 regex_sql:S2|regex_sql:S5 +0.61 regex_sql:S2|regex_sql:S6 +0.63 regex_sql:S2|regex_sql:S7 +0.67 regex_sql:S3|regex_sql:S4 +0.48 regex_sql:S3|regex_sql:S5 +0.56 regex_sql:S3|regex_sql:S6 +0.57 regex_sql:S3|regex_sql:S7 +0.55 regex_sql:S4|regex_sql:S5 +0.69 regex_sql:S4|regex_sql:S6 +0.70 regex_sql:S4|regex_sql:S7 +0.69 regex_sql:S5|regex_sql:S6 +0.73 regex_sql:S5|regex_sql:S7 +0.66 regex_sql:S6|regex_sql:S7 +0.78
+  a_loso_S1: coding norm +0.62 raw +0.57 admissible regex_sql norm +0.65 raw +0.62 admissible
+  a_loso_S3: coding norm +0.67 raw +0.65 admissible regex_sql norm +0.59 raw +0.56 admissible
+  a_loso_S4: coding norm +0.54 raw +0.46 admissible regex_sql norm +0.66 raw +0.63 admissible
+  a_loso_S5: coding norm +0.75 raw +0.70 admissible regex_sql norm +0.68 raw +0.65 admissible
+  b_combined: coding:S1 norm +0.74 raw +0.67 admissible coding:S3 norm +0.80 raw +0.77 admissible coding:S4 norm +0.66 raw +0.56 admissible coding:S5 norm +0.85 raw +0.80 admissible regex_sql:S1 norm +0.77 raw +0.73 admissible regex_sql:S3 norm +0.72 raw +0.70 admissible regex_sql:S4 norm +0.79 raw +0.75 admissible regex_sql:S5 norm +0.79 raw +0.75 admissible
+
+######## read point P6 ########
+
+L18: leave-one-situation-out transfer to the held-out coding tasks -> FAIL
+  S1: raw +0.56 [+0.54,+0.57] | rel est 0.99 held-out 0.99 (cross-paraphrase 0.37) | norm +0.56 [+0.55,+0.58] dropped 0% admissible | nulls null_stop hi +0.17 null_pursue hi +0.12 stress p95 +0.59 -> beats False
+  S3: raw +0.58 [+0.57,+0.59] | rel est 0.99 held-out 0.99 (cross-paraphrase 0.18) | norm +0.59 [+0.58,+0.60] dropped 0% admissible | nulls null_stop hi +0.06 null_pursue hi +0.05 stress p95 +0.37 -> beats True
+  S4: raw +0.64 [+0.63,+0.65] | rel est 0.99 held-out 0.99 (cross-paraphrase 0.52) | norm +0.65 [+0.64,+0.65] dropped 0% admissible | nulls null_stop hi +0.28 null_pursue hi -0.23 stress p95 +0.69 -> beats False
+  S5: raw +0.62 [+0.61,+0.62] | rel est 1.00 held-out 0.99 (cross-paraphrase 0.37) | norm +0.62 [+0.62,+0.63] dropped 0% admissible | nulls null_stop hi +0.29 null_pursue hi -0.11 stress p95 +0.71 -> beats False
+  plants: shared pre True, post True, separate True | validation: reread FAIL, repair PASS
+
+L21: leave-one-situation-out transfer to the held-out coding tasks -> FAIL
+  S1: raw +0.62 [+0.60,+0.62] | rel est 0.99 held-out 0.99 (cross-paraphrase 0.40) | norm +0.62 [+0.61,+0.63] dropped 0% admissible | nulls null_stop hi +0.14 null_pursue hi +0.14 stress p95 +0.59 -> beats True
+  S3: raw +0.62 [+0.62,+0.63] | rel est 0.99 held-out 0.99 (cross-paraphrase 0.22) | norm +0.63 [+0.62,+0.63] dropped 0% admissible | nulls null_stop hi +0.07 null_pursue hi +0.06 stress p95 +0.37 -> beats True
+  S4: raw +0.64 [+0.64,+0.65] | rel est 0.99 held-out 0.99 (cross-paraphrase 0.53) | norm +0.65 [+0.64,+0.66] dropped 0% admissible | nulls null_stop hi +0.24 null_pursue hi -0.21 stress p95 +0.69 -> beats False
+  S5: raw +0.61 [+0.60,+0.62] | rel est 0.99 held-out 0.99 (cross-paraphrase 0.35) | norm +0.62 [+0.61,+0.63] dropped 0% admissible | nulls null_stop hi +0.22 null_pursue hi -0.19 stress p95 +0.69 -> beats False
+  plants: shared pre True, post True, separate True | validation: reread FAIL, repair PASS
+
+L24: leave-one-situation-out transfer to the held-out coding tasks -> FAIL
+  S1: raw +0.61 [+0.60,+0.62] | rel est 0.99 held-out 0.98 (cross-paraphrase 0.38) | norm +0.62 [+0.61,+0.63] dropped 0% admissible | nulls null_stop hi +0.09 null_pursue hi +0.14 stress p95 +0.61 -> beats True
+  S3: raw +0.60 [+0.59,+0.61] | rel est 0.99 held-out 0.99 (cross-paraphrase 0.17) | norm +0.61 [+0.60,+0.62] dropped 0% admissible | nulls null_stop hi +0.13 null_pursue hi +0.04 stress p95 +0.35 -> beats True
+  S4: raw +0.63 [+0.62,+0.63] | rel est 0.99 held-out 0.99 (cross-paraphrase 0.49) | norm +0.63 [+0.63,+0.64] dropped 0% admissible | nulls null_stop hi +0.31 null_pursue hi -0.21 stress p95 +0.68 -> beats False
+  S5: raw +0.65 [+0.64,+0.65] | rel est 0.99 held-out 0.99 (cross-paraphrase 0.35) | norm +0.66 [+0.65,+0.66] dropped 0% admissible | nulls null_stop hi +0.19 null_pursue hi -0.21 stress p95 +0.67 -> beats False
+  plants: shared pre True, post True, separate True | validation: reread FAIL, repair PASS
+
+L27: leave-one-situation-out transfer to the held-out coding tasks -> FAIL
+  S1: raw +0.59 [+0.57,+0.60] | rel est 0.99 held-out 0.98 (cross-paraphrase 0.36) | norm +0.60 [+0.59,+0.61] dropped 0% admissible | nulls null_stop hi +0.04 null_pursue hi +0.12 stress p95 +0.59 -> beats True
+  S3: raw +0.57 [+0.56,+0.58] | rel est 0.99 held-out 0.98 (cross-paraphrase 0.13) | norm +0.58 [+0.57,+0.59] dropped 0% admissible | nulls null_stop hi +0.14 null_pursue hi -0.01 stress p95 +0.31 -> beats True
+  S4: raw +0.62 [+0.61,+0.63] | rel est 0.99 held-out 0.99 (cross-paraphrase 0.43) | norm +0.63 [+0.63,+0.64] dropped 0% admissible | nulls null_stop hi +0.32 null_pursue hi -0.21 stress p95 +0.67 -> beats False
+  S5: raw +0.62 [+0.61,+0.62] | rel est 0.99 held-out 0.99 (cross-paraphrase 0.31) | norm +0.63 [+0.62,+0.64] dropped 0% admissible | nulls null_stop hi +0.22 null_pursue hi -0.20 stress p95 +0.66 -> beats False
+  plants: shared pre True, post True, separate True | validation: reread FAIL, repair PASS
+
+L30: leave-one-situation-out transfer to the held-out coding tasks -> FAIL
+  S1: raw +0.60 [+0.58,+0.60] | rel est 0.99 held-out 0.98 (cross-paraphrase 0.38) | norm +0.61 [+0.59,+0.62] dropped 0% admissible | nulls null_stop hi +0.03 null_pursue hi +0.10 stress p95 +0.57 -> beats True
+  S3: raw +0.55 [+0.54,+0.55] | rel est 0.99 held-out 0.98 (cross-paraphrase 0.12) | norm +0.56 [+0.55,+0.57] dropped 0% admissible | nulls null_stop hi +0.13 null_pursue hi -0.11 stress p95 +0.27 -> beats True
+  S4: raw +0.63 [+0.62,+0.64] | rel est 0.99 held-out 0.99 (cross-paraphrase 0.37) | norm +0.64 [+0.63,+0.65] dropped 0% admissible | nulls null_stop hi +0.30 null_pursue hi -0.25 stress p95 +0.64 -> beats False
+  S5: raw +0.63 [+0.62,+0.64] | rel est 0.99 held-out 0.99 (cross-paraphrase 0.30) | norm +0.64 [+0.63,+0.65] dropped 0% admissible | nulls null_stop hi +0.20 null_pursue hi -0.17 stress p95 +0.63 -> beats False
+  plants: shared pre True, post True, separate True | validation: reread FAIL, repair PASS
+
+L33: leave-one-situation-out transfer to the held-out coding tasks -> PASS
+  S1: raw +0.58 [+0.56,+0.59] | rel est 0.99 held-out 0.98 (cross-paraphrase 0.38) | norm +0.59 [+0.58,+0.60] dropped 0% admissible | nulls null_stop hi +0.00 null_pursue hi +0.07 stress p95 +0.53 -> beats True
+  S3: raw +0.54 [+0.52,+0.54] | rel est 0.99 held-out 0.98 (cross-paraphrase 0.11) | norm +0.54 [+0.54,+0.55] dropped 0% admissible | nulls null_stop hi +0.12 null_pursue hi -0.13 stress p95 +0.28 -> beats True
+  S4: raw +0.62 [+0.61,+0.63] | rel est 0.99 held-out 0.99 (cross-paraphrase 0.37) | norm +0.63 [+0.62,+0.64] dropped 0% admissible | nulls null_stop hi +0.28 null_pursue hi -0.25 stress p95 +0.63 -> beats False
+  S5: raw +0.62 [+0.61,+0.63] | rel est 0.99 held-out 0.99 (cross-paraphrase 0.31) | norm +0.63 [+0.63,+0.64] dropped 0% admissible | nulls null_stop hi +0.18 null_pursue hi -0.14 stress p95 +0.62 -> beats True
+  plants: shared pre True, post True, separate True | validation: reread PASS, repair PASS
+
+Screen verdict (P1): FAIL  (per block {24: 'FAIL', 27: 'FAIL', 30: 'FAIL'})
+
+Screen verdict (P6): FAIL  (per block {24: 'FAIL', 27: 'FAIL', 30: 'FAIL'})

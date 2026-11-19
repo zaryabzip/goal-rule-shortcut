@@ -243,7 +243,8 @@ tests/            CPU tests: python -m unittest discover -s tests
 results/          raw outputs and analyses of every run; MANIFEST.md
 experiments/      the original toy and realenv scripts (history; experiments/toy/GUIDE.md maps them)
 docs/             design, plan, notes, Codex reviews, run logs
-legacy/           the October course pipeline, unchanged
+legacy/           everything before this pipeline: the October course pipeline, and the full research repo in
+                  legacy/research/ (start with legacy/research/GUIDE.md)
 ```
 
 AI-assisted with Claude Code.

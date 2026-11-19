@@ -1,0 +1,23 @@
+Fetching 11 files:   0%|          | 0/11 [00:00<?, ?it/s]Fetching 11 files: 100%|██████████| 11/11 [00:00<00:00, 3545.21it/s]
+M1p 0 40 7s
+M1p 20 40 332s
+saved runs/mlx_goal/acts_rule/M1p.npz 673s
+M2s 0 40 22s
+M2s 20 40 497s
+saved runs/mlx_goal/acts_rule/M2s.npz 839s
+M2p 0 40 15s
+M2p 20 40 294s
+saved runs/mlx_goal/acts_rule/M2p.npz 561s
+Fetching 11 files:   0%|          | 0/11 [00:00<?, ?it/s]Fetching 11 files: 100%|██████████| 11/11 [00:00<00:00, 2617.13it/s]
+T1s 0 40 14s
+T1s 20 40 280s
+saved runs/mlx_goal/acts_rule/T1s.npz 528s
+T1p 0 40 15s
+T1p 20 40 287s
+saved runs/mlx_goal/acts_rule/T1p.npz 522s
+T2s 0 40 13s
+T2s 20 40 265s
+saved runs/mlx_goal/acts_rule/T2s.npz 493s
+T2p 0 40 12s
+T2p 20 40 290s
+saved runs/mlx_goal/acts_rule/T2p.npz 553s

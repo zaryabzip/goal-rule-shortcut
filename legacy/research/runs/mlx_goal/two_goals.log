@@ -1,0 +1,16 @@
+prompts: 640
+Fetching 11 files:   0%|          | 0/11 [00:00<?, ?it/s]Fetching 11 files:   9%|▉         | 1/11 [00:00<00:05,  1.94it/s]Fetching 11 files:  64%|██████▎   | 7/11 [00:00<00:00, 12.27it/s]Fetching 11 files: 100%|██████████| 11/11 [00:00<00:00, 16.84it/s]Fetching 11 files: 100%|██████████| 11/11 [00:00<00:00, 13.18it/s]
+0 640 319 tokens 2s
+50 640 321 tokens 87s
+100 640 320 tokens 181s
+150 640 333 tokens 289s
+200 640 317 tokens 395s
+250 640 323 tokens 509s
+300 640 316 tokens 645s
+350 640 331 tokens 756s
+400 640 319 tokens 877s
+450 640 319 tokens 982s
+500 640 319 tokens 1086s
+550 640 334 tokens 1193s
+600 640 317 tokens 1308s
+saved acts_two_goals/acts.npz 1396s

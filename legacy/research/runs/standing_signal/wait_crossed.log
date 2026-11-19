@@ -1,0 +1,17 @@
+11:47 skipidypop/standing-footprint-crossed has status "KernelWorkerStatus.QUEUED"
+11:48 skipidypop/standing-footprint-crossed has status "KernelWorkerStatus.QUEUED"
+11:49 skipidypop/standing-footprint-crossed has status "KernelWorkerStatus.RUNNING"
+11:50 skipidypop/standing-footprint-crossed has status "KernelWorkerStatus.RUNNING"
+11:51 skipidypop/standing-footprint-crossed has status "KernelWorkerStatus.RUNNING"
+11:53 skipidypop/standing-footprint-crossed has status "KernelWorkerStatus.RUNNING"
+11:54 skipidypop/standing-footprint-crossed has status "KernelWorkerStatus.RUNNING"
+11:55 skipidypop/standing-footprint-crossed has status "KernelWorkerStatus.RUNNING"
+11:56 skipidypop/standing-footprint-crossed has status "KernelWorkerStatus.RUNNING"
+11:57 skipidypop/standing-footprint-crossed has status "KernelWorkerStatus.COMPLETE"
+Kernel log downloaded to runs/standing_signal/pilot_out_crossed/standing-footprint-crossed.log 
+footprint.json
+footprint_00.npz
+footprint_01.npz
+footprint_02.npz
+footprint_03.npz
+standing-footprint-crossed.log

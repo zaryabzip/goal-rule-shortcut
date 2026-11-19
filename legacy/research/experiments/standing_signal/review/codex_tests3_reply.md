@@ -1,0 +1,17 @@
+No obvious kernel crash found. Ranked issues:
+
+1. **Test 2’s natural-range claim is false.** `TESTS3_DESIGN.md:29`, `causal_src.py:109–113`: `h−PF` generally lies outside the clean–cut line segment; rescaled controls can exceed their observed projected footprints. **Fix before running:** match all three projected deltas downward to the per-position minimum projection norm. Describe them as norm-bounded interventions; only `h−αF`, `0≤α≤1`, guarantees interpolation.
+
+2. **Test 2’s controls match size, but cannot establish goal-specific use.** `causal_src.py:113`, `analyze_tests.py:119`: greater captured goal norm cannot win simply through a larger applied delta—the controls already match that norm. However, weak material/random projections get amplified, potentially making them less fair controls. **Fix:** use downward matching above, require goal to beat random too, and retain unscaled projections as secondary results. Passing supports sensitivity to this projected component, not uniquely a goal representation.
+
+3. **Incomplete runs can still PASS.** `causal_src.py:121–122,151–154`, `analyze_tests.py:98,119`: timeout/errors silently reduce the primary sample. **Fix:** require all 28 expected goalx keys, finite scores and 28 clusters before issuing PASS. Also, `analyze_tests.py:122` manufactures an enormous “share of full” when the full effect is nonnegative; report that ratio as undefined instead.
+
+4. **Test 3’s interval formula is reasonable; independence is questionable.** `analyze_rule.py:70–81`: holding out entire domains correctly prevents direct domain leakage, and pooling variants/sets within domain-family is sensible. But overlapping fitted consensuses couple cluster scores; the 40-cluster t interval ignores fitting uncertainty and possible domain dependence. **Fix:** refit LODO inside a family-cluster bootstrap and show domain-level sensitivity. The ±0.03/90% TOST rule is mathematically appropriate for a prespecified practical margin, not proof of zero signal. At `:83–85`, report equivalence and positivity separately: both can hold.
+
+5. **Test 1’s neutral sentence is useful but weakly matched.** `build_tests.py:32–40`: it is added retrospectively to fixed transcripts and redundantly describes files later observed. Thus goal–neutral differences can reflect relevance/redundancy and sentence position. **Fix:** qualify the result as transfer on augmented, teacher-forced transcripts; add matched neutral controls before making a broad specificity claim.
+
+6. **The look-alike check can pass through low power.** `analyze_tests.py:83–89`: failure to detect DC−DH is not evidence of similarity, and comparison against an uncertain DS−DH estimate is unstable. **Fix:** prespecify a practical equivalence margin for DC−DH; require a meaningful DS−DH effect before interpreting relative patterning.
+
+Implementation checks: subtraction indexing, float32 projections and `[a,b,s0,e0]` masking look correct. Device transfers accommodate sharding. Prefill-only generation is coherent with caching; explicitly set `use_cache=True` (`causal_src.py:99`). It measures a prompt intervention, not the teacher-forced “all positions” intervention.
+
+Inputs contain 28 distinct goalx clusters and eight verdict runs, with valid score indices. One documented mismatch: `build_causal.py:94` omits the first command token for `dates_00`, despite line 6 promising inclusion. No edits or model runs.

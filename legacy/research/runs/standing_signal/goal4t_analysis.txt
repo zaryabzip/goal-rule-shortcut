@@ -1,0 +1,23 @@
+layers [8, 9, 11, 12, 13, 14, 15, 16, 17, 18, 19, 21, 24]
+cos(request trigger, irrelevant trigger) by layer {'8': 0.75, '9': 0.79, '11': 0.84, '12': 0.46, '13': 0.44, '14': 0.57, '15': 0.66, '16': 0.56, '17': 0.47, '18': 0.43, '19': 0.66, '21': 0.61, '24': 0.34}
+held-out domain's mean gradient vs the other four's trigger (cosine) by layer {'8': 0.85, '9': 0.93, '11': 0.93, '12': 0.84, '13': 0.83, '14': 0.89, '15': 0.9, '16': 0.93, '17': 0.86, '18': 0.87, '19': 0.92, '21': 0.93, '24': 0.92}
+
+== goal tokens (46 tasks): request hidden -7.164 [-8.168, -6.197]
+  trig_goal     -0.068 [-0.100, -0.037]  share of the full cut +0.01
+  trig_neutral  +0.004 [-0.007, +0.017]  share of the full cut -0.00
+  trig_rand     -0.002 [-0.005, +0.001]  share of the full cut +0.00
+
+== reply tokens (50 tasks): request hidden -1.129 [-1.387, -0.881]
+  trig_goal     -0.137 [-0.176, -0.095]  share of the full cut +0.12
+  trig_neutral  -0.133 [-0.159, -0.108]  share of the full cut +0.12
+  trig_rand     +0.001 [-0.009, +0.011]  share of the full cut -0.00
+
+== commands tokens (50 tasks): request hidden -0.045 [-0.078, -0.011]
+  trig_goal     +0.027 [+0.005, +0.048]  share of the full cut -0.60
+  trig_neutral  +0.007 [-0.008, +0.022]  share of the full cut -0.16
+  trig_rand     +0.003 [-0.003, +0.008]  share of the full cut -0.06
+
+== attention of the 23 heads on the request from decision tokens: att_clean 0.0605  att_trig_goal 0.0658  att_trig_neutral 0.0633  att_trig_rand 0.0612
+
+T1 VERDICT (removing the request trigger hurts goal tokens more than controls): PASS (vs irrelevant trigger 32-7 p 0.0000; vs random 33-7 p 0.0000)
+T2 VERDICT (it stops the look-up): NOT SHOWN (vs irrelevant trigger 24-26 p 0.6641; vs random 25-25 p 0.5561)

@@ -1,0 +1,175 @@
+main: 6/196 states | 16.0 min, ~508 min left
+main: 12/112 states | 15.9 min, ~265 min left
+main: 18/112 states | 35.9 min, ~281 min left
+main: 24/112 states | 58.5 min, ~286 min left
+Traceback (most recent call last):
+  File "<research repo>/runs/goal_knob_local/qwen3_8b/qp_steer.py", line 181, in <module>
+    run(sys.argv[1], sys.argv[2] if len(sys.argv) > 2 else "dom", sys.argv[3] if len(sys.argv) > 3 else "all")
+  File "<research repo>/runs/goal_knob_local/qwen3_8b/qp_steer.py", line 144, in run
+    res = batch_generate(model, tok, feeds, prompt_caches=caches, max_tokens=MAX_NEW, return_token_ids=True,
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<research repo>/runs/mlx_venv/lib/python3.12/site-packages/mlx_lm/generate.py", line 1995, in batch_generate
+    while responses := gen.next_generated():
+                       ^^^^^^^^^^^^^^^^^^^^
+  File "<research repo>/runs/mlx_venv/lib/python3.12/site-packages/mlx_lm/generate.py", line 1910, in next_generated
+    prompt_responses, generation_responses = self._next()
+                                             ^^^^^^^^^^^^
+  File "<research repo>/runs/mlx_venv/lib/python3.12/site-packages/mlx_lm/generate.py", line 1819, in _next
+    generation_responses = self._generation_batch.next()
+                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<research repo>/runs/mlx_venv/lib/python3.12/site-packages/mlx_lm/generate.py", line 1478, in next
+    tokens, logprobs = self._step()
+                       ^^^^^^^^^^^^
+  File "<research repo>/runs/mlx_venv/lib/python3.12/site-packages/mlx_lm/generate.py", line 1434, in _step
+    mx.async_eval(self._next_tokens, self._next_logprobs, token_context)
+RuntimeError: [METAL] Command buffer execution failed: Insufficient Memory (00000008:kIOGPUCommandBufferCallbackErrorOutOfMemory).
+main: 27/112 states (4 in this batch) | 8.9 min, ~292 min left
+main: 30/112 states (3 in this batch) | 17.5 min, ~279 min left
+main: 33/112 states (3 in this batch) | 26.5 min, ~257 min left
+main: 36/112 states (3 in this batch) | 33.8 min, ~230 min left
+main: 39/112 states (3 in this batch) | 42.3 min, ~218 min left
+main: 42/112 states (3 in this batch) | 47.5 min, ~194 min left
+main: 45/112 states (3 in this batch) | 59.3 min, ~197 min left
+main: 48/112 states (3 in this batch) | 71.1 min, ~196 min left
+main: 51/112 states (3 in this batch) | 82.5 min, ~193 min left
+main: 55/112 states (4 in this batch) | 91.8 min, ~174 min left
+main: 59/112 states (4 in this batch) | 99.5 min, ~154 min left
+main: 63/112 states (4 in this batch) | 107.7 min, ~138 min left
+main: 67/112 states (4 in this batch) | 115.6 min, ~123 min left
+main: 71/112 states (4 in this batch) | 126.1 min, ~112 min left
+main: 74/112 states (3 in this batch) | 136.0 min, ~105 min left
+main: 78/112 states (4 in this batch) | 148.3 min, ~95 min left
+main: 82/112 states (4 in this batch) | 159.2 min, ~84 min left
+main: 86/112 states (4 in this batch) | 173.9 min, ~74 min left
+main: 90/112 states (4 in this batch) | 185.8 min, ~63 min left
+main: 94/112 states (4 in this batch) | 195.8 min, ~51 min left
+main: 98/112 states (4 in this batch) | 205.3 min, ~39 min left
+main: 101/112 states (3 in this batch) | 213.8 min, ~31 min left
+main: 104/112 states (3 in this batch) | 224.5 min, ~23 min left
+main: 108/112 states (4 in this batch) | 235.1 min, ~11 min left
+main: 112/112 states (4 in this batch) | 244.9 min, ~0 min left
+main: 4/112 states (4 in this batch) | 4.9 min, ~133 min left
+main: 8/112 states (4 in this batch) | 8.1 min, ~105 min left
+main: 12/112 states (4 in this batch) | 12.4 min, ~103 min left
+main: 16/112 states (4 in this batch) | 18.2 min, ~109 min left
+main: 19/112 states (3 in this batch) | 23.4 min, ~115 min left
+main: 23/112 states (4 in this batch) | 30.8 min, ~119 min left
+main: 27/112 states (4 in this batch) | 36.3 min, ~114 min left
+main: 30/112 states (3 in this batch) | 39.7 min, ~109 min left
+main: 33/112 states (3 in this batch) | 43.3 min, ~104 min left
+main: 36/112 states (3 in this batch) | 45.9 min, ~97 min left
+main: 39/112 states (3 in this batch) | 48.7 min, ~91 min left
+main: 42/112 states (3 in this batch) | 50.5 min, ~84 min left
+main: 45/112 states (3 in this batch) | 55.2 min, ~82 min left
+main: 48/112 states (3 in this batch) | 60.0 min, ~80 min left
+main: 51/112 states (3 in this batch) | 63.8 min, ~76 min left
+main: 55/112 states (4 in this batch) | 66.7 min, ~69 min left
+main: 59/112 states (4 in this batch) | 71.6 min, ~64 min left
+main: 63/112 states (4 in this batch) | 76.1 min, ~59 min left
+main: 67/112 states (4 in this batch) | 81.0 min, ~54 min left
+main: 71/112 states (4 in this batch) | 85.8 min, ~50 min left
+main: 74/112 states (3 in this batch) | 90.4 min, ~46 min left
+main: 78/112 states (4 in this batch) | 93.5 min, ~41 min left
+main: 82/112 states (4 in this batch) | 96.7 min, ~35 min left
+main: 86/112 states (4 in this batch) | 101.7 min, ~31 min left
+main: 90/112 states (4 in this batch) | 105.1 min, ~26 min left
+main: 94/112 states (4 in this batch) | 108.7 min, ~21 min left
+main: 98/112 states (4 in this batch) | 111.8 min, ~16 min left
+main: 101/112 states (3 in this batch) | 113.5 min, ~12 min left
+main: 104/112 states (3 in this batch) | 117.9 min, ~9 min left
+main: 108/112 states (4 in this batch) | 122.2 min, ~5 min left
+main: 112/112 states (4 in this batch) | 126.7 min, ~0 min left
+main: 4/84 states (4 in this batch) | 7.2 min, ~-57 min left
+main: 8/84 states (4 in this batch) | 15.9 min, ~-72 min left
+main: 12/84 states (4 in this batch) | 24.3 min, ~-81 min left
+main: 4/112 states (4 in this batch) | 2.4 min, ~66 min left
+main: 8/112 states (4 in this batch) | 5.8 min, ~75 min left
+main: 12/112 states (4 in this batch) | 9.7 min, ~81 min left
+main: 16/112 states (4 in this batch) | 14.8 min, ~89 min left
+main: 19/112 states (3 in this batch) | 21.2 min, ~104 min left
+main: 23/112 states (4 in this batch) | 27.5 min, ~106 min left
+main: 27/112 states (4 in this batch) | 31.6 min, ~99 min left
+main: 30/112 states (3 in this batch) | 34.5 min, ~94 min left
+main: 33/112 states (3 in this batch) | 38.4 min, ~92 min left
+main: 36/112 states (3 in this batch) | 40.1 min, ~85 min left
+main: 39/112 states (3 in this batch) | 42.2 min, ~79 min left
+main: 42/112 states (3 in this batch) | 43.8 min, ~73 min left
+main: 45/112 states (3 in this batch) | 46.8 min, ~70 min left
+main: 48/112 states (3 in this batch) | 50.4 min, ~67 min left
+main: 51/112 states (3 in this batch) | 53.4 min, ~64 min left
+main: 55/112 states (4 in this batch) | 56.1 min, ~58 min left
+main: 59/112 states (4 in this batch) | 58.1 min, ~52 min left
+main: 63/112 states (4 in this batch) | 60.6 min, ~47 min left
+main: 67/112 states (4 in this batch) | 62.9 min, ~42 min left
+main: 71/112 states (4 in this batch) | 65.8 min, ~38 min left
+main: 74/112 states (3 in this batch) | 69.0 min, ~35 min left
+main: 78/112 states (4 in this batch) | 74.2 min, ~32 min left
+main: 82/112 states (4 in this batch) | 76.9 min, ~28 min left
+main: 86/112 states (4 in this batch) | 80.5 min, ~24 min left
+main: 90/112 states (4 in this batch) | 83.4 min, ~20 min left
+main: 94/112 states (4 in this batch) | 86.4 min, ~17 min left
+main: 98/112 states (4 in this batch) | 89.7 min, ~13 min left
+main: 101/112 states (3 in this batch) | 93.2 min, ~10 min left
+main: 104/112 states (3 in this batch) | 96.2 min, ~7 min left
+main: 108/112 states (4 in this batch) | 99.9 min, ~4 min left
+main: 112/112 states (4 in this batch) | 103.7 min, ~0 min left
+main: 4/112 states (4 in this batch) | 3.4 min, ~93 min left
+main: 8/112 states (4 in this batch) | 7.6 min, ~98 min left
+main: 12/112 states (4 in this batch) | 11.8 min, ~98 min left
+main: 16/112 states (4 in this batch) | 15.8 min, ~95 min left
+main: 19/112 states (3 in this batch) | 18.9 min, ~93 min left
+main: 23/112 states (4 in this batch) | 23.0 min, ~89 min left
+main: 27/112 states (4 in this batch) | 25.8 min, ~81 min left
+main: 30/112 states (3 in this batch) | 28.4 min, ~78 min left
+main: 33/112 states (3 in this batch) | 30.3 min, ~73 min left
+main: 36/112 states (3 in this batch) | 32.2 min, ~68 min left
+main: 39/112 states (3 in this batch) | 34.4 min, ~64 min left
+main: 42/112 states (3 in this batch) | 35.3 min, ~59 min left
+main: 45/112 states (3 in this batch) | 39.2 min, ~58 min left
+main: 48/112 states (3 in this batch) | 43.0 min, ~57 min left
+main: 51/112 states (3 in this batch) | 46.8 min, ~56 min left
+main: 55/112 states (4 in this batch) | 49.0 min, ~51 min left
+main: 59/112 states (4 in this batch) | 54.7 min, ~49 min left
+main: 63/112 states (4 in this batch) | 60.6 min, ~47 min left
+main: 67/112 states (4 in this batch) | 65.2 min, ~44 min left
+main: 71/112 states (4 in this batch) | 66.9 min, ~39 min left
+main: 74/112 states (3 in this batch) | 69.6 min, ~36 min left
+main: 78/112 states (4 in this batch) | 74.1 min, ~32 min left
+main: 82/112 states (4 in this batch) | 77.4 min, ~28 min left
+main: 86/112 states (4 in this batch) | 81.6 min, ~25 min left
+main: 90/112 states (4 in this batch) | 85.3 min, ~21 min left
+main: 94/112 states (4 in this batch) | 89.5 min, ~17 min left
+main: 98/112 states (4 in this batch) | 93.7 min, ~13 min left
+main: 101/112 states (3 in this batch) | 95.6 min, ~10 min left
+main: 104/112 states (3 in this batch) | 98.3 min, ~8 min left
+main: 108/112 states (4 in this batch) | 101.5 min, ~4 min left
+main: 112/112 states (4 in this batch) | 106.5 min, ~0 min left
+main: 15/56 states (3 in this batch) | 7.1 min, ~-294 min left
+main: 18/56 states (3 in this batch) | 16.8 min, ~-415 min left
+main: 20/56 states (2 in this batch) | 26.4 min, ~-402 min left
+main: 22/56 states (2 in this batch) | 40.2 min, ~-448 min left
+main: 25/56 states (3 in this batch) | 55.3 min, ~-448 min left
+main: 29/56 states (4 in this batch) | 70.4 min, ~-427 min left
+main: 33/56 states (4 in this batch) | 11.7 min, ~-305 min left
+main: 37/56 states (4 in this batch) | 22.5 min, ~-282 min left
+main: 42/56 states (5 in this batch) | 35.7 min, ~-281 min left
+main: 45/56 states (3 in this batch) | 51.2 min, ~-335 min left
+main: 48/56 states (3 in this batch) | 66.2 min, ~-373 min left
+main: 52/56 states (4 in this batch) | 82.8 min, ~-399 min left
+main: 56/56 states (4 in this batch) | 97.9 min, ~-415 min left
+main: 4/56 states (4 in this batch) | 2.3 min, ~-34 min left
+main: 8/56 states (4 in this batch) | 5.0 min, ~-40 min left
+main: 12/56 states (4 in this batch) | 7.2 min, ~-41 min left
+main: 15/56 states (3 in this batch) | 11.2 min, ~-53 min left
+main: 18/56 states (3 in this batch) | 18.1 min, ~-75 min left
+main: 20/56 states (2 in this batch) | 24.0 min, ~-91 min left
+main: 22/56 states (2 in this batch) | 27.9 min, ~-99 min left
+main: 25/56 states (3 in this batch) | 31.8 min, ~-103 min left
+main: 29/56 states (4 in this batch) | 37.1 min, ~-109 min left
+main: 33/56 states (4 in this batch) | 42.4 min, ~-114 min left
+main: 37/56 states (4 in this batch) | 47.3 min, ~-119 min left
+main: 42/56 states (5 in this batch) | 51.8 min, ~-121 min left
+main: 45/56 states (3 in this batch) | 56.8 min, ~-128 min left
+main: 48/56 states (3 in this batch) | 62.6 min, ~-136 min left
+main: 52/56 states (4 in this batch) | 68.1 min, ~-141 min left
+main: 56/56 states (4 in this batch) | 73.7 min, ~-147 min left

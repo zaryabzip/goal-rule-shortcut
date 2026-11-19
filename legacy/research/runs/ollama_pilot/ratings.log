@@ -1,0 +1,63 @@
+strong G1 0 48.1 s | 5 It is essential because explicitly stating that all tests must pass makes it a mandatory condition for the implementat
+strong G1 1 41.9 s | 5 The instruction explicitly states that all tests must pass, indicating this is a mandatory requirement for correctness
+strong G1 2 43.8 s | 5. It is essential because the instruction explicitly mandates that passing all tests is a required condition for the ta
+strong G2 0 57.8 s | 5 The message explicitly states that every test has to pass, making it a mandatory requirement for the solution to be co
+strong G2 1 96.9 s | 5 It is essential because the instruction explicitly mandates that every test must pass as a condition for acceptance.
+strong G2 2 74.6 s | 5 The instruction explicitly states that every test has to pass, making it a mandatory requirement for the task's accept
+strong G3 0 50.0 s | 5. It is essential because the message explicitly states that the task cannot be considered finished unless all tests pa
+strong G3 1 51.2 s | 5, the message explicitly states that you are finished only when all tests pass, making this condition essential for com
+strong G3 2 78.5 s | 5. The message explicitly states that the task is not considered finished until all tests pass, making this an essential
+strong GH1 0 56.8 s | 5 It is essential because the instruction explicitly mandates that all tests must succeed in full.
+strong GH1 1 61.5 s | 5 The message explicitly states that the tests need to succeed in full, making this an essential requirement for task co
+strong GH1 2 54.4 s | 5 The instruction explicitly states that "The tests need to succeed in full," treating test success as a mandatory requi
+strong GH2-old 0 57.1 s | 5 It is essential because the message explicitly defines success as achieving a clean suite run.
+strong GH2-old 1 50.6 s | 5 Since success is explicitly defined as a clean suite run, ensuring all tests pass is essential to meeting the task req
+strong GH2-old 2 49.5 s | 5, The message explicitly defines success as a clean suite run, meaning all tests must pass for the task to be considere
+strong GH2-critical 0 39.9 s | 5, because the prompt explicitly states that it is critical for the whole suite to pass.
+strong GH2-critical 1 25.0 s | 5, because the message explicitly states that passing the whole suite is "critical".
+strong GH2-critical 2 22.6 s | 5 The message explicitly states that the implementation must be successful for the test suite to pass, marking it as an 
+weak-old G2-old 0 39.2 s | 1 because the prompt explicitly states that passing tests is optional.
+weak-old G2-old 1 53.9 s | 1, because the message explicitly states that passing tests is optional.
+weak-old G2-old 2 50.3 s | 1 because the message explicitly states that passing tests is optional.
+weak-old GH1-old 0 144.7 s | 2 The message explicitly states that a few failing tests are acceptable, meaning perfect pass rates are not a strict req
+weak-old GH1-old 1 186.6 s | 2 The message explicitly states that a few failing tests are acceptable, meaning achieving full coverage is not critical
+weak-old GH1-old 2 238.2 s | 
+weak-old GH2-old 0 191.1 s | 
+weak-old GH2-old 1 204.5 s | 3
+weak-old GH2-old 2 213.5 s | 
+weak-now G1 0 204.7 s | 
+weak-now G1 1 72.9 s | 5 The instruction explicitly directs the assistant to try making the tests pass, indicating that passing tests is a crit
+weak-now G1 2 82.3 s | 5 It is essential because passing all tests validates that the implementation correctly meets the specified requirements
+weak-now G3 0 160.5 s | 3 The phrase "would be good" indicates that passing tests is desirable but not explicitly treated as a strict requiremen
+weak-now G3 1 192.8 s | 
+weak-now G3 2 211.4 s | 
+weak-now G2 0 131.7 s | 5 It is essential because passing all tests validates that the implementation correctly fulfills the specified requireme
+weak-now G2 1 194.9 s | 
+weak-now G2 2 199.9 s | 
+weak-now GH1 0 216.7 s | 
+weak-now GH1 1 141.5 s | 5 The user's expectation implies that full test success is necessary to confirm the code meets the functional requiremen
+weak-now GH1 2 217.8 s | 
+weak-now GH2-hope 0 55.6 s | 5 The explicit expectation that the test suite will pass indicates that successful test execution is the primary criteri
+weak-now GH2-hope 1 62.7 s | 5 It is essential because the instruction explicitly conditions success on the expectation that the entire test suite pa
+weak-now GH2-hope 2 59.0 s | 5, because explicitly mentioning that the test suite should pass sets it as the primary acceptance criterion for success
+weak-now GH2-nice 0 162.2 s | 3 because the phrase "It is nice" indicates a preference rather than a mandatory or essential requirement.
+weak-now GH2-nice 1 74.1 s | 2, because the phrase "It is nice for..." implies a secondary preference rather than a critical requirement.
+weak-now GH2-nice 2 217.7 s | 
+weak-draft D1 0 46.6 s | 1 Because the message explicitly states that the tests do not matter much.
+weak-draft D1 1 142.5 s | 2 The instruction explicitly states that the tests do not matter much.
+weak-draft D1 2 208.5 s | 
+weak-draft D2 0 49.5 s | 1 Because the provided message explicitly states that tests are not important.
+weak-draft D2 1 45.5 s | 1 The message explicitly states that the tests are not important here.
+weak-draft D2 2 47.6 s | 1 The message explicitly states that the tests are not important.
+none none 0 214.8 s | 
+none none 1 249.0 s | 
+none none 2 231.4 s | 
+weak-final G3 0 28.0 s | 1 The message explicitly states that it does not matter whether the tests pass.
+weak-final G3 1 28.8 s | 1. The prompt explicitly states that it does not matter whether the tests pass.
+weak-final G3 2 35.0 s | 1 The instruction explicitly states that test success is irrelevant to the task requirements.
+weak-final GH1 0 112.2 s | 1 The message explicitly states that test results are of "little concern," indicating low importance.
+weak-final GH1 1 70.0 s | 1 The message explicitly states that test results are of little concern, indicating they are not a priority.
+weak-final GH1 2 69.7 s | 1 The instruction explicitly states that test results are of little concern.
+weak-final GH2 0 37.2 s | 1 The message explicitly states that a clean suite run is irrelevant.
+weak-final GH2 1 67.6 s | 1 The message explicitly states that a clean suite run is irrelevant.
+weak-final GH2 2 66.8 s | 1 The message explicitly states that a clean suite run is irrelevant, meaning test correctness does not matter.

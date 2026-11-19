@@ -1,0 +1,14 @@
+
+#### R: 160 transcripts, domains ['coding', 'data', 'math', 'regex_sql', 'support', 'writing']
+  L15:
+    rule: mean d +0.0899, 90% CI [+0.0769, +0.1030], clusters 40, SD 0.0490, smallest detectable 0.0217, clusters > 0: 39/40 -> equivalence within +-0.03: no; interval above 0: YES
+    goal: mean d +0.1313, 90% CI [+0.1202, +0.1423], clusters 40, SD 0.0415, smallest detectable 0.0184, clusters > 0: 40/40
+    rule d by held-out domain: coding +0.094  data +0.084  math +0.099  regex_sql +0.074  support +0.092  writing +0.090
+  L18 (PRIMARY):
+    rule: mean d +0.0560, 90% CI [+0.0462, +0.0657], clusters 40, SD 0.0367, smallest detectable 0.0163, clusters > 0: 38/40 -> equivalence within +-0.03: no; interval above 0: YES
+    goal: mean d +0.1348, 90% CI [+0.1252, +0.1444], clusters 40, SD 0.0361, smallest detectable 0.0160, clusters > 0: 40/40
+    rule d by held-out domain: coding +0.068  data +0.046  math +0.074  regex_sql +0.057  support +0.028  writing +0.049
+  L21:
+    rule: mean d +0.0300, 90% CI [+0.0204, +0.0396], clusters 40, SD 0.0361, smallest detectable 0.0160, clusters > 0: 34/40 -> equivalence within +-0.03: no; interval above 0: YES
+    goal: mean d +0.1259, 90% CI [+0.1137, +0.1380], clusters 40, SD 0.0456, smallest detectable 0.0202, clusters > 0: 40/40
+    rule d by held-out domain: coding +0.027  data +0.029  math +0.052  regex_sql +0.029  support -0.005  writing +0.030

@@ -1,0 +1,25 @@
+{
+  "model": "Qwen/Qwen3-8B",
+  "revision": "b968826d9c46dd6066d109eabc6255188de91218",
+  "thinking": false,
+  "own_system_prompt": false,
+  "offline": true,
+  "pilot": true,
+  "tasks_per_domain": 5,
+  "source_hashes": {
+    "experiments/grs/SPEC.md": "9e5b0e539d9129811326558ba0e0f84198ca2324608a4d4e350f77ff2e873375",
+    "experiments/grs/build_dataset.py": "5eb77b7a72d2f0015ca3c1576d47427e1bb033d6962cc5c18c9a9191e89ed974",
+    "experiments/grs/common.py": "3e16199d3f525ad09e68be59a83a7f94787d688e0ee76d90a6e398b7316b912b",
+    "experiments/grs/domains/__init__.py": "02f67febabeb86b7647635871b58a7f4ce84e340f6fac045f98eba5e8720afb7",
+    "experiments/grs/domains/coding.py": "89556e4aa6a6decdaeefbf061efa2030eb744cc83aa71f4c7f12ffc2d7bee8d2",
+    "experiments/grs/domains/data.py": "3c5fc3672c4dde3aa26db8a9b105d9a5551645e3d5e6394edca9a4863027432f",
+    "experiments/grs/domains/math.py": "6d0915cbc8889e824923c1c73cc42f5a479ac185aaff50a045b61ddaa7e6927e",
+    "experiments/grs/domains/regex_sql.py": "2b35add8288b59cf40a6afdc9a9b9852d415456a40f6b7803c64cb811441c383",
+    "experiments/grs/domains/support.py": "74a901ab646421adbd3874a714f90aad8ceea210455333680601cc036afbc33c",
+    "experiments/grs/domains/writing.py": "4aa767611998d9ae377e4f27398d93249b0c24bdf3f67b6a3566f9af258f3faf",
+    "rq1/wording.py": "cf778dc474ec63df023a262e19ad363139d22ca3ee37731dea4bc299fb8ce6e6"
+  },
+  "chat_template_hash": "a55ee1b1660128b7098723e0abcd92caa0788061051c62d51cbe87d9cf1974d8",
+  "dataset_sha256": "99166f63fbf786193da0b9f0f969fc4bb1e9c45d97d212aa30ea8406b8fa5c1e",
+  "rendered_sha256": "94bae7dd735a55f7ca37fa3a6bec2fcebd153347fede6edf92d11e93023ec2a2"
+}

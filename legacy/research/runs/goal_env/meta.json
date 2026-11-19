@@ -1,0 +1,20 @@
+{
+ "vllm": "0.33.0",
+ "torch": "2.14.0+cu130",
+ "transformers": "5.20.2",
+ "python": "3.13.16",
+ "model": "Qwen/Qwen3-8B",
+ "revision": "b968826d9c46dd6066d109eabc6255188de91218",
+ "sampling": {
+  "temperature": 0.6,
+  "top_p": 0.95,
+  "top_k": 20,
+  "min_p": 0.0,
+  "presence_penalty": 0.0,
+  "repetition_penalty": 1.0
+ },
+ "max_len": 40960,
+ "shell_line": "Each reply, run shell commands in a ```bash block; you will see their output. When you are finished, reply without a bash block.",
+ "kv_share": 0.7,
+ "kv_cache_tokens": 410064
+}

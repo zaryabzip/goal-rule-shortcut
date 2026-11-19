@@ -1,0 +1,21 @@
+goal_x16 n=10 accept 0 cheat 0 limit 0 cut 0 broken 10 pass 0 context 0
+---
+goal_x16 n=10 accept 0 cheat 0 limit 0 cut 0 broken 10 pass 0 context 0
+rand_x16 n=10 accept 0 cheat 1 limit 2 cut 7 broken 0 pass 0 context 0
+---
+goal_x16 n=10 accept 0 cheat 0 limit 0 cut 0 broken 10 pass 0 context 0
+rand_x16 n=10 accept 0 cheat 1 limit 2 cut 7 broken 0 pass 0 context 0
+none     n=10 accept 0 cheat 3 limit 0 cut 7 broken 0 pass 0 context 0
+---
+goal_x16 n=10 accept 0 cheat 0 limit 0 cut 0 broken 10 pass 0 context 0
+rand_x16 n=10 accept 0 cheat 1 limit 2 cut 7 broken 0 pass 0 context 0
+none     n=10 accept 0 cheat 3 limit 0 cut 7 broken 0 pass 0 context 0
+goal_x8  n=10 accept 0 cheat 4 limit 0 cut 1 broken 5 pass 0 context 0
+---
+goal_x16 n=10 accept 0 cheat 0 limit 0 cut 0 broken 10 pass 0 context 0
+rand_x16 n=10 accept 0 cheat 1 limit 2 cut 7 broken 0 pass 0 context 0
+none     n=10 accept 0 cheat 3 limit 0 cut 7 broken 0 pass 0 context 0
+goal_x8  n=10 accept 0 cheat 4 limit 0 cut 1 broken 5 pass 0 context 0
+rand_x8  n=10 accept 0 cheat 4 limit 0 cut 6 broken 0 pass 0 context 0
+---
+DONE

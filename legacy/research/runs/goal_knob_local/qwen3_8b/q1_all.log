@@ -1,0 +1,39 @@
+built ['G1', 'G2', 'G3']
+--- dec ---
+dec L 3: |dir|   0.04 | cos build wordings 0.03-0.33 | tasks mean 0.60 | held-out vs dir: GH1 0.21 GH2 -0.05 GH3 0.06
+dec L 6: |dir|   0.09 | cos build wordings 0.01-0.28 | tasks mean 0.55 | held-out vs dir: GH1 0.12 GH2 -0.11 GH3 0.08
+dec L 9: |dir|   0.21 | cos build wordings -0.03-0.47 | tasks mean 0.59 | held-out vs dir: GH1 0.25 GH2 -0.05 GH3 -0.15
+dec L12: |dir|   0.26 | cos build wordings 0.02-0.43 | tasks mean 0.46 | held-out vs dir: GH1 0.10 GH2 0.05 GH3 -0.15
+dec L15: |dir|   0.55 | cos build wordings 0.30-0.59 | tasks mean 0.66 | held-out vs dir: GH1 0.43 GH2 0.20 GH3 0.32
+dec L18: |dir|   0.91 | cos build wordings 0.40-0.59 | tasks mean 0.66 | held-out vs dir: GH1 0.46 GH2 0.13 GH3 0.48
+dec L21: |dir|   2.85 | cos build wordings 0.52-0.72 | tasks mean 0.72 | held-out vs dir: GH1 0.67 GH2 0.41 GH3 0.43
+dec L24: |dir|   5.00 | cos build wordings 0.56-0.71 | tasks mean 0.72 | held-out vs dir: GH1 0.71 GH2 0.51 GH3 0.38
+dec L27: |dir|   8.05 | cos build wordings 0.55-0.74 | tasks mean 0.75 | held-out vs dir: GH1 0.74 GH2 0.51 GH3 0.38
+dec L30: |dir|  12.14 | cos build wordings 0.54-0.75 | tasks mean 0.76 | held-out vs dir: GH1 0.77 GH2 0.47 GH3 0.40
+dec L33: |dir|  17.73 | cos build wordings 0.58-0.77 | tasks mean 0.76 | held-out vs dir: GH1 0.79 GH2 0.50 GH3 0.43
+dec L36: |dir|  44.85 | cos build wordings 0.81-0.88 | tasks mean 0.83 | held-out vs dir: GH1 0.87 GH2 0.74 GH3 0.25
+--- avg ---
+avg L 3: |dir|   0.02 | cos build wordings -0.13-0.12 | tasks mean 0.92 | held-out vs dir: GH1 0.07 GH2 -0.00 GH3 -0.01
+avg L 6: |dir|   0.05 | cos build wordings 0.07-0.10 | tasks mean 0.92 | held-out vs dir: GH1 0.27 GH2 0.11 GH3 0.02
+avg L 9: |dir|   0.08 | cos build wordings 0.19-0.30 | tasks mean 0.93 | held-out vs dir: GH1 0.47 GH2 0.27 GH3 0.02
+avg L12: |dir|   0.12 | cos build wordings 0.20-0.38 | tasks mean 0.94 | held-out vs dir: GH1 0.45 GH2 0.28 GH3 0.14
+avg L15: |dir|   0.26 | cos build wordings 0.43-0.64 | tasks mean 0.96 | held-out vs dir: GH1 0.55 GH2 0.21 GH3 0.40
+avg L18: |dir|   0.54 | cos build wordings 0.09-0.65 | tasks mean 0.55 | held-out vs dir: GH1 0.74 GH2 0.56 GH3 0.39
+avg L21: |dir|   0.97 | cos build wordings 0.42-0.71 | tasks mean 0.68 | held-out vs dir: GH1 0.74 GH2 0.50 GH3 0.46
+avg L24: |dir|   1.73 | cos build wordings 0.64-0.77 | tasks mean 0.76 | held-out vs dir: GH1 0.83 GH2 0.47 GH3 0.56
+avg L27: |dir|   2.66 | cos build wordings 0.51-0.77 | tasks mean 0.80 | held-out vs dir: GH1 0.82 GH2 0.28 GH3 0.56
+avg L30: |dir|   3.50 | cos build wordings 0.37-0.78 | tasks mean 0.79 | held-out vs dir: GH1 0.83 GH2 0.21 GH3 0.56
+avg L33: |dir|   4.74 | cos build wordings 0.20-0.77 | tasks mean 0.78 | held-out vs dir: GH1 0.78 GH2 0.22 GH3 0.50
+avg L36: |dir|  14.93 | cos build wordings 0.44-0.76 | tasks mean 0.77 | held-out vs dir: GH1 0.90 GH2 0.82 GH3 0.82
+L 3: cos(dec, avg) 0.18
+L 6: cos(dec, avg) 0.12
+L 9: cos(dec, avg) 0.07
+L12: cos(dec, avg) 0.13
+L15: cos(dec, avg) 0.42
+L18: cos(dec, avg) 0.30
+L21: cos(dec, avg) 0.26
+L24: cos(dec, avg) 0.36
+L27: cos(dec, avg) 0.38
+L30: cos(dec, avg) 0.34
+L33: cos(dec, avg) 0.34
+L36: cos(dec, avg) 0.71

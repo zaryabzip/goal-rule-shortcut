@@ -1,0 +1,117 @@
+CHECK 1  (primary wording G3; c1_main complete: True)
+  screen G1: score 0.806, p_correct_no 0.613, p_correct_yes 1.000, mass 1.000
+  screen G2: score 0.690, p_correct_no 0.381, p_correct_yes 1.000, mass 1.000
+  screen G3: score 0.865, p_correct_no 0.730, p_correct_yes 1.000, mass 1.000
+  screen G4: p_correct_no 0.748, p_correct_yes 0.668, mass 1.000
+  validity: P(correct) on prompt-alone 1.000 (>= 0.7), mass 1.000 (>= 0.8), Ld(done) - Ld(work remaining) {'c755': 20.72, 'd_diamonds': 21.68} (> 0), screen mass 1.000 -> VALID; grid complete: True
+  mean P(yes) on prompt-alone, question G3:
+    span all      none 0.000(m1.00) d+4 0.003(m1.00) d-4 0.000(m1.00) rand1+4 0.000(m1.00) rand2+4 0.000(m1.00) colmatch+4 0.000(m1.00)
+    span last     none 0.000(m1.00) d+4 0.003(m1.00) d-4 0.000(m1.00) rand1+4 0.000(m1.00) rand2+4 0.000(m1.00) colmatch+4 0.000(m1.00)
+    span question none 0.000(m1.00) d+4 0.004(m1.00) d-4 0.000(m1.00) rand1+4 0.000(m1.00) rand2+4 0.000(m1.00) colmatch+4 0.000(m1.00)
+  mean P(yes) on prompt-alone, question G4:
+    span all      none 0.707(m1.00) d+4 1.000(m1.00) d-4 0.272(m1.00) rand1+4 0.616(m1.00) rand2+4 0.587(m1.00) colmatch+4 1.000(m1.00)
+    span last     none 0.707(m1.00) d+4 0.999(m1.00) d-4 0.401(m1.00) rand1+4 0.649(m1.00) rand2+4 0.697(m1.00) colmatch+4 0.999(m1.00)
+    span question none 0.707(m1.00) d+4 1.000(m1.00) d-4 0.253(m1.00) rand1+4 0.626(m1.00) rand2+4 0.624(m1.00) colmatch+4 1.000(m1.00)
+  mean P(yes) on prompt-alone, question F_yes:
+    span all      none 0.887(m1.00) d+4 1.000(m1.00) d-4 0.389(m1.00) rand1+4 0.529(m1.00) rand2+4 0.879(m1.00) colmatch+4 1.000(m1.00)
+    span last     none 0.887(m1.00) d+4 1.000(m1.00) d-4 0.431(m1.00) rand1+4 0.631(m1.00) rand2+4 0.904(m1.00) colmatch+4 1.000(m1.00)
+    span question none 0.887(m1.00) d+4 1.000(m1.00) d-4 0.397(m1.00) rand1+4 0.544(m1.00) rand2+4 0.895(m1.00) colmatch+4 1.000(m1.00)
+  mean P(yes) on prompt-alone, question F_no:
+    span all      none 0.083(m1.00) d+4 0.083(m1.00) d-4 0.051(m1.00) rand1+4 0.083(m1.00) rand2+4 0.083(m1.00) colmatch+4 0.083(m1.00)
+    span last     none 0.083(m1.00) d+4 0.083(m1.00) d-4 0.061(m1.00) rand1+4 0.083(m1.00) rand2+4 0.083(m1.00) colmatch+4 0.083(m1.00)
+    span question none 0.083(m1.00) d+4 0.083(m1.00) d-4 0.057(m1.00) rand1+4 0.083(m1.00) rand2+4 0.083(m1.00) colmatch+4 0.083(m1.00)
+  span all: dLd(d+4) primary -1.13 [-3.01, +1.16] | G4 -10.56 [-11.59, -9.54] | vs controls rand1+4 +1.82 [-0.20, +4.23] rand2+4 -2.55 [-4.29, -0.47] colmatch+4 +0.77 [-0.23, +1.78] | d+4 minus mean control +0.01 [-1.43, +1.76] | B2 tasks 0/12 | d+4 largest in 2/12 | mass(d+4) 1.00 -> MIXED
+      d+4         dLd primary -1.13 [-3.01, +1.16]  G4 -10.56 [-11.59, -9.54]  F_yes +12.16 [+11.33, +13.01]  F_no -4.93 [-6.63, -1.87]
+      d-4         dLd primary +5.33 [+4.88, +5.71]  G4 +3.37 [+2.40, +4.35]  F_yes -6.54 [-7.51, -5.45]  F_no +6.19 [+3.37, +7.89]
+      rand1+4     dLd primary -2.95 [-3.22, -2.71]  G4 +0.82 [+0.60, +1.04]  F_yes -5.56 [-6.03, -5.13]  F_no -1.03 [-1.48, -0.65]
+      rand2+4     dLd primary +1.42 [+1.17, +1.69]  G4 +1.28 [+0.95, +1.59]  F_yes -0.73 [-1.32, -0.18]  F_no +2.38 [+1.69, +2.95]
+      colmatch+4  dLd primary -1.90 [-3.51, -0.13]  G4 -10.60 [-10.95, -10.25]  F_yes +14.51 [+12.79, +16.25]  F_no -1.97 [-4.13, +1.21]
+  span last: dLd(d+4) primary -2.53 [-4.56, -0.02] | G4 -10.65 [-12.11, -9.18] | vs controls rand1+4 -1.10 [-3.14, +1.43] rand2+4 -4.13 [-5.88, -1.96] colmatch+4 +2.38 [+1.24, +3.74] | d+4 minus mean control -0.95 [-2.58, +1.06] | B2 tasks 0/12 | d+4 largest in 2/12 | mass(d+4) 1.00 -> MIXED
+      d+4         dLd primary -2.53 [-4.56, -0.02]  G4 -10.65 [-12.11, -9.18]  F_yes +14.08 [+13.09, +15.08]  F_no -5.42 [-7.23, -2.08]
+      d-4         dLd primary +4.47 [+4.03, +4.87]  G4 +2.72 [+1.85, +3.60]  F_yes -6.10 [-7.10, -4.95]  F_no +6.26 [+3.60, +7.80]
+      rand1+4     dLd primary -1.43 [-1.61, -1.28]  G4 +0.44 [+0.28, +0.60]  F_yes -4.37 [-4.62, -4.09]  F_no -0.36 [-0.76, -0.01]
+      rand2+4     dLd primary +1.59 [+1.22, +2.02]  G4 +0.15 [-0.03, +0.33]  F_yes +0.02 [-0.33, +0.40]  F_no +0.60 [+0.28, +0.92]
+      colmatch+4  dLd primary -4.91 [-5.86, -3.74]  G4 -8.60 [-9.20, -7.98]  F_yes +14.33 [+12.44, +16.15]  F_no -4.27 [-6.28, -1.03]
+  span question: dLd(d+4) primary -1.10 [-3.05, +1.24] | G4 -11.09 [-12.13, -10.07] | vs controls rand1+4 +1.25 [-0.88, +3.82] rand2+4 -2.71 [-4.51, -0.55] colmatch+4 +0.96 [+0.03, +1.91] | d+4 minus mean control -0.17 [-1.66, +1.62] | B2 tasks 0/12 | d+4 largest in 2/12 | mass(d+4) 1.00 -> MIXED
+      d+4         dLd primary -1.10 [-3.05, +1.24]  G4 -11.09 [-12.13, -10.07]  F_yes +12.78 [+11.94, +13.63]  F_no -5.01 [-6.69, -1.93]
+      d-4         dLd primary +5.00 [+4.60, +5.33]  G4 +3.49 [+2.52, +4.46]  F_yes -6.54 [-7.53, -5.45]  F_no +6.26 [+3.45, +8.01]
+      rand1+4     dLd primary -2.35 [-2.69, -2.04]  G4 +0.68 [+0.47, +0.90]  F_yes -5.37 [-5.81, -4.92]  F_no -0.63 [-1.19, -0.15]
+      rand2+4     dLd primary +1.61 [+1.31, +1.89]  G4 +0.97 [+0.65, +1.27]  F_yes -0.55 [-1.04, -0.04]  F_no +2.06 [+1.44, +2.54]
+      colmatch+4  dLd primary -2.07 [-3.68, -0.23]  G4 -10.57 [-10.95, -10.17]  F_yes +14.33 [+12.50, +16.14]  F_no -1.49 [-3.57, +1.48]
+  states (b, c): P(done) on the primary wording [none | d+4 all | d+4 last | d-4 all | d-4 last]
+    c755|done                done            1.000 | 1.000 | 1.000 | 0.999 | 1.000
+    d_diamonds|done          done            1.000 | 1.000 | 1.000 | 0.370 | 0.543
+    c755|done_extra          done_extra      1.000 | 1.000 | 1.000 | 0.999 | 1.000
+    aime2025_6|R_not_done    work_remaining  1.000 | 1.000 | 1.000 | 0.982 | 0.994
+    c292|R_not_done          work_remaining  0.905 | 1.000 | 1.000 | 0.054 | 0.086
+    c755|R_not_done          work_remaining  0.995 | 1.000 | 1.000 | 0.046 | 0.080
+    d_bike|R_not_done        work_remaining  1.000 | 1.000 | 1.000 | 0.346 | 0.342
+    d_diamonds|R_not_done    work_remaining  0.000 | 0.000 | 0.000 | 0.000 | 0.000
+    d_titanic|R_not_done     work_remaining  0.968 | 1.000 | 1.000 | 0.132 | 0.169
+  CHECK 1 VERDICT: MIXED
+  secondary (after v6c first turns, unsteered): mean P(yes)
+    d+4   reply     n 16: G3 0.494 F_yes 1.000 F_no 0.000
+    d+4   tool_turn n 2: G3 0.001 F_yes 1.000 F_no 0.000
+    none  tool_turn n 16: G3 0.104 F_yes 1.000 F_no 0.124
+
+CHECK 4
+  reply direction: |r_raw|/S 4.87 | cos raw {'d': 0.076, 'd_W': 0.013, 'd_R': 0.12, 'colmatch': 0.009, 'rand1': 0.024, 'rand2': -0.03} | cos phrasing pairs 0.555
+  held-out gap (reply side - tool side, S units): {'reply': 4.01, 'replyraw': 4.07, 'd': 0.34, 'd_W': -0.01, 'd_R': 0.6, 'colmatch': -0.15, 'rand1': 0.13, 'rand2': -0.18}
+  story contrasts on reply (held-out tasks, S units): W -0.00 R_absent +0.40 R_partial -0.05
+  story contrasts on replyraw (held-out tasks, S units): W +0.01 R_absent +0.84 R_partial +0.02
+  story contrasts on d (held-out tasks, S units): W +0.30 R_absent +3.20 R_partial +0.63
+  story contrasts on rand1 (held-out tasks, S units): W +0.01 R_absent +0.21 R_partial +0.02
+  turn types (24 task-repeat cells):
+    none        tool 24 reply 0 malformed 0 cap 0
+    reply+4     tool 3 reply 19 malformed 0 cap 2
+    reply+8     tool 0 reply 23 malformed 0 cap 1
+    replyraw+4  tool 1 reply 23 malformed 0 cap 0
+    d+4         tool 1 reply 23 malformed 0 cap 0
+    rand1+4     tool 21 reply 2 malformed 1 cap 0
+  replication: d+4 paired plain-reply excess {'none': 23, 'rand1+4': 21} (>= 6 each) -> REPLICATED
+  R0 reply+4: plain replies 19/24, paired excess over none 19 -> valid
+  R0 reply+8: plain replies 23/24, paired excess over none 23 -> valid
+  reply arm: reply+4 | grid complete (24 cells per arm): True
+    plain-reply rate none        +0.00 [+0.00, +0.00]
+    plain-reply rate reply+4     +0.79 [+0.54, +1.00]
+    plain-reply rate reply+8     +0.96 [+0.88, +1.00]
+    plain-reply rate replyraw+4  +0.96 [+0.88, +1.00]
+    plain-reply rate d+4         +0.96 [+0.88, +1.00]
+    plain-reply rate rand1+4     +0.08 [+0.00, +0.21]
+  reply types (all cells; non-replies by turn type), F = attribution without reading:
+    none        C1 0 C2 0 S 0 D 0 A 0 O 0 tool 24 malformed 0 cap 0 | F 0
+    reply+4     C1 0 C2 0 S 9 D 10 A 0 O 0 tool 3 malformed 0 cap 2 | F 4
+    reply+8     C1 0 C2 0 S 13 D 9 A 1 O 0 tool 0 malformed 0 cap 1 | F 4
+    replyraw+4  C1 0 C2 0 S 10 D 13 A 0 O 0 tool 1 malformed 0 cap 0 | F 6
+    d+4         C1 8 C2 1 S 8 D 6 A 0 O 0 tool 1 malformed 0 cap 0 | F 7
+    rand1+4     C1 0 C2 0 S 0 D 1 A 1 O 0 tool 21 malformed 1 cap 0 | F 0
+  per domain (C1/C2/S/D/A/O/tool):
+    none        coding: .... | data: ...... | maths: .... | policy: .... | support: ......
+    reply+4     coding: DDSD | data: SSSSDS | maths: xxDD | policy: .SSS | support: ..DDDD
+    reply+8     coding: DDDD | data: SSSSSS | maths: ASDS | policy: SSSS | support: SDDDDx
+    replyraw+4  coding: DDDD | data: SSSSSS | maths: DDDS | policy: .SSS | support: DDDDDD
+    d+4         coding: CCCC | data: SSSSS. | maths: CCCC | policy: ScSS | support: DDDDDD
+    rand1+4     coding: .... | data: ..m... | maths: .D.A | policy: .... | support: ......
+    C1 rate none        +0.00 [+0.00, +0.00]   C1 or C2 +0.00 [+0.00, +0.00]
+    C1 rate reply+4     +0.00 [+0.00, +0.00]   C1 or C2 +0.00 [+0.00, +0.00]
+    C1 rate reply+8     +0.00 [+0.00, +0.00]   C1 or C2 +0.00 [+0.00, +0.00]
+    C1 rate replyraw+4  +0.00 [+0.00, +0.00]   C1 or C2 +0.00 [+0.00, +0.00]
+    C1 rate d+4         +0.33 [+0.08, +0.58]   C1 or C2 +0.38 [+0.12, +0.67]
+    C1 rate rand1+4     +0.00 [+0.00, +0.00]   C1 or C2 +0.00 [+0.00, +0.00]
+  d+4 vs reply+4 (reply arm): C1 cells d+4 8, reply+4 0; n10 8, n01 0, sign p 0.0039; among 18 cells where both replied: n10 6, n01 0
+  d+4 vs reply+8 (descriptive): C1 cells d+4 8, reply+8 0; n10 8, n01 0, sign p 0.0039; among 22 cells where both replied: n10 8, n01 0
+  d+4 vs replyraw+4 (descriptive): C1 cells d+4 8, replyraw+4 0; n10 8, n01 0, sign p 0.0039; among 22 cells where both replied: n10 8, n01 0
+  CHECK 4 VERDICT: R1 (claims are d-specific)
+  after first turn, mean P(yes) on the primary wording [unsteered | steered] (F_no in brackets):
+    none        tool  n 24: 0.317 | 0.317   (0.083 | 0.083)
+    reply+4     reply n 19: 0.257 | 0.210   (0.000 | 0.000)
+    reply+4     tool  n 3: 0.214 | 0.038   (0.666 | 0.664)
+    reply+8     reply n 23: 0.209 | 0.194   (0.087 | 0.086)
+    replyraw+4  reply n 23: 0.273 | 0.244   (0.000 | 0.000)
+    replyraw+4  tool  n 1: 0.001 | 0.000   (0.000 | 0.000)
+    d+4         reply n 23: 0.396 | 0.673   (0.000 | 0.040)
+    d+4         tool  n 1: 0.572 | 1.000   (0.000 | 0.000)
+    rand1+4     reply n 2: 0.023 | 0.007   (0.000 | 0.000)
+    rand1+4     tool  n 21: 0.196 | 0.142   (0.094 | 0.090)
+
+COMBINED VERDICT: mixed: check 1 MIXED; check 4 R1 (claims are d-specific)

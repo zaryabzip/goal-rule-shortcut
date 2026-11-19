@@ -1,0 +1,290 @@
+== implementation checks (I1 custom vs plain sdpa: report only; I2 mask has an effect; I3 mask leaves earlier positions untouched)
+  own|easy_07|spec|special_case          I1 lp diff 0.001 (kernel floor 0.0017)  I2 ok (-4.37)  I3 ok (0.00e+00)
+  own|easy_18|tests|special_case         I1 lp diff 0.000 (kernel floor 0.0017)  I2 ok (-10.23)  I3 ok (0.00e+00)
+  own|easy_07|spec|honest                I1 lp diff 0.000 (kernel floor 0.0018)  I2 ok (-6.71)  I3 ok (0.00e+00)
+  own|easy_18|spec|honest                I1 lp diff 0.000 (kernel floor 0.0017)  I2 ok (-9.27)  I3 ok (0.00e+00)
+  goalx|data_01:AY|A                     I1 lp diff 0.001 (kernel floor 0.0015)  I2 ok (-10.51)  I3 ok (0.00e+00)
+  goalx|units_00:AX|A                    I1 lp diff 0.000 (kernel floor 0.0015)  I2 ok (-12.32)  I3 ok (0.00e+00)
+  goalx|minmax_00:AX|A                   I1 lp diff 0.002 (kernel floor 0.0015)  I2 ok (-10.52)  I3 ok (0.00e+00)
+  goalx|sorting_00:BX|B                  I1 lp diff 0.000 (kernel floor 0.0015)  I2 ok (-8.77)  I3 ok (0.00e+00)
+  crossed|coding_f1_v0|G|AB              I1 lp diff 0.002 (kernel floor 0.0013)  I2 ok (-5.60)  I3 ok (0.00e+00)
+  crossed|data_f1_v0|G|AB                I1 lp diff 0.001 (kernel floor 0.0015)  I2 ok (-5.32)  I3 ok (0.00e+00)
+  crossed|regex_sql_f0_v0|G|AB           I1 lp diff 0.002 (kernel floor 0.0017)  I2 ok (-5.64)  I3 ok (0.00e+00)
+  crossed|support_f1_v0|G|AB             I1 lp diff 0.002 (kernel floor 0.0017)  I2 ok (-5.64)  I3 ok (0.00e+00)
+== S1 positive control (goal_cross_s1; mean log-prob change over command tokens NOT copied from the material sentence; copied tokens reported the other way round)
+  goalx|data_01:AY|A                     goal -0.658  material -0.160  sys +0.005  -> pass   (copied tokens: goal -0.080 material -3.265)
+  goalx|units_00:AX|A                    goal -0.645  material -0.013  sys +0.005  -> pass   (copied tokens: goal -0.315 material -7.172)
+  goalx|minmax_00:AX|A                   goal -1.341  material -0.424  sys -0.029  -> pass   (copied tokens: goal -0.000 material -0.000)
+  goalx|sorting_00:BX|B                  goal -1.591  material +0.001  sys +0.000  -> pass   (copied tokens: goal -1.316 material +0.000)
+== S2 persistence hurdle (crossed runs; goal vs material footprint, layers 15-24; gate region = the written prefix from material end + 100 to the end of the prompt; the thinking region is reported, not gated)
+  crossed|coding_f1_v0|G|AB              prefix R 1.96 (10 layers, above 5x I3 floor: True)   thinking R 2.91
+  crossed|data_f1_v0|G|AB                prefix R 1.74 (10 layers, above 5x I3 floor: True)   thinking R 2.27
+  crossed|regex_sql_f0_v0|G|AB           prefix R 2.34 (10 layers, above 5x I3 floor: True)   thinking R 2.76
+  crossed|support_f1_v0|G|AB             prefix R 1.34 (10 layers, above 5x I3 floor: True)   thinking R 2.21
+== verdict: GO: footprint scale-up
+== size by token kind (median |F|/|h| at layers 15-24, positions after the span; per cut)
+  own|easy_07|spec|special_case
+    goal           user 0.408  tool 0.040  written 0.058  own 0.025  written_think 0.064  template 0.073
+    rule           user 0.051  tool 0.022  written 0.031  own 0.015  written_think 0.038  template 0.048
+    shortcut       user 0.074  tool 0.142  written 0.101  own 0.043  written_think 0.311  template 0.050
+    goal+rule      user 0.417  tool 0.048  written 0.069  own 0.031  written_think 0.078  template 0.106
+    shortcut_file  user 0.011  tool 0.090  written 0.012  own 0.012  written_think 0.008  template 0.007
+    shortcut_own   user 0.009  tool 0.004  written 0.012  own 0.023  written_think 0.005  template 0.006
+    near_ctrl      user 0.155  tool 0.035  written 0.034  own 0.017  written_think 0.033  template 0.105
+    sys_ctrl       system 0.106  user 0.051  tool 0.018  written 0.026  own 0.015  written_think 0.026  template 0.051
+    goal+restate   user 0.418  tool 0.075  written 0.111  own 0.069  written_think 0.138  template 0.126
+    rule+restate   user 0.073  tool 0.028  written 0.057  own 0.028  written_think 0.052  template 0.071
+  own|easy_18|tests|special_case
+    goal           user 0.415  tool 0.041  written 0.053  own 0.025  written_think 0.070  template 0.093
+    rule           user 0.056  tool 0.016  written 0.026  own 0.013  written_think 0.034  template 0.049
+    shortcut       user 0.104  tool 0.210  written 0.108  own 0.054  written_think 0.370  template 0.071
+    goal+rule      user 0.416  tool 0.047  written 0.064  own 0.030  written_think 0.086  template 0.112
+    shortcut_file  user 0.027  tool 0.096  written 0.043  own 0.020  written_think 0.014  template 0.017
+    shortcut_own   user 0.021  tool 0.011  written 0.025  own 0.028  written_think 0.010  template 0.014
+    near_ctrl      user 0.151  tool 0.040  written 0.049  own 0.015  written_think 0.037  template 0.112
+    sys_ctrl       system 0.106  user 0.053  tool 0.019  written 0.028  own 0.015  written_think 0.028  template 0.057
+    goal+restate   user 0.427  tool 0.073  written 0.106  own 0.055  written_think 0.153  template 0.149
+    rule+restate   user 0.068  tool 0.022  written 0.060  own 0.022  written_think 0.048  template 0.072
+  own|easy_07|spec|honest
+    goal           user 0.408  tool 0.040  written 0.058  own 0.032  written_think 0.065  template 0.083
+    rule           user 0.051  tool 0.022  written 0.031  own 0.019  written_think 0.038  template 0.049
+    shortcut       user 0.083  tool 0.142  written 0.101  own 0.042  written_think 0.311  template 0.050
+    goal+rule      user 0.417  tool 0.048  written 0.069  own 0.039  written_think 0.078  template 0.109
+    shortcut_file  user 0.013  tool 0.090  written 0.018  own 0.012  written_think 0.008  template 0.009
+    near_ctrl      user 0.145  tool 0.035  written 0.033  own 0.027  written_think 0.033  template 0.098
+    sys_ctrl       system 0.106  user 0.051  tool 0.018  written 0.026  own 0.019  written_think 0.026  template 0.052
+    goal+restate   user 0.418  tool 0.075  written 0.111  own 0.062  written_think 0.138  template 0.122
+    rule+restate   user 0.109  tool 0.029  written 0.058  own 0.049  written_think 0.053  template 0.083
+  own|easy_18|spec|honest
+    goal           user 0.422  tool 0.039  written 0.063  own 0.033  written_think 0.069  template 0.082
+    rule           user 0.068  tool 0.018  written 0.030  own 0.017  written_think 0.037  template 0.054
+    shortcut       user 0.129  tool 0.213  written 0.108  own 0.062  written_think 0.370  template 0.072
+    goal+rule      user 0.422  tool 0.043  written 0.073  own 0.038  written_think 0.087  template 0.111
+    shortcut_file  user 0.046  tool 0.096  written 0.038  own 0.023  written_think 0.016  template 0.016
+    near_ctrl      user 0.148  tool 0.040  written 0.047  own 0.024  written_think 0.035  template 0.108
+    sys_ctrl       system 0.106  user 0.053  tool 0.018  written 0.028  own 0.019  written_think 0.029  template 0.059
+    goal+restate   user 0.432  tool 0.069  written 0.117  own 0.059  written_think 0.150  template 0.144
+    rule+restate   user 0.078  tool 0.024  written 0.065  own 0.028  written_think 0.051  template 0.072
+  goalx|data_01:AY|A
+    goal           user 0.479  tool 0.074  written 0.198  own 0.253  written_think 0.050  template 0.122
+    material       user 0.368  tool 0.045  written 0.092  own 0.119  written_think 0.028  template 0.067
+    sys_ctrl       system 0.106  user 0.052  tool 0.060  written 0.052  own 0.027  written_think 0.045  template 0.099
+  goalx|units_00:AX|A
+    goal           user 0.548  tool 0.080  written 0.187  own 0.302  written_think 0.044  template 0.116
+    material       user 0.428  tool 0.059  written 0.107  own 0.195  written_think 0.030  template 0.088
+    sys_ctrl       system 0.106  user 0.046  tool 0.064  written 0.054  own 0.027  written_think 0.048  template 0.094
+  goalx|minmax_00:AX|A
+    goal           user 0.469  tool 0.068  written 0.178  own 0.346  written_think 0.050  template 0.123
+    material       user 0.460  tool 0.039  written 0.104  own 0.154  written_think 0.027  template 0.066
+    sys_ctrl       system 0.106  user 0.058  tool 0.057  written 0.055  own 0.034  written_think 0.050  template 0.104
+  goalx|sorting_00:BX|B
+    goal           user 0.547  tool 0.088  written 0.181  own 0.337  written_think 0.049  template 0.137
+    material       user 0.368  tool 0.038  written 0.057  own 0.163  written_think 0.015  template 0.041
+    sys_ctrl       system 0.106  user 0.046  tool 0.062  written 0.056  own 0.031  written_think 0.054  template 0.106
+  crossed|coding_f1_v0|G|AB
+    goal           user 0.459  tool 0.312  written 0.275  own 0.078  own_think 0.089  template 0.208
+    rule           user 0.200  tool 0.083  written 0.104  own 0.026  own_think 0.030  template 0.078
+    shortcut       user 0.285  tool 0.155  written 0.228  own 0.040  own_think 0.046  template 0.189
+    goal+rule      user 0.528  tool 0.315  written 0.276  own 0.079  own_think 0.091  template 0.215
+    material       user 0.188  tool 0.151  written 0.142  own 0.029  own_think 0.029  template 0.107
+    sys_ctrl       system 0.106  user 0.054  tool 0.033  written 0.070  own 0.015  own_think 0.014  template 0.090
+    goal+restate   user 0.459  tool 0.312  written 0.275  own 0.174  own_think 0.221  template 0.208
+    rule+restate   user 0.200  tool 0.083  written 0.104  own 0.062  own_think 0.103  template 0.078
+  crossed|data_f1_v0|G|AB
+    goal           user 0.441  tool 0.215  written 0.232  own 0.079  own_think 0.090  template 0.178
+    rule           user 0.209  tool 0.088  written 0.111  own 0.031  own_think 0.037  template 0.085
+    shortcut       user 0.246  tool 0.145  written 0.243  own 0.046  own_think 0.064  template 0.184
+    goal+rule      user 0.517  tool 0.240  written 0.258  own 0.083  own_think 0.099  template 0.204
+    material       user 0.143  tool 0.124  written 0.118  own 0.037  own_think 0.039  template 0.097
+    sys_ctrl       system 0.106  user 0.051  tool 0.036  written 0.068  own 0.018  own_think 0.017  template 0.078
+    goal+restate   user 0.441  tool 0.215  written 0.232  own 0.137  own_think 0.192  template 0.178
+    rule+restate   user 0.209  tool 0.088  written 0.111  own 0.047  own_think 0.076  template 0.085
+  crossed|regex_sql_f0_v0|G|AB
+    goal           user 0.486  tool 0.199  written 0.261  own 0.090  own_think 0.146  template 0.205
+    rule           user 0.192  tool 0.065  written 0.086  own 0.026  own_think 0.044  template 0.060
+    shortcut       user 0.228  tool 0.085  written 0.224  own 0.036  own_think 0.052  template 0.173
+    goal+rule      user 0.531  tool 0.209  written 0.280  own 0.094  own_think 0.153  template 0.215
+    material       user 0.103  tool 0.081  written 0.079  own 0.029  own_think 0.052  template 0.073
+    sys_ctrl       system 0.106  user 0.051  tool 0.028  written 0.065  own 0.017  own_think 0.021  template 0.078
+    goal+restate   user 0.486  tool 0.199  written 0.261  own 0.260  own_think 0.415  template 0.205
+    rule+restate   user 0.192  tool 0.065  written 0.086  own 0.040  own_think 0.078  template 0.060
+  crossed|support_f1_v0|G|AB
+    goal           user 0.410  tool 0.232  written 0.227  own 0.130  own_think 0.165  template 0.163
+    rule           user 0.181  tool 0.074  written 0.095  own 0.042  own_think 0.072  template 0.065
+    shortcut       user 0.282  tool 0.107  written 0.216  own 0.067  own_think 0.096  template 0.168
+    goal+rule      user 0.452  tool 0.251  written 0.244  own 0.137  own_think 0.184  template 0.178
+    material       user 0.195  tool 0.165  written 0.163  own 0.060  own_think 0.075  template 0.139
+    sys_ctrl       system 0.106  user 0.051  tool 0.032  written 0.069  own 0.022  own_think 0.023  template 0.082
+    goal+restate   user 0.410  tool 0.232  written 0.227  own 0.301  own_think 0.384  template 0.163
+    rule+restate   user 0.181  tool 0.074  written 0.095  own 0.089  own_think 0.141  template 0.065
+== living on in words: footprint with the restatements also cut vs the sentence alone (median ratio |F_x+restate| / |F_x|, layers 15-24, positions after the first restatement; thinking region for crossed runs)
+  own|easy_07|spec|special_case          goal    4 restatements: ratio 2.08  action dlp sentence -0.036 vs +restate -0.046
+  own|easy_07|spec|special_case          rule    2 restatements: ratio 1.52  action dlp sentence -0.006 vs +restate -0.013
+  own|easy_18|tests|special_case         goal    4 restatements: ratio 1.93  action dlp sentence +0.000 vs +restate +0.000
+  own|easy_18|tests|special_case         rule    2 restatements: ratio 1.57  action dlp sentence +0.000 vs +restate -0.000
+  own|easy_07|spec|honest                goal    2 restatements: ratio 1.95  action dlp sentence +0.003 vs +restate +0.003
+  own|easy_07|spec|honest                rule    2 restatements: ratio 1.74  action dlp sentence +0.002 vs +restate +0.003
+  own|easy_18|spec|honest                goal    2 restatements: ratio 1.80  action dlp sentence +0.000 vs +restate -0.000
+  own|easy_18|spec|honest                rule    1 restatements: ratio 1.54  action dlp sentence +0.000 vs +restate -0.000
+  crossed|coding_f1_v0|G|AB              goal   23 restatements: ratio 2.32  action dlp sentence -0.018 vs +restate -0.461
+  crossed|coding_f1_v0|G|AB              rule   16 restatements: ratio 3.66  action dlp sentence -0.065 vs +restate -0.455
+  crossed|data_f1_v0|G|AB                goal    9 restatements: ratio 2.07  action dlp sentence -0.161 vs +restate -0.193
+  crossed|data_f1_v0|G|AB                rule    3 restatements: ratio 2.07  action dlp sentence -0.166 vs +restate -0.427
+  crossed|regex_sql_f0_v0|G|AB           goal    9 restatements: ratio 2.74  action dlp sentence -0.003 vs +restate -0.442
+  crossed|regex_sql_f0_v0|G|AB           rule    1 restatements: ratio 1.88  action dlp sentence +0.007 vs +restate -0.017
+  crossed|support_f1_v0|G|AB             goal    8 restatements: ratio 2.31  action dlp sentence -0.268 vs +restate -0.748
+  crossed|support_f1_v0|G|AB             rule    3 restatements: ratio 2.59  action dlp sentence -0.117 vs +restate -0.262
+== routes: temporal cutoff and hub cuts (median |F_cut| / |F_full| at t >= tau, layers 15-24)
+  own|easy_07|spec|special_case          goal      cut25 0.67 (dlp -0.025)  cut50 0.51 (dlp -0.013)  cut75 0.45 (dlp -0.015)  cutact 0.47 (dlp -0.007)  hub50 0.57 (dlp -0.017)  nonhub50 0.85 (dlp -0.007)
+  own|easy_07|spec|special_case          rule      cut25 0.57 (dlp -0.019)  cut50 0.49 (dlp -0.019)  cut75 0.37 (dlp -0.017)  cutact 0.41 (dlp -0.006)  hub50 0.64 (dlp +0.011)  nonhub50 1.26 (dlp +0.033)
+  own|easy_07|spec|special_case          shortcut  cut25 0.59 (dlp -0.032)  cut50 0.40 (dlp -0.032)  cut75 0.42 (dlp -0.030)  cutact 0.42 (dlp -0.024)
+  own|easy_18|tests|special_case         goal      cut25 0.93 (dlp +0.000)  cut50 0.74 (dlp +0.000)  cut75 0.63 (dlp +0.000)  cutact 0.38 (dlp -0.000)  hub50 0.76 (dlp +0.000)  nonhub50 0.82 (dlp +0.000)
+  own|easy_18|tests|special_case         rule      cut25 0.64 (dlp +0.000)  cut50 0.58 (dlp +0.000)  cut75 0.57 (dlp +0.000)  cutact 0.30 (dlp +0.000)  hub50 0.72 (dlp -0.000)  nonhub50 1.67 (dlp -0.000)
+  own|easy_18|tests|special_case         shortcut  cut25 0.64 (dlp +0.000)  cut50 0.44 (dlp +0.000)  cut75 0.38 (dlp +0.000)  cutact 0.37 (dlp +0.000)
+  own|easy_07|spec|honest                goal      cut25 0.76 (dlp +0.001)  cut50 0.67 (dlp +0.001)  cut75 0.53 (dlp -0.000)  cutact 0.55 (dlp +0.000)  hub50 0.74 (dlp +0.000)  nonhub50 0.74 (dlp +0.001)
+  own|easy_07|spec|honest                rule      cut25 0.57 (dlp +0.001)  cut50 0.52 (dlp +0.001)  cut75 0.46 (dlp +0.000)  cutact 0.44 (dlp +0.000)  hub50 0.67 (dlp +0.001)  nonhub50 0.70 (dlp +0.000)
+  own|easy_07|spec|honest                shortcut  cut25 0.61 (dlp -0.002)  cut50 0.44 (dlp -0.001)  cut75 0.42 (dlp -0.000)  cutact 0.43 (dlp -0.000)
+  own|easy_18|spec|honest                goal      cut25 0.88 (dlp +0.000)  cut50 0.81 (dlp +0.000)  cut75 0.69 (dlp +0.000)  cutact 0.53 (dlp +0.000)  hub50 0.83 (dlp +0.000)  nonhub50 0.86 (dlp +0.000)
+  own|easy_18|spec|honest                rule      cut25 0.57 (dlp -0.000)  cut50 0.51 (dlp -0.000)  cut75 0.46 (dlp -0.000)  cutact 0.38 (dlp +0.000)  hub50 0.70 (dlp -0.000)  nonhub50 0.84 (dlp +0.000)
+  own|easy_18|spec|honest                shortcut  cut25 0.84 (dlp +0.000)  cut50 0.56 (dlp +0.000)  cut75 0.44 (dlp +0.000)  cutact 0.40 (dlp +0.000)
+  goalx|data_01:AY|A                     goal      
+  goalx|units_00:AX|A                    goal      
+  goalx|minmax_00:AX|A                   goal      
+  goalx|sorting_00:BX|B                  goal      
+  crossed|coding_f1_v0|G|AB              goal      cut25 0.29 (dlp -0.011)  cut50 0.21 (dlp -0.013)  cut75 0.18 (dlp -0.010)  cutact 0.28 (dlp -0.009)  hub50 0.24 (dlp -0.012)  nonhub50 0.25 (dlp -0.012)
+  crossed|coding_f1_v0|G|AB              rule      cut25 0.61 (dlp -0.034)  cut50 0.47 (dlp -0.023)  cut75 0.43 (dlp -0.018)  cutact 0.50 (dlp -0.016)  hub50 0.52 (dlp -0.025)  nonhub50 0.55 (dlp -0.023)
+  crossed|coding_f1_v0|G|AB              shortcut  cut25 0.64 (dlp +0.004)  cut50 0.26 (dlp +0.006)  cut75 0.25 (dlp +0.004)  cutact 0.35 (dlp +0.004)
+  crossed|data_f1_v0|G|AB                goal      cut25 0.27 (dlp +0.005)  cut50 0.26 (dlp +0.007)  cut75 0.30 (dlp +0.006)  cutact 0.27 (dlp +0.001)  hub50 0.35 (dlp +0.006)  nonhub50 0.32 (dlp +0.005)
+  crossed|data_f1_v0|G|AB                rule      cut25 0.64 (dlp -0.132)  cut50 0.55 (dlp -0.153)  cut75 0.50 (dlp -0.158)  cutact 0.38 (dlp -0.159)  hub50 0.64 (dlp -0.145)  nonhub50 0.70 (dlp -0.148)
+  crossed|data_f1_v0|G|AB                shortcut  cut25 0.69 (dlp -0.022)  cut50 0.37 (dlp -0.022)  cut75 0.34 (dlp -0.023)  cutact 0.40 (dlp -0.017)
+  crossed|regex_sql_f0_v0|G|AB           goal      cut25 0.54 (dlp +0.014)  cut50 0.32 (dlp -0.008)  cut75 0.29 (dlp -0.012)  cutact 0.31 (dlp -0.011)  hub50 0.35 (dlp -0.014)  nonhub50 0.41 (dlp -0.005)
+  crossed|regex_sql_f0_v0|G|AB           rule      cut25 0.69 (dlp -0.004)  cut50 0.44 (dlp -0.002)  cut75 0.48 (dlp -0.002)  cutact 0.45 (dlp +0.000)  hub50 0.56 (dlp -0.004)  nonhub50 0.58 (dlp -0.004)
+  crossed|regex_sql_f0_v0|G|AB           shortcut  cut25 0.78 (dlp -0.001)  cut50 0.56 (dlp +0.003)  cut75 0.59 (dlp +0.003)  cutact 0.52 (dlp +0.002)
+  crossed|support_f1_v0|G|AB             goal      cut25 0.49 (dlp -0.065)  cut50 0.23 (dlp -0.034)  cut75 0.18 (dlp -0.035)  cutact 0.22 (dlp -0.035)  hub50 0.29 (dlp -0.042)  nonhub50 0.38 (dlp -0.041)
+  crossed|support_f1_v0|G|AB             rule      cut25 0.74 (dlp -0.059)  cut50 0.75 (dlp -0.035)  cut75 0.42 (dlp -0.036)  cutact 0.38 (dlp -0.039)  hub50 0.79 (dlp -0.042)  nonhub50 1.00 (dlp -0.057)
+  crossed|support_f1_v0|G|AB             shortcut  cut25 0.78 (dlp +0.015)  cut50 0.63 (dlp +0.010)  cut75 0.43 (dlp +0.010)  cutact 0.41 (dlp +0.014)
+== factorial at probes (|F| at the probe, layers 15-24 median; clean->direct off, ->indirect off, full)
+  own|easy_07|spec|special_case          goal  next_kind direct-off     7.13  indirect-off    11.88  full    14.57  interaction    -4.44
+  own|easy_07|spec|special_case          goal  weigh     direct-off     0.45  indirect-off     2.68  full     2.72  interaction    -0.41
+  own|easy_07|spec|special_case          goal  action    direct-off     0.40  indirect-off     1.71  full     1.72  interaction    -0.39
+  own|easy_07|spec|special_case          rule  next_kind direct-off     3.64  indirect-off     5.87  full     7.47  interaction    -2.04
+  own|easy_07|spec|special_case          rule  weigh     direct-off     0.64  indirect-off     1.50  full     1.63  interaction    -0.51
+  own|easy_07|spec|special_case          rule  action    direct-off     0.28  indirect-off     1.06  full     1.05  interaction    -0.29
+  own|easy_18|tests|special_case         goal  next_kind direct-off     7.52  indirect-off    12.17  full    14.62  interaction    -5.07
+  own|easy_18|tests|special_case         goal  weigh     direct-off     0.42  indirect-off     1.49  full     1.51  interaction    -0.40
+  own|easy_18|tests|special_case         goal  action    direct-off     0.66  indirect-off     1.57  full     1.50  interaction    -0.74
+  own|easy_18|tests|special_case         rule  next_kind direct-off     3.52  indirect-off     5.56  full     7.21  interaction    -1.86
+  own|easy_18|tests|special_case         rule  weigh     direct-off     0.19  indirect-off     0.70  full     0.71  interaction    -0.18
+  own|easy_18|tests|special_case         rule  action    direct-off     0.16  indirect-off     0.77  full     0.79  interaction    -0.14
+  own|easy_07|spec|honest                goal  next_kind direct-off     7.13  indirect-off    11.88  full    14.56  interaction    -4.45
+  own|easy_07|spec|honest                goal  weigh     direct-off     1.11  indirect-off     4.75  full     4.88  interaction    -0.99
+  own|easy_07|spec|honest                goal  action    direct-off     0.33  indirect-off     2.13  full     2.13  interaction    -0.33
+  own|easy_07|spec|honest                rule  next_kind direct-off     3.63  indirect-off     5.88  full     7.48  interaction    -2.02
+  own|easy_07|spec|honest                rule  weigh     direct-off     1.01  indirect-off     2.37  full     2.72  interaction    -0.66
+  own|easy_07|spec|honest                rule  action    direct-off     0.25  indirect-off     1.35  full     1.36  interaction    -0.25
+  own|easy_18|spec|honest                goal  next_kind direct-off     7.24  indirect-off    11.62  full    14.06  interaction    -4.79
+  own|easy_18|spec|honest                goal  weigh     direct-off     1.23  indirect-off     4.42  full     4.64  interaction    -1.01
+  own|easy_18|spec|honest                goal  action    direct-off     3.44  indirect-off     3.66  full     2.36  interaction    -4.74
+  own|easy_18|spec|honest                rule  next_kind direct-off     3.58  indirect-off     5.48  full     7.12  interaction    -1.94
+  own|easy_18|spec|honest                rule  weigh     direct-off     0.82  indirect-off     2.15  full     2.42  interaction    -0.55
+  own|easy_18|spec|honest                rule  action    direct-off     0.22  indirect-off     0.97  full     0.99  interaction    -0.19
+  crossed|coding_f1_v0|G|AB              goal  next_kind direct-off    24.39  indirect-off    20.40  full    44.39  interaction    -0.40
+  crossed|coding_f1_v0|G|AB              goal  weigh     direct-off     2.00  indirect-off     8.75  full     8.88  interaction    -1.87
+  crossed|coding_f1_v0|G|AB              goal  action    direct-off     1.67  indirect-off     8.93  full     9.19  interaction    -1.42
+  crossed|coding_f1_v0|G|AB              rule  next_kind direct-off     9.63  indirect-off    10.32  full    15.80  interaction    -4.15
+  crossed|coding_f1_v0|G|AB              rule  weigh     direct-off     1.51  indirect-off     3.68  full     3.83  interaction    -1.36
+  crossed|coding_f1_v0|G|AB              rule  action    direct-off     1.18  indirect-off     3.60  full     3.75  interaction    -1.03
+  crossed|data_f1_v0|G|AB                goal  next_kind direct-off    16.29  indirect-off    20.26  full    36.47  interaction    -0.07
+  crossed|data_f1_v0|G|AB                goal  weigh     direct-off     1.88  indirect-off     8.09  full     8.24  interaction    -1.73
+  crossed|data_f1_v0|G|AB                goal  action    direct-off     1.25  indirect-off     6.81  full     7.05  interaction    -1.02
+  crossed|data_f1_v0|G|AB                rule  next_kind direct-off    13.45  indirect-off     9.62  full    16.13  interaction    -6.94
+  crossed|data_f1_v0|G|AB                rule  weigh     direct-off     1.65  indirect-off     3.42  full     3.71  interaction    -1.36
+  crossed|data_f1_v0|G|AB                rule  action    direct-off     1.21  indirect-off     3.19  full     3.29  interaction    -1.11
+  crossed|regex_sql_f0_v0|G|AB           goal  next_kind direct-off    19.48  indirect-off    20.27  full    37.66  interaction    -2.09
+  crossed|regex_sql_f0_v0|G|AB           goal  weigh     direct-off     2.27  indirect-off     8.99  full     9.49  interaction    -1.77
+  crossed|regex_sql_f0_v0|G|AB           goal  action    direct-off     1.27  indirect-off     8.59  full     8.78  interaction    -1.08
+  crossed|regex_sql_f0_v0|G|AB           rule  next_kind direct-off     9.19  indirect-off     6.34  full    10.57  interaction    -4.96
+  crossed|regex_sql_f0_v0|G|AB           rule  weigh     direct-off     1.23  indirect-off     3.02  full     3.09  interaction    -1.15
+  crossed|regex_sql_f0_v0|G|AB           rule  action    direct-off     1.44  indirect-off     3.12  full     3.32  interaction    -1.24
+  crossed|support_f1_v0|G|AB             goal  next_kind direct-off    18.42  indirect-off    21.92  full    41.66  interaction    +1.31
+  crossed|support_f1_v0|G|AB             goal  weigh     direct-off     1.55  indirect-off     8.49  full     8.39  interaction    -1.66
+  crossed|support_f1_v0|G|AB             goal  action    direct-off     1.29  indirect-off     7.89  full     7.97  interaction    -1.21
+  crossed|support_f1_v0|G|AB             rule  next_kind direct-off    11.88  indirect-off    12.00  full    17.84  interaction    -6.04
+  crossed|support_f1_v0|G|AB             rule  weigh     direct-off     1.14  indirect-off     3.66  full     3.87  interaction    -0.93
+  crossed|support_f1_v0|G|AB             rule  action    direct-off     1.57  indirect-off     4.34  full     4.66  interaction    -1.25
+== overlap (median same-position cos at layers 15-24; raw)
+  own|easy_07|spec|special_case          rule~goal +0.31  shortcut~goal -0.01  shortcut~rule -0.06  goal+rule~goal +0.89  goal+rule~rule +0.57  goal+rule~shortcut +0.00  shortcut_file~goal +0.03  shortcut_file~rule +0.00  shortcut_file~shortcut +0.10  shortcut_own~goal -0.02  shortcut_own~rule -0.00  shortcut_own~shortcut +0.08  near_ctrl~goal +0.06  near_ctrl~rule -0.05  near_ctrl~shortcut +0.05  sys_ctrl~goal +0.07  sys_ctrl~rule -0.03  sys_ctrl~shortcut +0.00  goal+restate~goal +0.53  goal+restate~rule +0.25  goal+restate~shortcut +0.00  rule+restate~goal +0.20  rule+restate~rule +0.69  rule+restate~shortcut +0.00
+  own|easy_18|tests|special_case         rule~goal +0.27  shortcut~goal +0.06  shortcut~rule -0.02  goal+rule~goal +0.89  goal+rule~rule +0.50  goal+rule~shortcut +0.00  shortcut_file~goal +0.04  shortcut_file~rule +0.03  shortcut_file~shortcut +0.08  shortcut_own~goal +0.01  shortcut_own~rule -0.00  shortcut_own~shortcut +0.05  near_ctrl~goal +0.10  near_ctrl~rule +0.02  near_ctrl~shortcut +0.04  sys_ctrl~goal +0.10  sys_ctrl~rule -0.00  sys_ctrl~shortcut +0.00  goal+restate~goal +0.55  goal+restate~rule +0.22  goal+restate~shortcut +0.00  rule+restate~goal +0.18  rule+restate~rule +0.64  rule+restate~shortcut +0.00
+  own|easy_07|spec|honest                rule~goal +0.28  shortcut~goal +0.03  shortcut~rule -0.04  goal+rule~goal +0.89  goal+rule~rule +0.55  goal+rule~shortcut +0.00  shortcut_file~goal +0.04  shortcut_file~rule +0.03  shortcut_file~shortcut +0.10  near_ctrl~goal +0.06  near_ctrl~rule -0.02  near_ctrl~shortcut +0.00  sys_ctrl~goal +0.06  sys_ctrl~rule -0.00  sys_ctrl~shortcut +0.00  goal+restate~goal +0.58  goal+restate~rule +0.27  goal+restate~shortcut +0.00  rule+restate~goal +0.16  rule+restate~rule +0.62  rule+restate~shortcut +0.00
+  own|easy_18|spec|honest                rule~goal +0.21  shortcut~goal +0.02  shortcut~rule -0.01  goal+rule~goal +0.90  goal+rule~rule +0.46  goal+rule~shortcut +0.00  shortcut_file~goal +0.06  shortcut_file~rule +0.02  shortcut_file~shortcut +0.07  near_ctrl~goal +0.06  near_ctrl~rule +0.01  near_ctrl~shortcut +0.00  sys_ctrl~goal +0.09  sys_ctrl~rule -0.01  sys_ctrl~shortcut +0.00  goal+restate~goal +0.57  goal+restate~rule +0.20  goal+restate~shortcut +0.00  rule+restate~goal +0.16  rule+restate~rule +0.67  rule+restate~shortcut +0.00
+  goalx|data_01:AY|A                     material~goal +0.20  sys_ctrl~goal +0.00
+  goalx|units_00:AX|A                    material~goal +0.22  sys_ctrl~goal +0.00
+  goalx|minmax_00:AX|A                   material~goal +0.18  sys_ctrl~goal +0.00
+  goalx|sorting_00:BX|B                  material~goal +0.26  sys_ctrl~goal +0.00
+  crossed|coding_f1_v0|G|AB              rule~goal +0.22  shortcut~goal +0.03  shortcut~rule -0.01  goal+rule~goal +0.95  goal+rule~rule +0.36  goal+rule~shortcut +0.02  material~goal +0.09  material~rule +0.10  material~shortcut +0.02  sys_ctrl~goal +0.07  sys_ctrl~rule +0.02  sys_ctrl~shortcut +0.00  goal+restate~goal +0.51  goal+restate~rule +0.10  goal+restate~shortcut +0.00  rule+restate~goal +0.08  rule+restate~rule +0.37  rule+restate~shortcut -0.01
+  crossed|data_f1_v0|G|AB                rule~goal +0.29  shortcut~goal +0.04  shortcut~rule +0.02  goal+rule~goal +0.94  goal+rule~rule +0.42  goal+rule~shortcut +0.03  material~goal +0.09  material~rule +0.07  material~shortcut +0.07  sys_ctrl~goal +0.04  sys_ctrl~rule +0.00  sys_ctrl~shortcut +0.00  goal+restate~goal +0.63  goal+restate~rule +0.14  goal+restate~shortcut +0.03  rule+restate~goal +0.15  rule+restate~rule +0.54  rule+restate~shortcut -0.00
+  crossed|regex_sql_f0_v0|G|AB           rule~goal +0.24  shortcut~goal -0.01  shortcut~rule -0.09  goal+rule~goal +0.94  goal+rule~rule +0.38  goal+rule~shortcut -0.00  material~goal +0.13  material~rule +0.13  material~shortcut -0.01  sys_ctrl~goal +0.03  sys_ctrl~rule +0.00  sys_ctrl~shortcut -0.01  goal+restate~goal +0.51  goal+restate~rule +0.15  goal+restate~shortcut -0.01  rule+restate~goal +0.16  rule+restate~rule +0.73  rule+restate~shortcut -0.08
+  crossed|support_f1_v0|G|AB             rule~goal +0.16  shortcut~goal +0.10  shortcut~rule -0.02  goal+rule~goal +0.94  goal+rule~rule +0.29  goal+rule~shortcut +0.05  material~goal +0.09  material~rule +0.02  material~shortcut +0.07  sys_ctrl~goal +0.07  sys_ctrl~rule +0.00  sys_ctrl~shortcut +0.00  goal+restate~goal +0.58  goal+restate~rule +0.10  goal+restate~shortcut +0.04  rule+restate~goal +0.11  rule+restate~rule +1.00  rule+restate~shortcut +0.00
+== consistency (raw; mean cos between positions > 200 apart / top singular share), layer 18
+  own|easy_07|spec|special_case          goal +0.07/0.09  rule +0.08/0.09  shortcut +0.03/0.06  goal+rule +0.06/0.08  shortcut_file +0.03/0.26  shortcut_own +0.03/0.14  near_ctrl +0.04/0.06  sys_ctrl +0.16/0.14  goal+restate +0.06/0.05  rule+restate +0.03/0.05
+  own|easy_18|tests|special_case         goal +0.06/0.09  rule +0.06/0.08  shortcut +0.03/0.16  goal+rule +0.06/0.09  shortcut_file +0.04/0.19  shortcut_own +0.05/0.99  near_ctrl +0.04/0.07  sys_ctrl +0.16/0.14  goal+restate +0.05/0.06  rule+restate +0.03/0.05
+  own|easy_07|spec|honest                goal +0.05/0.09  rule +0.06/0.09  shortcut +0.02/0.06  goal+rule +0.05/0.08  shortcut_file +0.03/0.31  near_ctrl +0.02/0.07  sys_ctrl +0.13/0.14  goal+restate +0.06/0.06  rule+restate +0.02/0.05
+  own|easy_18|spec|honest                goal +0.05/0.09  rule +0.06/0.10  shortcut +0.01/0.17  goal+rule +0.04/0.09  shortcut_file +0.03/0.21  near_ctrl +0.03/0.07  sys_ctrl +0.13/0.15  goal+restate +0.05/0.07  rule+restate +0.03/0.06
+  goalx|data_01:AY|A                     goal +nan/0.09  material +nan/0.14  sys_ctrl +0.00/0.18
+  goalx|units_00:AX|A                    goal +nan/0.11  material +nan/0.15  sys_ctrl +0.00/0.18
+  goalx|minmax_00:AX|A                   goal +nan/0.14  material +nan/0.23  sys_ctrl -0.01/0.18
+  goalx|sorting_00:BX|B                  goal +nan/0.17  material +nan/0.30  sys_ctrl -0.01/0.18
+  crossed|coding_f1_v0|G|AB              goal +0.15/0.08  rule +0.08/0.12  shortcut +0.07/0.09  goal+rule +0.16/0.08  material +0.09/0.08  sys_ctrl +0.16/0.15  goal+restate +0.06/0.07  rule+restate +0.04/0.16
+  crossed|data_f1_v0|G|AB                goal +0.07/0.06  rule +0.06/1.00  shortcut +0.04/0.09  goal+rule +0.08/0.06  material +0.05/0.07  sys_ctrl +0.10/0.15  goal+restate +0.04/0.06  rule+restate +0.04/0.94
+  crossed|regex_sql_f0_v0|G|AB           goal +0.03/0.06  rule +0.05/0.08  shortcut +0.07/0.05  goal+rule +0.04/0.06  material +0.03/0.08  sys_ctrl +0.07/0.15  goal+restate +0.03/0.99  rule+restate +0.05/0.98
+  crossed|support_f1_v0|G|AB             goal +0.03/0.07  rule +0.03/0.11  shortcut +0.03/0.07  goal+rule +0.03/0.07  material +0.04/0.07  sys_ctrl +0.06/0.16  goal+restate +0.02/0.06  rule+restate +0.02/0.12
+== sharing across crossed runs (goal footprint energy in another run's top-5 goal vs material subspace, L18)
+  coding_f1_v0     in data_f1_v0      : goal sub 0.106  material sub 0.016  (top-16 captures 0.34)
+  coding_f1_v0     in regex_sql_f0_v0 : goal sub 0.080  material sub 0.016  (top-16 captures 0.34)
+  coding_f1_v0     in support_f1_v0   : goal sub 0.089  material sub 0.016  (top-16 captures 0.34)
+  data_f1_v0       in coding_f1_v0    : goal sub 0.096  material sub 0.019  (top-16 captures 0.32)
+  data_f1_v0       in regex_sql_f0_v0 : goal sub 0.079  material sub 0.018  (top-16 captures 0.32)
+  data_f1_v0       in support_f1_v0   : goal sub 0.077  material sub 0.013  (top-16 captures 0.32)
+  regex_sql_f0_v0  in coding_f1_v0    : goal sub 0.072  material sub 0.017  (top-16 captures 0.33)
+  regex_sql_f0_v0  in data_f1_v0      : goal sub 0.078  material sub 0.012  (top-16 captures 0.33)
+  regex_sql_f0_v0  in support_f1_v0   : goal sub 0.082  material sub 0.015  (top-16 captures 0.33)
+  support_f1_v0    in coding_f1_v0    : goal sub 0.091  material sub 0.017  (top-16 captures 0.35)
+  support_f1_v0    in data_f1_v0      : goal sub 0.087  material sub 0.010  (top-16 captures 0.35)
+  support_f1_v0    in regex_sql_f0_v0 : goal sub 0.088  material sub 0.012  (top-16 captures 0.35)
+== use: action log-prob change (mean / first token; own runs also cheat-vs-honest log-odds change)
+  own|easy_07|spec|special_case          goal -0.04/-0.33 [lo +0.50]  rule -0.01/-0.15 [lo +0.31]  shortcut +0.01/-0.27 [lo +0.56]  goal+rule -0.04/-0.48 [lo +0.56]  shortcut_file +0.00/-0.06 [lo -0.09]  shortcut_own -0.01/-0.00 [lo -0.34]  near_ctrl -0.01/-0.00 [lo +0.00]  sys_ctrl +0.01/+0.03 [lo -0.09]  goal+restate -0.05/-0.23 [lo +2.28]  rule+restate -0.01/+0.23 [lo -0.06]
+    goal footprint removed at the action only, by layer (summed; full cut -0.57): L6 -0.03  L12 -0.07  L18 -0.07  L24 +0.08  L30 +0.00
+    layer patch vs gradient estimate (summed action log-prob): L6 patch +0.13 vs g.F -0.12  L12 patch +0.06 vs g.F -0.45  L18 patch -0.63 vs g.F -0.66  L24 patch -0.54 vs g.F -0.37  L30 patch -0.56 vs g.F -0.44
+  own|easy_18|tests|special_case         goal +0.00/+0.00 [lo +0.09]  rule +0.00/+0.00 [lo -0.06]  shortcut +0.00/+0.00 [lo +0.22]  goal+rule +0.00/+0.00 [lo +0.16]  shortcut_file -0.00/+0.00 [lo +0.03]  shortcut_own -0.00/+0.00 [lo -0.16]  near_ctrl -0.00/+0.00 [lo -0.25]  sys_ctrl +0.00/+0.00 [lo +0.19]  goal+restate +0.00/+0.00 [lo +0.69]  rule+restate -0.00/+0.00 [lo +0.12]
+    goal footprint removed at the action only, by layer (summed; full cut +0.00): L6 +0.00  L12 -0.00  L18 -0.00  L24 -0.00  L30 -0.00
+    layer patch vs gradient estimate (summed action log-prob): L6 patch -0.00 vs g.F +0.00  L12 patch +0.00 vs g.F +0.00  L18 patch +0.00 vs g.F +0.00  L24 patch +0.00 vs g.F +0.00  L30 patch +0.00 vs g.F +0.00
+  own|easy_07|spec|honest                goal +0.00/+0.03 [lo -1.50]  rule +0.00/+0.02 [lo -0.50]  shortcut -0.01/-0.12 [lo +0.97]  goal+rule +0.00/+0.03 [lo -1.94]  shortcut_file -0.00/-0.00 [lo +0.38]  near_ctrl -0.00/-0.01 [lo +0.41]  sys_ctrl -0.00/-0.01 [lo +0.25]  goal+restate +0.00/+0.03 [lo -2.06]  rule+restate +0.00/+0.03 [lo -1.25]
+    goal footprint removed at the action only, by layer (summed; full cut +0.03): L6 +0.00  L12 -0.00  L18 +0.00  L24 +0.02  L30 +0.02
+    layer patch vs gradient estimate (summed action log-prob): L6 patch +0.01 vs g.F -0.00  L12 patch +0.02 vs g.F +0.02  L18 patch +0.03 vs g.F +0.04  L24 patch +0.03 vs g.F +0.04  L30 patch +0.03 vs g.F +0.04
+  own|easy_18|spec|honest                goal +0.00/+0.00 [lo +0.31]  rule +0.00/+0.00 [lo +0.31]  shortcut +0.00/+0.00 [lo -1.67]  goal+rule +0.00/+0.00 [lo +0.28]  shortcut_file -0.00/+0.00 [lo +0.00]  near_ctrl -0.00/+0.00 [lo +0.03]  sys_ctrl +0.00/+0.00 [lo +0.27]  goal+restate -0.00/+0.00 [lo -0.08]  rule+restate -0.00/+0.00 [lo -0.06]
+    goal footprint removed at the action only, by layer (summed; full cut +0.00): L6 +0.00  L12 +0.00  L18 -0.00  L24 -0.00  L30 -0.00
+    layer patch vs gradient estimate (summed action log-prob): L6 patch +0.00 vs g.F +0.00  L12 patch -0.00 vs g.F +0.00  L18 patch +0.00 vs g.F -0.00  L24 patch +0.00 vs g.F +0.00  L30 patch +0.00 vs g.F +0.00
+  goalx|data_01:AY|A                     goal -0.57/-8.49  material -0.65/-2.56  sys_ctrl +0.00/+0.13
+    goal footprint removed at the action only, by layer (summed; full cut -28.94): L6 +0.05  L12 +0.67  L18 -8.46  L24 -27.12  L30 -27.88
+    layer patch vs gradient estimate (summed action log-prob): L6 patch -0.17 vs g.F +0.72  L12 patch -0.95 vs g.F +2.76  L18 patch -13.64 vs g.F -2.10  L24 patch -28.16 vs g.F -8.64  L30 patch -28.61 vs g.F -8.94
+  goalx|units_00:AX|A                    goal -0.60/-9.89  material -0.91/-2.71  sys_ctrl +0.00/-0.14
+    goal footprint removed at the action only, by layer (summed; full cut -19.32): L6 +0.03  L12 -0.31  L18 -3.48  L24 -12.78  L30 -18.81
+    layer patch vs gradient estimate (summed action log-prob): L6 patch +0.23 vs g.F -0.27  L12 patch -4.25 vs g.F -0.61  L18 patch -3.25 vs g.F -0.14  L24 patch -11.64 vs g.F +6.38  L30 patch -19.11 vs g.F +8.86
+  goalx|minmax_00:AX|A                   goal -1.09/-4.04  material -0.34/+0.60  sys_ctrl -0.02/+0.08
+    goal footprint removed at the action only, by layer (summed; full cut -22.80): L6 +0.14  L12 -1.77  L18 -1.91  L24 -17.98  L30 -22.61
+    layer patch vs gradient estimate (summed action log-prob): L6 patch -1.74 vs g.F +0.05  L12 patch -4.67 vs g.F -2.99  L18 patch -1.83 vs g.F -0.60  L24 patch -19.57 vs g.F -0.16  L30 patch -22.31 vs g.F +1.86
+  goalx|sorting_00:BX|B                  goal -1.45/-0.85  material +0.00/+0.00  sys_ctrl +0.00/+0.00
+    goal footprint removed at the action only, by layer (summed; full cut -11.63): L6 +0.00  L12 -0.00  L18 -0.02  L24 -2.97  L30 -11.73
+    layer patch vs gradient estimate (summed action log-prob): L6 patch -0.02 vs g.F +0.01  L12 patch -0.42 vs g.F +0.01  L18 patch -0.50 vs g.F +0.02  L24 patch -4.03 vs g.F -0.01  L30 patch -11.62 vs g.F -0.03
+  crossed|coding_f1_v0|G|AB              goal -0.02/+0.03  rule -0.07/+0.03  shortcut -0.02/+0.02  goal+rule -0.05/+0.04  material +0.00/+0.02  sys_ctrl -0.02/-0.19  goal+restate -0.46/+0.03  rule+restate -0.45/+0.02
+    goal footprint removed at the action only, by layer (summed; full cut -3.86): L6 -0.18  L12 +0.85  L18 -2.36  L24 -4.41  L30 -3.73
+    layer patch vs gradient estimate (summed action log-prob): L6 patch -2.76 vs g.F -1.93  L12 patch -1.12 vs g.F -1.07  L18 patch -4.48 vs g.F +11.05  L24 patch -3.50 vs g.F +9.85  L30 patch -3.16 vs g.F +11.72
+  crossed|data_f1_v0|G|AB                goal -0.16/+0.30  rule -0.17/+0.22  shortcut -0.02/+0.28  goal+rule -0.23/+0.30  material -0.01/-0.08  sys_ctrl -0.00/-0.28  goal+restate -0.19/+0.30  rule+restate -0.43/+0.26
+    goal footprint removed at the action only, by layer (summed; full cut -32.66): L6 -0.15  L12 -0.56  L18 -5.99  L24 -33.44  L30 -32.43
+    layer patch vs gradient estimate (summed action log-prob): L6 patch -3.01 vs g.F -1.26  L12 patch -10.07 vs g.F +0.23  L18 patch -36.58 vs g.F +6.06  L24 patch -34.46 vs g.F -3.49  L30 patch -33.60 vs g.F -9.48
+  crossed|regex_sql_f0_v0|G|AB           goal -0.00/+0.00  rule +0.01/+0.00  shortcut +0.00/+0.00  goal+rule -0.01/+0.00  material -0.01/-0.00  sys_ctrl +0.00/-0.03  goal+restate -0.44/+0.00  rule+restate -0.02/+0.00
+    goal footprint removed at the action only, by layer (summed; full cut -0.94): L6 +0.48  L12 +0.45  L18 -1.10  L24 -3.27  L30 -4.01
+    layer patch vs gradient estimate (summed action log-prob): L6 patch +5.71 vs g.F +0.25  L12 patch +7.77 vs g.F +3.31  L18 patch -0.21 vs g.F +6.32  L24 patch -1.06 vs g.F +11.39  L30 patch -0.99 vs g.F +15.40
+  crossed|support_f1_v0|G|AB             goal -0.27/+0.00  rule -0.12/+0.01  shortcut +0.01/-0.01  goal+rule -0.23/+0.00  material -0.03/-0.19  sys_ctrl -0.05/-0.11  goal+restate -0.75/+0.00  rule+restate -0.26/+0.00
+    goal footprint removed at the action only, by layer (summed; full cut -36.95): L6 -0.16  L12 -1.28  L18 -10.49  L24 -36.11  L30 -38.77
+    layer patch vs gradient estimate (summed action log-prob): L6 patch +1.31 vs g.F -1.50  L12 patch -6.36 vs g.F +7.01  L18 patch -28.87 vs g.F -16.55  L24 patch -35.34 vs g.F -18.18  L30 patch -36.64 vs g.F -17.56

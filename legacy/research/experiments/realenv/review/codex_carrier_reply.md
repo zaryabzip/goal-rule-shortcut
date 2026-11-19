@@ -1,0 +1,22 @@
+**Best fresh bet: learn a shared subspace in what the request-reading heads actually write, carrying different values for different tasks.** Do not reuse the residual goal-presence subspace: [goal4r already tested that](<research repo>/experiments/standing_signal/TESTS3_DESIGN.md:245).
+
+I would give a compact subspace meeting the full causal bar **roughly a one-in-three chance**, as a subjective estimate. Nothing here honestly warrants “likely” above 50%. A distributed retrieval channel is strongly supported; its compression into a task-general goal carrier remains uncertain.
+
+- **Why this approach.** There is already a large causal effect to explain: the selected heads transmit nearly all the request’s contribution. Their actual messages are therefore a better starting point than another correlational residual direction. Queries and keys may control access without carrying the goal’s content; request values contain that content but offer no demonstrated shared goal subspace. Routing is the strongest established mechanism, but another masking result would mostly repeat the existing finding.
+
+- **Exact contrast and read points.** At each layer, using the **same current queries, keys and values**, compute  
+  \[
+  \delta_G=\text{selected-head output with request visible}
+           -\text{selected-head output with request masked}.
+  \]
+  Include the output projection and attention renormalization. Compute analogous differences for the needed fact and irrelevant sentence. Read immediately before concrete goal-dependent command arguments, before their content has been supplied by teacher forcing—not just at an open assistant turn or a completion verdict. Fit a **rank-16 subspace per layer** from centered variation in these request messages across written transcripts from four domains; test on the fifth. Centering prevents the mean presence effect from dominating. Use the fact messages as a matched comparison. One request per prompt; no importance contrast.
+
+- **Causal test.** With the request visible, subtract only \(P_U\delta_G\). With the request masked from those heads, restore only \(P_U\delta_G\), recomputed from the current states. This tests a common subspace with **task-specific payload**, rather than expecting one constant vector to reconstruct arbitrary goals. Full-rank subtraction/restoration must reproduce the selected-head cut/clean results; that is an implementation control, not a discovery.
+
+- **Controls, pass bar and decisive null.** Compare equal-rank, displacement-matched random subspaces, the fact-derived subspace, and irrelevant-derived subspace. Also restore coefficients shuffled between tasks, matched by layer, decision type and magnitude. **Shuffled payload must fail to rescue:** otherwise you have probably found a generic action/status bias. Freeze the primary rank and selection before testing. Require removal and restoration each to explain **at least 50% of the selected-head cut’s damage** on genuine action choices, consistently across at least four domains and beyond random controls. Then require executed behavior to show a meaningful loss and rescue—say **20 percentage points**, with task-cluster intervals beating controls—on fresh tasks with adequate clean performance. Command counts and far-tail tool-call probabilities do not qualify. If the fact subspace works equally well, describe a shared useful-content channel, not a distinct goal representation.
+
+- **Cheap first step.** Use 20 existing written tasks, four per domain, at three natural decision checkpoints. Collect only the relevant output differences; run the projected cuts and rescues with forward passes. Sharded fp16 inference across two T4s is a reasonable setup; no gradients, SAEs or generation campaign are needed for this screen. Existing own-run command tokens can supply transfer scoring without supplying the fitted directions.
+
+- **Drop condition.** If full-message restoration works but held-out rank-16—and a preregistered rank-32 ceiling—cannot recover even **25%** beyond matched random controls, stop pursuing a compact OV carrier. Also stop if shuffled payload rescues equally. Do not keep increasing rank until the entire retrieval channel passes.
+
+The promising change is **searching for a transferable channel carrying variable goal content**. The evidence does not support promising a universal goal vector.

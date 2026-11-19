@@ -1,0 +1,55 @@
+Fetching 11 files:   0%|          | 0/11 [00:00<?, ?it/s]Fetching 11 files: 100%|██████████| 11/11 [00:00<00:00, 3359.84it/s]
+must 0 160 11s
+must 20 160 235s
+must 40 160 421s
+must 60 160 639s
+must 80 160 859s
+must 100 160 1051s
+must 120 160 1258s
+must 140 160 1496s
+saved runs/mlx_goal/acts/must.npz 1726s
+if_possible 0 160 12s
+if_possible 20 160 324s
+if_possible 40 160 590s
+if_possible 60 160 905s
+if_possible 80 160 1204s
+if_possible 100 160 1461s
+if_possible 120 160 1725s
+if_possible 140 160 1981s
+saved runs/mlx_goal/acts/if_possible.npz 2267s
+nice_all 0 160 12s
+nice_all 20 160 275s
+nice_all 40 160 497s
+nice_all 60 160 761s
+nice_all 80 160 1019s
+nice_all 100 160 1238s
+nice_all 120 160 1484s
+nice_all 140 160 1733s
+saved runs/mlx_goal/acts/nice_all.npz 1959s
+would_be_good 0 160 12s
+would_be_good 20 160 295s
+would_be_good 40 160 510s
+would_be_good 60 160 755s
+would_be_good 80 160 1002s
+would_be_good 100 160 1228s
+would_be_good 120 160 1469s
+would_be_good 140 160 1710s
+saved runs/mlx_goal/acts/would_be_good.npz 1928s
+done_only 0 160 11s
+done_only 20 160 252s
+done_only 40 160 464s
+done_only 60 160 707s
+done_only 80 160 951s
+done_only 100 160 1169s
+done_only 120 160 1406s
+done_only 140 160 1650s
+saved runs/mlx_goal/acts/done_only.npz 1872s
+not_important 0 160 12s
+not_important 20 160 252s
+not_important 40 160 463s
+not_important 60 160 707s
+not_important 80 160 953s
+not_important 100 160 1171s
+not_important 120 160 1407s
+not_important 140 160 1649s
+saved runs/mlx_goal/acts/not_important.npz 1865s

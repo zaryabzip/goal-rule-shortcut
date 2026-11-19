@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "<research repo>/experiments/grs_crossed/figures/residual_and_attention.html"
+        ],
+        "createdAt": "2026-11-10T19:38:44.981Z",
+        "reason": "Claude: sizes are 12/16/21px (step ratios 1.33 and 1.31, above the 1.25 target); flag persisted after two fixes"
+      }
+    ]
+  }
+}

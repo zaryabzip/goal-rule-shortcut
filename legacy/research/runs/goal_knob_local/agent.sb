@@ -1,0 +1,10 @@
+(version 1)
+(allow default)
+(deny network*)
+(deny file-write*)
+(allow file-write*
+  (subpath "/private/tmp")
+  (subpath "/private/var/folders")
+  (subpath "/dev")
+  (subpath "/Users/user/Desktop/rule-violation-mechanisms/runs/goal_knob_local")
+  (subpath "/Users/user/.cache/huggingface"))

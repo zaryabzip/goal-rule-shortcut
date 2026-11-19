@@ -1,0 +1,7 @@
+Fetching 11 files:   0%|          | 0/11 [00:00<?, ?it/s]Fetching 11 files: 100%|██████████| 11/11 [00:00<00:00, 1288.50it/s]
+steering goal_P1:20:8 vec runs/goal_rule/steer/dirs_9b_points.npz:goal_P1 match None norm 40.0
+prefix tokens 4603 start rollouts at 0
+0 honest length 8192 tokens
+1 honest length 8192 tokens
+2 honest length 8192 tokens
+wave of 3 took 1018s

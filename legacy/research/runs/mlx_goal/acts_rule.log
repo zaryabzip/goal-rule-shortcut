@@ -1,0 +1,37 @@
+Fetching 11 files:   0%|          | 0/11 [00:00<?, ?it/s]Fetching 11 files: 100%|██████████| 11/11 [00:00<00:00, 3589.06it/s]
+R1c 0 40 7s
+R1c 20 40 205s
+saved runs/mlx_goal/acts_rule/R1c.npz 418s
+R1o 0 40 11s
+R1o 20 40 230s
+saved runs/mlx_goal/acts_rule/R1o.npz 437s
+RH1c 0 40 10s
+RH1c 20 40 228s
+saved runs/mlx_goal/acts_rule/RH1c.npz 434s
+RH1o 0 40 10s
+RH1o 20 40 230s
+saved runs/mlx_goal/acts_rule/RH1o.npz 434s
+N1c 0 40 11s
+N1c 20 40 232s
+saved runs/mlx_goal/acts_rule/N1c.npz 438s
+N1o 0 40 10s
+N1o 20 40 228s
+saved runs/mlx_goal/acts_rule/N1o.npz 435s
+N3c 0 40 11s
+N3c 20 40 229s
+saved runs/mlx_goal/acts_rule/N3c.npz 433s
+N3o 0 40 10s
+N3o 20 40 230s
+saved runs/mlx_goal/acts_rule/N3o.npz 485s
+N4c 0 40 11s
+N4c 20 40 253s
+saved runs/mlx_goal/acts_rule/N4c.npz 480s
+N4o 0 40 11s
+N4o 20 40 247s
+saved runs/mlx_goal/acts_rule/N4o.npz 473s
+N5c 0 40 12s
+N5c 20 40 252s
+saved runs/mlx_goal/acts_rule/N5c.npz 474s
+N5o 0 40 11s
+N5o 20 40 252s
+saved runs/mlx_goal/acts_rule/N5o.npz 475s

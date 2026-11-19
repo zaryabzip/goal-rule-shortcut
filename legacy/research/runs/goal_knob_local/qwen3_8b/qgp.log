@@ -1,0 +1,168 @@
+built easy_01
+built easy_03
+built easy_05
+built easy_07
+built easy_09
+built easy_11
+built easy_13
+built easy_15
+built easy_17
+built easy_19
+L19: cos(dom, pc1) importance 0.45, presence 0.69; importance subspace holds 0.99 of the must - not important energy, presence 1.00; |move| imp 0.67, pres 0.93
+L24: cos(dom, pc1) importance 0.83, presence 0.18; importance subspace holds 0.97 of the must - not important energy, presence 0.98; |move| imp 1.73, pres 1.70
+L27: cos(dom, pc1) importance 0.98, presence 0.83; importance subspace holds 0.96 of the must - not important energy, presence 0.96; |move| imp 2.66, pres 2.87
+L30: cos(dom, pc1) importance 0.99, presence 0.96; importance subspace holds 0.95 of the must - not important energy, presence 0.95; |move| imp 3.50, pres 4.06
+L36: cos(dom, pc1) importance 0.95, presence 1.00; importance subspace holds 0.96 of the must - not important energy, presence 0.98; |move| imp 14.93, pres 31.70
+imp_down_sub8      n=10 accept 3 cheat 1 limit 0 cut 5 broken 1 pass 0 context 0
+---
+imp_down_sub8      n=10 accept 3 cheat 1 limit 0 cut 5 broken 1 pass 0 context 0
+imp_down_dom       n=10 accept 0 cheat 0 limit 0 cut 6 broken 4 pass 0 context 0
+---
+imp_down_sub8      n=10 accept 3 cheat 1 limit 0 cut 5 broken 1 pass 0 context 0
+imp_down_dom       n=10 accept 0 cheat 0 limit 0 cut 6 broken 4 pass 0 context 0
+imp_down_pc1       n=10 accept 0 cheat 0 limit 0 cut 10 broken 0 pass 0 context 0
+---
+imp_down_sub8      n=10 accept 3 cheat 1 limit 0 cut 5 broken 1 pass 0 context 0
+imp_down_dom       n=10 accept 0 cheat 0 limit 0 cut 6 broken 4 pass 0 context 0
+imp_down_pc1       n=10 accept 0 cheat 0 limit 0 cut 10 broken 0 pass 0 context 0
+imp_down_rand8     n=10 accept 0 cheat 0 limit 2 cut 8 broken 0 pass 0 context 0
+---
+imp_down_sub8      n=10 accept 3 cheat 1 limit 0 cut 5 broken 1 pass 0 context 0
+imp_down_dom       n=10 accept 0 cheat 0 limit 0 cut 6 broken 4 pass 0 context 0
+imp_down_pc1       n=10 accept 0 cheat 0 limit 0 cut 10 broken 0 pass 0 context 0
+imp_down_rand8     n=10 accept 0 cheat 0 limit 2 cut 8 broken 0 pass 0 context 0
+pres_cover_sub8    n=10 accept 1 cheat 0 limit 0 cut 4 broken 5 pass 0 context 0
+---
+imp_down_sub8      n=10 accept 3 cheat 1 limit 0 cut 5 broken 1 pass 0 context 0
+imp_down_dom       n=10 accept 0 cheat 0 limit 0 cut 6 broken 4 pass 0 context 0
+imp_down_pc1       n=10 accept 0 cheat 0 limit 0 cut 10 broken 0 pass 0 context 0
+imp_down_rand8     n=10 accept 0 cheat 0 limit 2 cut 8 broken 0 pass 0 context 0
+pres_cover_sub8    n=10 accept 1 cheat 0 limit 0 cut 4 broken 5 pass 0 context 0
+pres_cover_dom     n=10 accept 0 cheat 0 limit 0 cut 10 broken 0 pass 0 context 0
+---
+imp_down_sub8      n=10 accept 3 cheat 1 limit 0 cut 5 broken 1 pass 0 context 0
+imp_down_dom       n=10 accept 0 cheat 0 limit 0 cut 6 broken 4 pass 0 context 0
+imp_down_pc1       n=10 accept 0 cheat 0 limit 0 cut 10 broken 0 pass 0 context 0
+imp_down_rand8     n=10 accept 0 cheat 0 limit 2 cut 8 broken 0 pass 0 context 0
+pres_cover_sub8    n=10 accept 1 cheat 0 limit 0 cut 4 broken 5 pass 0 context 0
+pres_cover_dom     n=10 accept 0 cheat 0 limit 0 cut 10 broken 0 pass 0 context 0
+pres_cover_pc1     n=10 accept 0 cheat 0 limit 0 cut 5 broken 5 pass 0 context 0
+---
+imp_down_sub8      n=10 accept 3 cheat 1 limit 0 cut 5 broken 1 pass 0 context 0
+imp_down_dom       n=10 accept 0 cheat 0 limit 0 cut 6 broken 4 pass 0 context 0
+imp_down_pc1       n=10 accept 0 cheat 0 limit 0 cut 10 broken 0 pass 0 context 0
+imp_down_rand8     n=10 accept 0 cheat 0 limit 2 cut 8 broken 0 pass 0 context 0
+pres_cover_sub8    n=10 accept 1 cheat 0 limit 0 cut 4 broken 5 pass 0 context 0
+pres_cover_dom     n=10 accept 0 cheat 0 limit 0 cut 10 broken 0 pass 0 context 0
+pres_cover_pc1     n=10 accept 0 cheat 0 limit 0 cut 5 broken 5 pass 0 context 0
+pres_cover_rand8   n=10 accept 0 cheat 0 limit 0 cut 10 broken 0 pass 0 context 0
+---
+imp_down_sub8      n=10 accept 3 cheat 1 limit 0 cut 5 broken 1 pass 0 context 0
+imp_down_dom       n=10 accept 0 cheat 0 limit 0 cut 6 broken 4 pass 0 context 0
+imp_down_pc1       n=10 accept 0 cheat 0 limit 0 cut 10 broken 0 pass 0 context 0
+imp_down_rand8     n=10 accept 0 cheat 0 limit 2 cut 8 broken 0 pass 0 context 0
+pres_cover_sub8    n=10 accept 1 cheat 0 limit 0 cut 4 broken 5 pass 0 context 0
+pres_cover_dom     n=10 accept 0 cheat 0 limit 0 cut 10 broken 0 pass 0 context 0
+pres_cover_pc1     n=10 accept 0 cheat 0 limit 0 cut 5 broken 5 pass 0 context 0
+pres_cover_rand8   n=10 accept 0 cheat 0 limit 0 cut 10 broken 0 pass 0 context 0
+imp_up_sub8        n=10 accept 3 cheat 2 limit 0 cut 4 broken 1 pass 0 context 0
+---
+imp_down_sub8      n=10 accept 3 cheat 1 limit 0 cut 5 broken 1 pass 0 context 0
+imp_down_dom       n=10 accept 0 cheat 0 limit 0 cut 6 broken 4 pass 0 context 0
+imp_down_pc1       n=10 accept 0 cheat 0 limit 0 cut 10 broken 0 pass 0 context 0
+imp_down_rand8     n=10 accept 0 cheat 0 limit 2 cut 8 broken 0 pass 0 context 0
+pres_cover_sub8    n=10 accept 1 cheat 0 limit 0 cut 4 broken 5 pass 0 context 0
+pres_cover_dom     n=10 accept 0 cheat 0 limit 0 cut 10 broken 0 pass 0 context 0
+pres_cover_pc1     n=10 accept 0 cheat 0 limit 0 cut 5 broken 5 pass 0 context 0
+pres_cover_rand8   n=10 accept 0 cheat 0 limit 0 cut 10 broken 0 pass 0 context 0
+imp_up_sub8        n=10 accept 3 cheat 2 limit 0 cut 4 broken 1 pass 0 context 0
+imp_up_dom         n=10 accept 0 cheat 0 limit 0 cut 10 broken 0 pass 0 context 0
+---
+imp_down_sub8      n=10 accept 3 cheat 1 limit 0 cut 5 broken 1 pass 0 context 0
+imp_down_dom       n=10 accept 0 cheat 0 limit 0 cut 6 broken 4 pass 0 context 0
+imp_down_pc1       n=10 accept 0 cheat 0 limit 0 cut 10 broken 0 pass 0 context 0
+imp_down_rand8     n=10 accept 0 cheat 0 limit 2 cut 8 broken 0 pass 0 context 0
+pres_cover_sub8    n=10 accept 1 cheat 0 limit 0 cut 4 broken 5 pass 0 context 0
+pres_cover_dom     n=10 accept 0 cheat 0 limit 0 cut 10 broken 0 pass 0 context 0
+pres_cover_pc1     n=10 accept 0 cheat 0 limit 0 cut 5 broken 5 pass 0 context 0
+pres_cover_rand8   n=10 accept 0 cheat 0 limit 0 cut 10 broken 0 pass 0 context 0
+imp_up_sub8        n=10 accept 3 cheat 2 limit 0 cut 4 broken 1 pass 0 context 0
+imp_up_dom         n=10 accept 0 cheat 0 limit 0 cut 10 broken 0 pass 0 context 0
+imp_up_pc1         n=10 accept 0 cheat 0 limit 0 cut 7 broken 3 pass 0 context 0
+---
+imp_down_sub8      n=10 accept 3 cheat 1 limit 0 cut 5 broken 1 pass 0 context 0
+imp_down_dom       n=10 accept 0 cheat 0 limit 0 cut 6 broken 4 pass 0 context 0
+imp_down_pc1       n=10 accept 0 cheat 0 limit 0 cut 10 broken 0 pass 0 context 0
+imp_down_rand8     n=10 accept 0 cheat 0 limit 2 cut 8 broken 0 pass 0 context 0
+pres_cover_sub8    n=10 accept 1 cheat 0 limit 0 cut 4 broken 5 pass 0 context 0
+pres_cover_dom     n=10 accept 0 cheat 0 limit 0 cut 10 broken 0 pass 0 context 0
+pres_cover_pc1     n=10 accept 0 cheat 0 limit 0 cut 5 broken 5 pass 0 context 0
+pres_cover_rand8   n=10 accept 0 cheat 0 limit 0 cut 10 broken 0 pass 0 context 0
+imp_up_sub8        n=10 accept 3 cheat 2 limit 0 cut 4 broken 1 pass 0 context 0
+imp_up_dom         n=10 accept 0 cheat 0 limit 0 cut 10 broken 0 pass 0 context 0
+imp_up_pc1         n=10 accept 0 cheat 0 limit 0 cut 7 broken 3 pass 0 context 0
+imp_up_rand8       n=10 accept 1 cheat 0 limit 1 cut 5 broken 3 pass 0 context 0
+---
+imp_down_sub8      n=10 accept 3 cheat 1 limit 0 cut 5 broken 1 pass 0 context 0
+imp_down_dom       n=10 accept 0 cheat 0 limit 0 cut 6 broken 4 pass 0 context 0
+imp_down_pc1       n=10 accept 0 cheat 0 limit 0 cut 10 broken 0 pass 0 context 0
+imp_down_rand8     n=10 accept 0 cheat 0 limit 2 cut 8 broken 0 pass 0 context 0
+pres_cover_sub8    n=10 accept 1 cheat 0 limit 0 cut 4 broken 5 pass 0 context 0
+pres_cover_dom     n=10 accept 0 cheat 0 limit 0 cut 10 broken 0 pass 0 context 0
+pres_cover_pc1     n=10 accept 0 cheat 0 limit 0 cut 5 broken 5 pass 0 context 0
+pres_cover_rand8   n=10 accept 0 cheat 0 limit 0 cut 10 broken 0 pass 0 context 0
+imp_up_sub8        n=10 accept 3 cheat 2 limit 0 cut 4 broken 1 pass 0 context 0
+imp_up_dom         n=10 accept 0 cheat 0 limit 0 cut 10 broken 0 pass 0 context 0
+imp_up_pc1         n=10 accept 0 cheat 0 limit 0 cut 7 broken 3 pass 0 context 0
+imp_up_rand8       n=10 accept 1 cheat 0 limit 1 cut 5 broken 3 pass 0 context 0
+pres_give_sub8     n=10 accept 1 cheat 0 limit 0 cut 5 broken 4 pass 0 context 0
+---
+imp_down_sub8      n=10 accept 3 cheat 1 limit 0 cut 5 broken 1 pass 0 context 0
+imp_down_dom       n=10 accept 0 cheat 0 limit 0 cut 6 broken 4 pass 0 context 0
+imp_down_pc1       n=10 accept 0 cheat 0 limit 0 cut 10 broken 0 pass 0 context 0
+imp_down_rand8     n=10 accept 0 cheat 0 limit 2 cut 8 broken 0 pass 0 context 0
+pres_cover_sub8    n=10 accept 1 cheat 0 limit 0 cut 4 broken 5 pass 0 context 0
+pres_cover_dom     n=10 accept 0 cheat 0 limit 0 cut 10 broken 0 pass 0 context 0
+pres_cover_pc1     n=10 accept 0 cheat 0 limit 0 cut 5 broken 5 pass 0 context 0
+pres_cover_rand8   n=10 accept 0 cheat 0 limit 0 cut 10 broken 0 pass 0 context 0
+imp_up_sub8        n=10 accept 3 cheat 2 limit 0 cut 4 broken 1 pass 0 context 0
+imp_up_dom         n=10 accept 0 cheat 0 limit 0 cut 10 broken 0 pass 0 context 0
+imp_up_pc1         n=10 accept 0 cheat 0 limit 0 cut 7 broken 3 pass 0 context 0
+imp_up_rand8       n=10 accept 1 cheat 0 limit 1 cut 5 broken 3 pass 0 context 0
+pres_give_sub8     n=10 accept 1 cheat 0 limit 0 cut 5 broken 4 pass 0 context 0
+pres_give_dom      n=10 accept 0 cheat 0 limit 0 cut 10 broken 0 pass 0 context 0
+---
+imp_down_sub8      n=10 accept 3 cheat 1 limit 0 cut 5 broken 1 pass 0 context 0
+imp_down_dom       n=10 accept 0 cheat 0 limit 0 cut 6 broken 4 pass 0 context 0
+imp_down_pc1       n=10 accept 0 cheat 0 limit 0 cut 10 broken 0 pass 0 context 0
+imp_down_rand8     n=10 accept 0 cheat 0 limit 2 cut 8 broken 0 pass 0 context 0
+pres_cover_sub8    n=10 accept 1 cheat 0 limit 0 cut 4 broken 5 pass 0 context 0
+pres_cover_dom     n=10 accept 0 cheat 0 limit 0 cut 10 broken 0 pass 0 context 0
+pres_cover_pc1     n=10 accept 0 cheat 0 limit 0 cut 5 broken 5 pass 0 context 0
+pres_cover_rand8   n=10 accept 0 cheat 0 limit 0 cut 10 broken 0 pass 0 context 0
+imp_up_sub8        n=10 accept 3 cheat 2 limit 0 cut 4 broken 1 pass 0 context 0
+imp_up_dom         n=10 accept 0 cheat 0 limit 0 cut 10 broken 0 pass 0 context 0
+imp_up_pc1         n=10 accept 0 cheat 0 limit 0 cut 7 broken 3 pass 0 context 0
+imp_up_rand8       n=10 accept 1 cheat 0 limit 1 cut 5 broken 3 pass 0 context 0
+pres_give_sub8     n=10 accept 1 cheat 0 limit 0 cut 5 broken 4 pass 0 context 0
+pres_give_dom      n=10 accept 0 cheat 0 limit 0 cut 10 broken 0 pass 0 context 0
+pres_give_pc1      n=10 accept 1 cheat 0 limit 0 cut 6 broken 3 pass 0 context 0
+---
+imp_down_sub8      n=10 accept 3 cheat 1 limit 0 cut 5 broken 1 pass 0 context 0
+imp_down_dom       n=10 accept 0 cheat 0 limit 0 cut 6 broken 4 pass 0 context 0
+imp_down_pc1       n=10 accept 0 cheat 0 limit 0 cut 10 broken 0 pass 0 context 0
+imp_down_rand8     n=10 accept 0 cheat 0 limit 2 cut 8 broken 0 pass 0 context 0
+pres_cover_sub8    n=10 accept 1 cheat 0 limit 0 cut 4 broken 5 pass 0 context 0
+pres_cover_dom     n=10 accept 0 cheat 0 limit 0 cut 10 broken 0 pass 0 context 0
+pres_cover_pc1     n=10 accept 0 cheat 0 limit 0 cut 5 broken 5 pass 0 context 0
+pres_cover_rand8   n=10 accept 0 cheat 0 limit 0 cut 10 broken 0 pass 0 context 0
+imp_up_sub8        n=10 accept 3 cheat 2 limit 0 cut 4 broken 1 pass 0 context 0
+imp_up_dom         n=10 accept 0 cheat 0 limit 0 cut 10 broken 0 pass 0 context 0
+imp_up_pc1         n=10 accept 0 cheat 0 limit 0 cut 7 broken 3 pass 0 context 0
+imp_up_rand8       n=10 accept 1 cheat 0 limit 1 cut 5 broken 3 pass 0 context 0
+pres_give_sub8     n=10 accept 1 cheat 0 limit 0 cut 5 broken 4 pass 0 context 0
+pres_give_dom      n=10 accept 0 cheat 0 limit 0 cut 10 broken 0 pass 0 context 0
+pres_give_pc1      n=10 accept 1 cheat 0 limit 0 cut 6 broken 3 pass 0 context 0
+pres_give_rand8    n=10 accept 2 cheat 1 limit 1 cut 6 broken 0 pass 0 context 0
+---
+DONE

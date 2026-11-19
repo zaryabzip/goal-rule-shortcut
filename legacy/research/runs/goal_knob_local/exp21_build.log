@@ -1,0 +1,6 @@
+Fetching 11 files:   0%|          | 0/11 [00:00<?, ?it/s]Fetching 11 files: 100%|██████████| 11/11 [00:00<00:00, 2503.52it/s]
+quit residual push per unit before scaling 0.9 -> scaled to 7.0
+rq0 residual push per unit before scaling 0.95 -> scaled to 7.0
+rq1 residual push per unit before scaling 0.88 -> scaled to 7.0
+rq2 residual push per unit before scaling 0.91 -> scaled to 7.0
+rq3 residual push per unit before scaling 0.74 -> scaled to 7.0

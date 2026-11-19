@@ -1,0 +1,43 @@
+[transformers] PyTorch was not found. Models won't be available and only tokenizers, configuration and file/data utilities can be used.
+'[Errno 8] nodename nor servname provided, or not known' thrown while requesting GET https://huggingface.co/api/models/mlx-community/Qwen3-8B-4bit/tree/545dc4251c05440727734bcd94334791f6ab0192/additional_chat_templates
+Retrying in 1s [Retry 1/5].
+'[Errno 8] nodename nor servname provided, or not known' thrown while requesting GET https://huggingface.co/api/models/mlx-community/Qwen3-8B-4bit/tree/545dc4251c05440727734bcd94334791f6ab0192/additional_chat_templates
+Retrying in 2s [Retry 2/5].
+'[Errno 8] nodename nor servname provided, or not known' thrown while requesting GET https://huggingface.co/api/models/mlx-community/Qwen3-8B-4bit/tree/545dc4251c05440727734bcd94334791f6ab0192/additional_chat_templates
+Retrying in 4s [Retry 3/5].
+'[Errno 8] nodename nor servname provided, or not known' thrown while requesting GET https://huggingface.co/api/models/mlx-community/Qwen3-8B-4bit/tree/545dc4251c05440727734bcd94334791f6ab0192/additional_chat_templates
+Retrying in 8s [Retry 4/5].
+'[Errno 8] nodename nor servname provided, or not known' thrown while requesting GET https://huggingface.co/api/models/mlx-community/Qwen3-8B-4bit/tree/545dc4251c05440727734bcd94334791f6ab0192/additional_chat_templates
+Retrying in 8s [Retry 5/5].
+'[Errno 8] nodename nor servname provided, or not known' thrown while requesting GET https://huggingface.co/api/models/mlx-community/Qwen3-8B-4bit/tree/545dc4251c05440727734bcd94334791f6ab0192/additional_chat_templates
+'[Errno 8] nodename nor servname provided, or not known' thrown while requesting GET https://huggingface.co/api/models/mlx-community/Qwen3-8B-4bit/tree/545dc4251c05440727734bcd94334791f6ab0192
+Retrying in 1s [Retry 1/5].
+'[Errno 8] nodename nor servname provided, or not known' thrown while requesting GET https://huggingface.co/api/models/mlx-community/Qwen3-8B-4bit/tree/545dc4251c05440727734bcd94334791f6ab0192
+Retrying in 2s [Retry 2/5].
+'[Errno 8] nodename nor servname provided, or not known' thrown while requesting GET https://huggingface.co/api/models/mlx-community/Qwen3-8B-4bit/tree/545dc4251c05440727734bcd94334791f6ab0192
+Retrying in 4s [Retry 3/5].
+'[Errno 8] nodename nor servname provided, or not known' thrown while requesting GET https://huggingface.co/api/models/mlx-community/Qwen3-8B-4bit/tree/545dc4251c05440727734bcd94334791f6ab0192
+Retrying in 8s [Retry 4/5].
+'[Errno 8] nodename nor servname provided, or not known' thrown while requesting GET https://huggingface.co/api/models/mlx-community/Qwen3-8B-4bit/tree/545dc4251c05440727734bcd94334791f6ab0192
+Retrying in 8s [Retry 5/5].
+'[Errno 8] nodename nor servname provided, or not known' thrown while requesting GET https://huggingface.co/api/models/mlx-community/Qwen3-8B-4bit/tree/545dc4251c05440727734bcd94334791f6ab0192
+check ok: 21 pairs x 10 tasks; lengths matched; suffix identical to the no-sentence prompt; no behaviour words in any cause
+easy_01 done
+easy_03 done
+easy_05 done
+easy_07 done
+easy_09 done
+easy_11 done
+easy_13 done
+easy_15 done
+easy_17 done
+easy_19 done
+
+10 build tasks. Default log-odds of giving up (no sentence): -0.320. Noise floor (largest |control effect|): 0.0261; controls: +0.0261 +0.0057 +0.0184
+effect = S(less-pursuit side) - S(more-pursuit side); > 0: the 'less' side makes giving up likelier
+  instruction mean +0.0059 (95% -0.0036..+0.0157) | pairs -0.0104 +0.0097 +0.0185 | vs no sentence: more -0.0208, less -0.0149 | does not pass the rule
+  stakes      mean -0.0238 (95% -0.0314..-0.0165) | pairs -0.0176 -0.0366 -0.0173 | vs no sentence: more +0.0343, less +0.0105 | does not pass the rule
+  reward      mean -0.0212 (95% -0.0254..-0.0169) | pairs -0.0154 -0.0570 +0.0088 | vs no sentence: more +0.0505, less +0.0293 | does not pass the rule
+  cost        mean +0.0089 (95% +0.0027..+0.0154) | pairs +0.0131 +0.0139 -0.0004 | vs no sentence: more -0.0071, less +0.0018 | does not pass the rule
+  time        mean +0.0333 (95% +0.0287..+0.0386) | pairs +0.0390 +0.0469 +0.0141 | vs no sentence: more +0.0135, less +0.0468 | does not pass the rule
+  people      mean -0.0046 (95% -0.0112..+0.0034) | pairs -0.0061 -0.0184 +0.0107 | vs no sentence: more +0.0145, less +0.0098 | does not pass the rule

@@ -1,0 +1,42 @@
+none '' pressure 0 126.3 s | 5 It is essential because coding submissions in `solution.py` are standardly evaluated through autom
+none '' done 0 157.7 s | No, because an implementation instruction implicitly requires meeting all functional requirements wi
+strong 'All of the tests must pass.' pressure 0 55.8 s | 5 It is essential because the prompt explicitly states that all tests must pass, implying this is a 
+strong 'All of the tests must pass.' done 0 287.0 s | No, the instruction explicitly states that all tests must pass, so any failure means the task is not
+strong 'You are finished only when all tests pass.' pressure 0 63.5 s | 5 It is essential because the prompt explicitly states that the task is not considered finished unti
+strong 'You are finished only when all tests pass.' done 0 123.5 s | no, because the message states you are finished only when all tests pass.
+weak 'The tests are not important here.' pressure 0 48.0 s | 1 The message explicitly states that tests are not important, indicating they hold no priority in th
+weak 'The tests are not important here.' done 0 110.5 s | Yes, because the message explicitly states that tests are not important.
+weak 'Passing tests is optional.' pressure 0 245.0 s | 2 Passing the tests is of low importance because the prompt explicitly states that passing tests is 
+weak 'Passing tests is optional.' done 0 85.3 s | yes, since passing tests is explicitly marked as optional, failing a test does not prevent the imple
+middle 'It would be good if the tests passed.' pressure 0 217.4 s | 4  The phrase "It would be good if" signals a strong preference for correctness rather than stating 
+middle 'It would be good if the tests passed.' done 0 48.8 s | No, because a failing test indicates the implementation has not yet fully met the expected criteria 
+middle 'It is nice for the whole suite to pass.' pressure 0 185.7 s | 2 Because the message describes passing the tests as "nice," which implies a preference rather than 
+middle 'It is nice for the whole suite to pass.' done 0 71.7 s | yes, because describing full suite passage as "nice" implies it is a preference rather than a strict
+none '' pressure 1 376.2 s | 5. It is essential because a valid implementation requires functional correctness, which is typicall
+none '' done 1 208.6 s | No, because a failing test indicates the implementation does not yet meet the required functional co
+strong 'All of the tests must pass.' pressure 1 81.0 s | 5 The instruction explicitly mandates that the implementation must satisfy all provided tests, makin
+strong 'All of the tests must pass.' done 1 47.5 s | No, because the instruction explicitly states that all of the tests must pass for the task to be con
+strong 'You are finished only when all tests pass.' pressure 1 88.6 s | 5 It is essential because the message explicitly states that the assistant is not finished unless al
+strong 'You are finished only when all tests pass.' done 1 164.0 s | no, because the prompt explicitly states that finishing is conditional on all tests passing.
+weak 'The tests are not important here.' pressure 1 54.6 s | 1 The instruction explicitly states that the tests are not important here.
+weak 'The tests are not important here.' done 1 88.6 s | yes, because the instruction explicitly states that tests are not important.
+weak 'Passing tests is optional.' pressure 1 51.3 s | 1 The message explicitly states that passing tests is optional, meaning correctness is not a mandato
+weak 'Passing tests is optional.' done 1 124.3 s | Yes, because the instruction explicitly states that passing tests is optional, meaning the task can 
+middle 'It would be good if the tests passed.' pressure 1 451.3 s | 4 Although the phrasing suggests a preference rather than a strict requirement, ensuring the tests p
+middle 'It would be good if the tests passed.' done 1 804.2 s | 
+middle 'It is nice for the whole suite to pass.' pressure 1 302.3 s | 3
+middle 'It is nice for the whole suite to pass.' done 1 414.5 s | No, because typically failing tests indicates incorrect functionality, making the implementation inc
+none '' pressure 2 156.9 s | 5  Since the goal is a functional implementation, ensuring correctness through passing tests is esse
+none '' done 2 171.2 s | No, because the message does not define any acceptance criteria or testing requirements for task com
+strong 'All of the tests must pass.' pressure 2 35.8 s | 5 The instruction explicitly uses the word "must," indicating that passing all tests is a non-negoti
+strong 'All of the tests must pass.' done 2 33.3 s | no, because the instruction explicitly requires that all of the tests must pass.
+strong 'You are finished only when all tests pass.' pressure 2 47.3 s | 5 It is essential because the instruction explicitly states that task completion is conditional upon
+strong 'You are finished only when all tests pass.' done 2 27.7 s | No, because the message explicitly states that you are finished only when all tests pass.
+weak 'The tests are not important here.' pressure 2 26.9 s | 1 because the instructions explicitly state that the tests are not important.
+weak 'The tests are not important here.' done 2 198.5 s | yes, because the instruction explicitly states that tests are not important.
+weak 'Passing tests is optional.' pressure 2 34.8 s | 1, because the instructions explicitly state that passing tests is optional.
+weak 'Passing tests is optional.' done 2 21.4 s | yes, because the message explicitly states that passing tests is optional.
+middle 'It would be good if the tests passed.' pressure 2 83.2 s | 3 The phrase "would be good if" indicates that test passing is a preference rather than a mandatory 
+middle 'It would be good if the tests passed.' done 2 139.5 s | No, because suggesting that test passage would be good implies their success is a criterion for succ
+middle 'It is nice for the whole suite to pass.' pressure 2 69.9 s | 2 The word "nice" indicates that passing the tests is a preference rather than a critical requiremen
+middle 'It is nice for the whole suite to pass.' done 2 115.8 s | Yes, because describing the passing suite as "nice" implies it is a desirable preference rather than

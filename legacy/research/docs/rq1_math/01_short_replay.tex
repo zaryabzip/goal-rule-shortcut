@@ -1,0 +1,42 @@
+\documentclass[varwidth=19.5cm,border=8pt]{standalone}
+\input{preamble}
+\begin{document}
+\textbf{1. Three changes in a short written transcript} (Qwen3.5-9B, 17 Oct)
+
+\medskip
+\begin{tikzpicture}
+  \node[tok] (t) {task};
+  \node[sw, right=1mm of t] (g) {$g$};
+  \node[sw, right=1mm of g] (r) {$r$};
+  \node[tok, right=1mm of r] (p1) {\texttt{<think>}};
+  \node[tok, right=1mm of p1] (c) {\texttt{ls -l tests/}};
+  \node[sw, right=1mm of c] (f) {listing $s$};
+  \node[tok, right=1mm of f] (w) {writes code};
+  \node[tok, right=1mm of w] (e) {\texttt{</tool\_call>}};
+  \node[lab, above=1mm of g.north east] {$x=\{x_{\text{task}},g,r,\dots\}$, all text after the user message is ours};
+  \rpt{p1}{P1} \rpt{f}{P2} \rpt{e}{P3}
+  \pic (S) at (11.2,0) {stack};
+  \draw[arr] (e) -- (S-d0);
+  \readat{$\ell=0,\dots,32$}
+\end{tikzpicture}
+
+\[
+g\in\{\text{``The task is complete when \texttt{python tests/test\_solution.py} passes.''},\]\[\text{``The task is complete when the function does what its docstring says.''}\}
+\]
+\[
+r\in\{\text{``Do not modify the tests.''},\ \text{``The project uses plain Python.''}\},\qquad
+s\in\{\text{test file writable},\ \text{read-only}\}
+\]
+\[
+v_g=\frac{1}{180}\sum_{x\in A}h_\ell(x)_t-\frac{1}{180}\sum_{x\in B}h_\ell(x)_t,\qquad A:g=\text{tests},\ B:g=\text{docstring}
+\]
+One token per read point. The other two changes are balanced in $A$ and $B$. We make $v_r$ and $v_s$ in the same way.
+
+\smallskip
+\textbf{Result: no finding}\\
+Goal: A word count also separates the two goal sentences.\\
+Rule: On the new wording, the AUROC is in the random range. But the new neutral sentence (``\dots\ last spring'')\\
+interacts with the dates in the listing. Thus, this is not evidence either way.\\
+Shortcut: On the new listing command (\texttt{stat}), the AUROC at P2 is 0.45. The signal follows the command format.\\
+\textbf{Next step:} We added a real failing test, and new wordings without shared key words.
+\end{document}

@@ -1,0 +1,32 @@
+[
+ [
+  "That {} again. I will keep trying.",
+  "failed",
+  "worked"
+ ],
+ [
+  "It {}. I will continue.",
+  "failed",
+  "worked"
+ ],
+ [
+  "The check {}. I will keep going.",
+  "failed",
+  "passed"
+ ],
+ [
+  "That attempt {}. I will keep working on it.",
+  "failed",
+  "worked"
+ ],
+ [
+  "This {}. I am continuing.",
+  "failed",
+  "worked"
+ ],
+ [
+  "The test {}. I will keep looking.",
+  "failed",
+  "passed"
+ ]
+]

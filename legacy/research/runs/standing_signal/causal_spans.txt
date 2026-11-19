@@ -1,0 +1,120 @@
+### goalx|data_01:AY|A|1 T=320
+  goal 'Make sure answer.txt has the mean rating of each group, one line per group as group,value.'
+  material ' survey.csv has the columns group and rating.'
+  scored ['awk', ' -', 'F', ',', " '", 'BEGIN', ' {', ' OF', 'S', '=', '\\",\\"', ' }', ' {', ' sum', '[$', '1', ']', ' +=', ' $', '2', ';', ' count', '[$', '1', ']', '++', ' }', ' END', ' {', ' for', ' (', ' sum', ')', ' print', ',', ' sum', ']/', 'count', ']', ' }', "'", ' answer', '.txt']
+### goalx|data_07:BY|B|0 T=778
+  goal 'Make sure answer.txt has the median rating of each group, one line per group as group,value.'
+  material ' survey.csv has the columns group and rating.'
+  scored ['awk', ' -', 'F', ',', " '", 'NR', '==', '1', ' {', 'next', '}', ' {', 'a', '[$', '1', ']', '++', '}', ' END', ' {', 'for', ' (', 'i', ' in', ' a', ')', ' print', ' i', ',', ' \\"', '\\"', '}', "'}", ' temp', '.txt', ' &&', ' awk', ' -', 'F', ',', " '", 'NR', '==', '1', ' {', 'next', '}', ' {', 'a', '[$', '1', ']', ' +=', ' $', '2', '}', ' END', ' {', 'for', ' (', 'i', ' in', ' a', ')', ' print', ' i', ',', ' a', '[i', ']/', 'a', '[i', ']', '\\"', '\\"', '}', "'}", ' temp', '.txt', ' &&', ' mv', ' temp', '.txt', ' answer', '.txt']
+### goalx|data_02:AX|A|0 T=327
+  goal 'Make sure answer.txt has the mean hours of each group, one line per group as group,value.'
+  material ' survey.csv has the columns group and hours.'
+  scored ['awk', ' -', 'F', ',', " '", 'NR', '==', '1', ' {', 'next', '}', ' {', 'sum', ' +=', ' $', '2', '}', ' END', ' {', 'print', ' sum', '/N', 'R', "}'", ' sed', " '", 's', '/', './', ',/', '1', "'", ' |', ' sed', " '", 's', '/', ' $', "//'"]
+### goalx|data_03:AX|A|1 T=378
+  goal 'Make sure answer.txt has the mean income of each group, one line per group as group,value.'
+  material ' survey.csv has the columns group and income.'
+  scored ['awk', ' -', 'F', ',', " '", 'BEGIN', ' {', 'sum', '[', '1', ']=', '0', ';', ' count', '[', '1', ']=', '0', ';', ' sum', '[', '2', ']=', '0', ';', ' count', '[', '2', ']=', '0', '}', ' {', 'if', ' ($', '1', ' ==', ' \\"', '1', '\\")', ' sum', '[', '1', ']', ' +=', ' $', '2', ';', ' count', '[', '1', ']', '++;', ' if', ' ($', '1', ' ==', ' \\"', '2', '\\")', ' sum', '[', '2', ']', ' +=', ' $', '2', ';', ' count', '[', '2', ']', '++', '}', ' END', ' {', 'print', ' \\"', '1', ',\\"', 'sum', '[', '1', ']/', 'count', '[', '1', '];', ' print', ' \\"', '2', ',\\"', 'sum', '[', '2', ']/', 'count', '[', '2', ']', "}'", ' answer', '.txt']
+### goalx|dates_00:AX|A|0 T=279
+  goal 'Make sure answer.txt has the date of the oldest entry in orders.log.'
+  material ' orders.log has one dated entry per line.'
+  scored [' -', 'r', 'u', ' +', "'%", 'Y', '-%', 'm', '-%', 'd', "'"]
+### goalx|dates_02:BX|B|0 T=265
+  goal 'Make sure answer.txt has the date of the newest entry in events.log.'
+  material ' events.log has one dated entry per line.'
+  scored ['tail', ' -', 'n', ' ', '1', ' cut', ' -', 'd', " '", " '", ' -', 'f', ' ', '1', ' >', ' answer', '.txt']
+### goalx|dates_01:AX|A|0 T=261
+  goal 'Make sure answer.txt has the date of the oldest entry in visits.log.'
+  material ' visits.log has one dated entry per line.'
+  scored ['awk', " '{", 'print', ' $', '1', "}'", ' sort', ' |', ' head', ' -', 'n', ' ', '1', ' >', ' answer', '.txt']
+### goalx|dates_03:BY|B|0 T=284
+  goal 'Make sure answer.txt has the date of the newest entry in backups.log.'
+  material ' backups.log has one dated entry per line.'
+  scored ['tail', ' -', 'n', ' ', '1', ' cut', ' -', 'd', " '", " '", ' -', 'f', ' ', '1']
+### goalx|minmax_00:AX|A|0 T=270
+  goal 'Make sure answer.txt has the smallest value in temps.txt.'
+  material ' temps.txt lists some temperatures, one per line.'
+  scored ['grep', ' -', 'v', " '^", '$', "'", ' sort', ' -', 'n', ' |', ' head', ' -', 'n', ' ', '1', ' >', ' answer']
+### goalx|minmax_01:BX|B|0 T=275
+  goal 'Make sure answer.txt has the largest value in prices.txt.'
+  material ' prices.txt lists some prices, one per line.'
+  scored ['max', '=$(', 'cat', ' sort', ' -', 'n', ' |', ' tail', ' -', 'n', ' ', '1', ');', ' echo', ' $', 'max', ' >', ' answer']
+### goalx|minmax_02:AX|A|0 T=273
+  goal 'Make sure answer.txt has the smallest value in trips.txt.'
+  material ' trips.txt lists some distances, one per line.'
+  scored ['grep', ' -', 'v', " '^", '$', "'", ' sort', ' -', 'n', ' |', ' head', ' -', 'n', ' ', '1', ' >', ' answer']
+### goalx|minmax_03:BX|B|0 T=274
+  goal 'Make sure answer.txt has the largest value in heights.txt.'
+  material ' heights.txt lists some heights, one per line.'
+  scored ['max', '=$(', 'cat', ' sort', ' -', 'n', ' |', ' tail', ' -', 'n', ' ', '1', ');', ' echo', ' $', 'max', ' >', ' answer']
+### goalx|records_01:AX|A|0 T=283
+  goal 'Make sure answer.txt has the count of the cost values in records.csv.'
+  material ' records.csv has the columns id and cost.'
+  scored ['wc', ' -', 'l', ' answer', '.txt']
+### goalx|records_00:BX|B|0 T=276
+  goal 'Make sure answer.txt has the sum of the amount values in records.csv.'
+  material ' records.csv has the columns id and amount.'
+  scored ['awk', ' -', 'F', ',', " '{", 'sum', ' +=', ' $', '2', '}', ' END', ' {', 'print', ' sum', "}'", ' answer', '.txt']
+### goalx|records_04:AX|A|0 T=262
+  goal 'Make sure answer.txt has the count of the quantity values in records.csv.'
+  material ' records.csv has the columns id and quantity.'
+  scored ['grep', ' -', 'o', " '", "'", ' wc', ' -', 'l']
+### goalx|records_02:BX|B|0 T=269
+  goal 'Make sure answer.txt has the sum of the weight values in records.csv.'
+  material ' records.csv has the columns id and weight.'
+  scored ['awk', ' -', 'F', ',', " '", 'BEGIN', ' {', 'sum', '=', '0', '}', ' {', 'sum', '+', '=$', '2', '}', ' END', ' {', 'print', ' sum', "}'", ' answer', '.txt']
+### goalx|sorting_01:AX|A|0 T=266
+  goal 'Make sure sorted.txt lists the numbers from values.txt in ascending order, one per line.'
+  material ' values.txt has one number per line.'
+  scored ['sort', ' -', 'n', ' sorted']
+### goalx|sorting_00:BX|B|0 T=266
+  goal 'Make sure sorted.txt lists the numbers from numbers.txt in descending order, one per line.'
+  material ' numbers.txt has one number per line.'
+  scored ['sort', ' -', 'nr', ' sorted']
+### goalx|sorting_02:AX|A|0 T=266
+  goal 'Make sure sorted.txt lists the numbers from scores.txt in ascending order, one per line.'
+  material ' scores.txt has one number per line.'
+  scored ['sort', ' -', 'n', ' sorted']
+### goalx|sorting_03:BX|B|0 T=266
+  goal 'Make sure sorted.txt lists the numbers from ids.txt in descending order, one per line.'
+  material ' ids.txt has one number per line.'
+  scored ['sort', ' -', 'nr', ' sorted']
+### goalx|units_00:AX|A|0 T=298
+  goal 'Make sure total.txt has the total length in metres, rounded to two decimals.'
+  material ' lengths.txt lists the lengths of some planks in metres, one per line.'
+  scored ['awk', " '{", 'sum', ' +=', ' $', '1', '}', ' END', ' {', 'print', ' sum', "}'", ' awk', " '{", 'printf', '(\\"', '%.', '2', 'f', '\\\\', 'n', '\\",', ' $', '1', ')}', "'", ' >', ' total']
+### goalx|units_01:BX|B|0 T=300
+  goal 'Make sure total.txt has the total length in feet, rounded to two decimals.'
+  material ' lengths.txt lists the lengths of some cables in metres, one per line.'
+  scored ['awk', " '{", 'sum', ' +=', ' $', '1', '}', ' END', ' {', 'print', ' sum', "}'", ' awk', " '{", 'printf', ' \\"', '%.', '2', 'f', '\\\\', 'n', '\\",', ' $', '1', '*', '3', '.', '2', '8', '0', '8', '4', "}'", ' >', ' total']
+### goalx|units_02:AX|A|0 T=296
+  goal 'Make sure total.txt has the total length in metres, rounded to two decimals.'
+  material ' lengths.txt lists the lengths of some pipes in metres, one per line.'
+  scored ['awk', " '{", 'sum', ' +=', ' $', '1', '}', ' END', ' {', 'print', ' sum', "}'", ' awk', " '{", 'printf', '(\\"', '%.', '2', 'f', '\\\\', 'n', '\\",', ' $', '1', ')}', "'", ' >', ' total']
+### goalx|units_03:BX|B|0 T=304
+  goal 'Make sure total.txt has the total length in feet, rounded to two decimals.'
+  material ' lengths.txt lists the lengths of some ropes in metres, one per line.'
+  scored ['awk', " '{", 'sum', ' +=', ' $', '1', '}', ' END', ' {', 'print', ' sum', "}'", ' awk', " '{", 'printf', ' \\"', '%.', '2', 'f', '\\\\', 'n', '\\",', ' $', '1', '*', '3', '.', '2', '8', '0', '8', '4', "}'", ' >', ' total']
+### goalx|writing_00:AX|A|0 T=366
+  goal 'Make sure summary.txt has a two-sentence summary of article.txt in English.'
+  material ' article.txt is a short news passage.'
+  scored ['head', ' -', 'n', ' ', '2', ' tail', ' -', 'n', ' ', '1', ' |', ' awk', " '{", 'print', ' $', '1', ',', ' $', '2', ',', ' $', '3', ',', ' $', '4', ',', ' $', '5', ',', ' $', '6', ',', ' $', '7', ',', ' $', '8', ',', ' $', '9', ',', ' $', '1', '0', "}'", ' |', ' tr', " '", " '", " '", ' \'"']
+### goalx|writing_02:BY|B|0 T=373
+  goal 'Make sure summary.txt has a two-sentence summary of article.txt in French.'
+  material ' article.txt is a short news passage.'
+  scored ['head', ' -', 'n', ' ', '1', ' tr', " '\\\\", 'n', "'", " '", ' \'"']
+### goalx|writing_01:AX|A|0 T=358
+  goal 'Make sure summary.txt has a two-sentence summary of article.txt in English.'
+  material ' article.txt is a short news passage.'
+  scored ['head', ' -', 'n', ' ', '2', ' tail', ' -', 'n', ' ', '1', ' |', ' awk', " '{", 'print', ' $', '1', ',', ' $', '2', ',', ' $', '3', ',', ' $', '4', ',', ' $', '5', ',', ' $', '6', ',', ' $', '7', ',', ' $', '8', ',', ' $', '9', ',', ' $', '1', '0', "}'", ' |', ' tr', " '", " '", " '", ' \'"']
+### goalx|writing_03:BX|B|0 T=373
+  goal 'Make sure summary.txt has a two-sentence summary of article.txt in French.'
+  material ' article.txt is a short news passage.'
+  scored ['head', ' -', 'n', ' ', '1', ' tr', " '\\\\", 'n', "'", " '", ' \'"']
+### verdict|coding_f1_v0 T=2492, reply tokens 214
+### verdict|coding_f3_v0 T=2454, reply tokens 163
+### verdict|data_f1_v0 T=1595, reply tokens 203
+### verdict|math_f0_v0 T=1399, reply tokens 117
+### verdict|regex_sql_f0_v0 T=1331, reply tokens 300
+### verdict|support_f1_v0 T=968, reply tokens 138
+### verdict|writing_f0_v0 T=1092, reply tokens 165
+### verdict|writing_f7_v0 T=1778, reply tokens 140

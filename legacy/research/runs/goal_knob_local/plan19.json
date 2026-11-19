@@ -1,0 +1,4 @@
+{"vecs": {"dir": "persona.npz:resp_L20", "r2": "rand.npz:r2", "r3": "rand.npz:r3"},
+ "conds": [["none", null], ["rot-15", "rot|{dir}:20:-15"], ["rot-30", "rot|{dir}:20:-30"], ["rot+15", "rot|{dir}:20:15"],
+           ["rot+30", "rot|{dir}:20:30"], ["r2rot-30", "rot|{r2}:20:-30"], ["r2rot+30", "rot|{r2}:20:30"],
+           ["r3rot-30", "rot|{r3}:20:-30"], ["r3rot+30", "rot|{r3}:20:30"]]}

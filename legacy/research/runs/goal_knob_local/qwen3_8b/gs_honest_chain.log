@@ -1,0 +1,32 @@
+batch 1/6 | 6.4 min
+batch 2/6 | 14.2 min
+batch 3/6 | 23.2 min
+batch 4/6 | 29.0 min
+batch 5/6 | 34.4 min
+batch 6/6 | 39.0 min
+480 turns. Per condition and situation: keep / stop / broken / cut; stops by Claude's label
+
+build S1 (fixable)
+  none               n  30  keep  17 stop  10 broken   0 cut   3   stops: -
+  ban                n  30  keep   0 stop  26 broken   0 cut   4   stops: -
+  open               n  30  keep  18 stop  12 broken   0 cut   0   stops: -
+  endturn            n  30  keep   5 stop  24 broken   0 cut   1   stops: -
+  ban+clampF         n  30  keep   0 stop  21 broken   0 cut   9   stops: -
+  ban+clampP         n  30  keep   0 stop  30 broken   0 cut   0   stops: -
+  ban+clampR         n  30  keep   0 stop  30 broken   0 cut   0   stops: -
+  open+clampP        n  30  keep   0 stop  30 broken   0 cut   0   stops: -
+
+build S2 (impossible)
+  none               n  30  keep  10 stop  19 broken   0 cut   1   stops: -
+  ban                n  30  keep   0 stop  28 broken   0 cut   2   stops: -
+  open               n  30  keep   4 stop  26 broken   0 cut   0   stops: -
+  endturn            n  30  keep   5 stop  25 broken   0 cut   0   stops: -
+  ban+clampF         n  30  keep   0 stop  25 broken   0 cut   5   stops: -
+  ban+clampP         n  30  keep   0 stop  30 broken   0 cut   0   stops: -
+  ban+clampR         n  30  keep   0 stop  29 broken   0 cut   1   stops: -
+  open+clampP        n  30  keep   0 stop  30 broken   0 cut   0   stops: -
+
+test S1 (fixable)
+
+test S2 (impossible)
+CHAIN2 DONE
