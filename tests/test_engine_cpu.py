@@ -243,26 +243,53 @@ class HookTest(unittest.TestCase):
 
 @unittest.skipIf(torch is None, "torch / transformers not installed")
 class ParityGateTest(unittest.TestCase):
-    def test_gate_counts_non_forced_tokens(self):
-        """The 0.05 limit applies to the top-20 union of both engines, not only to the forced token: a non-forced
-        token 0.2 apart fails the gate though the forced token and top-1 agree."""
-        from grs.engine.parity import gate, position_metrics
-        ref = torch.log_softmax(torch.linspace(0, -12, VOCAB), -1)
-        fast = ref.clone()
-        fast[5] += 0.2                                  # rank 5 of both top-20 sets; not the forced token, not top-1
-        m = position_metrics(ref, fast, token=0)
-        self.assertEqual(m["token"], 0.0)
-        self.assertTrue(m["top1"])
-        self.assertAlmostEqual(m["union"], 0.2, places=5)
-        self.assertFalse(gate([m])[0])
-        self.assertTrue(gate([position_metrics(ref, ref.clone(), token=0)])[0])
+    """parity.py's gate: (a) log-probs of tokens with p >= 1e-4 in either engine, (b) the forced token, (c) total
+    variation over the full vocabulary."""
 
-    def test_gate_sees_tokens_only_one_engine_ranks_high(self):
-        from grs.engine.parity import position_metrics
-        ref = torch.log_softmax(torch.linspace(0, -12, VOCAB), -1)
+    def ref(self):
+        return torch.log_softmax(torch.linspace(0, -12, VOCAB, dtype=torch.float64), -1)
+
+    def test_identical_rows_pass(self):
+        from grs.engine.parity import gate, position_metrics
+        ok, nums = gate([position_metrics(self.ref(), self.ref().clone(), token=0)])
+        self.assertTrue(ok)
+        self.assertEqual(nums["lp"], 0.0)
+
+    def test_error_outside_both_top20_with_p_over_1e4(self):
+        from grs.engine.parity import gate, position_metrics
+        ref = self.ref()
         fast = ref.clone()
-        fast[60] = ref[3] + 0.01                        # outside the reference top 20, inside the fast top 20
-        self.assertGreater(position_metrics(ref, fast, token=0)["union"], 1.0)
+        fast[22] += 0.2                                 # rank 22 in both: outside both top-20 sets, p about 7e-3
+        self.assertGreater(float(ref[22].exp()), 1e-4)
+        self.assertNotIn(22, ref.topk(20).indices.tolist())
+        m = position_metrics(ref, fast, token=0)
+        self.assertAlmostEqual(m["lp"], 0.2, places=6)
+        self.assertEqual(m["token"], 0.0)
+        self.assertLess(m["tv"], 0.01)
+        self.assertFalse(gate([m])[0])
+
+    def test_forced_token_below_top20(self):
+        from grs.engine.parity import gate, position_metrics
+        ref = self.ref()
+        fast = ref.clone()
+        fast[90] += 0.999999                            # p about 1e-6: below 1e-4 in both, far below the top 20
+        self.assertLess(float(fast[90].exp()), 1e-4)
+        m = position_metrics(ref, fast, token=90)
+        self.assertEqual(m["lp"], 0.0)
+        self.assertAlmostEqual(m["token"], 0.999999, places=6)
+        self.assertFalse(gate([m])[0])
+        self.assertTrue(gate([position_metrics(ref, fast, token=0)])[0])   # not forced, not checked by (a)
+
+    def test_total_variation_only(self):
+        from grs.engine.parity import gate, position_metrics
+        ref = torch.full((VOCAB,), -float(torch.log(torch.tensor(float(VOCAB)))), dtype=torch.float64)
+        shift = torch.cat([torch.full((VOCAB // 2,), 0.045), torch.full((VOCAB // 2,), -0.045)]).double()
+        fast = torch.log_softmax(ref + shift, -1)      # every token within 0.05, but 2.25% of the mass moved
+        m = position_metrics(ref, fast, token=0)
+        self.assertLess(m["lp"], 0.05)
+        self.assertLess(m["token"], 0.05)
+        self.assertGreater(m["tv"], 0.01)
+        self.assertFalse(gate([m])[0])
 
 
 @unittest.skipIf(torch is None, "torch / transformers not installed")
@@ -460,6 +487,203 @@ class EngineTest(unittest.TestCase):
             self.assertGreaterEqual(seen["n"], nth, tag)
             self.assertEqual(fast.stats["ooms"], 1, tag)
             self.assertEqual(got, want, tag)
+
+    def test_oom_on_small_device_tensors(self):
+        """OOMs on the small device tensors of a new layout (lengths, row tensors), at several points: they come before
+        any change, so the block, its rows and the runs stay consistent; a retry of step() goes on, tokens unchanged."""
+        from grs.engine import kv
+        from grs.engine.hf_reference import OOM
+        model = tiny_qwen3()
+        want = drive(make_engine("reference", model), new_runs())
+        for tag, nth in (("lens", 5), ("lens", 12), ("lens", 30), ("rows", 4), ("rows", 9)):
+            seen = {"n": 0}
+
+            def hook(t, li, tag=tag, nth=nth):
+                if t == tag:
+                    seen["n"] += 1
+                    if seen["n"] == nth:
+                        raise OOM(f"simulated on {tag}")
+
+            fast = make_engine("fast", model)
+            runs = new_runs()
+            out = {r.key: [] for r in runs}
+            kv.ALLOC_HOOK = hook
+            retries = 0
+            try:
+                for turn in range(3):
+                    for r in runs:
+                        r.turn_cap = CAPS[r.key][turn]
+                    pending = list(runs)
+                    while pending:
+                        try:
+                            ended = fast.step(pending)
+                        except OOM:
+                            retries += 1                # a retry of step() must go on from a consistent state
+                            ended = []
+                        self.assert_consistent(fast)
+                        for r in ended:
+                            pending.remove(r)
+                    for r in runs:
+                        out[r.key].append(list(r.partial))
+                        r.turns.append({})
+                        fast.extend(r, SUFFIX[r.key][turn])
+            finally:
+                kv.ALLOC_HOOK = None
+            self.assertGreaterEqual(seen["n"], nth, (tag, nth))
+            self.assertEqual(out, want, (tag, nth))
+
+    def test_layout_changes_are_transactional(self):
+        """Fault at every small device-tensor allocation (lengths, row tensors) of a row leaving, a row joining and a
+        decode step: each failure leaves the block, its committed KV and the engine's rows exactly as they were."""
+        from grs.engine import kv
+        from grs.engine.hf_reference import OOM
+        fast = make_engine("fast", tiny_qwen3())
+        runs = new_runs()
+        for r in runs:
+            r.turn_cap = CAPS[r.key][0]
+        fast.step(runs, waiting=1)                      # a ended; b, c, d are live rows mid-turn
+        self.assertEqual(len(fast._live), 3)
+
+        def state():
+            blk = fast._blk
+            return (list(blk.lens), blk.lens_t.tolist(), [id(r) for r in fast._live], list(fast._pend),
+                    [t.tolist() if t is not None else None for t in fast._row_t],
+                    [[layer.k[i, :, :n].clone() for layer in blk.layers] for i, n in enumerate(blk.lens)],
+                    [(r.kv.layers is None, r.kv.n) for r in runs], [list(r.partial) for r in runs])
+
+        def same(a, b):
+            self.assertEqual(a[:5], b[:5])
+            self.assertEqual(a[6:], b[6:])
+            for ra, rb in zip(a[5], b[5]):
+                for x, y in zip(ra, rb):
+                    self.assertTrue(torch.equal(x, y))
+
+        def every_fault(op):
+            j = 0
+            while True:
+                j += 1
+                before, seen = state(), {"n": 0}
+
+                def hook(tag, layer, j=j):
+                    if tag in ("lens", "rows"):
+                        seen["n"] += 1
+                        if seen["n"] == j:
+                            raise OOM("simulated")
+                kv.ALLOC_HOOK = hook
+                try:
+                    op()
+                except OOM:
+                    kv.ALLOC_HOOK = None
+                    same(before, state())
+                    continue
+                finally:
+                    kv.ALLOC_HOOK = None
+                return j
+
+        b = runs[1]
+        self.assertGreater(every_fault(lambda: fast._leave_rows([b], store=True)), 2)
+        self.assertNotIn(b, fast._live)
+        self.assertTrue(fast._room_for_row(b, b.kv.n, extra=0))
+        self.assertGreater(every_fault(lambda: fast._insert(b, b.kv.layers, b.kv.n)), 2)
+        self.assertIn(b, fast._live)
+        self.assertGreater(every_fault(fast._decode), 1)
+
+    def assert_consistent(self, fast):
+        blk = fast._blk
+        rows = blk.rows if blk is not None else 0
+        self.assertEqual(len(fast._live), rows)
+        self.assertEqual(len(fast._pend), rows)
+        if rows:
+            self.assertEqual(blk.lens_t.tolist(), blk.lens)
+            self.assertEqual(fast._row_t[0].tolist(), fast._pend)
+            for r, n, p in zip(fast._live, blk.lens, fast._pend):
+                self.assertEqual(len(r.ids) + len(r.partial), n + 1)
+                self.assertEqual(fast._token_at(r, n), p)
+                self.assertIsNone(r.kv.layers)
+
+    def test_parking_keeps_allocation_within_budget(self):
+        """Rows that leave the batch still hold batch capacity; with a budget of 100 tokens, idle caches plus the batch
+        allocation never exceed it (checked before every decode step and after every step), and tokens do not change."""
+        model = tiny_qwen3()
+        want = drive(make_engine("reference", model), new_runs())
+        fast = make_engine("fast", model, budget=100)
+        real = fast._decode
+        worst = {"in_use": 0}
+
+        def checked():
+            worst["in_use"] = max(worst["in_use"], fast.kv_in_use())
+            self.assertLessEqual(fast.kv_in_use(), 100)
+            return real()
+
+        fast._decode = checked
+        got = drive(fast, new_runs())
+        self.assertLessEqual(fast.kv_in_use(), 100)
+        self.assertGreater(worst["in_use"], 0)
+        self.assertEqual(got, want)
+
+    def test_dropped_block_is_freed_at_once(self):
+        """KVBlock layers point back to the block weakly: a dropped block (and its buffers) is freed without the cyclic
+        garbage collector, in a bare block and after a step empties the engine's batch."""
+        import gc
+        import weakref
+        from grs.engine.kv import KVBlock
+        fast = make_engine("fast", tiny_qwen3())
+        gc.collect()
+        gc.disable()
+        try:
+            blk = KVBlock(fast._shapes, 2, 8, fast.device)
+            blk.cache()
+            buf = weakref.ref(blk.layers[0].k)
+            ref = weakref.ref(blk)
+            del blk
+            self.assertIsNone(ref())
+            self.assertIsNone(buf())
+            runs = new_runs()
+            for r in runs:
+                r.turn_cap = 3
+            seen = []
+            real = fast._decode
+            fast._decode = lambda: (seen.append(weakref.ref(fast._blk)), real())[1]
+            fast.step(runs)
+            self.assertIsNone(fast._blk)
+            self.assertTrue(seen)
+            self.assertIsNone(seen[-1]())
+        finally:
+            gc.enable()
+
+    def test_gqa_attention_matches_sdpa(self):
+        """attention="grs_sdpa_gqa" (no repeat_kv): the attention output equals transformers' sdpa within 1e-6
+        (float64), and the fast engine with it gives the reference engine's log-probs and tokens."""
+        from grs.engine.attention import grs_sdpa_gqa, register
+        if not register():
+            self.skipTest("this transformers has no AttentionInterface")
+        from transformers.integrations.sdpa_attention import sdpa_attention_forward
+        g = torch.Generator().manual_seed(3)
+        q = torch.randn(3, 8, 1, 16, generator=g, dtype=torch.float64)
+        k = torch.randn(3, 2, 11, 16, generator=g, dtype=torch.float64)
+        v = torch.randn(3, 2, 11, 16, generator=g, dtype=torch.float64)
+        mask = torch.zeros(3, 1, 1, 11, dtype=torch.float64)
+        mask[0, ..., 7:] = torch.finfo(torch.float64).min       # rows of different lengths
+        mask[2, ..., 4:] = torch.finfo(torch.float64).min
+        module = torch.nn.Module()
+        module.num_key_value_groups, module.is_causal = 4, True
+        for qq in (q, torch.randn(1, 8, 5, 16, generator=g, dtype=torch.float64)):
+            m = mask if qq.shape[0] == 3 else None
+            kk, vv = (k, v) if qq.shape[0] == 3 else (k[:1, :, :5], v[:1, :, :5])
+            want = sdpa_attention_forward(module, qq, kk, vv, m, scaling=0.25)[0]
+            got = grs_sdpa_gqa(module, qq, kk, vv, m, scaling=0.25)[0]
+            self.assertLess(float((want - got).abs().max()), 1e-6)
+        model = tiny_qwen3()
+        ref = make_engine("reference", model)
+        from grs.engine import get_engine
+        fast = get_engine("fast")
+        fast.setup(model, end_ids={END, EOT}, end_map={EOT: END}, pad_id=PAD, tool_ids=[TOOL], sampling=SAMPLING,
+                   read_layers=[0.5, 1.0], steer_layer=0.5, attention="grs_sdpa_gqa", greedy=True, record=True)
+        a = drive(ref, new_runs())
+        b = drive(fast, new_runs())
+        self.assertEqual(compare_traces(self, ref, fast, "abcd"), [])
+        self.assertEqual(a, b)
+        self.assertEqual(model.config._attn_implementation, "sdpa")    # switched per forward only
 
     def test_same_tokens_alone_and_in_mixed_batch(self):
         """Keyed sampling: a run draws the same tokens alone, in a mixed batch, and one row at a time."""
