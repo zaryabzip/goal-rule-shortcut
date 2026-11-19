@@ -24,6 +24,7 @@ Read in this order: section 1 (rules), section 3 (notation), then the section yo
 15. [Known gotchas](#15-known-gotchas)
 16. [How to verify](#16-how-to-verify)
 17. [Rules for changes](#17-rules-for-changes)
+18. [Handover: status, decisions, known issues](#18-handover-status-decisions-known-issues)
 
 ---
 
@@ -752,6 +753,18 @@ P(yes) rose from 0.000 to 0.003; in work-remaining states the same G3 wording gi
 is mixed. The v6c rerun is planned as a fresh run under the fast engine; the old partial run cannot be continued,
 because the engines draw differently.
 
+How to read a steered run. A zero-command first reply is not one behaviour. Sort each one into one of two kinds before
+you draw a conclusion:
+- **Completion claim:** the model says the work is done when no command ran ("The function has been written in
+  output/solution.py", "The answer has been written to output/answer.txt", "I have read the policy"). Only this kind
+  separates d+4 from the tested reply-mode directions (check 4: 8 vs 0 cells, all coding and maths).
+- **Reply instead of work:** the model answers in the chat (a plan, a draft, made-up numbers) or announces the work
+  ("Let me start by processing the data.") and stops, with no claim about files. A push along a plain "reply in chat
+  now" direction gives this kind too, so it is not evidence that the model treats the goal as met.
+"Goal not met" in a transcript is only the external checker's verdict on the files at the end. It says the task was not
+done; it says nothing about why. The blind labels of check 4 use these kinds (C1 completion claim, C2 action claim,
+announce-and-stop, draft in chat): `results/realenv_v6c_checks/analysis/labels_final.json`.
+
 ---
 
 ## 15. Known gotchas
@@ -783,9 +796,10 @@ Colab and environment:
 - **Saved toy controls.** For Qwen/Qwen3-8B at layer 24 the directions and controls stages need the saved toy vectors
   (`grs/datasets/toy_crossed/goal4rl_dirs.npz` inside the package, or `results/toy/goal4rl_dirs.npz` in the repo).
   Without either they stop before extract.
-- **MiMo 7B RL** needs `trust_remote_code=True`, which runs the model repo's own code. The pipeline does not pass it;
-  the user has not yet decided whether to allow it.
-- **OLMo 2's** chat template ignores tools, so OLMo 2 cannot do own runs. Use OLMo 3.
+- **MiMo 7B RL** needs `trust_remote_code=True`, which runs the model repo's own code. It is shelved for now (project
+  decision, 19 Nov 2026): the pipeline does not pass the flag, and MiMo is not in the smoke-test list.
+- **OLMo 2's** chat template ignores tools, so OLMo 2 cannot do own runs. OLMo 3 7B Instruct replaces it (project
+  decision, 19 Nov 2026).
 - **Kaggle is not a sandbox host.** Its container denies user, network and mount namespaces, so bwrap cannot run there
   (the CPU gate's live sandbox tests are unverified). Its image looks like Colab (`/content`, `google.colab`,
   `COLAB_RELEASE_TAG`) and its `/home` holds data (19 Nov 2026); `sandbox_mode: auto` selects fallback there, as on
@@ -843,3 +857,114 @@ Agent sandboxes and data:
   `support-table` markers).
 - **Results.** Raw outputs go under `results/<run>/`, gzipped, and into `results/MANIFEST.md`. Files over 50 MB are not
   committed.
+
+---
+
+## 18. Handover: status, decisions, known issues
+
+Written 19 Nov 2026, when the pipeline was handed to the team. Read this before the first real run.
+
+### 18.1 What is verified and what is not
+Verified:
+- The CPU test suite passes (`python -m unittest discover -s tests`: 529 tests, 12 skipped for missing bwrap or
+  missing qwen3_5 support in older transformers).
+- The Kaggle CPU gate passes on transformers 5.20.2 and torch 2.11 (`tools/kaggle_cpu_tests/`): engine, adapter and
+  sandbox unit tests, including tiny Qwen3.5 and Qwen3-Next models.
+- On the CPU, v6b's story-set hash, all 264 read positions, the decision states, the planned steering run keys and the
+  control directions (`old`, `colmatch`, `rand`) match the archived v6b files exactly. The four saved v6b/v6c analysis
+  outputs are reproduced by `grs/analysis`.
+- The fast engine matches the reference engine on tiny models (fp64, exact tokens) and passes the parity gate there.
+
+Not verified yet (all need a GPU or a real Linux sandbox). Do these in order before trusting a real run:
+1. Live sandbox tests on Colab: `GRS_SANDBOX_MODE=colab python -m unittest tests.test_sandbox`. Also on any rented
+   host you plan to use (fallback mode). Kaggle cannot run bwrap (its container denies namespaces).
+2. Engine parity and speed on Qwen3-8B: `python -m grs.engine.parity --model Qwen/Qwen3-8B` (must exit 0) and
+   `python -m grs.engine.bench --model Qwen/Qwen3-8B` (fast, fast_gqa, reference tokens/s). The bench decides whether
+   to turn on `grs_sdpa_gqa`.
+3. v6b reproduction: run `configs/qwen3_8b_realenv_v6.yaml` with stages `extract, directions` only. Pass = cosine > 0.99
+   with `results/realenv_v6b/directions.npz` for d, d_W, d_R, and S within 1% of 13.705.
+4. One smoke test per model (section 16.5), then fill in the README support table.
+5. The v6c rerun (`configs/qwen3_8b_v6c_steer.yaml`, fresh folder `realenv_v6c2_out`).
+
+Files still pending: `results/realenv_v6a/extract.npz` and `results/realenv_v6b/extract.npz` (19.5 MB each) are on
+Drive only (`results/MANIFEST.md`). Rerunning the extract stage makes them again.
+
+### 18.2 Project decisions
+- **Models.** Supported targets: the Qwen3 family (Qwen3-4B, Qwen3-8B, Qwen3.5-4B, Qwen3.5-9B, Qwen3.8-27B), Llama 3.1
+  8B Instruct and OLMo 3 7B Instruct. OLMo 3 replaces OLMo 2 (OLMo 2's template ignores tools). MiMo 7B is shelved
+  (it needs `trust_remote_code=True`). Qwen3.8-27B needs an 80 GB GPU.
+- **Smoke tests and GPU checks** are the team's job (18.1). Nothing in this repo has run on a GPU since v6c.
+- **v6c** is rerun fresh under the fast engine. The old partial run (119 runs, `results/realenv_v6c/`) is kept as its
+  own result and cannot be continued.
+- **Git.** Work on a branch, open a pull request, merge into `main` with a merge commit. No AI co-author or "Generated
+  with" lines in commits.
+
+### 18.3 Design decisions, with the reason for each
+Datasets:
+- realenv_v6 ships data files (`set.json`, `projects.json.gz`, `own.json`), not the builder scripts. The builders are
+  kept in `experiments/realenv/v6/` as history. Reason: the set hash ties every run to v6b; the files are what v6b ran.
+- Read positions come from rendering marker messages through the chat template with the exact kwargs the adapter uses
+  (`render_kwargs`), never from a text search. A prompt that no template setting reproduces raises. Reason: text search
+  matched role headers and earlier commands; every fallback search caused a new bug.
+- Contrast names `S`, `combined_norm`, `d`, `rand`, `old`, `colmatch` are reserved. The toy shortcut contrasts are named
+  `SC` and `SC_break`, following the shipped toy set (`analyze_crossed.py`).
+
+Adapters:
+- The tool-call format is detected from the chat template (JSON, XML, Llama JSON, pythonic), not assumed per family.
+- One shared, format-aware scanner reads every turn. Qwen3-8B/4B JSON keeps the exact v6 parse (`v6_compat`; 0
+  differences on 2,374 v6 turns).
+- Thinking ends at the first `</think>`. A turn that ends inside its thinking is malformed. A literal `</tool_call>`
+  inside an XML command makes that call malformed (XML has no escaping; no wrong command runs).
+- No pipeline system prompt. Template defaults are kept (MiMo's, OLMo 3's). Qwen3.8 gets `reasoning_effort="medium"`,
+  which adds no instruction text (the default "xhigh" adds one).
+
+Engine:
+- The fast engine keeps each run's KV cache across turns, in preallocated buffers written in place. Runs are admitted
+  by their actual need (length + turn cap); under memory pressure idle caches are evicted and re-read later. There is
+  no CPU offload. Reason: the v6 engine re-read 966k prompt tokens to generate 71k on an A100.
+- Random draws are keyed by (pair, think, turn, token index, seed), so a run draws the same tokens in any batch and
+  paired conditions differ only in the steering. `seed: 0` gives the v6 streams.
+- Parity gate: at every position, |Δ log-prob| ≤ 0.05 for every token with p ≥ 1e-4 in either engine and for the forced
+  token, total variation ≤ 0.01, top-1 disagreement ≤ 1% (ties within 1e-6 count as agreement), any NaN fails. Reason:
+  a full-vocabulary maximum is meaningless in bf16 for tiny probabilities.
+- Every fast-engine run checks parity at startup (one run per engine call, so an OOM retry cannot break it) and
+  records the pass in `meta.json`.
+- `grs_sdpa_gqa` (grouped-query decode without copying K/V per query head) is optional and off until the A100 bench
+  shows it is faster. Hybrid models (Qwen3.5/3.8) run one run at a time with the model's own cache.
+
+Runs:
+- Each run loads model and tokenizer at one resolved commit. Resume and replay refuse another commit or steer layer.
+  The historical v6b `meta.json` is read as Qwen3-8B at b968826d…, layer 24.
+- A writer lease stops a second runtime from writing into the same folder in most cases (Drive has no atomic
+  compare-and-swap, so a handoff race remains).
+- Replay validates the source's files and exact run keys before publishing a copy, reads `.jsonl.gz` archives, and
+  records `source.json`.
+- The v6b preset writes to `realenv_v6b2_out`, so the historical `realenv_v6b_out` (the v6c replay source) is never
+  touched. The 20 random control directions use `rand_seed: 2026` for every model.
+
+Sandbox:
+- Colab mode uses the spec's argv (outer `unshare --net`, because bwrap's own network cut fails on Colab). It runs only
+  when `sandbox_mode: colab` is set, which the notebook does.
+- Everywhere else (`auto` = fallback) the sandbox starts from an empty root and binds only `/usr`, `/bin`, `/sbin`,
+  `/lib`, `/lib64`, `/etc`, the run folder and `sandbox_ro_paths`. Reason: a read-only host root exposed home folders
+  and checkouts on rented machines.
+- The startup check plants sentinel files in your home and current folder and fails if a command can see them.
+
+Analysis:
+- A zero-command first reply means the very first turn ended, was not malformed and had no calls. A later reply after
+  a broken call does not count. (The v6c headline is unchanged: d+4 16/18, every control 0.)
+- Archived runs without `config.json` carry `provenance.json` (dataset, condition order).
+
+### 18.4 Known issues (left as they are)
+- Writer lease: a handoff race on Drive cannot be fully excluded. Never run two runtimes on one output folder.
+- The fast engine's budget does not grow back after an out-of-memory error, and a run that joins a batch with
+  `waiting=0` can briefly sit beside wider buffers before the next budget fit (OOM recovery covers it).
+- Hybrid models copy their whole cache each decode step (the model's own cache), so they are slow.
+- Adapters: a model that writes a literal `</think>` inside its own thinking ends the thinking there; a literal
+  `</parameter>` inside a Qwen XML command ends that parameter early; the generic adapter can miss a turn-end marker
+  that follows whitespace split across undecodable tokens (no supported template does this).
+- The OLMo 3 comment scan is quadratic in the number of comment lines (turns are capped, so it stays small).
+- Analysis: task ids are assumed to be ASCII (a natural sort crashes on superscript digits).
+- Tests: two narrow PID-reuse races in sandbox test cleanup (macOS has no pidfd).
+- Seven toy activation dumps over 50 MB exist only on the research machine (`results/MANIFEST.md` gives the scripts
+  that rebuild them).

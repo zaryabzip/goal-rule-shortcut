@@ -157,7 +157,7 @@ yet. Before the first real run:
 - [ ] One smoke test per model, then fill in the table below
 
 The v6c rerun is planned as a fresh run under the fast engine. The old partial run cannot be continued, because the two
-engines draw different random numbers. Decisions made while building the pipeline: `docs/history/build_decisions.md`.
+engines draw different random numbers. What is verified, the decisions behind the design, and the known issues: [AGENTS.md §18](AGENTS.md#18-handover-status-decisions-known-issues).
 
 ---
 
@@ -242,7 +242,7 @@ make_notebook.py  config -> self-contained Colab notebook
 tests/            CPU tests: python -m unittest discover -s tests
 results/          raw outputs and analyses of every run; MANIFEST.md
 experiments/      the original toy and realenv scripts (history; experiments/toy/GUIDE.md maps them)
-docs/             design, plan, notes, Codex reviews, run logs, build decisions
+docs/             design, plan, notes, Codex reviews, run logs
 legacy/           the October course pipeline, unchanged
 ```
 
