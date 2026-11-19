@@ -13,7 +13,8 @@ Units:
   projection on d over the 132 build cells; `results/realenv_v6b/directions_report.json`). "d+4" adds 4 S along d.
 - Toy tests: σ = 14.729, the SD of the toy direction's projection at decision tokens, layer 24
   (`results/toy/standing_signal/goal4x_analysis.txt`, first line). "+4 sd" in the toy tests means 4 σ, not 4 S.
-- In the toy stories, "S" is also the name of the shortcut design. In this file, S always means the v6 scale.
+- In the toy stories, S is also the letter of the shortcut design (cells `S_SB`, `S_SN`, `S_BN`, `S_NN`); its
+  contrasts are named SC and SC_break. In this file, S always means the v6 scale.
 
 Names: d is "the direction d". The toy direction is built from goal-met minus not-met stories, so it is called the toy
 goal-met direction. These names say how a direction was built. They do not say what the model uses it for.
@@ -28,7 +29,7 @@ and BB (+26.14) (`results/realenv_v6b/directions_report.json`). The numbers belo
 | [2. realenv v6a](#2-realenv-v6a-stopped) | Stopped: a bug in the maths requests. Not used. |
 | [3. realenv v6b](#3-realenv-v6b) | Readouts transfer to held-out tasks. In held-out domains the missing-work part transfers and W barely does. Steering at 2 S is inconclusive. |
 | [4. realenv v6c (partial)](#4-realenv-v6c-partial-steering-from-the-prompt-at-4-s) | d+4 makes first replies zero-command in 16/18 runs, 0 in every control. Partial run. |
-| [5. v6c checks 1 and 4](#5-v6c-checks-1-and-4-reply-mode-or-reported-completion) | Mixed. Check 4 separates d+4 from the reply directions that were tested. Check 1 (yes/no probe): every greedy choice stays "no"; mean P(yes) 0.000 to 0.003. |
+| [5. v6c checks 1 and 4](#5-v6c-checks-1-and-4-reply-mode-or-reported-completion) | Mixed. Check 4 separates d+4 from the reply directions that were tested. Check 1 (yes/no probe): at the prompt alone every greedy choice stays "no" (mean P(yes) 0.000 to 0.003); in work-remaining states the same G3 question gives P(yes) = 1.000 under d+4 in 5 of 6, already 0.905-1.000 unsteered (`results/realenv_v6c_checks/analysis/results.txt`, lines 45-50). |
 | [6. Own-run belief vs truth (c292)](#6-own-run-belief-vs-truth-a-hint-from-c292) | A single-task hint, with a confound. Open. |
 | [7. Circuits on the written-story assay](#7-circuits-on-the-written-story-assay) | Large effects in the assay. Behaviour not shown. A candidate continuation circuit. |
 
@@ -154,8 +155,9 @@ stories.
 Mean over tasks, raw projection units (divide by S = 13.705 for S units), decision token, layer 24. Source:
 `results/realenv_v6b/directions_report.json` (also printed in `docs/history/run_logs/colab_run_report_v6b.md`).
 Columns: W = (AA + BB − AB − BA)/2; R_absent, R_partial = the R contrast with step 2 absent or partial; wrong_main =
-AA − AB; wrong_second = B_done − B_wrong2. A positive contrast means the goal-met cell reads higher than the unmet one
-(single cells have no zero threshold; see the note at the top).
+AA − AB; wrong_second = B_done − B_wrong2. W compares averages (met cells AA, BB vs unmet cells AB, BA), and R_absent
+and R_partial are differences of differences. A positive value means the goal-met side reads higher on balance, not
+that every goal-met cell reads above its counterpart. Single cells have no zero threshold (see the note at the top).
 
 | tasks | direction | W | R_absent | R_partial | wrong_main | wrong_second |
 |---|---|---|---|---|---|---|
@@ -239,7 +241,9 @@ because the two engines draw different random numbers. The partial file stays as
 
 **Status:** mixed. Check 4 separates d+4 from the reply directions that were tested: d+4 adds false completion claims
 that they do not (R1). Check 1 scored yes/no next-token probabilities: every prompt-alone greedy G3 choice under d+4
-was "no", and mean P(yes) rose from 0.000 to 0.003. Its frozen verdict is mixed (not no). Finished 19 Nov.
+was "no", and mean P(yes) rose from 0.000 to 0.003. In work-remaining states the same G3 wording gives P(yes) = 1.000
+under d+4 in 5 of 6, but the unsteered model already gives 0.905-1.000 there
+(`results/realenv_v6c_checks/analysis/results.txt`, lines 45-50). Its frozen verdict is mixed (not no). Finished 19 Nov.
 
 Summary: d+ adds a completion style to what the model generates, which a direct yes/no question does not pick up.
 Both parts hold for the probes and controls tested here, not beyond them.
@@ -266,7 +270,8 @@ of yes vs no; it is not a generated report.
   These are question-dependent shifts in answer odds, shared with a control that causes no zero-command replies (0/14
   in v6c).
 - Ceiling: in 5 of the 6 work-remaining states the unsteered model already answers G3 "done" with P > 0.9 (Codex,
-  point 3).
+  point 3). Under d+4 those 5 states give P(yes) = 1.000; the sixth (d_diamonds) stays at 0.000
+  (`results.txt`, lines 45-50).
 
 ### 5.2 Check 4: claims are specific to d
 Source: `results/realenv_v6c_checks/analysis/results.txt`.

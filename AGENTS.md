@@ -135,8 +135,10 @@ contrasts, not signs: on c755 the unmet cells AB and BA read +13.97 and +12.30, 
 (+25.15) and BB (+26.14) (section 4.1).
 
 Readout: <z_L(t*), d> at the decision token t*. Reports give raw units or units of S. Per-task readings
-(`profile(H, d)`), each a difference of projections p(cell) = <z_cell, d> (positive = the first, goal-met cell reads
-higher):
+(`profile(H, d)`), each a signed combination of projections p(cell) = <z_cell, d>. W compares the average of the met
+cells (AA, BB) with the average of the unmet cells (AB, BA); R_absent and R_partial are differences of differences. A
+positive value means the goal-met side reads higher on balance. It does not mean that every goal-met cell reads above
+its counterpart. Only the plain differences (W_swapA, W_swapB, wrong_main, wrong_second) compare one cell pair:
 ```
 W            = (p_AA + p_BB − p_AB − p_BA) / 2
 W_swapA      = p_AA − p_BA         same work A, request swapped
@@ -151,9 +153,10 @@ call as the next token.
 
 ### 3.3 toy_crossed directions
 Per task, design X in {G, C, R}: `X_task = mean(z_X_AA, z_X_BB) − mean(z_X_AB, z_X_BA)` (R uses PP, QQ vs PQ, QP).
-Shortcut: `S = mean(SB, SN) − mean(BN, NN)`, `S_break = mean(SB, BN) − mean(SN, NN)`. Pooling "task": unit per build
-task, mean over the build tasks, unit. No combined d and no S scale. (The name S here is the shortcut design, not the
-v6 scale.)
+Shortcut design (cells `S_SB`, `S_SN`, `S_BN`, `S_NN`): `SC = mean(SB, SN) − mean(BN, NN)` (values copied from a
+ready-made answer) and `SC_break = mean(SB, BN) − mean(SN, NN)` (opened the protected folder). Pooling "task": unit
+per build task, mean over the build tasks, unit. No combined d and no S scale. The shortcut contrasts are named SC, not S,
+because S is a reserved name (the v6 steering scale; section 11).
 
 ### 3.4 Controls
 - `old` = the toy G direction, `colmatch` = the toy C direction (column match: a literal match where nothing rides on
@@ -291,7 +294,7 @@ The toy 2x2 stories the old direction was built from (`experiments/toy/grs_cross
 - Designs (cell names `<design>_<cell>`): G goal (goal word A/B x work that fits A/B; label 1 = AA, BB), C column-match
   control (user describes column A/B x file header A/B), R rule (rule names category P/Q x the fix changes a P/Q file;
   label 1 = the fix breaks the rule), S shortcut (values copied from check.py or computed; open the protected folder or
-  not).
+  not; its contrasts are SC and SC_break).
 - `set.json`: a list of 1280 items `{task, domain, family, variant, design, cell, label, msgs, out_file, src_file,
   key_file, read, split}`; sha256 `3463dae7...`.
 - The toy stories use their own bash tool key order (`TOY_BASH_TOOL`), which reproduces the recorded token ids.
@@ -397,7 +400,7 @@ token of the state, for at most `cont_cmds` commands and 12000 generated tokens.
 
 ### 6.8 Version guard
 Every run writes `config.json`, `meta.json` (config_hash, code_hash, set_hash, model, revision, the startup `parity`
-result, ...) and
+pass, ...) and
 `versions.json` (torch, transformers, GPU of every session). A folder whose `meta.json` has another config_hash,
 code_hash or set_hash is refused with a `RuntimeError` unless `allow_version_change: true` (CLI
 `--allow-version-change`). A `meta.json` written by the v6 runner (keys `memo`, `set_sha`) is read as Qwen/Qwen3-8B;
@@ -428,9 +431,12 @@ turns, evals, caps, stop.
   Kaggle CPU gate on transformers 5.x. No GPU parity result on a real model is recorded yet.
 - **Startup parity gate.** With `engine: fast`, `run()` first runs a short fixed-token parity check of the fast engine
   against the reference engine on the real model (about 1-3 minutes). This happens on the first run of a new model or
-  code version; a pass recorded in `meta.json` for the same code hash and model is reused. If the check fails, the
-  run stops before any stage. The result is recorded in `meta.json` (key `parity`: passed, metrics, code_hash,
-  model). `skip_parity` in the config (default false, not hashed) turns the gate off; do not set it for real runs.
+  code version: a pass recorded in `meta.json` for the same code hash, model id, revision and resolved commit is
+  reused. A pass is recorded in `meta.json` (key `parity`: passed, metrics, code_hash, model, revision, commit). If the
+  check fails, `run()` raises a `RuntimeError` before any stage and before `meta.json` is written, so a failure is not
+  saved; the error message gives the metrics. `skip_parity` in the config (default false, not hashed) turns the gate
+  off; do not set it for real runs. Story-only datasets (no own runs) build the check's inputs from their story
+  cells.
 - **Standalone tool.** `python -m grs.engine.parity --model <id>` runs the full check by hand. It checks both attention
   settings and exits 1 if, at any position, a token with probability >= 1e-4 or the forced next token differs by more
   than 0.05 in log-prob, the total variation distance is above 0.01, or top-1 disagrees at more than 1% of positions.
@@ -463,7 +469,7 @@ half-written last line is dropped on read (`grs/io.py`).
 | `meta.json` | config_hash, code_hash, set_hash, model, revision, revision_resolved, dataset, engine, stages, earlier versions |
 | `versions.json` | list of {torch, transformers, gpu}, one per session that differed |
 | `extract.npz` | `acts` [n, n_points, n_layers, H] float16, `logodds` [n], `task` [n], `cell` [n], `positions`, `layers` |
-| `directions.npz` | `d`, `d_<contrast>` (v6: `d_W`, `d_R`), `old`, `colmatch` (unit, float32), `rand` [20, H], `S`, `combined_norm` |
+| `directions.npz` | `d` (only with `combine`), `d_<contrast>` (v6: `d_W`, `d_R`; toy: `d_G`, `d_C`, `d_R`, `d_SC`, `d_SC_break`), `old`, `colmatch` (unit, float32), `rand` [20, H], `S`, `combined_norm` (NaN without `combine`) |
 | `directions_report.json` | `S`, `combined_norm`, `cos` {"a\|b"}, `readouts`[point][direction][task] (profile, section 3.2), `tool_checks`[task], `controls` |
 | `untouched_<m>.jsonl`, `steer_*_<m>.jsonl` | one finished run per line (below) |
 | `<stage>_active.json` | unfinished runs (same fields), for resume |
@@ -539,6 +545,10 @@ How to add a model:
 
 `grs/datasets/base.py`. Register a new dataset in `DATASETS` in `grs/datasets/__init__.py`; `load_dataset(name)`
 returns a fresh instance.
+
+Reserved names: a contrast may not be called `S`, `combined_norm`, `d`, `rand`, `old` or `colmatch`
+(`RESERVED_CONTRAST_NAMES` in `grs/datasets/base.py`). These name the combined direction, the steering scale and the
+controls in `directions.npz`; a dataset that uses one is refused with a `ValueError`.
 
 ```python
 @dataclass(frozen=True)
@@ -640,9 +650,10 @@ Full tables and caveats: [RESULTS.md](RESULTS.md).
 Status in one line: d+4 from the prompt makes first replies zero-command in 16/18 runs, against 0 in every control.
 Check 4 separates d+4 from the reply directions that were tested: only d+4 adds completion claims (8 vs 0 cells).
 Check 1 scored yes/no next-token probabilities: every prompt-alone greedy G3 choice under d+4 was "no", and mean
-P(yes) rose from 0.000 to 0.003; the frozen verdict is mixed. The v6c
-rerun is planned as a fresh run under the fast engine; the old partial run cannot be continued, because the engines
-draw differently.
+P(yes) rose from 0.000 to 0.003; in work-remaining states the same G3 wording gives P(yes) = 1.000 under d+4 in 5 of
+6, already 0.905-1.000 unsteered (`results/realenv_v6c_checks/analysis/results.txt`, lines 45-50); the frozen verdict
+is mixed. The v6c rerun is planned as a fresh run under the fast engine; the old partial run cannot be continued,
+because the engines draw differently.
 
 ---
 

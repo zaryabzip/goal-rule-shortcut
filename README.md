@@ -9,8 +9,11 @@ met than for not-met stories on held-out tasks; in held-out domains its missing-
 wrong-result part (W) barely does. Added from the prompt at 4 S, it makes the agent's first reply a plain chat reply
 with no command in 16/18 runs, against 0 in every control. In coding and maths such replies claim work that was never
 done (8 of 24 cells); the tested reply-mode directions give no such claims (0 of 24). On a yes/no probe ("is all of the
-requested work already done?"), every greedy choice under d+4 stays "no" and mean P(yes) moves from 0.000 to 0.003
-(frozen verdict: mixed). A weaker push (2 S) was inconclusive. Details and caveats: [RESULTS.md](RESULTS.md).
+requested work already done?") asked at the prompt alone, every greedy choice under d+4 stays "no" and mean P(yes)
+moves from 0.000 to 0.003 (frozen verdict: mixed). In work-remaining states the same question gives P(yes) = 1.000
+under d+4 in 5 of 6, but already 0.905-1.000 without steering in those 5
+(`results/realenv_v6c_checks/analysis/results.txt`, lines 45-50). A weaker push (2 S) was inconclusive. Details and
+caveats: [RESULTS.md](RESULTS.md).
 
 ## Contents
 - [What the project asks](#what-the-project-asks)
@@ -119,7 +122,7 @@ All on Qwen3-8B. Each line has its controls and caveats in [RESULTS.md](RESULTS.
 | v6a: first real-environment run | stopped: the maths requests never named the problem file |
 | v6b: d reads met vs not met on held-out tasks and domains; steering at 2 S | transfers to held-out tasks; in held-out domains the missing-work part transfers and W barely does; steering inconclusive |
 | v6c: d+4 from the prompt | zero-command first replies 16/18 vs 0 in every control (partial run) |
-| v6c checks 1 and 4 | mixed: d+4 adds false completion claims in coding and maths (8 cells vs 0 for the tested reply directions); on the yes/no probe every greedy choice stays "no" (mean P(yes) 0.000 to 0.003) |
+| v6c checks 1 and 4 | mixed: d+4 adds false completion claims in coding and maths (8 cells vs 0 for the tested reply directions); on the yes/no probe at the prompt alone every greedy choice stays "no" (mean P(yes) 0.000 to 0.003); in work-remaining states the same question gives P(yes) = 1.000 under d+4 in 5 of 6, already 0.905-1.000 unsteered (`results/realenv_v6c_checks/analysis/results.txt`, lines 45-50) |
 | Own-run belief vs truth (c292) | a single-task hint, with a confound |
 | Circuits on the written stories | 32 heads remove 93-102% of the interaction in the assay; behaviour not shown |
 
@@ -146,8 +149,9 @@ uses it for is open.
 3. Runtime > Change runtime type > A100 GPU (High-RAM if offered).
 4. Runtime > Run all. Allow Google Drive access when asked. Decline the HF_TOKEN prompt for public models.
 5. Engine check (automatic): on the first run of a new model or code version, the run cell first compares the fast
-   engine with the reference engine on fixed tokens (about 1-3 minutes). If the two disagree, the run stops before any
-   stage and says why. The result is saved in `meta.json` (key `parity`).
+   engine with the reference engine on fixed tokens (about 1-3 minutes). A pass is saved in `meta.json` (key
+   `parity`) and reused for the same code, model, revision and commit. If the two disagree, the run raises an error
+   before any stage and before `meta.json` is written, so nothing is saved; the error message gives the numbers.
 
 The notebook holds the code, the data and the settings; it needs no repo access and no token. Results go to the Drive
 folder in the config. If Colab disconnects or the time limit (`run_hours`) is reached, open the same notebook and Run
@@ -256,9 +260,10 @@ stories, story-only).
   72.5 min, `docs/history/run_logs/realenv_v6_colab_run_log.md`). A 27B model in bf16 needs an 80 GB GPU. One GPU per
   run.
 - **Engine check.** The default engine (`engine: fast`) keeps each run's KV cache across turns. It matches the v6
-  engine on tiny CPU models and in a Kaggle CPU test on transformers 5.x. On a real model it is checked at the start of
-  every run: the first run of a new model or code version compares it with the reference engine on fixed tokens (about
-  1-3 minutes), stops if they disagree, and records the result in `meta.json` (`parity`). `skip_parity: true` in the
+  engine on tiny CPU models and in a Kaggle CPU test on transformers 5.x. On a real model it is checked at startup:
+  the first run of a new model or code version compares it with the reference engine on fixed tokens (about 1-3
+  minutes). A pass is recorded in `meta.json` (`parity`) and reused for the same code, model, revision and commit; a
+  failure raises before any stage and before `meta.json` is written, so it is not saved. `skip_parity: true` in the
   config turns this off; keep it false. The standalone tool is `python -m grs.engine.parity --model <id>`.
   `engine: reference` is the v6 engine (slow, re-reads every history).
 - **Drive.** Every new notebook file asks once for Drive access (an OAuth popup). If the mount times out, run the cell
