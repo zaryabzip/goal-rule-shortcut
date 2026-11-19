@@ -28,8 +28,8 @@ its pre-turn checkpoint until extend() and its append have succeeded. Unfinished
 to <stage>_active.json every CKPT seconds, when the time limit is near (runs in their tools are finished first) and on
 an error; a rerun resumes them. On an error the worker threads are joined before the stage returns, so no project
 folder is removed under a running command. Each stage returns False when stopped by the time limit. The writer lease
-(grs/lease.py) is renewed at every checkpoint and at most every minute in the loop; a lost lease (LeaseLost) stops the
-stage without writing anything more. Project folders: grs/snapshot.py.
+(grs/lease.py) is renewed at every checkpoint, and at most every minute in the loop and before a finished run is
+appended; a lost lease (LeaseLost) stops the stage without writing anything more. Project folders: grs/snapshot.py.
 """
 
 import base64
@@ -479,6 +479,7 @@ class Stages:
         pool = ThreadPoolExecutor(max_workers=WORKERS)
 
         def finish(r, final):                                            # the record first, then the cleanup
+            self.heartbeat(False)                                        # never append after a takeover
             rec = pack(r)
             rec["final_eval"] = final
             append_jsonl(path, rec)

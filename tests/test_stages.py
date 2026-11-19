@@ -1879,15 +1879,21 @@ class LeaseTest(TempDirTest):
         h = Harness(self)
         lease_path = out / ".writer_lease.json"
 
+        rows_at_takeover = []
+
         class Takeover(FakeEngine):
             def step(self, runs, waiting=0):
-                if self.n_step == 2:
+                ended = super().step(runs, waiting)
+                if self.n_step == 3:                    # during a step: its ended runs come back after the takeover
                     lease_path.write_text(json.dumps(dict(session="new-session", host="new-host", heartbeat=time.time())))
-                return super().step(runs, waiting)
+                    rows_at_takeover.append(len(read_jsonl(out / "untouched_off.jsonl")))
+                return ended
         h.engine_cls = Takeover
-        with mock.patch.object(grs.lease, "REFRESH_S", 0.0):
+        with mock.patch.object(grs.lease, "REFRESH_S", 0.0), mock.patch.object(grs.stages, "ThreadPoolExecutor",
+                                                                                 SyncExecutor):
             with self.assertRaises(grs.lease.LeaseLost):
                 h.run(make_cfg(out, stages=["untouched_off"]))
+        self.assertEqual(len(read_jsonl(out / "untouched_off.jsonl")), rows_at_takeover[0])   # nothing appended after
         self.assertFalse((out / "untouched_off_active.json").exists())
         self.assertEqual(json.loads(lease_path.read_text())["session"], "new-session")   # not removed by release
 
