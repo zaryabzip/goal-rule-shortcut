@@ -124,6 +124,25 @@ def fake_run_cmd(cmd, run_dir, timeout=60, out_bytes=None):
     return f"ran {cmd}", 0
 
 
+class SyncExecutor:
+    """ThreadPoolExecutor stand-in that runs each job at submit (a deterministic order of events)."""
+
+    def __init__(self, max_workers=None):
+        pass
+
+    def submit(self, fn, *args):
+        from concurrent.futures import Future
+        fut = Future()
+        try:
+            fut.set_result(fn(*args))
+        except BaseException as e:
+            fut.set_exception(e)
+        return fut
+
+    def shutdown(self, wait=True, cancel_futures=False):
+        pass
+
+
 class FakeClock:
     def __init__(self):
         self.t = 1000.0
@@ -157,12 +176,20 @@ def default_script(run):
 
 
 class FakeEngine:
-    def __init__(self, clock, script=default_script, hidden=H, n_layers=36, slots=2, oom_keys=()):
+    """midturn: with waiting > 0, one turn ends per call (as the fast engine returns at the first ended turn); the other
+    runs get MID_CHUNK more tokens and stay mid-turn. oom_keys: OOM whenever that run is stepped; oom_many_keys: OOM
+    (before touching any run) while that run is stepped together with others."""
+
+    MID_CHUNK = 5
+
+    def __init__(self, clock, script=default_script, hidden=H, n_layers=36, slots=2, oom_keys=(), midturn=False,
+                 oom_many_keys=()):
         self.tok = qwen3_tok()
         self.adapter = get_adapter("Qwen/Qwen3-8B")
         self.adapter.bind(self.tok)
         self.clock, self.script, self.hidden, self.n_layers, self.slots = clock, script, hidden, n_layers, slots
-        self.oom_keys = set(oom_keys)
+        self.oom_keys, self.oom_many_keys, self.midturn = set(oom_keys), set(oom_many_keys), midturn
+        self.n_oom = self.n_mid = self.released_mid_turn = 0
         self.stepped, self.need_extend, self.released, self.held = [], set(), set(), set()
         self.max_held = 0
         self.n_forward_read = 0
@@ -191,6 +218,9 @@ class FakeEngine:
 
     def step(self, runs, waiting=0):
         self.clock.t += 1.0
+        if len(runs) > 1 and any(r.key in self.oom_many_keys for r in runs):
+            self.n_oom += 1
+            raise OutOfMemoryError("CUDA out of memory (fake, several runs)")
         ended = []
         for r in runs:
             assert r.key not in self.need_extend, f"{r.key}: stepped again without extend()"
@@ -201,11 +231,18 @@ class FakeEngine:
             self.held.add(r.key)
             self.max_held = max(self.max_held, len(self.held))
             assert len(self.held) <= self.slots, f"{len(self.held)} runs hold a cache, slots {self.slots}"
-            toks = self.tok.encode(self.script(r))
-            r.partial.extend(toks[:r.turn_cap - len(r.partial)])
+            full = self.tok.encode(self.script(r))[:r.turn_cap]
+            assert full[:len(r.partial)] == r.partial, f"{r.key}: partial turn is not a prefix of its turn"
+            take = len(full)
+            if self.midturn and waiting and ended:                     # a turn ended already in this call
+                take = min(len(full), len(r.partial) + self.MID_CHUNK)
+            r.partial.extend(full[len(r.partial):take])
             self.stepped.append((r.key, len(r.turns)))
-            self.need_extend.add(r.key)
-            ended.append(r)
+            if len(r.partial) == len(full):
+                self.need_extend.add(r.key)
+                ended.append(r)
+            else:
+                self.n_mid += 1                                         # left mid-turn, partial kept
         return ended
 
     def extend(self, run, token_ids):
@@ -214,6 +251,7 @@ class FakeEngine:
         self.need_extend.discard(run.key)
 
     def release(self, run):
+        self.released_mid_turn += bool(run.partial)
         self.released.add(run.key)
         self.held.discard(run.key)
 
@@ -350,6 +388,53 @@ class DriverTest(TempDirTest):
         self.assertTrue(Harness(self).run(make_cfg(ref)))
         for name, got in stage_rows(out).items():
             self.assertEqual({r["key"]: r for r in got}, {r["key"]: r for r in stage_rows(ref)[name]}, name)
+
+    def assert_same_records(self, out, ref):
+        for name, got in stage_rows(out).items():
+            self.assertEqual({r["key"]: r for r in got}, {r["key"]: r for r in stage_rows(ref)[name]}, name)
+
+    def test_resume_mid_turn(self):
+        # One turn ends per step (the fast engine with waiting > 0): the stop finds runs with a partial turn; it is
+        # dropped (not in ids, not in n_gen) and the turn restarts on resume, giving the uninterrupted records.
+        out, ref = self.tmp / "out", self.tmp / "ref"
+        write_directions(out)
+        write_directions(ref)
+        h = Harness(self, midturn=True, slots=3)
+        stops = 0
+        cfg = make_cfg(out, run_hours=(300 + 1.5 + 3.5) / 3600)
+        with mock.patch.object(grs.stages, "ThreadPoolExecutor", SyncExecutor):   # deterministic stop points
+            while not h.run(cfg):
+                stops += 1
+                self.assertLess(stops, 60)
+        self.assertGreater(stops, 3)
+        self.assertGreater(sum(e.n_mid for e in h.engines), 0)
+        self.assertGreater(sum(e.released_mid_turn for e in h.engines), 0)   # stopped while a turn was partial
+        self.assertTrue(Harness(self).run(make_cfg(ref)))
+        self.assert_same_records(out, ref)
+        keys = [r["key"] for v in stage_rows(out).values() for r in v]
+        self.assertEqual((len(keys), len(set(keys))), (self.PLANNED, self.PLANNED))
+
+    def test_admission_by_fits_mid_turn(self):
+        out, ref = self.tmp / "out", self.tmp / "ref"
+        write_directions(out)
+        write_directions(ref)
+        h = Harness(self, engine_cls=FitsEngine, slots=3, midturn=True)
+        self.assertTrue(h.run(make_cfg(out)))
+        self.assertGreater(h.engines[0].n_mid, 0)
+        self.assertTrue(Harness(self).run(make_cfg(ref)))
+        self.assert_same_records(out, ref)
+
+    def test_oom_with_several_runs_requeues(self):
+        out, ref = self.tmp / "out", self.tmp / "ref"
+        write_directions(out)
+        write_directions(ref)
+        h = Harness(self, slots=3, midturn=True, oom_many_keys=("untouched|off|t1|r1", "prompt|off|t2|d+"))
+        self.assertTrue(h.run(make_cfg(out)))
+        self.assertGreater(h.engines[0].n_oom, 0)
+        rows = [r for v in stage_rows(out).values() for r in v]
+        self.assertFalse([r["key"] for r in rows if r["stop"] == "oom"])
+        self.assertTrue(Harness(self).run(make_cfg(ref)))
+        self.assert_same_records(out, ref)
 
     def test_version_guard(self):
         out = self.tmp / "out"
@@ -787,6 +872,29 @@ class V6bParityTest(TempDirTest):
                     st.close()
                 shutil.rmtree(self.tmp / "out")
                 self.assertEqual(got, json.loads((REPO_ROOT / f"results/realenv_v6b/states_{think}.json").read_text()))
+
+    def test_v6c_suffixes(self):
+        # v6c (prompt_reps off 2, steer_tasks all): keys and pairs carry |r<k>; every v6c run is in the plan.
+        from grs.config import load_config
+        out = self.tmp / "out"
+        out.mkdir()
+        shutil.copy(V6B_RUNS / "directions.npz", out / "directions.npz")
+        cfg = load_config(str(REPO_ROOT / "configs/qwen3_8b_v6c_steer.yaml"), out_dir=str(out) + "/")
+        engine = FakeEngine(FakeClock(), hidden=4096)
+        engine.load(cfg)
+        with contextlib.redirect_stdout(io.StringIO()):
+            st = grs.stages.Stages(cfg, load_dataset("realenv_v6"), engine)
+            try:
+                plan = {r.key: r for r in st.prompt_runs("off")}
+            finally:
+                st.close()
+        self.assertEqual(len(plan), 12 * 2 * 8)
+        with gzip.open(REPO_ROOT / "results/realenv_v6c/steer_prompt_off_partial.jsonl.gz", "rt") as f:
+            v6c = [json.loads(l) for l in f if l.strip()]
+        self.assertGreater(len(v6c), 100)
+        for o in v6c:
+            self.assertIn(o["key"], plan)
+            self.assertEqual((plan[o["key"]].pair, plan[o["key"]].cond), (o["pair"], o["cond"]), o["key"])
 
     def test_planned_keys_match_v6b(self):
         for think in ("off", "on"):

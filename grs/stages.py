@@ -571,9 +571,8 @@ class Stages:
                     if not active:                                       # alone and still out of memory
                         victim.stop = "oom"
                         finish(victim, self.final_eval(victim))
-                    else:                                                # fewer runs at once; it waits for a slot
-                        self.engine.release(victim)
-                        queue.insert(0, victim)
+                    else:                                                # fewer runs at once; it waits (its cache
+                        queue.insert(0, victim)                          # idles; the engine may evict it)
                         cap[0] = max(1, len(active) + len(busy))
                         self.log(f"{name}: out of memory; {victim.key} waits, at most {cap[0]} runs at once from now")
                     continue
