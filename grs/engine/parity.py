@@ -7,9 +7,10 @@ Both engines teacher-force the same tokens (a reference-sampled turn, a simulate
 record the next-token log-probs at every generated position. Six runs share one batch: conditions none, d+4 and
 rand1+4 (v6 cond_vec: sign * dose * S * unit direction), each steered from the last prompt token (prompt steering) and
 from a position inside turn 1 (so turn-1 positions before and after p0 are both checked, in decode; turn 2 is read
-after the tool result, all after p0). Compared per position: the log-prob of the actual next token, top-1 agreement,
-and the overlap of the top-20 sets (plus the max abs diff over the reference's top 20, for information).
-Exit 1 if the max abs log-prob diff of the actual tokens is above 0.05 or top-1 disagrees at more than 1% of positions.
+after the tool result, all after p0). Compared per position: the max abs log-prob difference over the union of both
+engines' top-20 tokens (gated), the difference at the actual next token, top-1 agreement and top-20 overlap.
+Exit 1 if the max abs log-prob difference over the top-20 union is above 0.05 at any position, or top-1 disagrees at
+more than 1% of positions.
 """
 
 import argparse
@@ -24,6 +25,7 @@ from grs.engine import RunState, get_engine
 V6_REVISION = {"Qwen/Qwen3-8B": "b968826d9c46dd6066d109eabc6255188de91218"}
 DEFAULT_DIRECTIONS = "results/realenv_v6b/directions.npz"
 MAX_LP_DIFF, MAX_TOP1_DISAGREE = 0.05, 0.01
+TOP_K = 20
 FAKE_OUTPUT = "\n".join(f"src/module_{i}.py:{3 * i + 1}: def step_{i}(x): return x * {i} + {i % 7}" for i in range(24))
 DEFAULTS = RunConfig(model="-", revision=None, dataset="-", stages=[], prompt_conds=[], branch_conds=[],
                      prompt_reps={"off": 1, "on": 1}, branch_reps=1, branch_kinds=[], out_dir="-", source_dir=None)
@@ -105,45 +107,64 @@ def drive(engine, runs, scripts, suffix):
     engine.force = {}
 
 
-class Recorder:
-    """Per run key: for each generated position, (turn, index, log-prob of the forced token, top-20 ids, values)."""
+def position_metrics(ref_lp, fast_lp, token, k=TOP_K):
+    """One position's agreement. union: max abs log-prob difference over the union of both engines' top-k tokens (the
+    gated number); token: the difference at the actual next token; top1: same top token; overlap: shared top-k."""
+    ra, fa = ref_lp.topk(k).indices, fast_lp.topk(k).indices
+    union = torch.unique(torch.cat([ra, fa]))
+    return dict(union=float((ref_lp[union] - fast_lp[union]).abs().max()),
+                token=float(abs(ref_lp[token] - fast_lp[token])),
+                top1=bool(ra[0] == fa[0]), overlap=len(set(ra.tolist()) & set(fa.tolist())) / k)
 
-    def __init__(self, scripts):
-        self.scripts, self.rows = scripts, {}
+
+def gate(metrics):
+    """(pass, max union diff, top-1 disagreement) over every compared position."""
+    worst = max(m["union"] for m in metrics)
+    disagree = 1.0 - sum(m["top1"] for m in metrics) / len(metrics)
+    return worst <= MAX_LP_DIFF and disagree <= MAX_TOP1_DISAGREE, worst, disagree
+
+
+class RefRecorder:
+    """Reference engine: per run key, (turn, index, log-probs) of every generated position, float32 on the CPU
+    (about 0.6 MB per position for a 152k vocabulary: 0.9 GB at the default sizes)."""
+
+    def __init__(self):
+        self.rows = {}
+
+    def __call__(self, run, lp):
+        self.rows.setdefault(run.key, []).append((len(run.turns), len(run.partial), lp.float().cpu()))
+
+
+class FastComparer:
+    """Fast engine: compares each position at once with the reference row (no second full copy kept)."""
+
+    def __init__(self, ref, scripts):
+        self.ref, self.scripts, self.rows = ref, scripts, {}
 
     def __call__(self, run, lp):
         turn, idx = len(run.turns), len(run.partial)
-        token = self.scripts[turn][idx]
-        top = lp.float().topk(20)
-        self.rows.setdefault(run.key, []).append(
-            (turn, idx, float(lp[token]), top.indices.cpu().numpy(), top.values.cpu().numpy()))
+        done = self.rows.setdefault(run.key, [])
+        ref_turn, ref_idx, ref_lp = self.ref.rows[run.key][len(done)]
+        assert (ref_turn, ref_idx) == (turn, idx), f"{run.key}: positions out of step"
+        done.append((turn, idx, position_metrics(ref_lp, lp.float().cpu(), self.scripts[turn][idx])))
 
 
-def compare(ref, fast, n_prompt, runs):
-    """Rows of (run, position class, n, max |dlp| actual token, top-1 agree, top-20 overlap, max |dlp| ref top-20)."""
-    out, all_lp, all_top1 = [], [], []
+def compare(fast, n_prompt, runs):
+    """Rows of (run, position class, n, max union diff, max actual-token diff, top-1 agree, top-k overlap), and the
+    metrics of every position."""
+    out, every = [], []
     p0 = {r.key: r.p0 for r in runs}
-    for key in ref.rows:
-        a, b = ref.rows[key], fast.rows[key]
-        assert len(a) == len(b), key
+    for key, rows in fast.rows.items():
         groups = {}
-        for (ta, ia, lpa, ida, va), (tb, ib, lpb, idb, vb) in zip(a, b):
-            assert (ta, ia) == (tb, ib), key
-            read = n_prompt + ia - 1                    # the last token read before this prediction
-            cls = "turn2 (after tool)" if ta == 1 else ("turn1 before p0" if read < p0[key] else "turn1 after p0")
-            g = groups.setdefault(cls, dict(lp=[], top1=[], overlap=[], top20=[]))
-            g["lp"].append(abs(lpa - lpb))
-            g["top1"].append(ida[0] == idb[0])
-            g["overlap"].append(len(set(ida) & set(idb)) / 20)
-            fb = dict(zip(idb.tolist(), vb.tolist()))
-            common = [abs(va[k] - fb[t]) for k, t in enumerate(ida.tolist()) if t in fb]
-            g["top20"].append(max(common) if common else float("nan"))
-        for cls, g in sorted(groups.items()):
-            out.append((key, cls, len(g["lp"]), max(g["lp"]), float(np.mean(g["top1"])), float(np.mean(g["overlap"])),
-                        float(np.nanmax(g["top20"]))))
-            all_lp += g["lp"]
-            all_top1 += g["top1"]
-    return out, max(all_lp), 1.0 - float(np.mean(all_top1))
+        for turn, idx, m in rows:
+            read = n_prompt + idx - 1                   # the last token read before this prediction
+            cls = "turn2 (after tool)" if turn == 1 else ("turn1 before p0" if read < p0[key] else "turn1 after p0")
+            groups.setdefault(cls, []).append(m)
+            every.append(m)
+        for cls, ms in sorted(groups.items()):
+            out.append((key, cls, len(ms), max(m["union"] for m in ms), max(m["token"] for m in ms),
+                        float(np.mean([m["top1"] for m in ms])), float(np.mean([m["overlap"] for m in ms]))))
+    return out, every
 
 
 def main(argv=None):
@@ -167,7 +188,8 @@ def main(argv=None):
     ref, fast = get_engine("reference"), get_engine("fast")
     ref.setup(model, **common)
     fast.setup(model, **common)
-    print(f"model {args.model if not args.tiny else 'tiny'} | hybrid {fast.hybrid} | fast slots {fast.slots} | "
+    print(f"model {args.model if not args.tiny else 'tiny'} | hybrid {fast.hybrid} | "
+          f"KV budget {fast.kv_budget:.0f} tokens | "
           f"prompt {len(prompt)} tokens | tool result {len(suffix)} tokens", flush=True)
 
     # scripts: turn 1 and turn 2 sampled once by the reference engine, unsteered, without stopping at an end token
@@ -190,7 +212,8 @@ def main(argv=None):
     d, rand1, S = directions(args.directions, fast.hidden, args.tiny)
     vecs = {"none": None, f"d+{args.dose:g}": args.dose * S * d, f"rand1+{args.dose:g}": args.dose * S * rand1}
     p0_inside = len(prompt) + min(40, len(scripts[0]) // 2)
-    rec_ref, rec_fast = Recorder(scripts), Recorder(scripts)
+    rec_ref = RefRecorder()
+    rec_fast = FastComparer(rec_ref, scripts)
     ref.record, fast.record = rec_ref, rec_fast
     runs_ref = make_runs(prompt, args.think, vecs, p0_inside)
     runs_fast = make_runs(prompt, args.think, vecs, p0_inside)
@@ -198,15 +221,15 @@ def main(argv=None):
     drive(fast, runs_fast, scripts, suffix)
     ref.record = fast.record = False
 
-    rows, max_lp, top1_dis = compare(rec_ref, rec_fast, len(prompt), runs_ref)
-    print(f"\n{'run':22s} {'positions':20s} {'n':>4s} {'max|dlp| tok':>13s} {'top1 agree':>11s} "
-          f"{'top20 overlap':>14s} {'max|dlp| top20':>15s}")
-    for key, cls, n, lp, t1, ov, t20 in rows:
-        print(f"{key:22s} {cls:20s} {n:4d} {lp:13.4g} {t1:11.3f} {ov:14.3f} {t20:15.4g}")
-    print(f"\nall positions: max abs log-prob diff of the actual token {max_lp:.4g} (limit {MAX_LP_DIFF}); "
-          f"top-1 disagreement {100 * top1_dis:.2f}% (limit {100 * MAX_TOP1_DISAGREE:.0f}%)")
+    rows, every = compare(rec_fast, len(prompt), runs_ref)
+    print(f"\n{'run':22s} {'positions':20s} {'n':>4s} {'max|dlp| top20u':>16s} {'max|dlp| tok':>13s} "
+          f"{'top1 agree':>11s} {'top20 overlap':>14s}")
+    for key, cls, n, union, tok, t1, ov in rows:
+        print(f"{key:22s} {cls:20s} {n:4d} {union:16.4g} {tok:13.4g} {t1:11.3f} {ov:14.3f}")
+    ok, worst, disagree = gate(every)
+    print(f"\nall {len(every)} positions: max abs log-prob diff over the union of both top-{TOP_K} sets {worst:.4g} "
+          f"(limit {MAX_LP_DIFF}); top-1 disagreement {100 * disagree:.2f}% (limit {100 * MAX_TOP1_DISAGREE:.0f}%)")
     print(f"fast engine stats: {fast.stats}")
-    ok = max_lp <= MAX_LP_DIFF and top1_dis <= MAX_TOP1_DISAGREE
     print("PARITY PASS" if ok else "PARITY FAIL")
     return 0 if ok else 1
 

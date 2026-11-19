@@ -5,11 +5,12 @@
 
 Each run starts from a held-out realenv_v6 request (broad), samples a turn (v6 sampling, turn cap per mode), gets a
 fixed simulated tool result, and so on for --turns turns; tools take no time, so the numbers are generation alone.
-Runs are admitted as in the stage code: the fast engine holds at most n_slots runs (a new run joins when one
-finishes); the reference engine takes every run at once (v6). step() gets waiting = queued runs + 1, as v6 run_stage
-passed queued + busy (turns in their tools): a run whose turn ended comes back while others decode, so the fast
-engine returns at each ended turn (continuous batching) and the reference applies v6's refill rule. Reports generated tokens, tokens read by the model
-(prompt and history re-reads included, counted at the input embedding), wall time and generated tokens per second.
+Runs are admitted as in the stage code: a new run is admitted while engine.fits(active + [run]) (fast engine: the
+KV needs of the active runs fit its budget; reference engine: always, as v6 took every run). step() gets waiting =
+queued runs + 1, as v6 run_stage passed queued + busy (turns in their tools): a run whose turn ended comes back while
+others decode, so the fast engine returns at each ended turn (continuous batching) and the reference applies v6's
+refill rule. Reports generated tokens, tokens read by the model (prompt and history re-reads included, counted at the
+input embedding), wall time and generated tokens per second.
 """
 
 import argparse
@@ -33,13 +34,12 @@ def run_load(engine, prompts, suffix, turns, think, turn_cap):
     """Stage-like loop; returns (generated tokens, turns done)."""
     queue = [RunState(key=f"run{i}", pair=f"{task}|{i}", task=task, think=think, ids=list(ids))
              for i, (task, ids) in enumerate(prompts)]
-    limit = engine.n_slots or len(queue)
     active, generated, done = [], 0, 0
+    for r in queue:
+        r.turn_cap = turn_cap
     while queue or active:
-        while queue and len(active) < limit:
-            r = queue.pop(0)
-            r.turn_cap = turn_cap
-            active.append(r)
+        while queue and (not active or engine.fits(active + [queue[0]])):
+            active.append(queue.pop(0))
         for r in engine.step(active, waiting=len(queue) + 1):
             generated += len(r.partial)
             done += 1
@@ -106,10 +106,11 @@ def main(argv=None):
                 torch.cuda.synchronize()
             secs = time.perf_counter() - t0
             engine.detach()
-            results.append((name, generated, read["n"], secs, done, engine.n_slots,
+            results.append((name, generated, read["n"], secs, done, None,
                             getattr(engine, "stats", None)))
             print(f"{name}: {generated} tokens generated in {done} turns, {read['n']} tokens read, {secs:.1f} s, "
-                  f"{generated / secs:.1f} tokens/s" + (f", slots {engine.n_slots}" if name == "fast" else ""),
+                  f"{generated / secs:.1f} tokens/s" + (f", KV budget {engine.kv_budget:.0f} tokens"
+                                                        if name == "fast" else ""),
                   flush=True)
     finally:
         handle.remove()

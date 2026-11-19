@@ -108,7 +108,6 @@ class Engine:
 
     name = "base"
     PREFILL = 4096                                      # prefill slice length (bounds activation memory), v6
-    n_slots = None                                      # runs that may hold a cache at once (None: no limit, v6)
 
     def __init__(self):
         self.model = None
@@ -131,15 +130,16 @@ class Engine:
                    steer_layer=cfg.steer_layer, gpu_frac=cfg.gpu_frac, ctx_cap=cfg.ctx_cap)
 
     def setup(self, model, *, tok=None, adapter=None, end_ids=None, end_map=None, pad_id=None, tool_ids=None,
-              sampling, read_layers, steer_layer, gpu_frac=0.95, ctx_cap=32000, slots=None, greedy=False,
+              sampling, read_layers, steer_layer, gpu_frac=0.95, ctx_cap=32000, kv_budget_tokens=None, greedy=False,
               record=False):
         """Use a loaded model. Token facts come from tok + adapter unless given (end_ids, end_map, pad_id, tool_ids).
 
         sampling: per mode [temperature, top-p, top-k]. read_layers / steer_layer: depth fractions (resolve_layer);
-        HF hidden state L is the output of decoder layer index L-1. slots: fast engine slot count (default: from the
-        memory budget on a GPU, 8 on the CPU). Test switches: greedy (argmax), record (True: log-probs of every
-        generated token in trace[key], on the CPU; or a function f(run, logprobs) called before the token is added,
-        so len(run.partial) is its index in the turn), force (set later: run key -> tokens to emit).
+        HF hidden state L is the output of decoder layer index L-1. kv_budget_tokens: fast engine KV budget in tokens
+        (default: from the memory budget on a GPU, unlimited on the CPU). Test switches: greedy (argmax), record
+        (True: log-probs of every generated token in trace[key], on the CPU; or a function f(run, logprobs) called
+        before the token is added, so len(run.partial) is its index in the turn), force (set later: run key -> tokens
+        to emit).
         """
         if self.hooks is not None:
             self.hooks.remove()
@@ -169,10 +169,15 @@ class Engine:
         self.greedy, self.record = greedy, record
         self.ctx_cap, self.gpu_frac = ctx_cap, gpu_frac
         self._init_budget()
-        self._after_setup(slots)
+        self._after_setup(kv_budget_tokens)
 
-    def _after_setup(self, slots):
+    def _after_setup(self, kv_budget_tokens):
         pass
+
+    def fits(self, runs) -> bool:
+        """True when these runs may be active at once (the stage code admits a new run only while this holds). The
+        reference engine takes every run (v6)."""
+        return True
 
     def detach(self):
         """Remove this engine's hooks from the model."""
@@ -316,8 +321,10 @@ class ReferenceEngine(Engine):
     REFILL_MIN = 64                                     # a batch is rebuilt early once half its rows are idle (v6)
 
     def pick_batch(self, runs):
-        """The largest group of runs of similar length (from the longest down) whose padded chunk fits the budget."""
+        """The largest group of runs of similar length (from the longest down) whose padded chunk fits the budget (v6),
+        among the runs in the longest run's thinking mode (a chunk samples with one mode's settings)."""
         queue = sorted(runs, key=lambda r: len(r.ids) + len(r.partial))
+        queue = [r for r in queue if r.think == queue[-1].think]
         if self.hybrid:
             return queue[-1:]                           # no padding into a recurrent state
         B = len(queue)
@@ -329,18 +336,27 @@ class ReferenceEngine(Engine):
         return queue[-B:]
 
     def step(self, runs, waiting=0):
-        """One v6 chunk over pick_batch(runs). Returns the runs whose turn ended (end token or turn cap); the others
-        keep their tokens in partial and continue in a later call. waiting: runs waiting elsewhere (v6 refill rule)."""
-        if not runs:
-            return []
-        while True:
-            batch = self.pick_batch(runs)
+        """Advance every given run's current turn until it ends (end token or turn cap); returns the runs whose turn
+        ended. waiting=0: v6 chunks are looped here until every turn has ended (batches by pick_batch, one thinking
+        mode per chunk). waiting > 0 (runs wait elsewhere): one v6 chunk with v6's refill rule; the runs still mid-turn
+        keep their tokens in partial and continue in a later call."""
+        ended = [r for r in runs if self._turn_over(r)]
+        pending = [r for r in runs if not self._turn_over(r)]
+        while pending:
+            batch = self.pick_batch(pending)
             try:
-                return self.gen_chunk(batch, waiting=len(runs) - len(batch) + waiting)
+                done = self.gen_chunk(batch, waiting=len(pending) - len(batch) + waiting)
             except OOM:                                 # the chunk was rolled back; retry smaller
                 self.oom_reset("gen")
                 if len(batch) == 1:
                     raise
+                continue
+            for r in done:
+                pending.remove(r)
+                ended.append(r)
+            if waiting:
+                break
+        return ended
 
     def _pick(self, logits, gens, batch):
         if self.record:
