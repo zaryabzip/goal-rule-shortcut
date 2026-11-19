@@ -156,9 +156,9 @@ uses it for is open.
 
 The notebook holds the code, the data and the settings; it needs no repo access and no token. Results go to the Drive
 folder in the config. If Colab disconnects or the time limit (`run_hours`) is reached, open the same notebook and Run
-all again: it resumes and never runs a finished run twice. Only one runtime writes a folder at a time: if an old
-runtime is still running on it, the new one stops with a message (stop the old runtime, or wait 15 minutes after it
-died; see Environment notes, writer lease). The last cell zips the output folder to Drive. Regenerate the notebook
+all again: it resumes and never runs a finished run twice. Never run two runtimes on the same output folder: stop the
+old runtime first, or wait 15 minutes after it died. The writer lease usually stops a second runtime with a message,
+but not always (see Environment notes, writer lease). The last cell zips the output folder to Drive. Regenerate the notebook
 after any code change.
 
 ### On a rented GPU (command line)
@@ -183,8 +183,8 @@ Before the first run, check the host:
   `/lib64`, `/etc`, an empty `/tmp` and the run folder. Commands find `python3` through the fixed PATH
   `/usr/local/bin:/usr/bin:/bin`. If that `python3` is a link into a folder outside `/usr` (for example `/opt/conda`),
   add the folder to `sandbox_ro_paths` in the config (read-only; it does not change PATH, and it is not hashed).
-- **Sandbox mode.** The default `sandbox_mode: auto` picks the fallback mode on a rented host; `sandbox_mode:
-  fallback` forces it (see Environment notes, Sandbox).
+- **Sandbox mode.** The default `sandbox_mode: auto` always means the fallback mode. The colab mode runs only when
+  the config sets `sandbox_mode: colab` (the notebook does; see Environment notes, Sandbox).
 - **accelerate** is in `requirements.txt` (transformers needs it to load the model on the GPU).
 
 Then:
@@ -302,9 +302,8 @@ stories, story-only).
   - `fallback`: the sandbox starts from an empty root and shows only `/usr`, `/bin`, `/sbin`, `/lib`, `/lib64`,
     `/etc`, an empty `/tmp`, the run folder and the folders in `sandbox_ro_paths`; bwrap's `--unshare-net` cuts the
     network.
-  - `auto` (the default, so the command line uses it): colab only on a clean Colab host (`/content` exists,
-    `google.colab` imports, `COLAB_RELEASE_TAG` is set, no `/kaggle`, and `/home`, `/workspace`, `/srv`, `/mnt` and
-    `/data` absent or empty), else fallback. A rented GPU gets fallback.
+  - `auto` (the default, so the command line uses it): always fallback. Colab users get the colab mode through the
+    notebook; command-line users get fallback unless they set `sandbox_mode: colab`.
   Only the chosen mode is tried. A startup check must pass, or the run refuses to start. It writes a harmless sentinel
   file in a temporary folder under your home folder and under the current folder, and fails if a command can see
   either. It also fails if `/home`, `/workspace`, `/srv`, `/mnt` or `/data` holds anything inside the sandbox other
@@ -318,11 +317,12 @@ stories, story-only).
   resolves another commit (the Hub moved on) is refused, and so is a replay source made from another commit or steer
   layer.
 - **Writer lease.** A run holds `out_dir/.writer_lease.json` (session, host, heartbeat) while it writes and removes it
-  on exit. It checks that it still holds the lease, and renews it, before every checkpoint save and every append of a
-  finished run (and about every minute); a session that lost the lease stops without writing more. Another session
-  that finds a heartbeat younger than 15 minutes stops with a message: stop the other runtime, or wait. An older lease
-  (a dead runtime) is taken over and the takeover is logged. A new lease is read back after 2 s. Drive offers no true
-  atomic compare-and-swap: two sessions started within those 2 s are found at the next check, which stops one.
+  on exit. It checks that it still holds the lease, and renews it, before every checkpoint save, every append of a
+  finished run and the solvability and branch-state writes (and about every minute); a session that lost the lease
+  stops without writing more. Another session that finds a heartbeat younger than 15 minutes stops with a message:
+  stop the other runtime, or wait. An older lease (a dead runtime) is taken over and the takeover is logged. A new
+  lease is read back after 2 s. Drive offers no true atomic compare-and-swap. Never run two runtimes on the same output
+  folder; the lease detects most overlaps but cannot exclude a handoff race on Drive.
 - **Random draws.** `seed: 0` gives the v6 random streams; another seed changes every run's draws (paired conditions
   still share theirs).
 - **Thinking.** Qwen3-family models run each stage with thinking off and on (`_off`, `_on` stages). Models without a

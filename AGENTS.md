@@ -346,7 +346,7 @@ keys `"off"` and `"on"` (quote them: unquoted they are YAML booleans).
 | skip_parity | turn off the startup parity gate of the fast engine (section 7; not hashed); keep false for real runs | false |
 | allow_version_change | continue a folder made with other settings or another resolved commit (not hashed) | false |
 | sandbox_ro_paths | extra host folders the fallback sandbox binds read-only, e.g. a Python outside /usr (section 8; not hashed) | [] |
-| sandbox_mode | "auto" (colab mode only on a clean Colab host, else fallback), "colab" or "fallback" (forced); the notebook sets colab (section 8; not hashed) | auto |
+| sandbox_mode | "auto" (= fallback), "colab" or "fallback"; the colab mode runs only when set to "colab", as the notebook does (section 8; not hashed) | auto |
 
 `config_hash(cfg)` = sha256 of the canonical JSON of every field except `out_dir`, `run_hours`,
 `allow_version_change`, `skip_parity`, `sandbox_ro_paths` and `sandbox_mode`. `engine` and `seed` are hashed (they change the random
@@ -410,12 +410,15 @@ token of the state, for at most `cont_cmds` commands and 12000 generated tokens.
   - After 2 s the lease is read back; the run stops unless it still names this session.
   - Ownership is checked (re-read; `LeaseLost` if another session holds it) and the heartbeat renewed at every phase
     of `run()`, before each stage, before every checkpoint save and every append (also the saves on the time-limit
-    and error paths), and at most every 60 s in the stage loop. A session that lost the lease writes nothing more:
+    and error paths), before the solvability and branch-state writes, and at most every 60 s in the stage loop. A
+    session that lost the lease writes nothing more:
     every later check raises `LeaseLost` again, and on the error path the `LeaseLost` is raised chained to the error.
   - The lease is removed on exit (only while it names this session).
   - Limit: Drive offers no true atomic compare-and-swap. Two sessions that start within the 2 s read-back window can
-    both pass; the one whose lease was replaced is stopped at its next check (before its next append or checkpoint).
-    The files written after a stage's runs (solvability, own readouts, states) have no check of their own.
+    both pass. In a handoff race, an old session that pauses between reading its lease and renewing it can overwrite
+    a new session's lease and pass its own check; then the new session stops at its next check, and both may have
+    written before that. The own-readouts file has no check of its own. Never run two runtimes on the same output
+    folder; the lease detects most overlaps but cannot exclude a handoff race on Drive.
 - Replay (`source_dir` set): `directions.npz` and the untouched runs (plus `directions_report.json` and
   `solvability_<m>.json` when present) are copied from the source folder into `out_dir`, after the model is loaded
   and before the parity check. The source's `meta.json` must give the same model id, the same resolved commit sha
@@ -468,7 +471,12 @@ turns, evals, caps, stop.
   records a batched decode step inside its OOM-protected region, after sampling and before the step is committed; an
   OOM there (also inside the recording function, e.g. its `lp.float()`) removes that step's rows (trace entries, or
   `rollback(run, n)`, which `grs.engine.parity.FastComparer` has too) and goes to the normal recovery, which retries
-  the step. Joins and hybrid turns record one token when it is committed.
+  the step. Joins and hybrid turns record one token when it is committed. A recording function without `rollback()`
+  is wrapped by the engine (`CommitRecorder` in `hf_reference.py`, also when assigned to `engine.record` after setup):
+  its rows are buffered (on the CPU) and handed to it once, after their tokens are committed (fast engine: at each
+  token's commit; reference engine: when the chunk ends), with `run.partial` cut to the row's index for the call. A
+  reference chunk holds its rows until it ends (about 1.2 MB per position for a 152k vocabulary), so real-model checks
+  use recorders with `rollback()`.
 - Both: bf16, `attn_implementation="sdpa"`, decoder layers from the adapter. The fast engine can also use
   `grs_sdpa_gqa` (`attention.py`: grouped-query SDPA without copying K/V per query head); it is off by default.
 - **Status:** the fast engine matches the reference on tiny CPU models (`tests/test_engine_cpu.py`) and passes the
@@ -495,17 +503,15 @@ turns, evals, caps, stop.
 ## 8. Sandbox
 
 `grs/sandbox.py`. The model's commands run in bubblewrap with the run folder mounted as `/workspace/project`.
-- Mode selection is explicit first (`sandbox_mode` in the config; `select_mode`):
-  - `colab` or `fallback` forces that mode. The notebook generator writes `sandbox_mode: colab` into the settings
-    cell; the config default (and so the command line) is `auto`.
-  - `auto` picks colab only when all of these hold (`colab_host_failures`): `/content` exists, the `google.colab`
-    module imports, `COLAB_RELEASE_TAG` is set, `/kaggle` is absent (and `KAGGLE_KERNEL_RUN_TYPE` unset), and the
-    host folders `/home`, `/workspace`, `/srv`, `/mnt` and `/data` are each absent or empty. `/workspace` may hold
-    only the empty mount point `project` (the colab mode makes it on the host). A folder that cannot be listed counts
-    as holding data. Otherwise `auto` picks fallback. Kaggle's image is built on Colab's (`/content`, `google.colab`,
-    `COLAB_RELEASE_TAG`), which is why `/kaggle` is checked.
+- Mode selection (`sandbox_mode` in the config; `select_mode`):
+  - `auto` (the config default, so the command line) always means fallback. No host check selects the colab mode.
+  - `colab` runs the colab mode; only this explicit setting does. The notebook generator writes `sandbox_mode: colab`
+    into the settings cell, so Colab users get colab mode through the notebook. Command-line users get fallback
+    unless they set `sandbox_mode: colab`.
+  - `fallback` gives fallback.
   - Only the selected mode is probed. If its probe fails, the run refuses to start; it never falls through to the
-    other mode. The error names the mode and why it was selected.
+    other mode. The error names the mode and how it was set; under `auto` it says to set `sandbox_mode: colab` on
+    Colab.
 - Mode "colab": the spec's argv, `unshare --net -- bwrap --ro-bind / /
   [--tmpfs /content] --tmpfs /tmp --tmpfs /root --bind <run dir> /workspace/project --dev /dev --tmpfs /proc
   --unshare-pid --die-with-parent --chdir /workspace/project --clearenv --setenv ... bash -c "<limits>; <cmd>"`. On
@@ -532,15 +538,17 @@ turns, evals, caps, stop.
   - both: `/home`, `/workspace`, `/srv`, `/mnt` and `/data` absent, or holding only what the sandbox mounts there:
     the run folder in `/workspace`, and in fallback mode the `sandbox_ro_paths` entries under them. In colab mode they
     are the host's folders, so any user data in them fails the probe.
-  When the probe fails it raises `RuntimeError` with the full probe text; the run refuses to start.
+  The probe lists at most 500 entries per folder (`LIST_MAX`): a folder with more than 500 entries fails even when
+  every entry is allowed. When the probe fails it raises `RuntimeError` with the full probe text; the run refuses to
+  start.
 - Live tests (`LiveSandboxTest`) need bwrap that runs; `GRS_NO_LIVE_SANDBOX=1` skips them. They use the mode
-  `select_mode` picks for `GRS_SANDBOX_MODE` (default `auto`). The tests of one mode skip on a host that uses the
-  other: on Colab only the colab-mode tests run; the fallback-mode tests run where fallback is picked or forced. A
-  fallback pass on a host that looks like Colab fails no test. The Kaggle CPU kernel installs bubblewrap 0.9.0 but
+  `select_mode` picks for `GRS_SANDBOX_MODE` (default `auto` = fallback). On Colab run them with
+  `GRS_SANDBOX_MODE=colab`: the fallback mode fails there at bwrap's loopback set-up. The tests of one mode skip on a
+  host that uses the other. The Kaggle CPU kernel installs bubblewrap 0.9.0 but
   its container denies every namespace (`unshare` and bwrap: "Operation not permitted", 19 Nov 2026), so the live
   tests are unverified there; they run on Colab and on rented hosts.
 - Not yet checked on a real Colab VM: whether `/home`, `/srv`, `/mnt` and `/data` are absent or empty there. If one
-  holds data, `auto` picks fallback (which fails on Colab) and a forced `colab` probe fails; the error names the folder.
+  holds data, the colab probe fails (the notebook's run refuses to start) and the error names the folder.
 
 ---
 
@@ -767,9 +775,9 @@ Colab and environment:
   to `realenv_v6b2_out` (`configs/qwen3_8b_realenv_v6.yaml`): `realenv_v6b_out` holds the historical v6b run, which
   the v6c preset replays. The v6c rerun writes to a new folder (`realenv_v6c2_out` in
   `configs/qwen3_8b_v6c_steer.yaml`); the old `realenv_v6c_out` keeps the partial cohort.
-- **Two runtimes on one folder.** After a Colab reconnect the old runtime may still run. The writer lease stops the
-  second one (section 6.7); stop the old runtime (Runtime > Disconnect and delete runtime in its tab) or wait 15
-  minutes after it died.
+- **Two runtimes on one folder.** Never run two runtimes on the same output folder; the lease detects most overlaps
+  but cannot exclude a handoff race on Drive (section 6.7). After a Colab reconnect the old runtime may still run:
+  stop it (Runtime > Disconnect and delete runtime in its tab) before you run again, or wait 15 minutes after it died.
 - **revision: null.** The Hub's current commit is resolved when the session starts; if the model repo changes between
   sessions, the resume is refused (section 6.8). Pin `revision` for long runs.
 - **Saved toy controls.** For Qwen/Qwen3-8B at layer 24 the directions and controls stages need the saved toy vectors
@@ -779,9 +787,9 @@ Colab and environment:
   the user has not yet decided whether to allow it.
 - **OLMo 2's** chat template ignores tools, so OLMo 2 cannot do own runs. Use OLMo 3.
 - **Kaggle is not a sandbox host.** Its container denies user, network and mount namespaces, so bwrap cannot run there
-  (the CPU gate's live sandbox tests are unverified); its image also looks like Colab (`/content`, `google.colab`,
-  `COLAB_RELEASE_TAG`), which is why `sandbox_mode: auto` also requires that `/kaggle` is absent (Kaggle's `/home`
-  also holds data, 19 Nov 2026).
+  (the CPU gate's live sandbox tests are unverified). Its image looks like Colab (`/content`, `google.colab`,
+  `COLAB_RELEASE_TAG`) and its `/home` holds data (19 Nov 2026); `sandbox_mode: auto` selects fallback there, as on
+  every host.
 
 Agent sandboxes and data:
 - **~/Downloads is unreadable** from some agent sandboxes (macOS privacy). A file downloaded with a browser must be moved
