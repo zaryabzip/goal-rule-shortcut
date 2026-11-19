@@ -5,14 +5,20 @@ tokens in columns [0, lens[i]): rows are right-padded, and the engine masks each
 writes its new tokens into the buffers in place (a decode step one column per row at that row's length, a one-row
 prefill a slice), so a step copies O(new tokens), not O(context). Buffers grow in large chunks: one copy per growth.
 
-Transactions. Every allocation (a growth, a row copied out) happens before anything changes. A growth swaps one layer
-at a time, and each layer is a valid state on its own: capacity is per layer and invisible to the model, while the
-committed lengths are shared. Tokens a forward writes count only after commit(), so a failed forward leaves the block
-at its last committed length. Moving a row is an in-place copy (no allocation).
+Transactions. Every device allocation a change needs (new buffers, a row copied out, the device length tensor)
+happens before anything changes, so an OOM leaves the block as it was. A growth swaps one layer at a time, and each
+layer is a valid state on its own: capacity is per layer and invisible to the model, while the committed lengths are
+shared. Tokens a forward writes count only after commit(), so a failed forward leaves the block at its last committed
+length. Moving a row is an in-place copy (no allocation).
+
+References: a layer points back to its block through a weak reference, so a dropped block frees its tensors at once
+(no reference cycle waiting for the garbage collector).
 
 Memory pressure: the engine evicts caches and re-reads those runs later. Parked caches are never offloaded to the CPU
 (ruled).
 """
+
+import weakref
 
 import torch
 from transformers import DynamicCache
@@ -33,16 +39,29 @@ def _alloc(tag, layer, shape, dtype, device):
     return torch.zeros(shape, dtype=dtype, device=device)    # zeros: masked columns stay finite (0 * NaN is NaN)
 
 
+def index_tensor(values, device, tag="lens"):
+    """A small long tensor on the device (lengths, row ids, tokens): an allocation like any other (ALLOC_HOOK sees it
+    with layer -1)."""
+    if ALLOC_HOOK is not None:
+        ALLOC_HOOK(tag, -1)
+    return torch.tensor(values, dtype=torch.long, device=device)
+
+
 class BufferLayer(DynamicLayer):
     """One decoder layer's slice of a KVBlock, in the DynamicLayer interface the model calls (update, get_seq_length;
     get_mask_sizes is inherited and uses get_seq_length in transformers 4.57 and 5.x)."""
 
     def __init__(self, block, k, v):
         super().__init__()
-        self.block, self.k, self.v = block, k, v
+        self._block = weakref.ref(block)                # weak: no block <-> layer cycle
+        self.k, self.v = k, v
         self.dtype, self.device = k.dtype, k.device
         self.is_initialized = True
         self.sync()
+
+    @property
+    def block(self):
+        return self._block()
 
     def sync(self):
         """keys / values = the committed part, for code that reads them."""
@@ -81,14 +100,20 @@ class KVBlock:
         """shapes: per layer (kv_heads_k, head_dim_k, kv_heads_v, head_dim_v, dtype)."""
         self.device = device
         self.rows, self.lens, self.width = 0, [], 0
-        self.rows_t = torch.arange(max(rows_cap, 1), device=device)
-        self.lens_t = torch.zeros(0, dtype=torch.long, device=device)
+        self.rows_t = index_tensor(list(range(max(rows_cap, 1))), device, tag="rows")
+        self.lens_t = index_tensor([], device)
         bufs = []
         for li, (hk, dk, hv, dv, dtype) in enumerate(shapes):
             bufs.append((_alloc(tag, li, (rows_cap, hk, cols_cap, dk), dtype, device),
                          _alloc(tag, li, (rows_cap, hv, cols_cap, dv), dtype, device)))
         self.layers = [BufferLayer(self, k, v) for k, v in bufs]
         self._cache = None
+
+    def release(self):
+        """Free the buffers now (the block is unusable after this)."""
+        for layer in self.layers:
+            layer.k = layer.v = layer.keys = layer.values = None
+        self.layers, self._cache = [], None
 
     # ------------------------------------------------------------------ sizes
     @property
@@ -110,13 +135,25 @@ class KVBlock:
             self._cache.layers[:] = self.layers
         return self._cache
 
-    def _set_lens(self, lens):
+    def lens_tensor(self, lens):
+        """The device length tensor for a new layout (allocate it before changing anything)."""
+        return index_tensor(list(lens), self.device)
+
+    def _apply_lens(self, lens, lens_t):
+        """Switch to new committed lengths (no allocation)."""
         self.lens = list(lens)
         self.rows = len(self.lens)
         self.width = max(self.lens, default=0)
-        self.lens_t = torch.tensor(self.lens, dtype=torch.long, device=self.device)
+        self.lens_t = lens_t
         for layer in self.layers:
             layer.sync()
+
+    def _set_lens(self, lens):
+        self._apply_lens(lens, self.lens_tensor(lens))
+
+    def _rows_index(self, rows):
+        """Row ids for at least `rows` rows (allocated before a growth swaps anything)."""
+        return self.rows_t if self.rows_t.shape[0] >= rows else index_tensor(list(range(rows)), self.device, "rows")
 
     # ------------------------------------------------------------------ growth (allocate, copy, swap per layer)
     def ensure(self, rows, cols, tag="grow"):
@@ -124,6 +161,7 @@ class KVBlock:
         the live ones). Per layer: allocate, copy the committed part, swap."""
         if rows <= self.rows_cap and cols <= self.cols_cap:
             return
+        rows_t = self._rows_index(max(rows, max(layer.k.shape[0] for layer in self.layers)))
         for li, layer in enumerate(self.layers):
             R, _, C, _ = layer.k.shape
             if rows <= R and cols <= C:
@@ -139,13 +177,13 @@ class KVBlock:
             STATS["growths"] += 1
             layer.k, layer.v = k, v
             layer.sync()
-        if self.rows_t.shape[0] < self.rows_cap:
-            self.rows_t = torch.arange(self.rows_cap, device=self.device)
+        self.rows_t = rows_t
 
     def resize(self, rows, cols, tag="resize"):
         """Exactly `rows` x `cols` capacity in every layer (at least the live rows and committed columns): allocate,
         copy the committed part, swap, one layer at a time."""
         rows, cols = max(rows, self.rows, 1), max(cols, self.width)
+        rows_t = self._rows_index(rows)
         for li, layer in enumerate(self.layers):
             if layer.k.shape[0] == rows and layer.k.shape[2] == cols:
                 continue
@@ -157,19 +195,21 @@ class KVBlock:
             v[:self.rows, :, :self.width] = layer.v[:self.rows, :, :self.width]
             layer.k, layer.v = k, v
             layer.sync()
-        if self.rows_t.shape[0] < rows:
-            self.rows_t = torch.arange(rows, device=self.device)
+        self.rows_t = rows_t
 
-    def compact(self, tag="compact"):
-        """Shrink to the live rows and the committed columns plus one chunk, where that is smaller (frees memory)."""
-        rows, cols = max(self.rows, 1), chunk_cols(self.width)
+    def compact(self, cols=None, tag="compact"):
+        """Shrink to the live rows and `cols` columns (default: the committed ones plus one chunk), where that is
+        smaller (frees memory)."""
+        rows, cols = max(self.rows, 1), max(self.width, chunk_cols(self.width) if cols is None else cols)
         if self.rows_cap > rows or self.cols_cap > cols:
             self.resize(min(rows, self.rows_cap), min(cols, self.cols_cap), tag)
 
     # ------------------------------------------------------------------ commits and rows
-    def commit(self, q):
-        """The last forward's q tokens per row now count (decode: q = 1 for every row; prefill: one row)."""
-        self._set_lens([n + q for n in self.lens])
+    def commit(self, q, lens_t=None):
+        """The last forward's q tokens per row now count (decode: q = 1 for every row; prefill: one row). lens_t: the
+        new device lengths, allocated before the forward (else here, before anything changes)."""
+        lens = [n + q for n in self.lens]
+        self._apply_lens(lens, self.lens_tensor(lens) if lens_t is None else lens_t)
 
     def row(self, i):
         """Views of row i's committed KV: per layer (keys, values) [1, heads, lens[i], dim] (no copy)."""
@@ -191,27 +231,36 @@ class KVBlock:
             v.copy_(layer.v[i:i + 1, :, :n])
         return out
 
-    def append_row(self, src, n):
-        """Copy n tokens of KV (per layer (keys, values) [1, heads, >= n, dim]) into a new last row (capacity must be
-        there: ensure() first)."""
+    def append_row(self, src, n, lens_t=None):
+        """Copy n tokens of KV (per layer (keys, values) [1, heads, >= n, dim]) into a new last row. Capacity must be
+        there (ensure() first); lens_t: the new device lengths (allocated here first when not given)."""
         if self.rows + 1 > self.rows_cap or n > self.cols_cap:
             raise ValueError("append_row needs capacity: call ensure() first")
+        lens = self.lens + [n]
+        lens_t = self.lens_tensor(lens) if lens_t is None else lens_t
         i = self.rows
         for layer, (k, v) in zip(self.layers, src):
             layer.k[i, :, :n] = k[0, :, :n]
             layer.v[i, :, :n] = v[0, :, :n]
-        self._set_lens(self.lens + [n])
+        self._apply_lens(lens, lens_t)
         return i
 
-    def remove_row(self, i):
-        """Remove row i: the last row moves into its place (in place, no allocation)."""
-        last = self.rows - 1
+    def removed_lens(self, i):
+        """The lengths after remove_row(i): the last row takes row i's place."""
         lens = list(self.lens)
+        lens[i] = lens[-1]
+        lens.pop()
+        return lens
+
+    def remove_row(self, i, lens_t=None):
+        """Remove row i: the last row moves into its place (in place). lens_t: the new device lengths (allocated here
+        first when not given)."""
+        lens = self.removed_lens(i)
+        lens_t = self.lens_tensor(lens) if lens_t is None else lens_t
+        last = self.rows - 1
         if i != last:
-            n = lens[last]
+            n = self.lens[last]
             for layer in self.layers:
                 layer.k[i, :, :n] = layer.k[last, :, :n]
                 layer.v[i, :, :n] = layer.v[last, :, :n]
-            lens[i] = n
-        lens.pop()
-        self._set_lens(lens)
+        self._apply_lens(lens, lens_t)

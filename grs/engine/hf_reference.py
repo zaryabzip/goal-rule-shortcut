@@ -130,13 +130,15 @@ class Engine:
                    steer_layer=cfg.steer_layer, gpu_frac=cfg.gpu_frac, ctx_cap=cfg.ctx_cap)
 
     def setup(self, model, *, tok=None, adapter=None, end_ids=None, end_map=None, pad_id=None, tool_ids=None,
-              sampling, read_layers, steer_layer, gpu_frac=0.95, ctx_cap=32000, kv_budget_tokens=None, greedy=False,
-              record=False):
+              sampling, read_layers, steer_layer, gpu_frac=0.95, ctx_cap=32000, kv_budget_tokens=None, attention=None,
+              greedy=False, record=False):
         """Use a loaded model. Token facts come from tok + adapter unless given (end_ids, end_map, pad_id, tool_ids).
 
         sampling: per mode [temperature, top-p, top-k]. read_layers / steer_layer: depth fractions (resolve_layer);
         HF hidden state L is the output of decoder layer index L-1. kv_budget_tokens: fast engine KV budget in tokens
-        (default: from the memory budget on a GPU, unlimited on the CPU). Test switches: greedy (argmax), record
+        (default: from the memory budget on a GPU, unlimited on the CPU). attention: fast engine only, "grs_sdpa_gqa"
+        for grouped-query SDPA without repeat_kv (attention.py; default None: the model's sdpa; the reference engine
+        always uses the model's own). Test switches: greedy (argmax), record
         (True: log-probs of every generated token in trace[key], on the CPU; or a function f(run, logprobs) called
         before the token is added, so len(run.partial) is its index in the turn), force (set later: run key -> tokens
         to emit).
@@ -168,6 +170,7 @@ class Engine:
         self.hooks = Hooks(layers, self.steer_module, self.read_modules)
         self.greedy, self.record = greedy, record
         self.ctx_cap, self.gpu_frac = ctx_cap, gpu_frac
+        self.attention = attention
         self._init_budget()
         self._after_setup(kv_budget_tokens)
 

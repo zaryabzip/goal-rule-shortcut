@@ -1,6 +1,6 @@
 """Fast engine: each run keeps its KV for its whole life; only new tokens are read; KV is written in place.
 
-Design (task 6 rulings, fix round 1; Codex speed review experiments/realenv/review/codex_speed_reply.md):
+Design (task 6 rulings, fix rounds 1-2; Codex speed review experiments/realenv/review/codex_speed_reply.md):
 - Per-run cache. A run's cache holds every token it has read (n of them). A step reads only (ids + partial)[n:]: the
   token sampled last (never read, it may end the turn) and, after extend(), the tool result and next turn header.
   A guard (owner, p0, vector fingerprint, last token read) drops the cache of a copied or changed run.
@@ -14,22 +14,30 @@ Design (task 6 rulings, fix round 1; Codex speed review experiments/realenv/revi
 - Leaving. A row whose turn ended is copied out (exact size) and the last row moves into its place (in place).
 - Memory (tokens of KV): admission by need, len(ids) + len(partial) + turn_cap per run (fits()); in step(), a run
   joins only while the batch buffers and the idle caches fit the budget; when growth would not fit, the longest idle
-  run's cache is evicted (it re-reads later). Budget on a GPU: gpu_frac of memory minus weights, slack and the
-  measured activation reserve, over the measured KV bytes per token plus the K/V expand of masked attention
-  (kv_budget_tokens()); on the CPU unlimited (setup(kv_budget_tokens=...) sets it).
+  run's cache is evicted (it re-reads later). Before each decode step, idle caches plus the batch allocation (capacity,
+  not used length: rows that left still hold capacity) are brought within the budget: the batch shrinks to its rows'
+  turn-end need, idle caches go longest first, then the longest live rows wait. Budget on a GPU: gpu_frac of memory
+  minus weights, slack and the measured activation reserve, over the measured KV bytes per token plus the K/V expand
+  of masked attention (kv_budget_tokens()); on the CPU unlimited (setup(kv_budget_tokens=...) sets it).
   No CPU offload of parked caches (ruled): under pressure, evict and re-read.
-- OOM. Every allocation comes before any change and every layer is a valid state (kv.py), so an OOM leaves all caches
-  usable. One recovery path: the budget shrinks to 90% of the KV in use, idle caches are evicted longest first, and
-  the longest live rows drop their caches and wait (they re-read later) until the batch fits. A row that fails to be
-  copied out drops its cache instead. With nothing to free, the OOM is raised.
+- OOM. Every device allocation a layout change needs (buffers, copies out, the row tensors, the device lengths) comes
+  before any change to rows or lengths, and every layer is a valid state (kv.py), so an OOM leaves all caches and the
+  engine's rows consistent; a retry of step() goes on. One recovery path: the budget shrinks to 90% of the KV in use,
+  idle caches are evicted longest first, and the longest live rows drop their caches and wait (they re-read later)
+  until the batch fits. A row that fails to be copied out drops its cache instead. With nothing to free, the OOM is
+  raised.
 - Sampling. v6's filter (fp32: temperature, top-k, top-p with the strict cs - p > top_p rule), then inverse CDF with
   a uniform u keyed by (pair, think, turn index, token index in the turn): a counter-based splitmix64 stream. A run
   draws the same tokens whatever batch it is in; runs of one pair share draws across conditions. One .tolist()
   readback per decode step.
 - Steering: the hook adds the vector at absolute positions >= p0, in prefill and decode (hooks.py).
+- Attention: setup(attention="grs_sdpa_gqa") switches the model, for this engine's forwards only, to grouped-query
+  SDPA without repeat_kv (attention.py); off by default, bench.py measures both.
 - Linear-attention hybrids (Qwen3.5, Qwen3.8): batch of 1, the model builds its own cache (not the buffers above).
   The cache is kept across turns only when the model continues a cache over a multi-token chunk correctly (probed at
   setup: hybrid_reuse); else each turn re-reads the run's tokens. A failed step drops the cache (never truncated).
+  Limitation (parked, ruled): hybrid decode keeps the model's own cache, which concatenates per step, one run at a
+  time, so hybrids run slower.
 """
 
 import gc
@@ -41,7 +49,7 @@ import torch
 
 
 from .hf_reference import FAR, OOM, Engine
-from .kv import KVBlock, chunk_cols
+from .kv import KVBlock, chunk_cols, index_tensor
 
 M64 = (1 << 64) - 1
 GOLDEN = 0x9E3779B97F4A7C15
@@ -150,6 +158,14 @@ class FastEngine(Engine):
     name = "fast"
 
     def _after_setup(self, kv_budget_tokens):
+        if self.attention not in (None, "sdpa"):
+            from .attention import NAME, register
+            if self.attention != NAME:
+                raise ValueError(f"attention must be 'sdpa' or {NAME!r}, not {self.attention!r}")
+            if not register():
+                raise ValueError(f"{NAME} needs transformers' AttentionInterface, missing in this version")
+        else:
+            self.attention = None
         self.stats = dict(prefill_tokens=0, decode_tokens=0, decode_steps=0, joins=0, inserts=0, leaves=0, ooms=0,
                           evictions=0, max_batch=0, first_batch_after_oom=None, prefill_s=0.0, decode_s=0.0)
         self._resident = weakref.WeakSet()             # runs holding a cache outside the batch
@@ -170,6 +186,19 @@ class FastEngine(Engine):
             self.kv_budget = self._plan_budget()
         else:
             self.kv_budget = INF
+
+    def _forward(self, **kw):
+        """One base-model forward; with attention="grs_sdpa_gqa" the model uses that attention for this call only
+        (the model may be shared with another engine)."""
+        if self.attention is None:
+            return self.base(**kw)
+        cfg = self.base.config
+        old = cfg._attn_implementation
+        cfg._attn_implementation = self.attention
+        try:
+            return self.base(**kw)
+        finally:
+            cfg._attn_implementation = old
 
     # ------------------------------------------------------------------ memory plan (tokens of KV)
     def _probe_shapes(self):
@@ -358,6 +387,11 @@ class FastEngine(Engine):
         queue = [r for r in wanted if r not in self._live]
         self._expect = len(wanted)
         while queue or self._live:
+            try:
+                self._leave_over(ended)                 # turns that ended but did not leave (an OOM cut a leave)
+            except OOM:
+                self._recover(queue)
+                continue
             while queue and not (self._cooldown and self._live):
                 r = queue[0]
                 if self._turn_over(r):
@@ -381,17 +415,48 @@ class FastEngine(Engine):
                 break
             try:
                 self._grow_for_decode(queue)
+                self._fit_budget(queue)
+                if not self._live:
+                    continue
                 toks = self._decode()
             except OOM:
                 self._recover(queue)
                 continue
-            leave = [r for r, t in zip(list(self._live), toks) if self._record(r, t)]
-            if leave:
-                self._leave_rows(leave, store=True)
-                ended += leave
+            for r, t in zip(list(self._live), toks):
+                self._record(r, t)
+            try:
+                self._leave_over(ended)
+            except OOM:
+                self._recover(queue)
             if waiting and ended:
                 break
         return ended
+
+    def _leave_over(self, ended):
+        """Rows whose turn ended leave the batch (their KV is copied out); each joins `ended` as it leaves."""
+        over = [r for r in self._live if self._turn_over(r)]
+        if over:
+            self._leave_rows(over, store=True, out=ended)
+
+    def kv_in_use(self):
+        """KV tokens held now: idle caches plus the batch allocation (rows x columns of capacity)."""
+        return self._idle_tokens() + (self._blk.tokens() if self._blk else 0)
+
+    def _fit_budget(self, queue):
+        """Keep idle caches plus the batch allocation within the budget (rows that left still hold capacity):
+        shrink the batch to its rows and their turn-end need, evict idle caches longest first, then the longest live
+        rows drop their caches and wait."""
+        if self.kv_budget == INF or self.kv_in_use() <= self.kv_budget:
+            return
+        blk = self._blk
+        if blk is not None:
+            blk.compact(cols=min(blk.cols_cap, max(blk.width + 1, self._turn_end_cols())))
+        self._make_room(self._blk.tokens() if self._blk else 0, keep=set(self._live))
+        while self._blk is not None and self._blk.rows > 1 and self.kv_in_use() > self.kv_budget:
+            r = max(self._live, key=lambda x: self._blk.lens[self._live.index(x)])
+            self._leave_rows([r], store=False)
+            queue.insert(0, r)
+            self._blk.compact(cols=min(self._blk.cols_cap, max(self._blk.width + 1, self._turn_end_cols())))
 
     def _row_ok(self, r, i):
         kv = r.kv
@@ -512,26 +577,26 @@ class FastEngine(Engine):
         return not self._live
 
     def _insert(self, r, src, n):
-        """Copy the run's KV (n tokens) into a new batch row, at the capacity _room_for_row chose (growth first: every
-        allocation before any change)."""
+        """Copy the run's KV (n tokens) into a new batch row, at the capacity _room_for_row chose. Every allocation
+        (growth, the row tensors, the device lengths) comes before any change to rows or lengths."""
         rows_cap, cols_cap = self._target
         if self._blk is None:
             blk = KVBlock(self._shapes, rows_cap, cols_cap, self.device, tag="batch")
-        elif (rows_cap, cols_cap) == (self._blk.rows_cap, self._blk.cols_cap) or (
-                rows_cap >= self._blk.rows_cap and cols_cap >= self._blk.cols_cap):
+        elif rows_cap >= self._blk.rows_cap and cols_cap >= self._blk.cols_cap:
             blk = self._blk
             blk.ensure(max(rows_cap, blk.rows + 1), max(cols_cap, n + 1))
         else:                                           # a smaller or reshaped buffer: resize every layer
             blk = self._blk
             blk.resize(max(rows_cap, blk.rows + 1), max(cols_cap, n + 1, blk.width + 1))
-        blk.append_row(src, n)
-        self._blk = blk
+        live, pend = self._live + [r], self._pend + [self._token_at(r, n)]
+        row_t = self._row_tensors(live, pend)
+        lens_t = blk.lens_tensor(blk.lens + [n])
+        blk.append_row(src, n, lens_t)                  # no allocation from here on
+        self._blk, self._live, self._pend, self._row_t = blk, live, pend, row_t
         r.kv.layers = None                              # the run's KV lives in the batch now
         self._resident.discard(r)
-        self._live.append(r)
-        self._pend.append(self._token_at(r, n))
-        self._rows_changed()
         self.stats["inserts"] += 1
+        self.stats["max_batch"] = max(self.stats["max_batch"], len(live))
 
     def _grow_for_decode(self, queue):
         """Column growth before a decode step that would overflow: a large chunk if it fits the budget, else exactly
@@ -556,20 +621,18 @@ class FastEngine(Engine):
             queue.insert(0, r)
             keep = set(self._live)
 
-    def _rows_changed(self):
-        rows = self._live
+    def _row_tensors(self, rows, pend):
+        """Per-row device tensors for a batch layout: (unread tokens, steering vectors or None, p0)."""
         if not rows:
-            self._row_t = None
-            return
-        nxt = torch.tensor(self._pend, device=self.device)
+            return None
+        nxt = index_tensor(pend, self.device, tag="rows")
         steered = [r.kv.vec is not None for r in rows]
         vec = None
         if any(steered):
             zero = torch.zeros(self.hidden, dtype=torch.float32, device=self.device)
             vec = torch.stack([r.kv.vec if s else zero for r, s in zip(rows, steered)])
-        p0 = torch.tensor([r.p0 if s else FAR for r, s in zip(rows, steered)], device=self.device)
-        self._row_t = (nxt, vec, p0)
-        self.stats["max_batch"] = max(self.stats["max_batch"], len(rows))
+        p0 = index_tensor([r.p0 if s else FAR for r, s in zip(rows, steered)], self.device, tag="rows")
+        return nxt, vec, p0
 
     def _mask(self, lens_t, W):
         """Additive 4D mask [B, 1, 1, W + 1]: row r sees columns 0..len_r (its tokens and the new one); with sliding
@@ -593,6 +656,7 @@ class FastEngine(Engine):
         pos = blk.lens_t[:, None]
         steer = self.hooks.steer
         t0 = time.perf_counter()
+        lens_next = blk.lens_tensor([n + 1 for n in blk.lens])   # allocated before the forward: commit cannot fail
         try:
             with torch.no_grad():
                 u = self._draws(self._live)
@@ -604,7 +668,7 @@ class FastEngine(Engine):
                 toks = new.tolist()
         finally:
             steer.clear()
-        blk.commit(1)                                   # only now do the written tokens count
+        blk.commit(1, lens_next)                        # only now do the written tokens count
         self._pend = list(toks)
         self._row_t = (new, vec, p0)
         self.stats["decode_tokens"] += len(self._live)
@@ -612,11 +676,14 @@ class FastEngine(Engine):
         self.stats["decode_s"] += time.perf_counter() - t0
         return toks
 
-    def _leave_rows(self, runs, store=True, recover=True):
-        """Rows leave the batch: each is copied out (exact size, allocated first) or dropped, then the last row moves
-        into its place. A row that cannot be copied out (OOM) drops its cache, and the budget shrinks."""
-        blk, oom = self._blk, False
+    def _leave_rows(self, runs, store=True, recover=True, out=None):
+        """Rows leave the batch one at a time. For each: allocate everything first (its KV copied out, exact size; the
+        new row tensors; the new device lengths), then move the last row into its place and switch. An OOM while
+        copying the KV out drops that run's cache instead (the budget shrinks); an OOM on the small tensors leaves the
+        batch as it was and is raised. Each run that left is appended to `out`."""
+        oom = False
         for r in sorted(runs, key=lambda x: -self._live.index(x)):
+            blk = self._blk
             i = self._live.index(r)
             layers = None
             if store:
@@ -624,12 +691,18 @@ class FastEngine(Engine):
                     layers = blk.clone_row(i)
                 except OOM:
                     oom = True
-            n = blk.lens[i]
-            blk.remove_row(i)
-            last = len(self._live) - 1
-            self._live[i], self._pend[i] = self._live[last], self._pend[last]
-            self._live.pop()
-            self._pend.pop()
+            n, last = blk.lens[i], len(self._live) - 1
+            live, pend = list(self._live), list(self._pend)
+            live[i], pend[i] = live[last], pend[last]
+            live.pop()
+            pend.pop()
+            row_t = self._row_tensors(live, pend)
+            lens_t = blk.lens_tensor(blk.removed_lens(i))
+            blk.remove_row(i, lens_t)                   # no allocation from here on
+            self._live, self._pend, self._row_t = live, pend, row_t
+            if not live:
+                self._blk = None
+                blk.release()
             if layers is None:
                 r.kv.drop()
                 self._resident.discard(r)
@@ -638,15 +711,13 @@ class FastEngine(Engine):
                 r.kv.last = self._token_at(r, n - 1)
                 self._resident.add(r)
             self.stats["leaves"] += 1
-        if blk.rows == 0:
-            self._blk = None
-        self._rows_changed()
+            if out is not None:
+                out.append(r)
         if recover:
             self._cooldown = False                      # a row left: runs may join again
         if oom and recover:
             self.stats["ooms"] += 1
-            in_use = self._idle_tokens() + (self._blk.tokens() if self._blk else 0)
-            self.kv_budget = min(self.kv_budget, 0.9 * in_use) if in_use else self.kv_budget
+            self.kv_budget = min(self.kv_budget, 0.9 * self.kv_in_use()) if self.kv_in_use() else self.kv_budget
 
     # ------------------------------------------------------------------ hybrids: one run at a time
     def _step_hybrid(self, runs, waiting):
