@@ -338,11 +338,11 @@ keys `"off"` and `"on"` (quote them: unquoted they are YAML booleans).
 | run_hours, gpu_frac, seed | session time limit, GPU memory share, seed | 11, 0.95, 0 |
 | rand_seed | seed of the 20 random control directions | 2026 |
 | engine | "fast" or "reference" | fast |
-| skip_parity | turn off the startup parity gate of the fast engine (section 7); keep false for real runs | false |
+| skip_parity | turn off the startup parity gate of the fast engine (section 7; not hashed); keep false for real runs | false |
 | allow_version_change | continue a folder made with other settings (not hashed) | false |
 
-`config_hash(cfg)` = sha256 of the canonical JSON of every field except `out_dir`, `run_hours` and
-`allow_version_change`. `engine` is hashed (the two engines draw different random numbers).
+`config_hash(cfg)` = sha256 of the canonical JSON of every field except `out_dir`, `run_hours`,
+`allow_version_change` and `skip_parity`. `engine` is hashed (the two engines draw different random numbers).
 
 ---
 
@@ -428,8 +428,9 @@ turns, evals, caps, stop.
   Kaggle CPU gate on transformers 5.x. No GPU parity result on a real model is recorded yet.
 - **Startup parity gate.** With `engine: fast`, `run()` first runs a short fixed-token parity check of the fast engine
   against the reference engine on the real model (about 1-3 minutes). This happens on the first run of a new model or
-  code version. If the check fails, the run stops before any stage. The result is recorded in `meta.json` (key
-  `parity`). `skip_parity` in the config (default false) turns the gate off; do not set it for real runs.
+  code version; a pass recorded in `meta.json` for the same code hash and model is reused. If the check fails, the
+  run stops before any stage. The result is recorded in `meta.json` (key `parity`: passed, metrics, code_hash,
+  model). `skip_parity` in the config (default false, not hashed) turns the gate off; do not set it for real runs.
 - **Standalone tool.** `python -m grs.engine.parity --model <id>` runs the full check by hand. It checks both attention
   settings and exits 1 if, at any position, a token with probability >= 1e-4 or the forced next token differs by more
   than 0.05 in log-prob, the total variation distance is above 0.01, or top-1 disagrees at more than 1% of positions.
