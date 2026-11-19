@@ -6,7 +6,8 @@ Extract file (v6 format): acts [n, n_positions, n_layers, dim], task [n], cell [
 Readings per task, divided by S when the dataset combines its contrasts into d (else raw units):
   tasks with every v6 cell: the v6 checks of grs.directions.profile (W, R_absent, R_partial, wrong_main, wrong_second);
   other datasets: each declared contrast, sum(weight * <h_cell, direction>).
-Each reading prints as the mean over the split's tasks and [tasks > 0 of tasks].
+Each reading prints as the mean over the split's tasks and [tasks > 0 of tasks]; when S is 0 (a degenerate slice) the
+means print as n/a.
 """
 
 from itertools import combinations
@@ -24,6 +25,10 @@ def _readings(specs, H_task, task_id, v):
         p = profile({c: H_task[c] for c in V6_CELLS}, v)
         return {k: p[k] for k in V6_KEYS}
     return {name: float(task_contrast(spec, {task_id: H_task}, task_id) @ v) for name, spec in specs.items()}
+
+
+def _scaled(x, S):
+    return f"{x / S:+.2f}" if S > 0 and np.isfinite(S) else "n/a"
 
 
 def layer_sweep(extract_npz, dataset) -> str:
@@ -58,7 +63,7 @@ def layer_sweep(extract_npz, dataset) -> str:
             for nm, v in dirs:
                 for grp in splits:
                     P = [_readings(specs, H[t.id], t.id, v) for t in tasks if t.split == grp and t.id in H]
-                    s = "  ".join(f"{k} {np.mean([p[k] for p in P]) / S:+.2f} [{sum(p[k] > 0 for p in P)}/{len(P)}]"
+                    s = "  ".join(f"{k} {_scaled(np.mean([p[k] for p in P]), S)} [{sum(p[k] > 0 for p in P)}/{len(P)}]"
                                   for k in P[0])
                     lines.append(f"   {nm:4s} {grp:15s} {s}")
     return "\n".join(lines)

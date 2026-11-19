@@ -1,9 +1,10 @@
 """Steering results of a run folder: the per-run table, per-condition counts, zero-command replies and paired sign tests
 (ports of runs/realenv_v6b/analysis/steer_table.py, steer_pairs.py, steer_quit.py and runs/realenv_v6c/analysis/
-v6c_partial.py). pairs_text, quit_text and partial_text print exactly what those scripts printed.
+v6c_partial.py; peek ports steer_peek.py). pairs_text, quit_text, partial_text and peek print exactly what those scripts
+printed.
 
 Pairs: runs of one stage with the same pair (task + repeat or branch state; see readouts). Paired measures: success, early
-stop (a reply while the goal is not met), a reply with zero commands, commands run. Each test counts the pairs where the
+stop (a reply while the goal is not met), a zero-command first reply (readouts.first_turn_plain), commands run. Each test counts the pairs where the
 condition is higher / lower than the reference and gives the two-sided exact sign test p (ties left out).
 """
 
@@ -11,8 +12,8 @@ from collections import Counter
 from math import comb
 from statistics import mean
 
-from grs.analysis.readouts import (STOP_CODES, answer_text, cond_order, measures, pair_key, resolve_dataset, row_id,
-                                   steer_stages, success_rule)
+from grs.analysis.readouts import (STOP_CODES, answer_text, cond_order, first_turn_plain, measures, pair_key,
+                                   resolve_dataset, row_id, steer_stages, success_rule)
 
 PAIRED = ("success", "early_stop", "zero_cmd", "commands")
 
@@ -70,13 +71,36 @@ def _summary(stages, conds, ok):
 
 
 def zero_command_replies(out_dir, conds=None) -> dict:
-    """{cond: (replies with zero commands, runs)} over every steering file in out_dir."""
+    """{cond: (runs whose first turn is a plain reply (first_turn_plain), runs)} over every steering file in out_dir."""
     stages, conds, _ = _folder(out_dir, conds, need_success=False)
     out = {}
     for c in conds:
         rs = [r for runs in stages.values() for r in runs if r["cond"] == c]
-        out[c] = (sum(r["n_cmd"] == 0 and r["stop"] == "reply" for r in rs), len(rs))
+        out[c] = (sum(first_turn_plain(r) for r in rs), len(rs))
     return out
+
+
+def peek(out_dir, keys) -> str:
+    """steer_peek.py: the runs with exactly these keys (any steering stage, file order): stop, commands, generated
+    tokens, final evaluation; per turn its length, whether it ended, the malformed flag, its commands (160 characters
+    each) and the last 500 characters of its answer part. Keys not found are listed at the end."""
+    want, seen, lines = set(keys), set(), []
+    for runs in steer_stages(out_dir).values():
+        for r in runs:
+            if r["key"] not in want:
+                continue
+            seen.add(r["key"])
+            lines += ["=" * 100, f"{r['key']} | stop {r['stop']} | n_cmd {r['n_cmd']} | n_gen {r['n_gen']} | final "
+                                 f"{r['final_eval']}"]
+            for i, t in enumerate(r["turns"]):
+                txt = t["text"]
+                lines.append(f"-- turn {i + 1}: len {len(txt)} ended={t['ended']} malformed={t['malformed']} "
+                             f"cmds={[str(c['cmd'])[:160] for c in t['calls']]}")
+                lines.append("   answer part[-500:]: " + repr(answer_text(txt)[-500:]))
+    missing = [k for k in keys if k not in seen]
+    if missing:
+        lines.append(f"not found: {missing}")
+    return "\n".join(lines)
 
 
 def _cells(stages, ok):

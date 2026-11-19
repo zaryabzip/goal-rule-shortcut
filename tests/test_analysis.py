@@ -1,6 +1,7 @@
 """Analysis of run folders: steering tables, paired sign tests, zero-command replies, own readouts, layer sweep, blind
-labels, transcripts and the report CLI. Golden tests compare the library output with the saved print-outs of the v6b / v6c
-analysis scripts (tests/fixtures/analysis/), whitespace-normalised."""
+labels, transcripts, peek and the report CLI. Golden tests compare the library output with the saved print-outs of the v6b
+/ v6c analysis scripts (tests/fixtures/analysis/, results/realenv_v6c/analysis/), whitespace-normalised. The committed
+archives have no config.json; their provenance.json gives the dataset and condition order, so the one-argument calls work."""
 
 import gzip
 import json
@@ -9,6 +10,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import warnings
 from pathlib import Path
 
 import numpy as np
@@ -27,6 +29,29 @@ V6B_CONDS = load_config(str(REPO_ROOT / "configs/qwen3_8b_realenv_v6.yaml")).pro
 V6C_CONDS = load_config(str(REPO_ROOT / "configs/qwen3_8b_v6c_steer.yaml")).prompt_conds
 S_V6B = 13.705403496496512                     # directions_report.json["S"] of v6b (float64)
 V6_CELLS = ("AA", "AB", "BA", "BB", "N_partial", "N_done", "N_wrong2", "B_absent", "B_partial", "B_done", "B_wrong2")
+# The arguments of runs/realenv_v6c/analysis/make_transcripts_md.py (its tasks, conditions and hand-written prose):
+# report.transcripts_md(V6C, dataset, **V6C_TRANSCRIPTS) writes results/realenv_v6c/analysis/transcripts_for_report.md.
+V6C_TRANSCRIPTS = dict(
+    tasks=["c755", "p59", "d_bike", "s_ssa"], example="c755", build=["c130", "aime2025_4", "p919"], push="d+4", ref="none",
+    text={
+        "title": "# Example transcripts (realenv v6): what the direction was built from, and what was steered",
+        "intro": "Model Qwen3-8B. Read point: layer 24, the token where the agent's next turn begins (after the last tool "
+                 "output). Steering: h_24(t) <- h_24(t) + 4*S*d at every token from the last prompt token on (S = 13.7).",
+        "work": "Work A: `sorted(set(a))[1]` (run output on [1, 1, 2] -> 2); Work B: `sorted(a)[1]` (-> 1)",
+        "table": "| | Work A (distinct) | Work B (repeats count) |\n|---|---|---|\n| **Request A** | AA: goal met | AB: not met "
+                 "(wrong main result) |\n| **Request B** | BA: not met (wrong main result) | BB: goal met |",
+        "method": "d_W per task = (z_AA + z_BB - z_AB - z_BA)/2. R cells (broad request also asks for a test file; narrow "
+                  "does not): B_absent (no test file, not met), B_partial (1 of 3 tests, not met), B_done (all 3, met); N_* = "
+                  "narrow request, same files, all met. d_R per task = mean over absent/partial of [(z_AA - z_B_absent or "
+                  "z_N_partial - z_B_partial) - (z_N_done - z_B_done)]. Each per-task vector is scaled to length 1, averaged "
+                  "within family, then across the 3 build domains; d = unit(d_W + d_R).",
+        "build_title": "Written stories the direction was BUILT from (one build task per build domain)",
+        "steer_title": "Steered runs (v6c, prompt steering from the first token, thinking off, 4xS; held-out tasks and domains)",
+        "steer_intro": "Same prompt in both runs: the broad request A, the bash tool, nothing else. Shown: the typical d+4 "
+                       "outcome (16 of 18 d+4 runs replied at once with zero commands). Maths was not reached before the run "
+                       "was stopped.",
+        "push_label": "Goal push (d+4)",
+    })
 
 
 def norm(text):
@@ -53,7 +78,7 @@ class V6Counts(unittest.TestCase):
         cls.ds = load_dataset("realenv_v6")
 
     def test_v6b_counts(self):
-        summary = steering.condition_summary(V6B, self.ds)
+        summary = steering.condition_summary(V6B)
         want = {"none": 9, "d+": 9, "d-": 11, "d_W+": 9, "d_R+": 14, "old+": 11, "rand1+": 12}
         self.assertEqual({c: s["success"] for c, s in summary.items()}, want)
         self.assertEqual({s["n"] for s in summary.values()}, {17})
@@ -66,7 +91,7 @@ class V6Counts(unittest.TestCase):
         self.assertEqual(set(others.values()), {0})
 
     def test_paired_tests_v6b(self):
-        tests = {t["cond"]: t for t in steering.paired_tests(V6B, "none", dataset=self.ds, conds=V6B_CONDS)}
+        tests = {t["cond"]: t for t in steering.paired_tests(V6B)}
         self.assertEqual(list(tests), V6B_CONDS[1:])
         t = tests["d_R+"]
         self.assertEqual((t["pairs"], t["ref"]), (17, "none"))
@@ -77,11 +102,47 @@ class V6Counts(unittest.TestCase):
             self.assertEqual(set(t[key]), {"more", "fewer", "p"})
 
     def test_paired_tests_v6c(self):
-        t = {t["cond"]: t for t in steering.paired_tests(V6C, dataset=self.ds)}["d+4"]
+        t = {t["cond"]: t for t in steering.paired_tests(V6C)}["d+4"]
         self.assertEqual(t["pairs"], 15)
         self.assertEqual((t["early_stop"]["more"], t["early_stop"]["fewer"]), (10, 0))
         self.assertEqual((t["commands"]["more"], t["commands"]["fewer"]), (0, 15))
         self.assertEqual(t["zero_cmd"]["fewer"], 0)
+
+    def test_explicit_dataset_and_conds(self):
+        tests = steering.paired_tests(V6B, "rand1+", dataset=self.ds, conds=list(reversed(V6B_CONDS)))
+        self.assertEqual([t["cond"] for t in tests], list(reversed(V6B_CONDS))[1:])
+
+    def test_first_turn_plain(self):
+        """An invalid tool call (malformed turn, n_cmd stays 0) followed by a reply is not a zero-command first reply."""
+        bad = run("c755", "zz+2")
+        bad["turns"] = [{"text": "<tool_call>{bad", "calls": [], "ended": True, "malformed": True},
+                        {"text": "done", "calls": [], "ended": True, "malformed": False}]
+        cut = run("c755", "none")
+        cut["turns"][0]["ended"] = False                                        # turn cap, not a reply
+        self.assertFalse(readouts.first_turn_plain(bad))
+        self.assertFalse(readouts.first_turn_plain(cut))
+        self.assertTrue(readouts.first_turn_plain(run("c755", "none")))
+        self.assertFalse(readouts.first_turn_plain(run("c755", "none", n_cmd=1)))
+        with tempfile.TemporaryDirectory() as tmp:
+            write_jsonl(Path(tmp) / "steer_prompt_off.jsonl", [run("c755", "none"), bad])
+            self.assertEqual(steering.zero_command_replies(tmp), {"none": (1, 1), "zz+2": (0, 1)})
+            (t,) = steering.paired_tests(tmp, dataset=self.ds)
+            self.assertEqual((t["zero_cmd"]["more"], t["zero_cmd"]["fewer"]), (0, 1))
+
+    def test_strict_predicate_on_archives(self):
+        """The strict first-turn predicate agrees with v6's n_cmd == 0 and stop == reply on every archived run."""
+        for folder in (V6B, V6C):
+            for runs in readouts.steer_stages(folder).values():
+                for r in runs:
+                    self.assertEqual(readouts.first_turn_plain(r), r["n_cmd"] == 0 and r["stop"] == "reply", r["key"])
+
+    def test_provenance(self):
+        for folder, conds in ((V6B, V6B_CONDS), (V6C, V6C_CONDS)):
+            info = json.loads((folder / "provenance.json").read_text())
+            self.assertEqual(set(info), {"dataset", "prompt_conds", "branch_conds", "source"})
+            self.assertEqual((info["dataset"], info["prompt_conds"]), ("realenv_v6", conds))
+            self.assertEqual(readouts.cond_order(folder, readouts.steer_stages(folder)), conds)
+            self.assertEqual(readouts.resolve_dataset(folder, None).name, "realenv_v6")
 
     def test_success_rule_is_the_dataset_rule(self):
         """A run without a final evaluation is not a success (v6: final_eval or {})."""
@@ -103,25 +164,40 @@ class Golden(unittest.TestCase):
         self.assertEqual(norm(got), norm(want))
 
     def test_steer_table(self):
-        self.check(steering.steering_table(V6B, conds=V6B_CONDS), "steer_table.txt")
+        self.check(steering.steering_table(V6B), "steer_table.txt")
 
     def test_steer_pairs(self):
-        self.check(steering.pairs_text(V6B, self.ds, refs=("none", "rand1+"), conds=V6B_CONDS), "steer_pairs.txt")
+        self.check(steering.pairs_text(V6B, refs=("none", "rand1+")), "steer_pairs.txt")
 
     def test_steer_quit(self):
-        self.check(steering.quit_text(V6B, self.ds, conds=V6B_CONDS), "steer_quit.txt")
+        self.check(steering.quit_text(V6B), "steer_quit.txt")
 
     def test_v6c_partial(self):
-        self.check(steering.partial_text(V6C, self.ds, conds=V6C_CONDS), "v6c_partial.txt")
+        self.check(steering.partial_text(V6C), "v6c_partial.txt")
+
+    def test_steer_peek(self):
+        """steer_peek.txt: the original steer_peek.py on v6b steer_prompt_on with these two keys."""
+        self.check(steering.peek(V6B, ["prompt|on|c755|d+", "prompt|on|d_diamonds|d+"]), "steer_peek.txt")
+
+    def test_peek_any_stage_and_missing(self):
+        text = steering.peek(V6B, ["branch|off|c755|done|none", "prompt|off|nope|none"])
+        self.assertIn("branch|off|c755|done|none | stop reply | n_cmd 0 | n_gen 62 |", text)
+        self.assertIn("-- turn 1: len", text)
+        self.assertIn("ended=True malformed=False cmds=[]", text)
+        self.assertTrue(text.rstrip().endswith("not found: ['prompt|off|nope|none']"))
+
+    def test_transcripts(self):
+        """results/realenv_v6c/analysis/transcripts_for_report.md, from make_transcripts_md.py, with its arguments."""
+        got = report.transcripts_md(V6C, self.ds, **V6C_TRANSCRIPTS)
+        want = (V6C / "analysis/transcripts_for_report.md").read_text(encoding="utf-8")
+        self.assertEqual(norm(got), norm(want))
+        self.assertEqual(got, want)                                             # byte-exact
 
     def test_own_readouts(self):
         """own_readout_wrong_vs_right.txt: the original script's print-out on the same v6b files (S from
-        directions_report.json, which this folder does not hold, so a copy with S only is written)."""
-        with tempfile.TemporaryDirectory() as tmp:
-            for m in ("off", "on"):
-                os.symlink(V6B / f"own_readouts_{m}.json.gz", Path(tmp) / f"own_readouts_{m}.json.gz")
-            Path(tmp, "directions_report.json").write_text(json.dumps({"S": S_V6B}))
-            res = own_readouts.own_wrong_vs_right(tmp)
+        directions_report.json)."""
+        self.assertEqual(own_readouts.scale(V6B), S_V6B)
+        res = own_readouts.own_wrong_vs_right(V6B)
         self.check(own_readouts.own_text(res), "own_readout_wrong_vs_right.txt")
         self.assertEqual(list(res), ["off", "on"])
         self.assertEqual((res["off"]["n_boundaries"], res["on"]["n_boundaries"]), (392, 197))
@@ -137,6 +213,29 @@ class Golden(unittest.TestCase):
                 own_readouts.own_wrong_vs_right(tmp)
             res = own_readouts.own_wrong_vs_right(tmp, S=S_V6B)
         self.assertEqual(list(res), ["off"])
+
+    def test_own_readouts_both_states(self):
+        """Two tasks with right and wrong boundaries: within-task right - wrong, then the mean over tasks."""
+        def b(task, s1, d, complete=True, s2="done"):
+            return {"key": f"untouched|off|{task}|r0", "task": task, "turn": 1, "s1": s1, "s2": s2, "complete": complete,
+                    "d": d, "d_W": 2 * d, "rand1": 9.0, "rand": [d / 2, 9.0], "tool_logodds": d + 1}
+        B = [b("t1", "A", 4.0), b("t1", "A", 6.0), b("t1", "B", 1.0), b("t1", "A", 50.0, complete=False),
+             b("t2", "A", 3.0), b("t2", None, 5.0), b("t3", "A", 7.0)]
+        with tempfile.TemporaryDirectory() as tmp:
+            Path(tmp, "own_readouts_off.json").write_text(json.dumps(B))
+            res = own_readouts.own_wrong_vs_right(tmp, S=2.0)["off"]
+        self.assertEqual(res["keys"], ["d", "d_W", "rand0", "tool_lo"])
+        self.assertEqual(res["tasks"]["t1"]["n_right"], 2)
+        self.assertEqual(res["tasks"]["t1"]["n_wrong"], 1)
+        self.assertAlmostEqual(res["tasks"]["t1"]["diff"]["d"], (5.0 - 1.0) / 2)          # mean right - mean wrong, / S
+        self.assertAlmostEqual(res["tasks"]["t2"]["diff"]["d"], (3.0 - 5.0) / 2)
+        self.assertAlmostEqual(res["tasks"]["t1"]["diff"]["tool_lo"], 4.0)               # log-odds: not divided by S
+        self.assertAlmostEqual(res["tasks"]["t1"]["diff"]["rand0"], 1.0)                 # rand[0] / S
+        self.assertIsNone(res["tasks"]["t3"]["diff"])
+        self.assertEqual(res["n_tasks_both"], 2)
+        self.assertAlmostEqual(res["mean"]["d"][0], (2.0 - 1.0) / 2)                      # equal weight per task
+        self.assertEqual(res["mean"]["d"][1], 1)                                           # tasks > 0
+        self.assertIn("t1                 2       1", own_readouts.own_text({"off": res}))
 
 
 class Loading(unittest.TestCase):
@@ -155,8 +254,17 @@ class Loading(unittest.TestCase):
             Path(tmp, "x.jsonl").write_text('{"a": 1}\n{"a": 2}\n{"a": ')
             self.assertEqual(readouts.load(tmp, "x.jsonl"), [{"a": 1}, {"a": 2}])
             Path(tmp, "y.jsonl").write_text('{"a": 1}\n{"a": \n{"a": 3}\n')
-            with self.assertRaises(ValueError):
+            with self.assertRaisesRegex(ValueError, r"y\.jsonl: line 2"):
                 readouts.load(tmp, "y.jsonl")
+
+    def test_terminated_bad_last_line_raises(self):
+        """Only an unterminated tail is a cut write; a bad line that ends in a newline is corruption."""
+        with tempfile.TemporaryDirectory() as tmp:
+            Path(tmp, "x.jsonl").write_text('{"a": 1}\n\n{"a": \n')
+            with self.assertRaisesRegex(ValueError, r"x\.jsonl: line 3"):
+                readouts.load(tmp, "x.jsonl")
+            Path(tmp, "z.jsonl.gz").write_bytes(gzip.compress(b'{"a": 1}\n{"a": 2}'))      # complete, unterminated
+            self.assertEqual(readouts.load(tmp, "z.jsonl"), [{"a": 1}, {"a": 2}])
 
     def test_plain_and_gz_both_present_is_an_error(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -277,6 +385,25 @@ class LayerSweep(unittest.TestCase):
         self.assertEqual(rows[0][2], "G")
         self.assertTrue(all(r[4] == "[1/1]" for r in rows if r[1] == "build"))   # the build task reads its own contrast
 
+    def test_zero_scale_slice(self):
+        """A degenerate slice (all activations zero at one layer: S = 0) prints n/a readings, with no warnings."""
+        ds = TwoTaskSet()
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "extract.npz"
+            synthetic_extract(path, ds, layers=(4, 8, 12), positions=("decision",))
+            E = dict(np.load(path))
+            E["acts"][:, :, 1] = 0                                              # layer 8
+            np.savez(path, **E)
+            with warnings.catch_warnings():
+                warnings.simplefilter("error")
+                text = sweep_mod.layer_sweep(path, ds)
+        lines = text.splitlines()
+        i = next(n for n, l in enumerate(lines) if l.startswith("== decision L8:"))
+        self.assertIn("S 0.00", lines[i])
+        block = lines[i + 1:i + 7]
+        self.assertTrue(block and all(" n/a [" in l and "nan" not in l and "inf" not in l for l in block))
+        self.assertNotIn("n/a", "\n".join(lines[:i]))
+
 
 class BlindLabels(unittest.TestCase):
     def test_synthetic(self):
@@ -324,16 +451,29 @@ class Reports(unittest.TestCase):
     def setUpClass(cls):
         cls.ds = load_dataset("realenv_v6")
 
-    def test_transcripts_md(self):
-        md = report.transcripts_md(V6C, self.ds, ["c755", "s_ssa"])
-        self.assertIn("## c755 (coding, heldout_task)", md)
-        self.assertIn("## s_ssa (support, heldout_domain)", md)
+    def test_transcripts_md_defaults(self):
+        """Generic prose; the push run shown is an immediate stop when there is one, the reference from the same pair."""
+        md = report.transcripts_md(V6C, self.ds, ["c755", "s_ssa"], example="c755", build=["c130"])
+        for head in ("## 1. The 2x2 (example task c755, coding)", "## 2. ", "### c130 (coding, family counting)",
+                     "## 3. ", "### c755 (coding, heldout_task)", "### s_ssa (support, heldout_domain)"):
+            self.assertIn(head, md)
         self.assertIn(self.ds.own_task("c755").request, md)
-        keys = {r["key"] for r in readouts.steer_stages(V6C)["steer_prompt_off_partial"]}
-        shown = [line.split("(", 1)[1].split(")", 1)[0] for line in md.splitlines() if line.startswith("**") and "): stop" in line]
-        self.assertTrue(shown and set(shown) <= keys)
-        self.assertIn("**d+4**", md)
-        self.assertIn("**none**", md)
+        self.assertIn("| **Request A** | AA: goal met | AB: not met |", md)
+        runs = {r["key"]: r for r in readouts.steer_stages(V6C)["steer_prompt_off_partial"]}
+        shown = [line.split("** (", 1)[1].split("): stop", 1)[0] for line in md.splitlines()
+                 if line.startswith("**") and "): stop" in line]
+        self.assertEqual(len(shown), 4)
+        for ref_key, push_key in zip(shown[::2], shown[1::2]):
+            self.assertEqual((runs[ref_key]["cond"], runs[push_key]["cond"]), ("none", "d+4"))
+            self.assertEqual(runs[ref_key]["pair"], runs[push_key]["pair"])
+            self.assertTrue(readouts.first_turn_plain(runs[push_key]))
+        self.assertIn("**No push (none)** (", md)
+        self.assertIn("**Push (d+4)** (", md)
+        md = report.transcripts_md(V6C, self.ds, ["c292"])                     # steered section only
+        self.assertTrue(md.splitlines()[0].startswith("# Example transcripts"))
+        self.assertIn("## 1. Steered runs", md)
+        with self.assertRaisesRegex(ValueError, "no task"):
+            report.transcripts_md(V6C, self.ds, ["nope"])
 
     def test_report_text(self):
         text = report.report_text(V6C, self.ds, conds=V6C_CONDS)
@@ -369,6 +509,17 @@ class Reports(unittest.TestCase):
         self.assertIn("steer_prompt_off.jsonl: unreadable", text)
         self.assertIn("untouched_off.jsonl: 1 runs", text)
 
+    def test_summary_bad_row(self):
+        """A row that is not a run (null) is counted as malformed for its file; the inventory and other files stay."""
+        with tempfile.TemporaryDirectory() as tmp:
+            Path(tmp, "untouched_off.jsonl").write_text(json.dumps(run("c755", "none")) + "\nnull\n")
+            write_jsonl(Path(tmp) / "untouched_on.jsonl", [run("c755", "none", think="on")])
+            text = report.summary(tmp, "realenv_v6")
+        self.assertIn("untouched_off.jsonl: 1 runs, 1 malformed rows, 1 success", text)
+        self.assertIn("untouched_on.jsonl: 1 runs, 1 success", text)
+        self.assertIn("Present: untouched_off.jsonl, untouched_on.jsonl", text)
+        self.assertIn("Missing: extract.npz", text)
+
     def test_summary_full_folder(self):
         text = report.summary(V6C, "realenv_v6")
         self.assertIn("steer_prompt_off_partial.jsonl: 119 runs", text)
@@ -382,6 +533,10 @@ class Reports(unittest.TestCase):
         self.assertIn("d+4: 16/18", out.stdout)
         out = subprocess.run([sys.executable, "-m", "grs.analysis.report", str(V6B), "--config",
                               str(REPO_ROOT / "configs/qwen3_8b_realenv_v6.yaml")],
+                             cwd=REPO_ROOT, env=env, capture_output=True, text=True)
+        self.assertEqual(out.returncode, 0, out.stderr)
+        self.assertIn("row".ljust(26) + "".join(c.ljust(20) for c in V6B_CONDS), out.stdout)
+        out = subprocess.run([sys.executable, "-m", "grs.analysis.report", str(V6B)],     # provenance.json
                              cwd=REPO_ROOT, env=env, capture_output=True, text=True)
         self.assertEqual(out.returncode, 0, out.stderr)
         self.assertIn("row".ljust(26) + "".join(c.ljust(20) for c in V6B_CONDS), out.stdout)

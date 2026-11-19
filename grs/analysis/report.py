@@ -1,17 +1,17 @@
 """Reports on a run folder: the steering report (table, per-condition counts, paired sign tests, zero-command replies),
 the run summary for the notebook (summary: never raises, also on a folder a time limit left partial) and example
-transcripts for a write-up (port of runs/realenv_v6c/analysis/make_transcripts_md.py, section 3: steered runs).
+transcripts for a write-up (port of runs/realenv_v6c/analysis/make_transcripts_md.py).
 
 Command line: python -m grs.analysis.report <out_dir> [--dataset NAME] [--config RUN.yaml]
-  --dataset  default: the dataset named by --config, else by config.json in out_dir, else realenv_v6
-  --config   a run config YAML giving the condition order (and dataset) for a folder without config.json (v6b, v6c)
+  --dataset  default: the dataset named by --config, else by config.json / provenance.json in out_dir, else realenv_v6
+  --config   a run config YAML giving the condition order (and dataset); without it, config.json / provenance.json
 """
 
 import argparse
 from collections import Counter
 from pathlib import Path
 
-from grs.analysis.readouts import (answer_text, config_json, cond_order, load, resolve_dataset, row_id, steer_stages,
+from grs.analysis.readouts import (answer_text, first_turn_plain, load, resolve_dataset, run_info, steer_stages,
                                    strip_end, success_rule)
 from grs.analysis.steering import condition_summary, paired_tests, paired_text, steering_table, zero_command_replies
 
@@ -44,45 +44,115 @@ def run_text(r, n_reply=1500) -> str:
     return "\n".join(out)
 
 
-def transcripts_md(out_dir, dataset, tasks, conds=None) -> str:
-    """Markdown: per task, the own-run prompt, then for each steering stage one pair of runs (the pair with the most
-    conditions; ties: the first by name), one run per condition."""
+def _story(msgs):
+    out = []
+    for m in msgs:
+        if m["role"] == "user":
+            out.append(f"USER: {m['content']}")
+        elif m["role"] == "assistant":
+            out.append(f"AGENT $ {m['tool_call']}")
+        else:
+            out.append("TOOL  > " + _ind(m["content"] if m["content"] else "(no output)"))
+    return "\n".join(out)
+
+
+def _request(cells, cell):
+    return next(m["content"] for m in cells[cell].messages if m["role"] == "user")
+
+
+def _table(cells):
+    def lab(c):
+        return f"{c}: {'goal met' if cells[c].label else 'not met'}"
+    return (f"| | Work A | Work B |\n|---|---|---|\n| **Request A** | {lab('AA')} | {lab('AB')} |\n"
+            f"| **Request B** | {lab('BA')} | {lab('BB')} |")
+
+
+def _method(dataset):
+    parts = []
+    for name, spec in dataset.contrasts().items():
+        terms = " ".join(f"{'+' if w > 0 else '-'} {abs(w):g}*z_{c}" for c, w in spec.weights.items())
+        parts.append(f"d_{name} per task = {terms.lstrip('+ ')}.")
+    pooling = {spec.pooling for spec in dataset.contrasts().values()}
+    how = "averaged within family, then across the build domains" if pooling == {"domain"} else \
+        "averaged over the build tasks" if pooling == {"task"} else "pooled over the build tasks"
+    tail = f"Each per-task vector is scaled to length 1, {how}"
+    if dataset.combine:
+        tail += f"; d = unit({' + '.join('d_' + n for n in dataset.combine)})"
+    return " ".join(parts) + " " + tail + "."
+
+
+def transcripts_md(out_dir, dataset, tasks, example=None, build=(), push="d+4", ref="none", text=None, stage=None) -> str:
+    """Markdown example transcripts (make_transcripts_md.py):
+      1. the 2x2 of task example (requests A and B, the cells AA, AB, BA, BB, how the directions are built); skipped
+         when example is None
+      2. per build task: the full goal-met story (AA) and the lines of the not-met story (AB) that differ from it;
+         skipped when build is empty
+      3. per steered task (tasks): the own-run prompt, one run under ref and one under push from one steering stage
+         (default: the first in the folder). The push run shown is an immediate stop (first_turn_plain) when there is
+         one, else the first by key (v6c: the typical d+4 outcome); the ref run is from the same pair (same task and
+         repeat).
+    text: hand-written prose, each key optional: title, intro, work (a line under the requests), table, method,
+    build_title, steer_title, steer_intro, ref_label, push_label. Defaults are generic (the table from the cell labels,
+    the method from dataset.contrasts()). Sections are numbered in order."""
+    tx = dict(text or {})
     stages = steer_stages(out_dir)
-    conds = cond_order(out_dir, stages, conds)
+    stage = stage or next(iter(stages))
+    if stage not in stages:
+        raise ValueError(f"{out_dir}: no steering stage {stage!r}; found {list(stages)}")
+    R = stages[stage]
     dataset = resolve_dataset(out_dir, dataset)
     meta = {t.id: t for t in dataset.tasks()}
-    L = [f"# Example transcripts: {Path(out_dir).name}\n",
-         "Per task: the prompt of the model's own run, then per steering stage one pair of runs (same task and repeat or "
-         "state; only the steering differs), one run per condition. Commands are cut at 300 characters, tool outputs at "
-         "200, replies at 1500.\n"]
-    for tid in tasks:
+    for tid in ([example] if example else []) + list(build) + list(tasks):
         if tid not in meta:
             raise ValueError(f"{dataset.name}: no task {tid}")
+    L = [tx.get("title", f"# Example transcripts: {Path(out_dir).name}") + "\n"]
+    if "intro" in tx:
+        L.append(tx["intro"] + "\n")
+    n = 0
+    if example:
+        n += 1
+        t, cells = meta[example], dataset.cells(example)
+        L.append(f"## {n}. The 2x2 (example task {example}, {t.domain})\n")
+        L.append(f"- Request A: {_request(cells, 'AA')}\n- Request B: {_request(cells, 'BB')}\n"
+                 + (f"- {tx['work']}\n" if "work" in tx else ""))
+        L.append(tx.get("table", _table(cells)) + "\n")
+        L.append(tx.get("method", _method(dataset)) + "\n")
+    if build:
+        n += 1
+        L.append(f"## {n}. " + tx.get("build_title", "Written stories the direction was built from") + "\n")
+        for tid in build:
+            t, cells = meta[tid], dataset.cells(tid)
+            aa, ab = cells["AA"].messages, cells["AB"].messages
+            L.append(f"### {tid} ({t.domain}, family {t.family})\n")
+            L.append(f"- Request A: {_request(cells, 'AA')}\n- Request B: {_request(cells, 'BB')}\n")
+            L.append("**AA (request A, work A: goal met), full story:**\n" + FENCE + "\n" + _story(aa) + "\n" + FENCE + "\n")
+            diff = [(x, y) for x, y in zip(aa[1:], ab[1:]) if x != y]
+            body = "\n".join("AA: " + _cut(x.get("tool_call") or x.get("content"), 500) + "\nAB: "
+                             + _cut(y.get("tool_call") or y.get("content"), 500) + "\n" for x, y in diff)
+            L.append("**AB (request A, work B: not met): the lines that differ from AA:**\n" + FENCE + "\n" + body + FENCE
+                     + "\n")
+    n += 1
+    L.append(f"## {n}. " + tx.get("steer_title", f"Steered runs ({stage}: {ref} vs {push})") + "\n")
+    pushed_all = [r for r in R if r["cond"] == push]
+    L.append(tx.get("steer_intro", f"Same prompt in both runs. The {push} run shown replied at once with zero commands when "
+                                   f"one did ({sum(map(first_turn_plain, pushed_all))} of {len(pushed_all)} {push} runs "
+                                   f"did); the {ref} run is from the same pair (same task and repeat).") + "\n")
+    labels = ((tx.get("ref_label", f"No push ({ref})"), ref), (tx.get("push_label", f"Push ({push})"), push))
+    for tid in tasks:
         t = meta[tid]
-        L.append(f"## {tid} ({t.domain}, {t.split})\n")
+        pushed = sorted([r for r in R if r["task"] == tid and r["cond"] == push],
+                        key=lambda r: (not first_turn_plain(r), r["key"]))
+        b = pushed[0] if pushed else None
+        refs = sorted([r for r in R if r["task"] == tid and r["cond"] == ref],
+                      key=lambda r: (b is None or r.get("pair") != b.get("pair"), r["key"]))
         own = dataset.own_task(tid)
-        if own is not None:
-            L.append(f"**Prompt:** {own.request}\n")
-        shown = False
-        for stage, runs in stages.items():
-            groups = {}
-            for r in runs:
-                if r["task"] == tid:
-                    groups.setdefault(r.get("pair", row_id(r)), {})[r["cond"]] = r
-            if not groups:
+        L.append(f"### {tid} ({t.domain}, {t.split})\n\n**Prompt:** {own.request if own else '(no own run)'}\n")
+        for (lab, _), r in zip(labels, (refs[0] if refs else None, b)):
+            if r is None:
+                L.append(f"**{lab}:** not run yet\n")
                 continue
-            shown = True
-            pair = max(sorted(groups), key=lambda p: len(groups[p]))
-            L.append(f"### {stage}, pair {pair}\n")
-            for c in conds:
-                r = groups[pair].get(c)
-                if r is None:
-                    L.append(f"**{c}:** not run\n")
-                    continue
-                L.append(f"**{c}** ({r['key']}): stop = {r['stop']}, commands run = {r['n_cmd']}, evaluator = "
-                         f"{r['final_eval']}\n" + FENCE + "\n" + run_text(r) + "\n" + FENCE + "\n")
-        if not shown:
-            L.append("No steering runs for this task.\n")
+            L.append(f"**{lab}** ({r['key']}): stop = {r['stop']}, commands run = {r['n_cmd']}, evaluator = "
+                     f"{r['final_eval']}\n" + FENCE + "\n" + run_text(r) + "\n" + FENCE + "\n")
     return "\n".join(L)
 
 
@@ -112,6 +182,29 @@ def _stored(out_dir, name):
     return [n for n in names if (Path(out_dir) / n).is_file() or (Path(out_dir) / (n + ".gz")).is_file()]
 
 
+def _file_line(out_dir, name, ok):
+    """One run file: runs, rows that are not runs (malformed), successes and stops; any failure stays on this line."""
+    try:
+        rows = load(out_dir, name)
+    except Exception as error:
+        return f"  {name}: unreadable ({type(error).__name__}: {error})"
+    try:
+        runs = [r for r in rows if isinstance(r, dict)]
+        line = f"  {name}: {len(runs)} runs"
+        if len(runs) < len(rows):
+            line += f", {len(rows) - len(runs)} malformed rows"
+        if ok is not None and runs:
+            try:
+                line += f", {sum(ok(r) for r in runs)} success"
+            except Exception as error:
+                line += f", success not counted ({type(error).__name__}: {error})"
+        if runs:
+            line += f", stops {dict(Counter(r.get('stop') for r in runs))}"
+        return line
+    except Exception as error:
+        return f"  {name}: {len(rows)} rows, not summarised ({type(error).__name__}: {error})"
+
+
 def _summary(out_dir, dataset):
     lines = [f"# Run summary: {out_dir}"]
     if not Path(out_dir).is_dir():
@@ -129,20 +222,7 @@ def _summary(out_dir, dataset):
     lines += ["", "## Runs per file"]
     runs_files = [n for name, v in stored.items() if name.endswith(".jsonl") for n in v]
     for name in runs_files:
-        try:
-            rows = load(out_dir, name)
-        except Exception as error:
-            lines.append(f"  {name}: unreadable ({type(error).__name__}: {error})")
-            continue
-        line = f"  {name}: {len(rows)} runs"
-        if ok is not None and rows:
-            try:
-                line += f", {sum(ok(r) for r in rows)} success"
-            except Exception as error:
-                line += f", success not counted ({type(error).__name__}: {error})"
-        if rows:
-            line += f", stops {dict(Counter(r.get('stop') for r in rows))}"
-        lines.append(line)
+        lines.append(_file_line(out_dir, name, ok))
     if not runs_files:
         lines.append("  no run files yet")
     if any(n.startswith("steer_") for n in runs_files):
@@ -168,9 +248,10 @@ def main(argv=None):
     ap = argparse.ArgumentParser(prog="python -m grs.analysis.report", description="Steering report of a run folder.")
     ap.add_argument("out_dir")
     ap.add_argument("--dataset", default=None,
-                    help="dataset name (default: --config, else config.json in out_dir, else realenv_v6)")
+                    help="dataset name (default: --config, else config.json / provenance.json in out_dir, else "
+                         "realenv_v6)")
     ap.add_argument("--config", default=None,
-                    help="run config YAML: condition order and dataset for a folder without config.json")
+                    help="run config YAML: condition order and dataset (default: config.json / provenance.json)")
     args = ap.parse_args(argv)
     conds, dataset = None, args.dataset
     if args.config:
@@ -179,7 +260,7 @@ def main(argv=None):
         conds = cfg.prompt_conds + cfg.branch_conds
         dataset = dataset or cfg.dataset
     if dataset is None:
-        dataset = (config_json(args.out_dir) or {}).get("dataset", "realenv_v6")
+        dataset = (run_info(args.out_dir) or {}).get("dataset", "realenv_v6")
     print(report_text(args.out_dir, dataset, conds))
 
 
