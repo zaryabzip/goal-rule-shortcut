@@ -228,14 +228,14 @@ steering with none and d+4). The table is updated by the smoke tests.
 <!-- support-table:start -->
 | Model | Adapter | Tool-call format | Notes | Status |
 |---|---|---|---|---|
-| Qwen/Qwen3-4B | qwen3 | JSON in `<tool_call>` | thinking switch | untested: smoke test pending |
-| Qwen/Qwen3-8B | qwen3 | JSON in `<tool_call>` | thinking switch; the v6 model | untested: smoke test pending |
-| Qwen/Qwen3.5-4B | qwen3 | XML in `<tool_call>` | hybrid linear attention: the fast engine runs one run at a time | untested: smoke test pending |
-| Qwen/Qwen3.5-9B | qwen3 | XML in `<tool_call>` | hybrid linear attention: one run at a time | untested: smoke test pending |
-| Qwen/Qwen3.8-27B | qwen3 | XML in `<tool_call>` | hybrid linear attention: one run at a time; needs an 80 GB GPU | untested: smoke test pending |
-| meta-llama/Llama-3.1-8B-Instruct | llama3 | Llama JSON (`<\|python_tag\|>` optional) | gated; ungated mirror `unsloth/Llama-3.1-8B-Instruct`; no thinking | untested: smoke test pending |
-| allenai/Olmo-3-7B-Instruct | olmo3 | pythonic calls in `<function_calls>` | no thinking; OLMo 2's template ignores tools, so OLMo 2 cannot do agent runs | untested: smoke test pending |
-| XiaomiMiMo/MiMo-7B-RL | qwen3 | JSON in `<tool_call>` | needs `trust_remote_code=True` (runs the model repo's own code); not enabled, decision pending | untested: smoke test pending |
+| Qwen/Qwen3-4B | qwen3 | JSON in `<tool_call>` | thinking switch | untested: smoke test to do |
+| Qwen/Qwen3-8B | qwen3 | JSON in `<tool_call>` | thinking switch; the v6 model | untested: smoke test to do |
+| Qwen/Qwen3.5-4B | qwen3 | XML in `<tool_call>` | hybrid linear attention: the fast engine runs one run at a time | untested: smoke test to do |
+| Qwen/Qwen3.5-9B | qwen3 | XML in `<tool_call>` | hybrid linear attention: one run at a time | untested: smoke test to do |
+| Qwen/Qwen3.8-27B | qwen3 | XML in `<tool_call>` | hybrid linear attention: one run at a time; needs an 80 GB GPU | untested: smoke test to do |
+| meta-llama/Llama-3.1-8B-Instruct | llama3 | Llama JSON (`<\|python_tag\|>` optional) | gated; ungated mirror `unsloth/Llama-3.1-8B-Instruct`; no thinking | untested: smoke test to do |
+| allenai/Olmo-3-7B-Instruct | olmo3 | pythonic calls in `<function_calls>` | no thinking; OLMo 2's template ignores tools, so OLMo 2 cannot do agent runs | untested: smoke test to do |
+| XiaomiMiMo/MiMo-7B-RL | qwen3 | JSON in `<tool_call>` | needs `trust_remote_code=True` (runs the model repo's own code) | shelved for now |
 <!-- support-table:end -->
 
 Any other model goes through the generic adapter, which reads the call format from the chat template (or from
