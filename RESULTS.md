@@ -22,7 +22,7 @@ goal-met direction. These names say how a direction was built. They do not say w
 |---|---|
 | [1. Toy chain](#1-toy-chain) | Readout, target swap and steering pass their frozen tests. The negative side is weak. |
 | [2. realenv v6a](#2-realenv-v6a-stopped) | Stopped: a bug in the maths requests. Not used. |
-| [3. realenv v6b](#3-realenv-v6b) | Readouts transfer to held-out tasks and domains. Steering at 2 S is inconclusive. |
+| [3. realenv v6b](#3-realenv-v6b) | Readouts transfer to held-out tasks. In held-out domains the missing-work part transfers and W barely does. Steering at 2 S is inconclusive. |
 | [4. realenv v6c (partial)](#4-realenv-v6c-partial-steering-from-the-prompt-at-4-s) | d+4 makes first replies zero-command in 16/18 runs, 0 in every control. Partial run. |
 | [5. v6c checks 1 and 4](#5-v6c-checks-1-and-4-reply-mode-or-reported-completion) | Mixed. Not plain reply mode (check 4). No reported completion when asked (check 1). |
 | [6. Own-run belief vs truth (c292)](#6-own-run-belief-vs-truth-a-hint-from-c292) | A single-task hint, with a confound. Open. |
@@ -98,7 +98,7 @@ negative side) is weak. One direction, one layer, one model.
     natural stopping.
 
 ### 1.6 The negative side (goal4sn): weak
-- Same 20 tasks, started at a check where the goal IS met; the direction is subtracted at layer 24.
+- Same 20 tasks, started at a check where the goal is met; the direction is subtracted at layer 24.
 - Reworks a working solution: none 0/20, goal −2 σ 1/20, goal −4 σ 4/20, random −4 σ 0/20, column match −4 σ 0/20.
   Frozen test G1: not shown (4-0 against each control, p 0.0625). Runs any command: goal −4 σ 7/20 vs 0/20 for both
   controls (p 0.0078, reported, not frozen). Source: `results/toy/standing_signal/goal4sn_analysis.txt`.
@@ -128,11 +128,11 @@ negative side) is weak. One direction, one layer, one model.
 
 ## 3. realenv v6b
 
-**Status:** the readouts of d transfer to held-out tasks and held-out domains. Steering at 2 S is inconclusive
-(Codex-checked).
+**Status:** mixed. The readouts of d transfer to held-out tasks. In held-out domains the missing-work part (R)
+transfers, and the wrong-result part (W) barely does. Steering at 2 S is inconclusive (Codex-checked).
 
-**What was done.** Colab A100, 211 min, all 8 stages of `configs/qwen3_8b_realenv_v6.yaml`
-(`docs/history/run_logs/colab_run_report_v6b.md`). 24 tasks in 5 domains: 12 build tasks (coding, maths, policy), 6
+**What was done.** Colab A100, 211 min, all 8 stages, run by the v6 runner with the settings that
+`configs/qwen3_8b_realenv_v6.yaml` reproduces (`docs/history/run_logs/colab_run_report_v6b.md`). 24 tasks in 5 domains: 12 build tasks (coding, maths, policy), 6
 held-out tasks in the same domains, 6 tasks in held-out domains (data, support). 11 written story cells per task, 264
 stories.
 
@@ -192,7 +192,7 @@ is partial. Whether this is reply mode or a belief was open after v6c; section 5
 
 **What was done.** A steering-only rerun on v6b's directions and untouched runs: 8 conditions at 4 S (none, d+4, d−4,
 rand1+4, rand1−4, rand2+4, colmatch+4, colmatch−4), thinking off, steering from the last prompt token, 2 repeats, all 12
-held-out tasks (`configs/qwen3_8b_v6c_steer.yaml`). The run was stopped by hand during `steer_prompt_off`; the
+held-out tasks, run by the v6 runner (the settings `configs/qwen3_8b_v6c_steer.yaml` reproduces). The run was stopped by hand during `steer_prompt_off`; the
 partial file holds 119 of its 192 runs, and the maths tasks were not reached
 (`results/realenv_v6c/analysis/codex_v6c_msg.md`; timeline in `docs/history/run_logs/realenv_v6_colab_run_log.md`).
 
@@ -288,8 +288,9 @@ fails on the correct solution (the checker scores step 2 "wrong"). Sources: `res
 (the transcripts and `final_eval`); Codex notes the same missing import
 (`results/realenv_v6c/analysis/codex_v6c_reply.md`, point 1).
 - Reading of d at that boundary: +2.4 S in both runs, up from −1.24 S one turn earlier (test file still empty, step 2
-  partial). The log-odds of a tool call next: −29.2 and −31.9. So d followed the model's own verdict ("done"),
-  not the checker's. Source: `results/realenv_v6b/own_readouts_off.json.gz` (S from `directions_report.json`).
+  partial). The log-odds of a tool call next: −29.2 and −31.9. So d reads high at a boundary where the model reports
+  done and the checker scores step 2 wrong. Source: `results/realenv_v6b/own_readouts_off.json.gz` (S from
+  `directions_report.json`).
 - With thinking on (2 runs, also step 2 wrong), d reads about 0 at that boundary (+0.07 S and −0.02 S;
   `results/realenv_v6b/own_readouts_on.json.gz`).
 - In check 1, the unsteered model answers G3 "done" with P = 0.905 at c292's work-remaining state

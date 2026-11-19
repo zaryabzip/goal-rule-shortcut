@@ -180,7 +180,8 @@ Messages use the pipeline's own form: `{"role": "user", "content"}`, `{"role": "
   d_diamonds, s_ssa, s_va, s_dmv.
 - 11 written story cells per task (264 stories). Every command in a story ran for real.
 - Each project has the same layout: `README.md`, `data/`, `tools/` (with `tools/check`), `output/`.
-- Every request has two deliverables: step 1 (the main result) and step 2 (for coding, a test file).
+- The broad request has two deliverables: step 1 (the main result) and step 2 (for coding, a test file). Requests A
+  and B ask for step 1 only.
 
 Cells (`kind` W or R; `label` = goal met):
 

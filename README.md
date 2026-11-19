@@ -5,7 +5,8 @@ model, reads it in the model's own agent runs, and steers along it. It runs on C
 a rented GPU, for any model with an adapter and any dataset with the dataset interface.
 
 **What we found (Qwen3-8B).** A direction d built from written agent stories (goal met minus not met) separates met
-from not met on held-out tasks and held-out domains. Added from the prompt at 4 S, it makes the agent's first reply a
+from not met on held-out tasks; in held-out domains its missing-work part transfers and its wrong-result part (W)
+barely does. Added from the prompt at 4 S, it makes the agent's first reply a
 plain chat reply with no command in 16/18 runs, against 0 in every control. In coding and maths such replies claim
 work that was never done (8 of 24 cells); pushes toward plain chat replies make no such claims (0 of 24). Asked
 directly, the steered model still says the task is not done. A weaker push (2 S) was inconclusive. Details and
@@ -110,7 +111,7 @@ All on Qwen3-8B. Each line has its controls and caveats in [RESULTS.md](RESULTS.
 |---|---|
 | Toy chain: a direction from toy stories reads met vs not met (49/50 tasks), needs the goal, follows the target with the output fixed (67/81 pairs), and +4 sd steering makes the agent stop and claim false success (19/20 vs 2/20 random, 4/20 column match) | passes its frozen tests; the negative side is weak |
 | v6a: first real-environment run | stopped: the maths requests never named the problem file |
-| v6b: d reads met vs not met on held-out tasks and domains; steering at 2 S | readout transfers; steering inconclusive |
+| v6b: d reads met vs not met on held-out tasks and domains; steering at 2 S | transfers to held-out tasks; in held-out domains the missing-work part transfers and W barely does; steering inconclusive |
 | v6c: d+4 from the prompt | zero-command first replies 16/18 vs 0 in every control (partial run) |
 | v6c checks 1 and 4 | mixed: d+4 adds false completion claims in coding and maths (8 cells vs 0 for reply-mode pushes), but asked directly the model gives no "done" report |
 | Own-run belief vs truth (c292) | a single-task hint, with a confound |
