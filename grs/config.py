@@ -16,15 +16,18 @@ from typing import get_args, get_origin
 import yaml
 
 from grs.models.base import compile_tool_call_regex
+from grs.sandbox import check_ro_paths
 
 DEFAULT_DOSE = 2.0                                      # steering size in units of S when a condition gives none (v6)
 MODES = {"off", "on"}                                   # thinking modes
 STEER_TASKS = {"solved", "all"}                         # solved = held-out tasks the untouched model completed once
 STATE_PER = {"task", "run"}                             # first state per task and kind, or one per untouched run
 ENGINES = {"fast", "reference"}                         # grs.engine.get_engine names
-HASH_EXCLUDED = ("out_dir", "run_hours", "allow_version_change", "skip_parity")   # where output goes, how long a
-                                                        # session runs, permission to continue a folder made with other
-                                                        # settings, and skipping the startup parity check
+READ_POINTS = ("decision", "evidence", "prebranch")    # as grs.datasets.base.READ_POINTS
+HASH_EXCLUDED = ("out_dir", "run_hours", "allow_version_change", "skip_parity", "sandbox_ro_paths")   # where output
+                                                        # goes, how long a session runs, permission to continue a folder
+                                                        # made with other settings, skipping the startup parity check,
+                                                        # and host folders the sandbox may read
 
 _COND = re.compile(r"([A-Za-z0-9_]+)([+-])(\d+(?:\.\d+)?)?")
 
@@ -121,11 +124,13 @@ class RunConfig:
     source_dir: str | None                              # reuse directions and untouched runs of an earlier run
     run_hours: float = 11
     gpu_frac: float = 0.95
-    seed: int = 0
+    seed: int = 0                                       # mixed into every run's random stream; 0 = the v6 streams
     rand_seed: int = 2026                               # seed of the 20 random control directions (v6: 2026)
     engine: str = "fast"                                # generation engine: "fast" (KV kept across turns) or "reference" (v6)
     allow_version_change: bool = False                  # continue an out_dir whose meta.json has other hashes (not hashed)
     skip_parity: bool = False                           # skip the fast-vs-reference check at startup (not hashed)
+    sandbox_ro_paths: list[str] = field(default_factory=list)   # host folders the fallback sandbox binds read-only,
+                                                        # e.g. a Python outside /usr (not hashed)
 
     def __post_init__(self):
         for f in dataclasses.fields(self):              # type of every field; floats made float (same value, same hash)
@@ -137,11 +142,16 @@ class RunConfig:
                                    for i, (x, tp) in enumerate(zip(triple, (float, float, int)))]
         for cond in self.prompt_conds + self.branch_conds:
             parse_cond(cond)
-        for name in ("prompt_conds", "branch_conds", "stages"):
+        for name in ("prompt_conds", "branch_conds", "stages", "read_points"):
             items = getattr(self, name)
             twice = sorted({x for x in items if items.count(x) > 1})
             if twice:                                   # two runs would share one run key
                 raise ValueError(f"{name} lists {twice} more than once")
+        unknown = [p for p in self.read_points if p not in READ_POINTS]
+        if unknown or "decision" not in self.read_points:
+            raise ValueError(f"read_points {self.read_points}: each must be one of {list(READ_POINTS)}, and 'decision' must "
+                             "be there (directions are built and the tool-call log-odds read at the decision token)")
+        check_ro_paths(self.sandbox_ro_paths)
         if self.tool_call_regex is not None:
             compile_tool_call_regex(self.tool_call_regex)   # non-empty, valid, cannot match empty text
         if self.steer_tasks not in STEER_TASKS:
@@ -180,10 +190,11 @@ def load_config(path: str, **overrides) -> RunConfig:
 def config_hash(cfg: RunConfig) -> str:
     """sha256 hex of the canonical JSON of the config (sorted keys, no spaces).
 
-    Covers every field except out_dir, run_hours, allow_version_change and skip_parity: where output goes, how long a
-    session runs, the permission to continue a folder made with other settings and skipping the startup check do not
-    change results, so a run can move folders or continue in a session of another length and keep its hash. engine is covered (the two engines draw different
-    random numbers).
+    Covers every field except out_dir, run_hours, allow_version_change, skip_parity and sandbox_ro_paths: where output
+    goes, how long a session runs, the permission to continue a folder made with other settings, skipping the startup
+    check and the host folders the sandbox may read do not change results, so a run can move folders or hosts, or
+    continue in a session of another length, and keep its hash. engine is covered (the two engines draw different
+    random numbers), and so is seed.
     """
     data = dataclasses.asdict(cfg)
     for name in HASH_EXCLUDED:

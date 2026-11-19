@@ -229,7 +229,9 @@ BAD_VALUES = {
     "read_layers": [(0.5, "read_layers"), ([0.5, True], r"read_layers\[1\]"),
                     ([0.5, float("inf")], r"read_layers\[1\]"), (["0.5"], r"read_layers\[0\]")],
     "steer_layer": [("0.667", "steer_layer"), (float("nan"), "steer_layer"), (True, "steer_layer")],
-    "read_points": [("decision", "read_points"), ([1], r"read_points\[0\]")],
+    "read_points": [("decision", "read_points"), ([1], r"read_points\[0\]"), (["evidence"], "'decision' must"),
+                    (["evidence", "decision", "evidence"], r"read_points lists \['evidence'\]"),
+                    (["decision", "prebrnch"], "read_points")],
     "prompt_conds": [("none", "prompt_conds"), ([None], r"prompt_conds\[0\]"), (["d+4x"], "bad condition")],
     "branch_conds": [({"none": 1}, "branch_conds")],
     "prompt_reps": [({"off": 1, "on": "1"}, r"prompt_reps\['on'\]"), ([1, 1], "prompt_reps")],
@@ -256,6 +258,8 @@ BAD_VALUES = {
     "allow_version_change": [("yes", "allow_version_change"), (1, "allow_version_change"),
                              (None, "allow_version_change")],
     "skip_parity": [("no", "skip_parity"), (0, "skip_parity"), (None, "skip_parity")],
+    "sandbox_ro_paths": [("/opt/conda", "sandbox_ro_paths"), (["/"], "sandbox_ro_paths"),
+                         (["opt/conda"], "sandbox_ro_paths"), (["/tmp/venv"], "sandbox_ro_paths"), ([3], "sandbox_ro_paths")],
     "tool_call_regex": [(5, "tool_call_regex"), (["<call>"], "tool_call_regex"), ("(", "tool_call_regex"),
                         ("", "tool_call_regex"), ("x*", "tool_call_regex")],
 }
@@ -321,6 +325,17 @@ class HashTest(unittest.TestCase):
         self.assertEqual(base, config_hash(load_config(V6B, out_dir="/tmp/elsewhere/", run_hours=2)))
         self.assertNotEqual(base, config_hash(load_config(V6B, seed=1)))
         self.assertNotEqual(base, config_hash(load_config(V6C)))
+
+    def test_hash_ignores_sandbox_ro_paths(self):
+        # host plumbing, like out_dir: a run keeps its hash when it moves to a host whose Python lives elsewhere
+        self.assertEqual(config_hash(load_config(V6B)), config_hash(load_config(V6B, sandbox_ro_paths=["/opt/conda"])))
+        self.assertEqual(load_config(V6B).sandbox_ro_paths, [])
+
+    def test_read_points_any_order_with_decision(self):
+        self.assertEqual(load_config(V6B, read_points=["evidence", "decision"]).read_points, ["evidence", "decision"])
+        from grs.datasets.base import READ_POINTS
+        from grs.config import READ_POINTS as CONFIG_READ_POINTS
+        self.assertEqual(CONFIG_READ_POINTS, READ_POINTS)
 
     def test_hash_covers_rand_seed(self):
         self.assertNotEqual(config_hash(load_config(V6B)), config_hash(load_config(V6B, rand_seed=7)))
