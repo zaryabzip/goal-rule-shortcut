@@ -434,6 +434,26 @@ class ReadPositionsTest(unittest.TestCase):
             ds.read_positions(DroppingTok(), text, "t1", "AA", char_offsets(text))
         self.assertIn("exactly once", str(ctx.exception))
 
+    def test_probes_use_the_prompt_setting(self):
+        """Review case: the default setting repeats tool outputs, enable_thinking=False does not. A prompt rendered with
+        the repeating setting is refused, even though the other setting renders the marker once with the same prefix;
+        the prompt rendered with thinking off is read normally."""
+        class RepeatUnlessOff(FakeTok):
+            def apply_chat_template(self, messages, tools=None, tokenize=False, add_generation_prompt=False, **kwargs):
+                text = qwen_template(messages, tools, add_generation_prompt)
+                if kwargs.get("enable_thinking") is not False:
+                    text += "".join(m["content"] for m in messages if m["role"] == "tool")
+                return text
+
+        tok, ds = RepeatUnlessOff(), OneStoryDataset(TRICKY, n_prefix=1)
+        repeating = tok.apply_chat_template(hf_messages(TRICKY), tools=[BASH_TOOL], add_generation_prompt=True)
+        with self.assertRaises(ValueError) as ctx:
+            ds.read_positions(tok, repeating, "t1", "AA", char_offsets(repeating))
+        self.assertIn("exactly once", str(ctx.exception))
+        plain = tok.apply_chat_template(hf_messages(TRICKY), tools=[BASH_TOOL], add_generation_prompt=True, enable_thinking=False)
+        self.assertEqual(dataset_base._prompt_setting(tok, plain, TRICKY, ds.tools()), {"enable_thinking": False})
+        self.assertEqual(ds.read_positions(tok, plain, "t1", "AA", char_offsets(plain)), v6_text_positions(plain, 1, char_offsets(plain)))
+
     def test_marker_found_in_story(self):
         """A marker that occurs in the story is refused (forced here by fixing the marker)."""
         story = TRICKY + [{"role": "assistant", "tool_call": "echo grs0fixed"}, {"role": "tool", "content": "grs0fixed\n"}]
@@ -464,8 +484,12 @@ class ReadPositionsTest(unittest.TestCase):
                     text = tok.apply_chat_template(hf_messages(cell.messages), tools=tools, tokenize=False,
                                                    add_generation_prompt=True, enable_thinking=False)
                     offsets = tok(text, add_special_tokens=False, return_offsets_mapping=True)["offset_mapping"]
-                    bounded = dataset_base._bounded_start(tok, text, cell.messages, last, self.ds.tools()) is not None
+                    setting = dataset_base._prompt_setting(tok, text, cell.messages, self.ds.tools())
+                    bounded = setting is not None and dataset_base._bounded_start(
+                        tok, text, cell.messages, last, self.ds.tools(), setting) is not None
                     self.assertEqual(bounded, path == "bounded", (t.id, cell_name, path))   # the path really taken
+                    if bounded:
+                        self.assertEqual(setting, {"enable_thinking": False})
                     got = self.ds.read_positions(tok, text, t.id, cell_name, offsets)
                     self.assertEqual(got, v6_text_positions(text, cell.n_prefix, offsets), (t.id, cell_name, path))
                 n += 1
