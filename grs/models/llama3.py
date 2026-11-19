@@ -9,8 +9,8 @@
 - No thinking switch (think=True raises ValueError).
 """
 
-from .base import ModelAdapter, check_think, single_token_id
-from .generic import GenericAdapter, parse_llama_json, strip_end
+from .base import ModelAdapter, check_think, parse_llama_json, single_token_id, strip_end
+from .generic import GenericAdapter
 
 END_STRINGS = ("<|eot_id|>", "<|eom_id|>", "<|end_of_text|>")
 

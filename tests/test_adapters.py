@@ -143,9 +143,10 @@ class ParseTest(unittest.TestCase):
     def test_generic_parse_follows_the_format(self):
         json_generic, _ = bound("generic", "mimo")
         self.assertEqual(json_generic.parse_turn(XML_CALL + "<|im_end|>", False), ([None], True))
-        xml_generic, _ = bound("generic", "qwen3_5")
-        self.assertEqual(xml_generic.parse_turn(JSON_CALL + "<|im_end|>", False), ([None], True))
-        self.assertEqual(xml_generic.parse_turn(XML_CALL + "<|im_end|>", False), (["ls"], False))
+        xml_generic, _ = bound("generic", "qwen3_5")       # passes no enable_thinking: the header opens <think>
+        self.assertEqual(xml_generic.parse_turn("</think>\n\n" + JSON_CALL + "<|im_end|>", False), ([None], True))
+        self.assertEqual(xml_generic.parse_turn("</think>\n\n" + XML_CALL + "<|im_end|>", False), (["ls"], False))
+        self.assertEqual(xml_generic.parse_turn(XML_CALL + "<|im_end|>", False), ([], True))     # still thinking
 
     def test_qwen_parse_needs_bind(self):
         with self.assertRaisesRegex(RuntimeError, "bind"):
@@ -209,6 +210,29 @@ class ParseTest(unittest.TestCase):
                          (["ls"], False))                   # two closed blocks: answer after the last one
         self.assertEqual(adapter.parse_turn("<think>\na\n</think>\n\nok\n<think>\nmore", False), ([], False))   # cut
 
+    def test_mimo_quoted_think_close_does_not_end_reopened_thinking(self):
+        adapter, _ = bound("qwen3", "mimo", "XiaomiMiMo/MiMo-7B-RL")
+
+        def call(command):
+            return "<tool_call>\n" + json.dumps({"name": "bash", "arguments": {"command": command}}) + "\n</tool_call>"
+
+        text = "<think>\na\n</think>\n\nok\n<think>\n" + call("echo '</think>'") + "\n" + call("ls") + "<|im_end|>"
+        self.assertEqual(adapter.parse_turn(text, False), ([], True))
+        text = "<think>\n" + call("echo '</think>'") + "\n" + call("ls") + "<|im_end|>"
+        self.assertEqual(adapter.parse_turn(text, False), ([], True))
+        text = "<think>\nplan\n</think>\n\n" + call("echo '</tool_call>' </think>") + "<|im_end|>"
+        self.assertEqual(adapter.parse_turn(text, False), (["echo '</tool_call>' </think>"], False))
+
+    def test_scanner_path_selection(self):
+        # v6's substring rules for the Qwen3 JSON template with the switch; the shared scanner for the others.
+        for family, v6 in (("qwen3", True), ("qwen3_5", False), ("qwen3_8", False), ("mimo", False)):
+            with self.subTest(family=family):
+                self.assertIs(bound("qwen3", family)[0].v6_compat, v6)
+        qwen35, _ = bound("qwen3", "qwen3_5")
+        self.assertEqual(qwen35.parse_turn(XML_CALL + "<|im_end|>", True), ([], True))   # header opened <think>
+        quoted = XML_CALL.replace("\nls\n", "\necho '</tool_call></think>'\n")
+        self.assertEqual(qwen35.parse_turn(quoted + "<|im_end|>", False), (["echo '</tool_call></think>'"], False))
+
     def test_mimo_think_tags_inside_calls_do_not_count(self):
         adapter, _ = bound("qwen3", "mimo", "XiaomiMiMo/MiMo-7B-RL")
 
@@ -268,7 +292,47 @@ class ParseTest(unittest.TestCase):
         self.assertEqual(adapter.parse_turn(block('bash(command="ls")', "nonsense here") + end, False), ([None], True))
         self.assertEqual(adapter.parse_turn(block() + end, False), ([None], True))                 # empty block
         self.assertEqual(adapter.parse_turn("The answer is 4." + end, False), ([], False))
-        self.assertEqual(adapter.parse_turn('<function_calls>bash(command="ls', False), ([], True))    # cut by the cap
+        self.assertEqual(adapter.parse_turn('<function_calls>bash(command="ls', False), ([None], True))   # cut by the cap
+
+    def test_olmo3_blocks_are_parsed_one_by_one(self):
+        adapter, _ = bound("olmo3", "olmo3", "allenai/Olmo-3-7B-Instruct")
+        end = "<|im_end|>"
+        two = '<function_calls>bash(command="ls")</function_calls>\n<function_calls>bash(command="pwd")</function_calls>'
+        self.assertEqual(adapter.parse_turn(two + end, False), (["ls", "pwd"], False))
+        open_after = '<function_calls>bash(command="ls")</function_calls>\n<function_calls>bash(command="pwd")'
+        self.assertEqual(adapter.parse_turn(open_after + end, False), (["ls", None], True))
+        bad_then_good = '<function_calls>nonsense here</function_calls><function_calls>bash(command="ls")</function_calls>'
+        self.assertEqual(adapter.parse_turn(bad_then_good + end, False), ([None, "ls"], True))
+
+    def test_olmo3_python_strings_protect_markers(self):
+        adapter, _ = bound("olmo3", "olmo3", "allenai/Olmo-3-7B-Instruct")
+        end = "<|im_end|>"
+        cases = {
+            'bash(command="""a</function_calls>b""")': "a</function_calls>b",
+            "bash(command='it\\'s </think> ok')": "it's </think> ok",
+            'bash(command="say \\"</function_calls>\\" <think>")': 'say "</function_calls>" <think>',
+            "bash(command=r'C:\\</function_calls>')": "C:\\</function_calls>",
+        }
+        for line, command in cases.items():
+            with self.subTest(line=line):
+                block = "<function_calls>" + line + "</function_calls>"
+                self.assertEqual(adapter.parse_turn(block + end, False), ([command], False))
+                self.assertEqual(adapter.parse_turn("<think>\nplan\n</think>\n" + block + end, False), ([command], False))
+
+    def test_quoted_think_close_in_generic_commands(self):
+        command = "grep -c '</think>' log.txt"
+        json_body = json.dumps({"name": "bash", "arguments": {"command": command}})
+        cases = [("mimo", "<tool_call>\n" + json_body + "\n</tool_call><|im_end|>"),
+                 ("qwen3_5", "</think>\n\n<tool_call>\n<function=bash>\n<parameter=command>\n" + command
+                  + "\n</parameter>\n</function>\n</tool_call><|im_end|>"),
+                 ("llama3_1", json.dumps({"name": "bash", "parameters": {"command": command}}) + "<|eot_id|>"),
+                 ("olmo3", "<function_calls>bash(command=" + json.dumps(command) + ")</function_calls><|im_end|>")]
+        for family, turn in cases:
+            with self.subTest(family=family):
+                adapter, _ = bound("generic", family)
+                self.assertEqual(adapter.parse_turn(turn, False), ([command], False))
+        olmo3, _ = bound("olmo3", "olmo3")
+        self.assertEqual(olmo3.parse_turn(cases[-1][1], False), ([command], False))
 
     def test_olmo3_parse_round_trip(self):
         # Calls as the OLMo 3 template writes them parse back to the same commands, whatever the strings contain.
@@ -498,6 +562,25 @@ class ToolResultTest(unittest.TestCase):
         self.assertEqual(adapter.parse_turn(call, False), (["ls"], False))
         self.assertEqual(adapter.tool_result_text(["out"], False),
                          "\n<|im_start|>user\n<tool_response>\nout\n</tool_response><|im_end|>\n<|im_start|>assistant\n")
+
+    def test_generic_one_user_olmo_style_template(self):
+        # OLMo 3's template, limited to one user message: the call ends with <|im_end|> before the tool result and
+        # with eos when it is the last message.
+        olmo = FakeTokenizer.family("olmo3")
+        guard = ("{%- if messages|selectattr('role', 'equalto', 'user')|list|length > 1 -%}"
+                 "{{ raise_exception('one user message only') }}{%- endif -%}")
+        tok = FakeTokenizer(guard + olmo.chat_template, olmo.get_added_vocab(), olmo.bos_token, olmo.eos_token,
+                            olmo.pad_token, olmo.unk_token)
+        with self.assertRaises(jinja2.exceptions.TemplateError):
+            tok.apply_chat_template([user("a"), {"role": "assistant", "content": "b"}, user("c")], tokenize=False)
+        for name in ("generic", "olmo3"):
+            with self.subTest(adapter=name):
+                adapter = get_adapter("allenai/Olmo-3-7B-Instruct", name).bind(tok)
+                self.assertEqual(adapter.turn_end_ids(tok), {100265, 100257})        # <|im_end|>, <|endoftext|>
+                self.assertEqual(adapter.tool_result_text(["out"], False),
+                                 "\n<|im_start|>environment\nout<|im_end|>\n<|im_start|>assistant\n")
+                turn = '<function_calls>bash(command="ls")</function_calls><|im_end|>'
+                self.assertEqual(adapter.parse_turn(turn, False), (["ls"], False))
 
     def test_generic_rejects_history_rewrite(self):
         adapter, _ = bound("generic", "qwen3")              # Qwen3 drops the empty think block of earlier turns
@@ -779,24 +862,48 @@ class RealTokenizerSkipTest(unittest.TestCase):
                 return "fail"
             return "loaded"
 
-    def test_http_403_fails(self):
-        import requests
+    def client_errors(self):
+        """(HTTP 403 error, connection error, timeout error) for each installed Hub client library."""
+        out = []
+        try:
+            import requests
+        except ImportError:
+            pass
+        else:
+            response = requests.Response()
+            response.status_code = 403
+            out.append(("requests", requests.HTTPError("403 Client Error: Forbidden", response=response),
+                        self.chained(requests.exceptions.ConnectionError("refused"), ConnectionRefusedError()),
+                        requests.exceptions.ReadTimeout("slow")))
+        try:
+            import httpx
+        except ImportError:
+            pass
+        else:
+            request = httpx.Request("HEAD", "https://huggingface.co/Qwen/Qwen3-8B/resolve/main/tokenizer_config.json")
+            out.append(("httpx", httpx.HTTPStatusError("403 Forbidden", request=request,
+                                                       response=httpx.Response(403, request=request)),
+                        httpx.ConnectError("refused", request=request), httpx.ReadTimeout("slow", request=request)))
+        if not out:
+            self.skipTest("neither requests nor httpx is installed")
+        return out
+
+    def head_failed(self, cause):
+        """huggingface_hub reports a failed HEAD call as LocalEntryNotFoundError raised from the client error."""
         from huggingface_hub.errors import LocalEntryNotFoundError
-        response = requests.Response()
-        response.status_code = 403
-        http = requests.HTTPError("403 Client Error: Forbidden", response=response)
-        # huggingface_hub reports a failed HEAD call as LocalEntryNotFoundError raised from the HTTP error.
-        self.assertEqual(self.outcome(self.chained(OSError("We couldn't connect"), LocalEntryNotFoundError("head failed"), http)),
-                         "fail")
-        self.assertEqual(self.outcome(http), "fail")
+        return self.chained(OSError("We couldn't connect"), LocalEntryNotFoundError("head call failed"), cause)
+
+    def test_http_403_fails(self):
+        for library, forbidden, _, _ in self.client_errors():
+            with self.subTest(library=library):
+                self.assertEqual(self.outcome(self.head_failed(forbidden)), "fail")
+                self.assertEqual(self.outcome(forbidden), "fail")
 
     def test_connection_error_skips(self):
-        import requests
-        from huggingface_hub.errors import LocalEntryNotFoundError
-        refused = self.chained(requests.exceptions.ConnectionError("refused"), ConnectionRefusedError())
-        self.assertEqual(self.outcome(self.chained(OSError("We couldn't connect"), LocalEntryNotFoundError("head failed"), refused)),
-                         "skip")
-        self.assertEqual(self.outcome(requests.exceptions.ReadTimeout("slow")), "skip")
+        for library, _, refused, timeout in self.client_errors():
+            with self.subTest(library=library):
+                self.assertEqual(self.outcome(self.head_failed(refused)), "skip")
+                self.assertEqual(self.outcome(timeout), "skip")
 
     def test_offline_and_not_cached_skips(self):
         self.assertEqual(self.outcome(ValueError("never reached"), offline=True), "skip")

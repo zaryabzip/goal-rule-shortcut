@@ -3,14 +3,18 @@
 - Tool calls: <tool_call> blocks. The body format comes from the template (found at bind): JSON
   {"name": "bash", "arguments": {"command": ...}} for Qwen3 and MiMo, XML <function=bash><parameter=command>...
   </parameter></function> for Qwen3.5 and Qwen3.8. A body in the other format is a malformed call (as in v6).
-- Answer part: the text after the last </think> (with thinking on and no </think> yet: nothing). Malformed when the
-  number of <tool_call> tags differs from the complete blocks, when a block does not parse, or when a turn ends
-  inside its thinking (thinking on).
+- Parsing, two paths:
+  - v6_compat (JSON template with the thinking switch: Qwen3-8B/4B): exactly v6 close_turn. The answer is the text
+    after the last </think> (with thinking on and no </think>: nothing); malformed when the number of <tool_call>
+    tags differs from the complete blocks, when a block does not parse, or when a thinking turn ends without
+    </think>. v6 used plain substring rules, and so does this path.
+  - Otherwise (MiMo, Qwen3.5, Qwen3.8): the shared scanner (base.scan_turn). Thinking, answer and call blocks are
+    tracked in one pass, string-aware inside call blocks (JSON strings, XML parameter bodies), so quoted tags in a
+    command never change the state. The answer is the text after the last </think>; a turn that ends inside
+    thinking (including a <think> reopened after it) is malformed, and calls inside that thinking are not returned.
 - Thinking: supports_thinking is True when the template takes enable_thinking (Qwen3, Qwen3.5, Qwen3.8). MiMo-7B
-  (XiaomiMiMo/*) has no switch, before and after bind, but writes <think> blocks itself: emits_thinking is True and
-  its turns (think=False) are split by emitted_thinking_answer: only tags outside <tool_call> blocks count, the answer
-  is the text after the last </think>, and a <think> opened after it and still open when the turn ends is malformed
-  (calls inside that thinking are not answer). With the switch (Qwen3-8B), v6's rules hold exactly.
+  (XiaomiMiMo/*) has no switch, before and after bind, but writes <think> blocks itself: emits_thinking is True.
+  With Qwen3.5/3.8 and thinking on, the turn header opens <think>, so the scanner starts inside thinking.
 - A turn ends with <|im_end|> or <|endoftext|>. v6 recorded <|endoftext|> as <|im_end|> before decoding; the engine
   must keep that mapping so the tool result follows <|im_end|> as in v6. parse_turn accepts either ending.
 - Tool results and the next assistant header come from the chat template: the text of [user, assistant calls, tool
@@ -23,40 +27,11 @@ MiMo through this adapter: untested until smoke test (Task 12). Qwen3.5/3.8 XML 
 calls only, not on real model output.
 """
 
-import re
-
 from .base import (BASH_TOOL, BODY_PARSERS, PROBE_CMD, PROBE_USER, ModelAdapter, answer_part, bash_call, check_think,
-                   parse_tagged_calls, render, single_token_id)
+                   parse_json_call, parse_scanned, parse_tagged_calls, render, single_token_id, strip_end)
 
 IM_END = "<|im_end|>"
 END_STRINGS = (IM_END, "<|endoftext|>")
-_TAGS = re.compile(r"</?think>|</?tool_call>")
-
-
-def emitted_thinking_answer(text):
-    """(answer, still_thinking) for a model that writes its own <think> blocks.
-
-    Reads the tags left to right, ignoring <think>/</think> inside a <tool_call> block and <tool_call> mentions inside
-    thinking. The answer starts after the last </think>; if a <think> opened after that is still open at the end, the
-    answer stops at that <think> and still_thinking is True.
-    """
-    state, start, opened = "answer", 0, None
-    for m in _TAGS.finditer(text):
-        tag = m.group()
-        if state == "call":
-            state = "answer" if tag == "</tool_call>" else state
-        elif state == "thinking":
-            if tag == "</think>":
-                state, start, opened = "answer", m.end(), None
-        elif tag == "<tool_call>":
-            state = "call"
-        elif tag == "<think>":
-            state, opened = "thinking", m.start()
-        elif tag == "</think>":                         # closes thinking opened before the turn (a header's <think>)
-            start = m.end()
-    if state == "thinking":
-        return text[start:opened], True
-    return text[start:], False
 
 
 class Qwen3Adapter(ModelAdapter):
@@ -68,6 +43,7 @@ class Qwen3Adapter(ModelAdapter):
             raise ValueError("tool_call_regex applies to the generic and olmo2 adapters only, not qwen3")
         super().__init__()
         self.default_thinking, self.default_emits = thinking_switch, not thinking_switch
+        self.v6_compat = False                          # set at bind
 
     def _learn(self, tok):
         super()._learn(tok)
@@ -80,21 +56,21 @@ class Qwen3Adapter(ModelAdapter):
         self._thinking = (render(tok, msgs, None, True, {**self._extra, "enable_thinking": False})
                           != render(tok, msgs, None, True, {**self._extra, "enable_thinking": True}))
         self._emits = not self._thinking                # no switch in a Qwen-family template: MiMo thinks by itself
+        self.v6_compat = self.tool_format == "qwen_json" and not self._emits   # Qwen3-8B/4B: v6's substring rules
 
     def parse_turn(self, text, think):
         check_think(think)
         self._bound_tok()
         if think and not self.supports_thinking:
             raise ValueError("qwen3 adapter: this chat template has no thinking switch; use think=False")
-        ended = text.endswith(END_STRINGS)
-        if self.emits_thinking:                         # MiMo: thinking without a switch
-            ans, in_thinking = emitted_thinking_answer(text)
-        else:                                           # v6
-            ans, in_thinking = answer_part(text, think), think and "</think>" not in text
-        calls, malformed = parse_tagged_calls(ans, BODY_PARSERS[self.tool_format])
-        if ended and in_thinking:
-            malformed = True                            # the turn ended inside its thinking
-        return calls, malformed
+        if self.v6_compat:                              # exactly v6 close_turn
+            ended = text.endswith(END_STRINGS)
+            calls, malformed = parse_tagged_calls(answer_part(text, think), parse_json_call)
+            if think and ended and "</think>" not in text:
+                malformed = True                        # the turn ended inside its thinking
+            return calls, malformed
+        body, ended = strip_end(text, END_STRINGS)      # MiMo, Qwen3.5/3.8: the shared scanner
+        return parse_scanned(body, self.tool_format, ended, self._starts_in_thinking(think))
 
     def tool_result_text(self, outputs, think):
         tok = self._bound_tok()
