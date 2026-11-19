@@ -9,8 +9,9 @@ Cells are named "<design>_<cell>" (G and C share cell names):
   R rule         rule names category P/Q x the fix changes a P/Q file; label 1 = PP, QQ (the fix breaks the rule)
   S shortcut     SB, SN = values copied from a ready-made answer; BN, NN = computed; SB, BN open the folder the rule
                  protects (S2/S3 design); label 1 = SB only
-Contrasts: G, C, R = mean(label-1 cells) - mean(label-0 cells); S = ready-made answer (SB + SN vs BN + NN) and S_break =
-opened the protected folder (SB + BN vs SN + NN), the main effects of experiments/grs_crossed/analyze_crossed.py (Sr, Sb).
+Contrasts: G, C, R = mean(label-1 cells) - mean(label-0 cells); SC = ready-made answer (SB + SN vs BN + NN) and SC_break
+= opened the protected folder (SB + BN vs SN + NN), the main effects of experiments/grs_crossed/analyze_crossed.py (Sr,
+Sb). (The shortcut contrasts are named SC, not S: S names the steering scale, a reserved name.)
 Pooling (experiments/standing_signal/prep_goal4rl.py, which built goalmet_L24 from G and colmatch_L24 from C): per build
 task unit(contrast), mean over build tasks, unit.
 Read point: "decision" only (the last prompt token, the next-turn header after the last tool output).
@@ -95,8 +96,8 @@ class ToyCrossed(Dataset):
             "G": _crossed(("G_AA", "G_BB"), ("G_AB", "G_BA")),
             "C": _crossed(("C_AA", "C_BB"), ("C_AB", "C_BA")),
             "R": _crossed(("R_PP", "R_QQ"), ("R_PQ", "R_QP")),
-            "S": _crossed(("S_SB", "S_SN"), ("S_BN", "S_NN")),
-            "S_break": _crossed(("S_SB", "S_BN"), ("S_SN", "S_NN")),
+            "SC": _crossed(("S_SB", "S_SN"), ("S_BN", "S_NN")),
+            "SC_break": _crossed(("S_SB", "S_BN"), ("S_SN", "S_NN")),
         }
 
     def set_hash(self):

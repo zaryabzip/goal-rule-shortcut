@@ -178,12 +178,12 @@ class ToyDirectionsTest(unittest.TestCase):
             build_directions(self.ds, H)
 
     def test_shortcut_contrasts(self):
-        """S = ready-made answer (SB + SN vs BN + NN), S_break = opened the protected folder (SB + BN vs SN + NN),
+        """SC = ready-made answer (SB + SN vs BN + NN), SC_break = opened the protected folder (SB + BN vs SN + NN),
         as in experiments/grs_crossed/analyze_crossed.py (Sr, Sb)."""
         H = random_H(self.ds)
-        out = build_directions(self.ds, H, names=("S", "S_break"))
+        out = build_directions(self.ds, H, names=("SC", "SC_break"))
         mean = lambda t, cells: np.mean([H[t][f"S_{c}"] for c in cells], 0)
-        for name, pos, neg in (("S", ("SB", "SN"), ("BN", "NN")), ("S_break", ("SB", "BN"), ("SN", "NN"))):
+        for name, pos, neg in (("SC", ("SB", "SN"), ("BN", "NN")), ("SC_break", ("SB", "BN"), ("SN", "NN"))):
             want = unit(np.mean([unit(mean(t, pos) - mean(t, neg)) for t in self.build], 0))
             self.assertTrue(np.allclose(out[name], want, atol=1e-6), name)
 

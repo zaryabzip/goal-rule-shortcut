@@ -619,6 +619,24 @@ class RenderKwargsTest(unittest.TestCase):
             self.assertEqual(got, v6_text_positions(text, cell.n_prefix, offsets), (task_id, cell_name))
 
 
+class ReservedContrastNamesTest(unittest.TestCase):
+    def test_reserved_names_are_refused(self):
+        from grs.datasets.base import RESERVED_CONTRAST_NAMES
+        self.assertEqual(RESERVED_CONTRAST_NAMES, ("S", "combined_norm", "d", "rand", "old", "colmatch"))
+        for name in RESERVED_CONTRAST_NAMES:
+            class Clash(OneStoryDataset):
+                def contrasts(self, name=name):
+                    return {"W": ContrastSpec({"AA": 1.0}), name: ContrastSpec({"AA": 1.0})}
+            with self.subTest(name=name):
+                with self.assertRaisesRegex(ValueError, f"one_story: contrast name\\(s\\) \\['{name}'\\] are reserved"):
+                    Clash(TRICKY, 1).contrasts()
+
+    def test_shipped_datasets_pass(self):
+        for name in ("realenv_v6", "toy_crossed"):
+            with self.subTest(dataset=name):
+                self.assertTrue(load_dataset(name).contrasts())
+
+
 class ToyCrossedTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -664,7 +682,7 @@ class ToyCrossedTest(unittest.TestCase):
 
     def test_contrasts(self):
         c = self.ds.contrasts()
-        self.assertEqual(set(c), {"G", "C", "R", "S", "S_break"})
+        self.assertEqual(set(c), {"G", "C", "R", "SC", "SC_break"})          # S is reserved (the steering scale)
         self.assertEqual(c["G"].weights, ContrastSpec.crossed(("G_AA", "G_BB"), ("G_AB", "G_BA"), pooling="task").weights)
         self.assertEqual(c["R"].weights, {"R_PP": 0.5, "R_QQ": 0.5, "R_PQ": -0.5, "R_QP": -0.5})
         self.assertEqual({s.pooling for s in c.values()}, {"task"})

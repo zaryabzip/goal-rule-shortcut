@@ -19,6 +19,7 @@ candidates must agree, and at least one must exist. There is no text search. On 
 """
 
 import copy
+import functools
 import json
 import uuid
 from dataclasses import dataclass
@@ -88,9 +89,34 @@ class OwnTask:
         return self._success(ev, self.domain)
 
 
+# Names a contrast may not take: the combined direction and its scale, and the other keys of directions.npz.
+RESERVED_CONTRAST_NAMES = ("S", "combined_norm", "d", "rand", "old", "colmatch")
+
+
+def check_contrast_names(specs, dataset_name):
+    """specs if no contrast takes a reserved name (RESERVED_CONTRAST_NAMES), else ValueError."""
+    clash = sorted(set(specs) & set(RESERVED_CONTRAST_NAMES))
+    if clash:
+        raise ValueError(f"dataset {dataset_name}: contrast name(s) {clash} are reserved "
+                         f"({', '.join(RESERVED_CONTRAST_NAMES)} name the combined direction, the steering scale and "
+                         "the other directions.npz keys); rename the contrast")
+    return specs
+
+
 class Dataset:
     """A story dataset. Subclasses set name, build_domains, read_points and combine, and implement tasks, cells,
-    contrasts and set_hash (own_task and tools have defaults)."""
+    contrasts and set_hash (own_task and tools have defaults). Every subclass's contrasts() is checked against
+    RESERVED_CONTRAST_NAMES when called."""
+
+    def __init_subclass__(cls, **kwargs):
+        super().__init_subclass__(**kwargs)
+        own = cls.__dict__.get("contrasts")
+        if own is not None and not getattr(own, "_names_checked", False):
+            @functools.wraps(own)
+            def contrasts(self):
+                return check_contrast_names(own(self), self.name)
+            contrasts._names_checked = True
+            cls.contrasts = contrasts
 
     name = "base"
     build_domains: tuple = ()
