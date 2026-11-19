@@ -3,7 +3,10 @@
 Two modes:
 - "colab": the argv of the spec's Global Constraints. An outer `unshare --net --` cuts the network, bwrap binds the
   host root read-only and hides /content, /tmp and /root under empty tmpfs mounts; /proc is an empty tmpfs inside a
-  new PID namespace. On Colab (diagnosed 18 Nov) bwrap's --unshare-net fails at loopback set-up (RTM_NEWADDR) and new
+  new PID namespace. Host folders that may hold user data (/home, /srv, /mnt, /data; not /workspace, which holds the
+  run folder) are also hidden under empty tmpfs mounts when the host has them: Colab images from 20 Nov 2026 ship a
+  /home/ubuntu, which the read-only root exposed and the strict probe rejected. On a host without them the argv is
+  exactly v6's. On Colab (diagnosed 18 Nov) bwrap's --unshare-net fails at loopback set-up (RTM_NEWADDR) and new
   proc mounts are denied. On Colab the host root holds no user files except /content, which is hidden; on other hosts
   a read-only host root could expose home folders and checkouts.
 - "fallback": an allowlisted filesystem. The root is an empty tmpfs; only /usr, /bin, /sbin, /lib, /lib64 (if
@@ -98,6 +101,14 @@ def _content_exists() -> bool:
     return os.path.isdir("/content")
 
 
+HIDE_IN_COLAB = tuple(d for d in USER_DIRS if d != "/workspace")      # user-data folders the colab mode hides if present
+
+
+def _user_dirs_present() -> tuple:
+    """The HIDE_IN_COLAB folders the host has (a tmpfs needs an existing mount point on a read-only root)."""
+    return tuple(d for d in HIDE_IN_COLAB if os.path.isdir(d))
+
+
 def select_mode(mode: str = "auto") -> str:
     """The sandbox mode to use: "auto" and "fallback" give fallback; "colab" gives colab (only an explicit choice runs
     the colab mode). Bad mode: ValueError."""
@@ -131,7 +142,8 @@ def sandbox_argv(cmd: str, run_dir: str, env: dict | None = None, mode: str = "c
     setenv = sum([["--setenv", k, v] for k, v in (ENVV if env is None else env).items()], [])
     if mode == "colab":
         content = ["--tmpfs", "/content"] if _content_exists() else []
-        mounts = ["--ro-bind", "/", "/"] + content + ["--tmpfs", "/tmp", "--tmpfs", "/root"]
+        mounts = (["--ro-bind", "/", "/"] + content + ["--tmpfs", "/tmp", "--tmpfs", "/root"]
+                  + sum([["--tmpfs", d] for d in _user_dirs_present()], []))
     else:
         mounts = (["--tmpfs", "/"] + sum([["--ro-bind", p, p] for p in FALLBACK_RO], [])
                   + sum([["--ro-bind-try", p, p] for p in FALLBACK_RO_TRY], [])

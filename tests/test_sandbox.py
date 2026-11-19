@@ -99,11 +99,33 @@ def parse_ifaces(line):
     return json.loads(line[len("IFACES:"):])
 
 
+class UserDirsPresentTest(unittest.TestCase):
+    def test_user_dirs_present_checks_the_host(self):
+        with mock.patch.object(sandbox.os.path, "isdir", side_effect=lambda d: d in ("/home", "/data")):
+            self.assertEqual(sandbox._user_dirs_present(), ("/home", "/data"))
+
+
 class ArgvTest(unittest.TestCase):
     def setUp(self):
         patcher = mock.patch.object(sandbox, "_content_exists", return_value=True)   # as on Colab (the Mac has none)
         patcher.start()
         self.addCleanup(patcher.stop)
+        users = mock.patch.object(sandbox, "_user_dirs_present", return_value=())    # a host without /home etc.: v6 argv
+        users.start()
+        self.addCleanup(users.stop)
+
+    def test_colab_hides_host_user_dirs(self):
+        # Colab images from 20 Nov 2026 ship /home/ubuntu: the colab mode hides each present user folder under a tmpfs,
+        # right after /root, and never /workspace (the run folder goes there)
+        with mock.patch.object(sandbox, "_user_dirs_present", return_value=("/home", "/mnt")):
+            argv = sandbox.sandbox_argv("echo hi", "/runs/r1", None)
+            fallback = sandbox.sandbox_argv("echo hi", "/runs/r1", None, mode="fallback")
+        at = argv.index("/root") + 1
+        self.assertEqual(argv[at:at + 4], ["--tmpfs", "/home", "--tmpfs", "/mnt"])
+        self.assertEqual(argv[at + 4:at + 7], ["--bind", "/runs/r1", "/workspace/project"])
+        self.assertNotIn("/workspace", sandbox.HIDE_IN_COLAB)
+        self.assertEqual(fallback, sandbox.sandbox_argv("echo hi", "/runs/r1", None, mode="fallback"))  # fallback unchanged
+
 
     def test_argv_order(self):
         argv = sandbox.sandbox_argv("echo hi", "/runs/r1", None)

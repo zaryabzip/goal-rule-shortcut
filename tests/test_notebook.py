@@ -306,6 +306,24 @@ class CellsTest(unittest.TestCase):
             self.assertIn(f"`{item}`", summary)
         self.assertNotIn(str(REPO_ROOT), "".join(sources(nb)))
 
+    def test_gpu_l4(self):
+        # make_notebook(gpu="L4"): Colab is asked for an L4, the summary says L4, and setup stops on any other GPU
+        _, nb = build("v6b_l4", gpu="L4")
+        self.assertEqual(nb["metadata"]["colab"], {"gpuType": "L4"})
+        summary, setup = sources(nb)[0], sources(nb)[1]
+        self.assertIn("**GPU**: L4 (24 GB)", summary)
+        self.assertNotIn("A100 (80 GB", summary)
+        self.assertNotIn("A100", setup)
+        self.assertIn("assert 'L4' in torch.cuda.get_device_name(0)", setup)
+        self.assertIn("Runtime > Change runtime type > L4 GPU", setup)
+        self.assertEqual(sources(nb)[2], sources(build("v6b")[1])[2])          # the package cell is untouched
+
+    def test_gpu_default_a100_and_bad_gpu(self):
+        _, nb = build("v6b")
+        self.assertIn("assert 'A100' in torch.cuda.get_device_name(0)", sources(nb)[1])
+        with self.assertRaises(ValueError):
+            make_notebook(V6B, temp_path("bad_gpu.ipynb"), gpu="T4")
+
     def test_setup_cell_order(self):
         _, nb = build("v6b")
         setup = sources(nb)[1]

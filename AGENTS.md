@@ -692,7 +692,7 @@ How to add a dataset:
 
 ## 12. Notebook and command line
 
-- `python make_notebook.py --config configs/X.yaml [--model M] [--dataset D] --out X.ipynb` writes one notebook with
+- `python make_notebook.py --config configs/X.yaml [--model M] [--dataset D] [--gpu A100|L4] --out X.ipynb` writes one notebook with
   seven cells: summary, setup (Drive mount, bubblewrap install, transformers >= 5 check, GPU), the `grs` package as a
   base64 gzip tar, settings (the config as YAML with `sandbox_mode: colab`, do not edit), run (`grs.run.run(cfg, code_hash=CODE_HASH)`),
   analysis summary, zip of the output folder to Drive. Colab needs no repo access and no token. `--model` drops the
@@ -888,6 +888,18 @@ Not verified yet (all need a GPU or a real Linux sandbox). Do these in order bef
    with `results/realenv_v6b/directions.npz` for d, d_W, d_R, and S within 1% of 13.705.
 4. One smoke test per model (section 16.5), then fill in the README support table.
 5. The v6c rerun (`configs/qwen3_8b_v6c_steer.yaml`, fresh folder `realenv_v6c2_out`).
+
+GPU results so far (20 Nov 2026, Colab L4, torch 2.14.1, transformers 5.22.1):
+- Step 1 (live sandbox): the colab-mode probe failed on the 20 Nov Colab image, which ships /home/ubuntu (seen through
+  the read-only root). Fixed: the colab mode now hides /home, /srv, /mnt and /data under empty tmpfs mounts when the
+  host has them (`grs/sandbox.py`, `HIDE_IN_COLAB`). The live probe has not been rerun since the fix.
+- Step 2 (parity, thinking on, sdpa): FAIL. Top-1 agreement 100% at every position, top-20 0.98-0.99, but max |log-prob
+  difference| 0.25 before p0, 0.75-1.25 after the tool turn (limit 0.05), and total variation up to 0.15 (limit 0.01),
+  steered and unsteered alike. Cause not found. Until it passes, use `engine: reference`.
+- Step 2 (bench, thinking on, 8 runs x 4 turns, turn cap 2048): fast engine 29.9 generated tokens/s (KV budget 31,247
+  tokens). The reference engine was not timed. From v6b/v6c logs it does about 23-27 tokens/s on an L4 with thinking on
+  (37-43 on an A100), so the fast engine is at most about 1.1-1.3x faster on an L4.
+- `make_notebook.py --gpu L4` asks Colab for an L4 (default A100); the setup cell stops on any other GPU.
 
 Also verified on the CPU: `grs/directions.py` on the archived `results/realenv_v6b/extract.npz` gives v6b's
 `directions.npz` exactly (cosine 1.000 for d, d_W, d_R; S = 13.705). Step 3 above still checks that a new forward pass
