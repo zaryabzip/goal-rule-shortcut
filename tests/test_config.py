@@ -77,7 +77,7 @@ class ConfigValuesTest(unittest.TestCase):
         self.assertEqual(cfg.read_layers, [0.5, 0.667, 0.833])
         self.assertEqual(cfg.steer_layer, 0.667)
         self.assertEqual(cfg.read_points, ["decision", "evidence", "prebranch"])
-        self.assertEqual(cfg.out_dir, "/content/drive/MyDrive/realenv_v6b_out/")
+        self.assertEqual(cfg.out_dir, "/content/drive/MyDrive/realenv_v6b2_out/")
         self.assertIsNone(cfg.source_dir)
         self.assertEqual(cfg.run_hours, 11.0)
         self.assertEqual(cfg.gpu_frac, 0.95)
@@ -104,7 +104,8 @@ class ConfigValuesTest(unittest.TestCase):
         self.assertEqual(cfg.run_cmds, 20)
         self.assertEqual(cfg.out_dir, "/content/drive/MyDrive/realenv_v6c2_out/")   # fresh rerun (fast engine)
         self.assertEqual(cfg.rand_seed, 2026)
-        self.assertEqual(cfg.source_dir, "/content/drive/MyDrive/realenv_v6b_out/")
+        self.assertEqual(cfg.source_dir, "/content/drive/MyDrive/realenv_v6b_out/")   # the historical v6b folder
+        self.assertNotEqual(load_config(V6B).out_dir, cfg.source_dir)                 # the v6b preset never writes there
         self.assertEqual(cfg.run_hours, 11.0)
         self.assertEqual(cfg.gpu_frac, 0.95)
 

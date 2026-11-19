@@ -21,7 +21,9 @@ cont_cmds: 3
 turn_cap: {"on": 12288, "off": 2048}
 ctx_cap: 32000
 sampling: {"off": [0.7, 0.8, 20], "on": [0.6, 0.95, 20]}   # temperature, top-p, top-k
-out_dir: /content/drive/MyDrive/realenv_v6b_out/
+# A fresh folder: realenv_v6b_out holds the historical v6b run (the v6c preset's replay source); a rerun there
+# would stop at the version guard.
+out_dir: /content/drive/MyDrive/realenv_v6b2_out/
 source_dir: null
 run_hours: 11
 gpu_frac: 0.95
