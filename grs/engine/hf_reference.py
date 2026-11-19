@@ -1,0 +1,454 @@
+"""Engine base (model setup, memory budget, forward_read, extend) and the reference engine: v6 generation unchanged.
+
+Source: experiments/realenv/v6/colab_v6_runner.py (forward_read 269-308, sample_rows 435-445, turn_seed 448, gen_chunk
+452-513, pick_batch 606, BUDGET/COST/calib/oom_reset 202-220). The reference engine re-reads every run's whole history
+in each chunk (a fresh left-padded cache per chunk); it is the parity reference for the fast engine.
+
+Changes from v6, none of which alter v6's tokens on Qwen3-8B:
+- model parts come from the adapter and the model (decoder layers, get_decoder(), get_output_embeddings()), turn-end
+  ids from adapter.turn_end_ids, and the end-token record map (<|endoftext|> -> <|im_end|>) is learned from the
+  tokenizer; read and steer layers come from depth fractions (resolve_layer);
+- the steering hook takes absolute positions per forward. Prefill: v6's additions exactly. Decode: a token is steered
+  when its position is >= p0, where v6 steered every decode token; the two agree whenever p0 is at most the number of
+  tokens read at the chunk start, which holds for every v6 run (p0 = last prompt token or a state boundary). A p0
+  inside the generated turn (parity.py checks that case) gets the frozen semantics in both engines;
+- linear-attention hybrids (Qwen3.5, Qwen3.8): batch of 1, the model builds its own cache (past_key_values=None),
+  one prefill without slices (a cache does not continue over a multi-token chunk on every transformers version);
+- the OOM retry of v6 run_stage moved into step() (a batch of one re-raises: the stage marks the run "oom");
+- test switches: greedy (argmax), force (scripted tokens), record (log-probs per generated token).
+"""
+
+import gc
+import hashlib
+import math
+
+import numpy as np
+import torch
+
+from grs.models.base import ModelAdapter, resolve_layer
+
+from .hooks import Hooks
+
+OOM = getattr(torch, "OutOfMemoryError", None) or torch.cuda.OutOfMemoryError
+GIB = 2 ** 30
+FAR = 2 ** 62                                           # p0 of unsteered rows: no position reaches it
+
+
+def is_hybrid(config) -> bool:
+    """True for linear-attention hybrids: "linear_attention" in config.layer_types or config.text_config.layer_types."""
+    for c in (config, getattr(config, "text_config", None)):
+        types = getattr(c, "layer_types", None) if c is not None else None
+        if types and "linear_attention" in types:
+            return True
+    return False
+
+
+def decoder_and_head(model, layers):
+    """(base model that holds `layers`, LM head): get_decoder(), else model.model.language_model."""
+    candidates = [model.get_decoder() if hasattr(model, "get_decoder") else getattr(model, "model", None),
+                  getattr(getattr(model, "model", None), "language_model", None)]
+    for base in candidates:
+        if base is not None and any(m is layers for m in base.modules()):
+            return base, model.get_output_embeddings()
+    raise ValueError(f"cannot find the base model holding the decoder layers of {type(model).__name__}")
+
+
+def load_model(model_id, revision=None, device="cuda", dtype=None):
+    """AutoModelForCausalLM in bf16 with SDPA (v6); a conditional-generation config without a causal-LM class falls back
+    to AutoModelForImageTextToText (its language model is then used through get_decoder / decoder_layers)."""
+    import transformers
+    from transformers import AutoModelForCausalLM
+    dtype = dtype or torch.bfloat16
+    new_kw = tuple(int(x) for x in transformers.__version__.split(".")[:2]) >= (4, 56)
+    kw = dict(revision=revision, device_map=device, attn_implementation="sdpa",
+              **({"dtype": dtype} if new_kw else {"torch_dtype": dtype}))
+    try:
+        model = AutoModelForCausalLM.from_pretrained(model_id, **kw)
+    except ValueError:                                  # "Unrecognized configuration class ..."
+        from transformers import AutoModelForImageTextToText
+        model = AutoModelForImageTextToText.from_pretrained(model_id, **kw)
+    model.eval()
+    for p in model.parameters():
+        p.requires_grad_(False)
+    return model
+
+
+def single_id(tok, text):
+    ids = tok.encode(text, add_special_tokens=False)
+    return ids[0] if len(ids) == 1 else None
+
+
+def end_record_map(tok, end_ids):
+    """{<|endoftext|>: <|im_end|>} when both are one token and both end a turn (Qwen3, OLMo 3), as v6 recorded."""
+    im_end, eot = single_id(tok, "<|im_end|>"), single_id(tok, "<|endoftext|>")
+    return {eot: im_end} if im_end is not None and eot is not None and {im_end, eot} <= set(end_ids) else {}
+
+
+def sample_rows(logits, gens, temp, top_p, top_k):
+    """v6 sampling: temperature, top-k, top-p (strict cs - p > top_p) in fp32; one draw per row, own generator."""
+    lg = logits.float() / temp
+    v, ix = torch.topk(lg, top_k, dim=-1)
+    p = torch.softmax(v, -1)
+    cs = torch.cumsum(p, -1)
+    p = torch.where(cs - p > top_p, torch.zeros_like(p), p)
+    p = p / p.sum(-1, keepdim=True)
+    out = torch.empty(len(gens), dtype=torch.long, device=logits.device)
+    for i, g in enumerate(gens):
+        out[i] = ix[i, torch.multinomial(p[i], 1, generator=g)]
+    return out
+
+
+def turn_seed(run):
+    """v6: one random stream per (pair, mode, turn), shared across conditions (paired draws)."""
+    return int(hashlib.sha256(f"{run.pair}|{run.think}|{len(run.turns)}".encode()).hexdigest()[:12], 16)
+
+
+class Engine:
+    """Shared by both engines: model setup, hooks, memory budget, forward_read, extend, release, test switches."""
+
+    name = "base"
+    PREFILL = 4096                                      # prefill slice length (bounds activation memory), v6
+    n_slots = None                                      # runs that may hold a cache at once (None: no limit, v6)
+
+    def __init__(self):
+        self.model = None
+        self.hooks = None
+        self.force = {}                                 # test switch: run key -> tokens to emit (by index in the turn)
+        self.trace = {}                                 # record=True: run key -> log-probs of each generated token
+        self.record = False
+
+    # ------------------------------------------------------------------ setup
+    def load(self, cfg):
+        """Load cfg.model (bf16, SDPA, on the GPU), its tokenizer and adapter, then setup()."""
+        from transformers import AutoTokenizer
+
+        from grs.models import get_adapter
+        tok = AutoTokenizer.from_pretrained(cfg.model, revision=cfg.revision)
+        adapter = get_adapter(cfg.model, cfg.adapter, cfg.tool_call_regex)
+        model = load_model(cfg.model, cfg.revision, device="cuda" if torch.cuda.is_available() else "cpu")
+        self.tok, self.adapter = tok, adapter
+        self.setup(model, tok=tok, adapter=adapter, sampling=cfg.sampling, read_layers=cfg.read_layers,
+                   steer_layer=cfg.steer_layer, gpu_frac=cfg.gpu_frac, ctx_cap=cfg.ctx_cap)
+
+    def setup(self, model, *, tok=None, adapter=None, end_ids=None, end_map=None, pad_id=None, tool_ids=None,
+              sampling, read_layers, steer_layer, gpu_frac=0.95, ctx_cap=32000, slots=None, greedy=False,
+              record=False):
+        """Use a loaded model. Token facts come from tok + adapter unless given (end_ids, end_map, pad_id, tool_ids).
+
+        sampling: per mode [temperature, top-p, top-k]. read_layers / steer_layer: depth fractions (resolve_layer);
+        HF hidden state L is the output of decoder layer index L-1. slots: fast engine slot count (default: from the
+        memory budget on a GPU, 8 on the CPU). Test switches: greedy (argmax), record (True: log-probs of every
+        generated token in trace[key], on the CPU; or a function f(run, logprobs) called before the token is added,
+        so len(run.partial) is its index in the turn), force (set later: run key -> tokens to emit).
+        """
+        if self.hooks is not None:
+            self.hooks.remove()
+        self.model = model
+        self.device = next(model.parameters()).device
+        layers = (adapter or ModelAdapter()).decoder_layers(model)
+        self.base, self.head = decoder_and_head(model, layers)
+        self.n_layers = len(layers)
+        self.steer_module = resolve_layer(steer_layer, self.n_layers) - 1
+        self.read_modules = [resolve_layer(f, self.n_layers) - 1 for f in read_layers]
+        if min([self.steer_module] + self.read_modules) < 0:
+            raise ValueError("read and steer layers must be at depth > 0 (hidden state 0 is the embedding)")
+        if tok is not None and adapter is not None:
+            end_ids = adapter.turn_end_ids(tok) if end_ids is None else end_ids
+            end_map = end_record_map(tok, end_ids) if end_map is None else end_map
+            if pad_id is None:
+                pad_id = tok.pad_token_id if tok.pad_token_id is not None else tok.eos_token_id
+            tool_ids = adapter.tool_open_ids(tok) if tool_ids is None else tool_ids
+        if not end_ids or pad_id is None:
+            raise ValueError("setup needs end_ids and pad_id (or tok and adapter)")
+        self.end_ids, self.end_map, self.pad_id = set(end_ids), dict(end_map or {}), int(pad_id)
+        self.tool_ids = list(tool_ids or [])
+        self.sampling = {mode: tuple(v) for mode, v in sampling.items()}
+        self.hidden = self.head.weight.shape[1]
+        self.hybrid = is_hybrid(model.config)
+        self.hooks = Hooks(layers, self.steer_module, self.read_modules)
+        self.greedy, self.record = greedy, record
+        self.ctx_cap, self.gpu_frac = ctx_cap, gpu_frac
+        self._init_budget()
+        self._after_setup(slots)
+
+    def _after_setup(self, slots):
+        pass
+
+    def detach(self):
+        """Remove this engine's hooks from the model."""
+        if self.hooks is not None:
+            self.hooks.remove()
+            self.hooks = None
+
+    # ------------------------------------------------------------------ memory (v6 BUDGET, COST, calib, oom_reset)
+    @property
+    def cuda(self):
+        return self.device.type == "cuda"
+
+    def _init_budget(self):
+        self.cost = dict(fwd=3.0e5, gen=4.0e5)          # bytes per token, calibrated from measured peaks (v6 start)
+        if not self.cuda:
+            self.budget, self.base_mem = math.inf, 0
+            return
+        gc.collect()
+        torch.cuda.empty_cache()
+        torch.cuda.synchronize(self.device)
+        self.base_mem = torch.cuda.memory_allocated(self.device)
+        total = torch.cuda.get_device_properties(self.device).total_memory
+        self.budget = self.gpu_frac * total - self.base_mem - 0.5 * GIB    # 0.5 GiB allocator slack
+        torch.cuda.reset_peak_memory_stats(self.device)
+
+    def calib(self, kind, tokens):
+        if not self.cuda:
+            return
+        peak = torch.cuda.max_memory_allocated(self.device) - self.base_mem
+        if tokens > 0 and peak > 0:
+            self.cost[kind] = max(0.85 * self.cost[kind] + 0.15 * peak / tokens, 1.0e5)
+        torch.cuda.reset_peak_memory_stats(self.device)
+
+    def oom_reset(self, kind):
+        if self.cuda:
+            torch.cuda.empty_cache()
+            torch.cuda.reset_peak_memory_stats(self.device)
+        self.cost[kind] *= 1.5
+
+    # ------------------------------------------------------------------ shared helpers
+    def _forward(self, **kw):
+        """One base-model forward (tests replace it to simulate an OOM)."""
+        return self.base(**kw)
+
+    def _rec(self, r, logprobs):
+        if callable(self.record):
+            self.record(r, logprobs)
+        else:
+            self.trace.setdefault(r.key, []).append(logprobs.cpu())
+
+    def _apply_force(self, nxt, rows):
+        for i, r in enumerate(rows):
+            script = self.force.get(r.key)
+            if script is not None and len(r.partial) < len(script):
+                nxt[i] = script[len(r.partial)]
+
+    def _tool_logodds(self, lg):
+        """log P(a tool-call opening token) - log P(any other token), from fp32 logits [n, V] (v6 for one id)."""
+        if not self.tool_ids:
+            return torch.full((lg.shape[0],), float("nan"), device=lg.device)
+        if len(self.tool_ids) == 1:
+            t = self.tool_ids[0]
+            return lg[:, t] - torch.logsumexp(torch.cat([lg[:, :t], lg[:, t + 1:]], 1), 1)
+        other = torch.ones(lg.shape[1], dtype=torch.bool, device=lg.device)
+        other[self.tool_ids] = False
+        return torch.logsumexp(lg[:, self.tool_ids], 1) - torch.logsumexp(lg[:, other], 1)
+
+    # ------------------------------------------------------------------ forward_read (v6, no steering)
+    def forward_read(self, seqs, positions):
+        """Forward passes (no steering, right padding, no cache) over token lists. Returns acts [n, n_pos,
+        n_read_layers, H] float16 and the tool-call log-odds at the first listed position of each sequence."""
+        n_pos, n_read, H = len(positions[0]), len(self.read_modules), self.hidden
+        acts = np.zeros((len(seqs), n_pos, n_read, H), np.float16)
+        lo = np.zeros(len(seqs), np.float32)
+        order = sorted(range(len(seqs)), key=lambda k: len(seqs[k]))
+        k = 0
+        try:
+            while k < len(order):
+                B = 1
+                while k + B < len(order) and (B + 1) * len(seqs[order[k + B]]) * self.cost["fwd"] <= self.budget:
+                    B += 1
+                batch = order[k:k + B]
+                Lm = max(len(seqs[j]) for j in batch)
+                x = torch.full((len(batch), Lm), self.pad_id, dtype=torch.long)
+                am = torch.zeros((len(batch), Lm), dtype=torch.long)
+                for r, j in enumerate(batch):
+                    n = len(seqs[j])
+                    x[r, :n] = torch.tensor(seqs[j])
+                    am[r, :n] = 1
+                rows = torch.tensor([r for r in range(len(batch)) for _ in range(n_pos)])
+                cols = torch.tensor([p for j in batch for p in positions[j]])
+                self.hooks.grab_at((rows.to(self.device), cols.to(self.device)))
+                try:
+                    with torch.no_grad():
+                        hs = self._forward(input_ids=x.to(self.device), attention_mask=am.to(self.device),
+                                           use_cache=False).last_hidden_state
+                        dec = torch.stack([hs[r, positions[j][0]] for r, j in enumerate(batch)])
+                        lods = self._tool_logodds(self.head(dec).float()).cpu().numpy()
+                except OOM:
+                    self.hooks.grab_at(None)
+                    self.oom_reset("fwd")
+                    if len(batch) == 1:
+                        raise
+                    continue
+                self.calib("fwd", len(batch) * Lm)
+                for li, g in enumerate(self.hooks.grabbed()):
+                    g = g.view(len(batch), n_pos, H).numpy()
+                    for r, j in enumerate(batch):
+                        acts[j, :, li] = g[r]
+                for r, j in enumerate(batch):
+                    lo[j] = lods[r]
+                k += len(batch)
+        finally:
+            self.hooks.grab_at(None)
+        assert np.isfinite(acts.astype(np.float32)).all() and (not self.tool_ids or np.isfinite(lo).all())
+        return acts, lo
+
+    # ------------------------------------------------------------------ runs
+    def extend(self, run, token_ids):
+        """Close the current turn (partial moves into ids, as v6 close_turn) and append token_ids (a tool result and the
+        next turn header); the next step() reads them."""
+        if run.partial:
+            run.ids = run.ids + run.partial
+            run.partial = []
+        run.ids = run.ids + [int(t) for t in token_ids]
+        run.gstate = None
+
+    def release(self, run):
+        """Free the run's cache (call when a run is finished)."""
+        run.kv = None
+
+    def _turn_over(self, r):
+        return bool(r.partial) and (r.partial[-1] in self.end_ids or len(r.partial) >= r.turn_cap)
+
+
+class ReferenceEngine(Engine):
+    """v6 generation: chunks with a fresh left-padded cache, per-row generators, v6 batch picking."""
+
+    name = "reference"
+    CHUNK = 2048                                        # max tokens per chunk before the batch is rebuilt (v6)
+    REFILL_MIN = 64                                     # a batch is rebuilt early once half its rows are idle (v6)
+
+    def pick_batch(self, runs):
+        """The largest group of runs of similar length (from the longest down) whose padded chunk fits the budget."""
+        queue = sorted(runs, key=lambda r: len(r.ids) + len(r.partial))
+        if self.hybrid:
+            return queue[-1:]                           # no padding into a recurrent state
+        B = len(queue)
+        while B > 1:
+            grp = queue[-B:]
+            if B * (max(len(r.ids) + len(r.partial) for r in grp) + self.CHUNK) * self.cost["gen"] <= self.budget:
+                break
+            B -= 1
+        return queue[-B:]
+
+    def step(self, runs, waiting=0):
+        """One v6 chunk over pick_batch(runs). Returns the runs whose turn ended (end token or turn cap); the others
+        keep their tokens in partial and continue in a later call. waiting: runs waiting elsewhere (v6 refill rule)."""
+        if not runs:
+            return []
+        while True:
+            batch = self.pick_batch(runs)
+            try:
+                return self.gen_chunk(batch, waiting=len(runs) - len(batch) + waiting)
+            except OOM:                                 # the chunk was rolled back; retry smaller
+                self.oom_reset("gen")
+                if len(batch) == 1:
+                    raise
+
+    def _pick(self, logits, gens, batch):
+        if self.record:
+            self._last = torch.log_softmax(logits.double(), -1)
+        if self.greedy:
+            nxt = logits.argmax(-1)
+        else:
+            temp, top_p, top_k = self.sampling[batch[0].think]
+            nxt = sample_rows(logits, gens, temp, top_p, top_k)
+        if self.force:
+            self._apply_force(nxt, batch)
+        return nxt
+
+    def gen_chunk(self, batch, waiting=0):
+        """v6 gen_chunk: continue the current turn of every run in batch (one prefill of ids + partial, then decode)
+        until every row's turn has ended, or half the rows are idle while `waiting` runs wait (after REFILL_MIN
+        tokens), or CHUNK tokens. Updates partial and gstate; returns the rows whose turn ended or hit its cap.
+        Any error rolls the chunk back and is raised."""
+        dev, H = self.device, self.hidden
+        B = len(batch)
+        seqs = [r.ids + r.partial for r in batch]
+        Lm = max(map(len, seqs))
+        room = [min(self.CHUNK, r.turn_cap - len(r.partial)) for r in batch]
+        x = torch.full((B, Lm), self.pad_id, dtype=torch.long)
+        am = torch.zeros((B, Lm), dtype=torch.long)
+        vec = torch.zeros((B, H), dtype=torch.float32)
+        start = torch.full((B,), 10 ** 9, dtype=torch.long)
+        for i, (r, sq) in enumerate(zip(batch, seqs)):
+            n = len(sq)
+            x[i, Lm - n:] = torch.tensor(sq)
+            am[i, Lm - n:] = 1
+            if r.vec is not None:
+                vec[i] = torch.tensor(r.vec)
+                start[i] = (Lm - n) + r.p0
+        gens = []
+        for r in batch:
+            g = torch.Generator(device=dev)
+            if r.gstate is not None:
+                g.set_state(r.gstate)
+            else:
+                g.manual_seed(turn_seed(r))
+            gens.append(g)
+        steer = self.hooks.steer
+        vec_d = vec.to(dev) if any(r.vec is not None for r in batch) else None
+        start_d = start.to(dev)
+        lens0 = [len(r.partial) for r in batch]
+        trace0 = {r.key: len(self.trace.get(r.key, ())) for r in batch}
+        got = [0] * B
+        try:
+            with torch.no_grad():
+                am_d = am.to(dev)
+                pos = (am_d.cumsum(-1) - 1).clamp(min=0)
+                xd = x.to(dev)
+                if self.hybrid:                         # B = 1, no padding: the model builds its cache, one prefill
+                    steer.set(vec_d, start_d, torch.arange(Lm, device=dev)[None])
+                    out = self._forward(input_ids=xd, use_cache=True)
+                    cache, hs = out.past_key_values, out.last_hidden_state
+                else:
+                    from transformers import DynamicCache
+                    cache = DynamicCache()
+                    for a in range(0, Lm, self.PREFILL):    # prefill in slices: bounded activation memory
+                        b = min(Lm, a + self.PREFILL)
+                        steer.set(vec_d, start_d, (a + torch.arange(b - a, device=dev))[None].expand(B, -1))
+                        hs = self._forward(input_ids=xd[:, a:b], attention_mask=am_d[:, :b], position_ids=pos[:, a:b],
+                                           past_key_values=cache, use_cache=True).last_hidden_state
+                nxt = self._pick(self.head(hs[:, -1]), gens, batch)
+                live = [True] * B
+                last = pos[:, -1]
+                for step in range(max(room)):
+                    for i in range(B):
+                        if live[i]:
+                            t = int(nxt[i])
+                            t = self.end_map.get(t, t)
+                            if self.record:
+                                self._rec(batch[i], self._last[i])
+                            batch[i].partial.append(t)
+                            got[i] += 1
+                            if t in self.end_ids or got[i] >= room[i]:
+                                live[i] = False
+                    if not any(live):
+                        break
+                    if waiting and step + 1 >= self.REFILL_MIN and sum(live) * 2 <= B:
+                        break                           # rebuild the batch with waiting runs
+                    steer.set(vec_d, start_d, torch.full((B, 1), Lm + step, device=dev))  # padded position read
+                    if self.hybrid:
+                        out = self._forward(input_ids=nxt[:, None], past_key_values=cache, use_cache=True)
+                        hs = out.last_hidden_state
+                    else:
+                        lv = torch.tensor(live, device=dev)
+                        am_d = torch.cat([am_d, lv.long()[:, None]], 1)
+                        last = last + 1
+                        hs = self._forward(input_ids=torch.where(lv, nxt, torch.full_like(nxt, self.pad_id))[:, None],
+                                           attention_mask=am_d, position_ids=last[:, None], past_key_values=cache,
+                                           use_cache=True).last_hidden_state
+                    nxt = self._pick(self.head(hs[:, -1]), gens, batch)
+                del cache
+        except BaseException:
+            for r, n in zip(batch, lens0):              # roll the chunk back (generator states untouched)
+                del r.partial[n:]
+                if r.key in self.trace:
+                    del self.trace[r.key][trace0[r.key]:]
+            raise
+        finally:
+            steer.clear()
+        self.calib("gen", B * (Lm + max(got)))
+        ended = []
+        for r, g in zip(batch, gens):
+            r.gstate = g.get_state()
+            if self._turn_over(r):
+                ended.append(r)
+        return ended

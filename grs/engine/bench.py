@@ -1,0 +1,130 @@
+"""Speed of the fast and reference engines on a v6c-like load: 12 runs x 6 turns, simulated tool results.
+
+    python -m grs.engine.bench --model Qwen/Qwen3-8B [--runs 12 --turns 6 --think off --engines fast,reference]
+    python -m grs.engine.bench --tiny               # CPU smoke run on a tiny random model
+
+Each run starts from a held-out realenv_v6 request (broad), samples a turn (v6 sampling, turn cap per mode), gets a
+fixed simulated tool result, and so on for --turns turns; tools take no time, so the numbers are generation alone.
+Runs are admitted as in the stage code: the fast engine holds at most n_slots runs (a new run joins when one
+finishes); the reference engine takes every run at once (v6). Reports generated tokens, tokens read by the model
+(prompt and history re-reads included, counted at the input embedding), wall time and generated tokens per second.
+"""
+
+import argparse
+import sys
+import time
+
+import torch
+
+from grs.engine import RunState, get_engine
+from grs.engine.parity import DEFAULTS, FAKE_OUTPUT, V6_REVISION, tiny_setup
+
+
+def requests(n):
+    from grs.datasets import load_dataset
+    dataset = load_dataset("realenv_v6")
+    held = [t.id for t in dataset.tasks() if t.split != "build"]
+    return dataset, [(held[i % len(held)], dataset.own_task(held[i % len(held)]).request) for i in range(n)]
+
+
+def run_load(engine, prompts, suffix, turns, think, turn_cap):
+    """Stage-like loop; returns (generated tokens, turns done)."""
+    queue = [RunState(key=f"run{i}", pair=f"{task}|{i}", task=task, think=think, ids=list(ids))
+             for i, (task, ids) in enumerate(prompts)]
+    limit = engine.n_slots or len(queue)
+    active, generated, done = [], 0, 0
+    while queue or active:
+        while queue and len(active) < limit:
+            r = queue.pop(0)
+            r.turn_cap = turn_cap
+            active.append(r)
+        for r in engine.step(active, waiting=len(queue)):
+            generated += len(r.partial)
+            done += 1
+            r.turns.append({"n": len(r.partial)})
+            if len(r.turns) >= turns:
+                active.remove(r)
+                engine.release(r)
+            else:
+                engine.extend(r, suffix)
+                r.turn_cap = turn_cap
+    return generated, done
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("--model", default="Qwen/Qwen3-8B")
+    ap.add_argument("--revision", default=None, help="default: the v6 pin for Qwen/Qwen3-8B")
+    ap.add_argument("--runs", type=int, default=12)
+    ap.add_argument("--turns", type=int, default=6)
+    ap.add_argument("--think", default="off", choices=["off", "on"])
+    ap.add_argument("--turn-cap", type=int, default=None, help="tokens per turn (default: the config's per mode)")
+    ap.add_argument("--engines", default="fast,reference")
+    ap.add_argument("--tiny", action="store_true", help="tiny random model on the CPU (smoke run)")
+    args = ap.parse_args(argv)
+
+    if args.tiny:
+        model, facts, _, suffix = tiny_setup()
+        g = torch.Generator().manual_seed(5)
+        prompts = [(f"t{i}", torch.randint(4, 256, (40 + 7 * i,), generator=g).tolist()) for i in range(args.runs)]
+        turn_cap = args.turn_cap or 24
+    else:
+        from transformers import AutoTokenizer
+
+        from grs.engine.hf_reference import load_model
+        from grs.models import get_adapter
+        revision = args.revision or V6_REVISION.get(args.model)
+        tok = AutoTokenizer.from_pretrained(args.model, revision=revision)
+        adapter = get_adapter(args.model)
+        model = load_model(args.model, revision, device="cuda" if torch.cuda.is_available() else "cpu")
+        dataset, reqs = requests(args.runs)
+        think = args.think == "on"
+        prompts = [(task, tok.encode(adapter.prompt_text(tok, [{"role": "user", "content": req}], dataset.tools(),
+                                                         think), add_special_tokens=False)) for task, req in reqs]
+        suffix = tok.encode(adapter.tool_result_text([FAKE_OUTPUT], think), add_special_tokens=False)
+        facts = dict(tok=tok, adapter=adapter)
+        turn_cap = args.turn_cap or DEFAULTS.turn_cap[args.think]
+
+    read = {"n": 0}
+    handle = model.get_input_embeddings().register_forward_pre_hook(
+        lambda m, a: read.__setitem__("n", read["n"] + a[0].numel()))
+    results = []
+    try:
+        for name in args.engines.split(","):
+            engine = get_engine(name)
+            engine.setup(model, sampling=DEFAULTS.sampling, read_layers=DEFAULTS.read_layers,
+                         steer_layer=DEFAULTS.steer_layer, gpu_frac=DEFAULTS.gpu_frac, ctx_cap=DEFAULTS.ctx_cap,
+                         **facts)
+            read["n"] = 0
+            if torch.cuda.is_available():
+                torch.cuda.synchronize()
+            t0 = time.perf_counter()
+            generated, done = run_load(engine, prompts, suffix, args.turns, args.think, turn_cap)
+            if torch.cuda.is_available():
+                torch.cuda.synchronize()
+            secs = time.perf_counter() - t0
+            engine.detach()
+            results.append((name, generated, read["n"], secs, done, engine.n_slots,
+                            getattr(engine, "stats", None)))
+            print(f"{name}: {generated} tokens generated in {done} turns, {read['n']} tokens read, {secs:.1f} s, "
+                  f"{generated / secs:.1f} tokens/s" + (f", slots {engine.n_slots}" if name == "fast" else ""),
+                  flush=True)
+    finally:
+        handle.remove()
+    print(f"\nmodel {args.model if not args.tiny else 'tiny'} | {args.runs} runs x {args.turns} turns | think "
+          f"{args.think} | turn cap {turn_cap} | prompts {min(len(p) for _, p in prompts)}-"
+          f"{max(len(p) for _, p in prompts)} tokens | tool result {len(suffix)} tokens")
+    print(f"{'engine':10s} {'generated':>10s} {'read':>10s} {'seconds':>9s} {'tokens/s':>9s}")
+    for name, generated, n_read, secs, _, _, _ in results:
+        print(f"{name:10s} {generated:10d} {n_read:10d} {secs:9.1f} {generated / secs:9.1f}")
+    if len(results) == 2:
+        (a, ga, _, sa, *_), (b, gb, _, sb, *_) = results
+        print(f"speed-up {a} vs {b}: {(ga / sa) / (gb / sb):.2f}x (tokens/s)")
+    for name, *_, stats in results:
+        if stats:
+            print(f"{name} stats: {stats}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
