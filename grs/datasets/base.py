@@ -8,9 +8,9 @@ Read points (any chat template; the tokenizer that rendered the prompt supplies 
   decision   the last prompt token (the next-turn header after the last tool output)
   evidence   the token covering the last non-blank character of the last tool output
   prebranch  the same for tool output number n_prefix (the last output shared by the story's branches)
-A tool output is located inside its own rendered place: the messages before it plus a marker in its place are rendered
-with the same template; the text before the marker must be a prefix of the prompt, and the output (verbatim, trimmed, or
-as a JSON string: the forms chat templates use) must start right there. If that prefix differs (the prompt was rendered
+A tool output is located inside its own rendered place: the messages before it plus a fresh marker in its place are
+rendered with the same template; the marker must occur exactly once, the text before it must be a prefix of the prompt,
+and the output (verbatim, trimmed, or as a JSON string: the forms chat templates use) must start right there. If that prefix differs (the prompt was rendered
 with other tools or settings), every message is searched in order instead, and a tool output only counts where the
 template's own text between it and the message before it ends just before it (so a role header or a command is never
 taken for the output). On Qwen3 these equal v6's positions (colab_v6_runner.py extract(): search for
@@ -19,6 +19,7 @@ taken for the output). On Qwen3 these equal v6's positions (colab_v6_runner.py e
 
 import copy
 import json
+import uuid
 from dataclasses import dataclass
 
 from grs.models.base import BASH_TOOL, hf_messages
@@ -153,8 +154,27 @@ class Dataset:
 # ------------------------------------------------------------------ read points in rendered text
 _FORMS = (lambda s: s, str.strip, lambda s: json.dumps(s, ensure_ascii=False)[1:-1])   # verbatim, trimmed, JSON string
 _COMMAND_FORMS = (_FORMS[2], _FORMS[0])                                                # tool-call arguments are JSON
-MARKER = "grs0tool0output0marker"           # letters and digits only: the same in every form
-PREV_MARKER = "grs0previous0message0marker"
+
+
+def _new_marker():
+    """A fresh probe marker: letters and digits only, so it is the same in every form."""
+    return "grs" + uuid.uuid4().hex
+
+
+def _fresh_markers(messages, tools, n, where):
+    """n distinct fresh markers that occur in none of the messages and not in the tools."""
+    seen = json.dumps(messages, ensure_ascii=False) + json.dumps(tools or [], ensure_ascii=False)
+    markers = [_new_marker() for _ in range(n)]
+    if len(set(markers)) != n or any(m in seen for m in markers):           # same length: none contains another
+        raise ValueError(f"{where}: a probe marker occurs in the story or the tools")
+    return markers
+
+
+def _marker_index(r, marker, where):
+    """The one index of marker in the rendering r; a template that drops or repeats the marked text is an error."""
+    if r.count(marker) != 1:
+        raise ValueError(f"{where}: the chat template renders a probe marker {r.count(marker)} times (needs exactly once)")
+    return r.index(marker)
 
 
 def _renders(tok, messages, tools):
@@ -175,26 +195,27 @@ def _with_marker(message, marker):
     return m
 
 
-def _bounded_start(tok, text, messages, k, tools):
-    """Start in text of tool message k's output: the template's text before it (output replaced by a marker) must be a
-    prefix of text. None when no rendering gives such a prefix."""
-    for r in _renders(tok, messages[:k] + [_with_marker(messages[k], MARKER)], tools):
-        i = r.find(MARKER)
-        if i >= 0 and text.startswith(r[:i]):
+def _bounded_start(tok, text, messages, k, tools, where="story"):
+    """Start in text of tool message k's output: the template's text before it (output replaced by a fresh marker,
+    rendered exactly once) must be a prefix of text. None when no rendering gives such a prefix."""
+    (marker,) = _fresh_markers(messages, tools, 1, where)
+    for r in _renders(tok, messages[:k] + [_with_marker(messages[k], marker)], tools):
+        i = _marker_index(r, marker, where)
+        if text.startswith(r[:i]):
             return i
     return None
 
 
-def _header(tok, messages, k, tools):
-    """The template's own text between message k-1 and tool message k's output (both replaced by markers)."""
+def _header(tok, messages, k, tools, where="story"):
+    """The template's own text between message k-1 and tool message k's output (both replaced by fresh markers)."""
     if k == 0:
         return None
-    probe = messages[:k - 1] + [_with_marker(messages[k - 1], PREV_MARKER), _with_marker(messages[k], MARKER)]
+    prev, mark = _fresh_markers(messages, tools, 2, where)
+    probe = messages[:k - 1] + [_with_marker(messages[k - 1], prev), _with_marker(messages[k], mark)]
     for r in _renders(tok, probe, tools):
-        a = r.find(PREV_MARKER)
-        b = r.find(MARKER, a + len(PREV_MARKER)) if a >= 0 else -1
-        if b >= 0:
-            return r[a + len(PREV_MARKER):b]
+        a, b = _marker_index(r, prev, where), _marker_index(r, mark, where)
+        if a + len(prev) <= b:
+            return r[a + len(prev):b]
     return None
 
 
@@ -219,7 +240,7 @@ def _searched_start(tok, text, messages, k, tools, where):
         if m["role"] == "tool":
             if not m["content"].strip():
                 continue                                                 # nothing to find; the cursor stays
-            header = _header(tok, messages, n, tools)
+            header = _header(tok, messages, n, tools, where)
             if header is None:
                 raise ValueError(f"{where}: cannot place tool output (message {n}): the tokenizer's chat template "
                                  "does not render the story")
@@ -250,7 +271,7 @@ def tool_output_last_char(tok, text, messages, tools, number, where="story"):
         raise ValueError(f"{where}: tool output number {number} is blank, so it has no read token")
     if tok is None or not callable(getattr(tok, "apply_chat_template", None)):
         raise ValueError(f"{where}: placing tool output number {number} needs the tokenizer's chat template")
-    start = _bounded_start(tok, text, messages, k, tools)
+    start = _bounded_start(tok, text, messages, k, tools, where)
     if start is None:
         start = _searched_start(tok, text, messages, k, tools, where)
     if start is not None:

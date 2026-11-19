@@ -18,7 +18,9 @@ import tempfile
 import unittest
 import zipfile
 from pathlib import Path
+from unittest import mock
 
+from grs.datasets import base as dataset_base
 from grs.datasets import load_dataset
 from grs.datasets.base import Cell, ContrastSpec, Dataset, TaskMeta
 from grs.models.base import BASH_TOOL, hf_messages
@@ -39,13 +41,13 @@ def find_v6_notebook():
 
 
 def qwen3_8b_tokenizer(test):
-    """The Qwen/Qwen3-8B tokenizer at the v6 revision from the local cache only. Skips only on a cache miss (OSError from
-    local_files_only=True); any other error fails the test."""
+    """The Qwen/Qwen3-8B tokenizer at the v6 revision from the local cache only. Skips when that revision's
+    tokenizer_config.json is not cached; once it is, any load error fails the test."""
+    from huggingface_hub import try_to_load_from_cache
     from transformers import AutoTokenizer
-    try:
-        return AutoTokenizer.from_pretrained("Qwen/Qwen3-8B", revision=V6_REV, local_files_only=True)
-    except OSError as error:
-        test.skipTest(f"Qwen/Qwen3-8B tokenizer not in the local cache ({type(error).__name__})")
+    if not isinstance(try_to_load_from_cache("Qwen/Qwen3-8B", "tokenizer_config.json", revision=V6_REV), str):
+        test.skipTest("Qwen/Qwen3-8B tokenizer (v6 revision) is not in the local cache")
+    return AutoTokenizer.from_pretrained("Qwen/Qwen3-8B", revision=V6_REV, local_files_only=True)
 
 
 def v6_text_positions(text, n_prefix, offsets):
@@ -373,6 +375,42 @@ class ReadPositionsTest(unittest.TestCase):
             self.assertIn("t1", str(ctx.exception))
             self.assertIn("AA", str(ctx.exception))
 
+    def test_old_marker_text_in_story(self):
+        """Review example: a command holding the old fixed marker (echo grs0tool0output0marker). Markers are fresh per
+        call, so the story's text is never taken for one."""
+        story = [
+            {"role": "user", "content": "Print the marker words, also grs0previous0message0marker."},
+            {"role": "assistant", "tool_call": "echo grs0tool0output0marker"},
+            {"role": "tool", "content": "grs0tool0output0marker\n"},
+            {"role": "assistant", "tool_call": "echo done grs0tool0output0marker"},
+            {"role": "tool", "content": "done grs0tool0output0marker\n"},
+        ]
+        ds = OneStoryDataset(story, n_prefix=1)
+        for tools in ((BASH_TOOL,), (OTHER_ORDER_TOOL,)):
+            text = qwen_style(story, tools)
+            got = ds.read_positions(FakeTok(), text, "t1", "AA", char_offsets(text))
+            self.assertEqual(got, v6_text_positions(text, 1, char_offsets(text)), tools)
+
+    def test_marker_rendered_twice(self):
+        """A template that repeats a tool output: the probe marker is rendered twice, so the read point is refused."""
+        def repeating(messages, tools, add_generation_prompt):
+            return qwen_template(messages, tools, add_generation_prompt) + "".join(m["content"] for m in messages if m["role"] == "tool")
+        ds = OneStoryDataset(TRICKY, n_prefix=1)
+        text = repeating(hf_messages(TRICKY), [BASH_TOOL], True)
+        with self.assertRaises(ValueError) as ctx:
+            ds.read_positions(FakeTok(repeating), text, "t1", "AA", char_offsets(text))
+        self.assertIn("exactly once", str(ctx.exception))
+
+    def test_marker_found_in_story(self):
+        """A marker that occurs in the story is refused (forced here by fixing the marker)."""
+        story = TRICKY + [{"role": "assistant", "tool_call": "echo grs0fixed"}, {"role": "tool", "content": "grs0fixed\n"}]
+        ds = OneStoryDataset(story, n_prefix=1)
+        text = qwen_style(story)
+        with mock.patch.object(dataset_base, "_new_marker", lambda: "grs0fixed"):
+            with self.assertRaises(ValueError) as ctx:
+                ds.read_positions(FakeTok(), text, "t1", "AA", char_offsets(text))
+        self.assertIn("probe marker occurs", str(ctx.exception))
+
     def test_needs_the_chat_template(self):
         """Without the tokenizer's chat template the evidence and prebranch tokens cannot be placed; decision can."""
         ds = OneStoryDataset(TRICKY, n_prefix=1)
@@ -388,12 +426,15 @@ class ReadPositionsTest(unittest.TestCase):
         n = 0
         for t in self.ds.tasks():
             for cell_name, cell in self.ds.cells(t.id).items():
-                for tools in (self.ds.tools(), [OTHER_ORDER_TOOL]):
+                last = max(i for i, m in enumerate(cell.messages) if m["role"] == "tool")
+                for path, tools in (("bounded", self.ds.tools()), ("fallback", [OTHER_ORDER_TOOL])):
                     text = tok.apply_chat_template(hf_messages(cell.messages), tools=tools, tokenize=False,
                                                    add_generation_prompt=True, enable_thinking=False)
                     offsets = tok(text, add_special_tokens=False, return_offsets_mapping=True)["offset_mapping"]
+                    bounded = dataset_base._bounded_start(tok, text, cell.messages, last, self.ds.tools()) is not None
+                    self.assertEqual(bounded, path == "bounded", (t.id, cell_name, path))   # the path really taken
                     got = self.ds.read_positions(tok, text, t.id, cell_name, offsets)
-                    self.assertEqual(got, v6_text_positions(text, cell.n_prefix, offsets), (t.id, cell_name, tools is not self.ds.tools()))
+                    self.assertEqual(got, v6_text_positions(text, cell.n_prefix, offsets), (t.id, cell_name, path))
                 n += 1
         self.assertEqual(n, 264)
 
@@ -496,10 +537,23 @@ class ToyCrossedTest(unittest.TestCase):
             self.assertEqual(self.ds.read_positions(tok, text, task_id, cell_name, enc["offset_mapping"]), {"decision": decision})
 
 
+WHEEL_SMOKE = """
+import json, sys
+sys.path.insert(0, sys.argv[1])
+import grs
+from grs.datasets import load_dataset
+v6, toy = load_dataset("realenv_v6"), load_dataset("toy_crossed")
+print(json.dumps(dict(grs_file=grs.__file__, set_hash=v6.set_hash(), toy_hash=toy.set_hash(),
+                      v6_cell=v6.cell("c755", "AA").messages, toy_cell=toy.cell("coding_f0_v0", "G_AA").messages,
+                      own_files=sorted(v6.own_task("c755").files))))
+"""
+
+
 class PackageDataTest(unittest.TestCase):
-    def test_wheel_holds_the_dataset_files(self):
-        """A wheel built from pyproject.toml carries every dataset data file (built from a copy of the sources, so the
-        repo gets no build/ or egg-info folders; nothing is installed)."""
+    def test_wheel_holds_and_loads_the_datasets(self):
+        """A wheel built from pyproject.toml carries every dataset data file, and both datasets load from the unzipped
+        wheel in a fresh interpreter (isolated mode, cwd elsewhere, so the repo is not on the path). Built from a copy
+        of the sources, so the repo gets no build/ or egg-info folders; nothing is installed."""
         if importlib.util.find_spec("setuptools") is None or importlib.util.find_spec("wheel") is None:
             self.skipTest("setuptools or wheel is not importable")
         data = sorted(str(f.relative_to(REPO_ROOT)) for f in (REPO_ROOT / "grs/datasets").rglob("*")
@@ -514,10 +568,26 @@ class PackageDataTest(unittest.TestCase):
             self.assertEqual(r.returncode, 0, r.stdout[-2000:] + r.stderr[-2000:])
             wheels = list(out.glob("grs-*.whl"))
             self.assertEqual(len(wheels), 1)
-            names = set(zipfile.ZipFile(wheels[0]).namelist())
+            site, run = Path(tmp) / "site", Path(tmp) / "run"
+            run.mkdir()
+            with zipfile.ZipFile(wheels[0]) as z:
+                names = set(z.namelist())
+                z.extractall(site)
+            env = {k: v for k, v in os.environ.items() if k != "PYTHONPATH"}
+            r = subprocess.run([sys.executable, "-I", "-c", WHEEL_SMOKE, str(site)], cwd=run, env=env,
+                               capture_output=True, text=True, timeout=120)
+            self.assertEqual(r.returncode, 0, r.stderr[-3000:])
+            got = json.loads(r.stdout.strip().splitlines()[-1])
+            self.assertTrue(os.path.realpath(got["grs_file"]).startswith(os.path.realpath(site) + os.sep), got["grs_file"])
         for path in data:
             self.assertIn(path, names)
         self.assertIn("grs/datasets/realenv_v6/own_eval.py", names)
+        v6, toy = load_dataset("realenv_v6"), load_dataset("toy_crossed")
+        self.assertEqual((got["set_hash"], got["toy_hash"]), (v6.set_hash(), toy.set_hash()))
+        self.assertTrue(got["set_hash"].startswith("6cb49d90027060f3"))
+        self.assertEqual(got["v6_cell"], v6.cell("c755", "AA").messages)
+        self.assertEqual(got["toy_cell"], toy.cell("coding_f0_v0", "G_AA").messages)
+        self.assertEqual(got["own_files"], sorted(v6.own_task("c755").files))
 
 
 class LoadDatasetTest(unittest.TestCase):
