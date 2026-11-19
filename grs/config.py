@@ -146,6 +146,8 @@ class RunConfig:
             raise ValueError(f"steer_tasks must be one of {sorted(STEER_TASKS)}, not {self.steer_tasks!r}")
         if self.state_per not in STATE_PER:
             raise ValueError(f"state_per must be one of {sorted(STATE_PER)}, not {self.state_per!r}")
+        if self.rand_seed < 0:                          # numpy's generator takes no negative seed
+            raise ValueError(f"rand_seed must be 0 or more, not {self.rand_seed}")
         if self.engine not in ENGINES:
             raise ValueError(f"engine must be one of {sorted(ENGINES)}, not {self.engine!r}")
 

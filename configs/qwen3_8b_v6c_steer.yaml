@@ -22,7 +22,7 @@ turn_cap: {"on": 12288, "off": 2048}
 ctx_cap: 32000
 sampling: {"off": [0.7, 0.8, 20], "on": [0.6, 0.95, 20]}   # temperature, top-p, top-k
 # Fresh rerun under the fast engine (its random draws differ from the old engine's, so the old cohort cannot be
-# continued); the old realenv_v6c_out folder holds the partial old-engine cohort (117 runs) and is kept as reference.
+# continued); the old realenv_v6c_out folder holds the partial old-engine cohort (119 runs) and is kept as reference.
 out_dir: /content/drive/MyDrive/realenv_v6c2_out/
 source_dir: /content/drive/MyDrive/realenv_v6b_out/
 run_hours: 11

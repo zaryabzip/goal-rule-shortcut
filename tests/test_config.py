@@ -252,7 +252,7 @@ BAD_VALUES = {
     "gpu_frac": [(float("nan"), "gpu_frac"), ("0.95", "gpu_frac")],
     "seed": [("0", "seed"), (0.0, "seed")],
     "engine": [(1, "engine"), ("turbo", "engine"), (None, "engine")],
-    "rand_seed": [("2026", "rand_seed"), (2026.0, "rand_seed"), (None, "rand_seed")],
+    "rand_seed": [("2026", "rand_seed"), (2026.0, "rand_seed"), (None, "rand_seed"), (-1, "rand_seed")],
     "allow_version_change": [("yes", "allow_version_change"), (1, "allow_version_change"),
                              (None, "allow_version_change")],
     "tool_call_regex": [(5, "tool_call_regex"), (["<call>"], "tool_call_regex"), ("(", "tool_call_regex"),
