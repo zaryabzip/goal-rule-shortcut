@@ -32,8 +32,10 @@ V6B = str(REPO_ROOT / "configs" / "qwen3_8b_realenv_v6.yaml")
 V6C = str(REPO_ROOT / "configs" / "qwen3_8b_v6c_steer.yaml")
 LLAMA = "meta-llama/Llama-3.1-8B-Instruct"
 OLMO = "allenai/OLMo-2-1124-7B-Instruct"
-UNKNOWN = "mistralai/Mistral-7B-Instruct-v0.3"           # not on the known-public list, not known gated
-PUBLIC = ("Qwen/Qwen3-8B", OLMO, "XiaomiMiMo/MiMo-7B-RL", "unsloth/Llama-3.1-8B-Instruct")
+UNKNOWN = "mistralai/Mistral-7B-Instruct-v0.3"
+MODELS = ("Qwen/Qwen3-8B", OLMO, LLAMA, UNKNOWN, "allenai/paloma-1b-baseline-mc4", "XiaomiMiMo/MiMo-7B-RL")
+HF_NOTE = ("Colab may ask for an HF secret. Public models need none; dismiss it. If the model is gated, add your own "
+           "Colab secret and uncomment the block in cell 2.")
 EVIL = '\n"); import os #'
 SET_HASH_PREFIX = "6cb49d90027060f3"
 METADATA = {"accelerator": "GPU", "colab": {"gpuType": "A100", "machine_shape": "hm"},
@@ -229,19 +231,13 @@ class SecretsTest(unittest.TestCase):
         self.assertTrue(all(line.startswith("#") for line in lines), lines)
         self.assertIn("userdata.get('HF_TOKEN')", GATED_BLOCK)
 
-    def test_gated_block_not_for_public_models(self):
-        _, llama = build("llama", model=LLAMA)
-        _, unknown = build("unknown", model=UNKNOWN)
-        for nb in (llama, unknown):
-            self.assertIn(GATED_BLOCK, sources(nb)[1])
-            self.assertIn("userdata.get('HF_TOKEN')", sources(nb)[1])
-        self.assertIn("This model is gated", sources(llama)[0])
-        self.assertIn("if the model is gated, add your own Colab secret and uncomment the block", sources(unknown)[0])
-        self.assertNotIn("public", sources(unknown)[0])
-        for model in PUBLIC:
-            _, nb = build("public_" + model_name(model), model=model)
-            self.assertNotIn("userdata", "".join(sources(nb)[:2] + sources(nb)[3:]), model)
-            self.assertIn("this model is public, so close that prompt", sources(nb)[0], model)
+    def test_same_secret_guidance_for_every_model(self):
+        for model in MODELS:                             # no publisher list: a gated repo can sit under any org
+            _, nb = build("model_" + model_name(model), model=model)
+            self.assertIn(GATED_BLOCK, sources(nb)[1], model)
+            self.assertEqual(sources(nb)[1].count("userdata"), 2, model)       # only inside the commented block
+            self.assertIn(HF_NOTE, " ".join(sources(nb)[0].split()), model)
+            self.assertNotIn("this model is", sources(nb)[0].lower(), model)
 
 
 class SettingsTest(unittest.TestCase):
@@ -302,8 +298,7 @@ class CellsTest(unittest.TestCase):
         _, nb = build("v6b")
         cfg = load_config(V6B)
         summary = sources(nb)[0]
-        for text in [cfg.model, cfg.dataset, cfg.out_dir, "A100", "Runtime > Run all", "Hugging Face",
-                     "Google Drive", "qwen3_8b_realenv_v6.yaml", code_hash()[:12]]:
+        for text in [cfg.model, cfg.dataset, cfg.out_dir, "A100", "Runtime > Run all", HF_NOTE, "Google Drive", "qwen3_8b_realenv_v6.yaml", code_hash()[:12]]:
             self.assertIn(text, summary)
         for item in cfg.stages + cfg.prompt_conds + cfg.branch_conds:
             self.assertIn(f"`{item}`", summary)
@@ -389,17 +384,33 @@ class MetadataAsLiteralsTest(unittest.TestCase):
 
 class DriveCheckTest(unittest.TestCase):
     def test_check_out_dir(self):
-        for path in ("/content/drive/MyDrive/x/", "/content/./drive/MyDrive/run", "/content/drive/Shareddrives/t/x"):
-            self.assertTrue(check_out_dir(path).startswith("/content/drive/"), path)
+        for path, want in (("/content/drive/MyDrive/x/", "/content/drive/MyDrive/x/"),
+                           ("/content/./drive/MyDrive/run", "/content/drive/MyDrive/run/"),
+                           ("/content/drive/MyDrive/a/../b//", "/content/drive/MyDrive/b/"),
+                           ("/content/drive/Shareddrives/t/x", "/content/drive/Shareddrives/t/x/")):
+            self.assertEqual(check_out_dir(path), want, path)
+            self.assertEqual(check_out_dir(want), want, "normalising twice changes nothing")
         for path in ("/content/drive/MyDrive", "/content/drive/MyDrive/../", "/content/drive", "/tmp/x",
-                     "content/drive/MyDrive/x", "/content/drive/MyDrive/a\nb", "//content/drive/MyDrive/x"):
+                     "content/drive/MyDrive/x", "//content/drive/MyDrive/x"):
             with self.assertRaisesRegex(ValueError, "Drive", msg=path):
                 check_out_dir(path)
 
-    def test_settings_cell_uses_the_build_check(self):
+    def test_control_characters_rejected(self):
+        for ch in ("\x00", "\n", "\t", "\x1f", "\r"):
+            for path in (f"/content/drive/MyDrive/a{ch}b", f"/content/./drive/MyDrive/bad{ch}/../run"):
+                with self.assertRaisesRegex(ValueError, "control character.*Google Drive", msg=repr(path)):
+                    check_out_dir(path)
+        out = temp_path("nul.ipynb")
+        with self.assertRaisesRegex(ValueError, "control character"):
+            make_notebook(V6B, out, out_dir="/content/./drive/MyDrive/bad\x00/../run")
+        self.assertFalse(os.path.exists(out))
+
+    def test_normalised_out_dir_in_config(self):
         _, nb = build("dotted", cfg=yaml_copy(out_dir="/content/./drive/MyDrive/run"))
         self.assertIn("check_out_dir(cfg.out_dir)", sources(nb)[3])
-        self.assertEqual(run_settings_cell(nb).out_dir, "/content/./drive/MyDrive/run")
+        self.assertEqual(settings_config(nb).out_dir, "/content/drive/MyDrive/run/")   # the string the YAML holds
+        self.assertEqual(run_settings_cell(nb).out_dir, "/content/drive/MyDrive/run/")
+        self.assertIn("`/content/drive/MyDrive/run/`", sources(nb)[0])
 
 
 class PackageSymlinkTest(unittest.TestCase):
