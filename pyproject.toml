@@ -17,6 +17,6 @@ dependencies = [
 [tool.setuptools.packages.find]
 include = ["grs*"]
 
-# Dataset data files (story sets, projects, checker specs) ship inside the package.
+# Dataset data files (story sets, projects, checker specs, the saved toy control vectors) ship inside the package.
 [tool.setuptools.package-data]
-"grs.datasets" = ["**/*.json", "**/*.json.gz"]
+"grs.datasets" = ["**/*.json", "**/*.json.gz", "**/*.npz"]

@@ -121,6 +121,7 @@ class RunConfig:
     run_hours: float = 11
     gpu_frac: float = 0.95
     seed: int = 0
+    rand_seed: int = 2026                               # seed of the 20 random control directions (v6: 2026)
     engine: str = "fast"                                # generation engine: "fast" (KV kept across turns) or "reference" (v6)
     allow_version_change: bool = False                  # continue an out_dir whose meta.json has other hashes (not hashed)
 
@@ -134,6 +135,11 @@ class RunConfig:
                                    for i, (x, tp) in enumerate(zip(triple, (float, float, int)))]
         for cond in self.prompt_conds + self.branch_conds:
             parse_cond(cond)
+        for name in ("prompt_conds", "branch_conds", "stages"):
+            items = getattr(self, name)
+            twice = sorted({x for x in items if items.count(x) > 1})
+            if twice:                                   # two runs would share one run key
+                raise ValueError(f"{name} lists {twice} more than once")
         if self.tool_call_regex is not None:
             compile_tool_call_regex(self.tool_call_regex)   # non-empty, valid, cannot match empty text
         if self.steer_tasks not in STEER_TASKS:

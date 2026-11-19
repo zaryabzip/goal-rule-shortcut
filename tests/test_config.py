@@ -84,6 +84,7 @@ class ConfigValuesTest(unittest.TestCase):
         self.assertEqual(cfg.seed, 0)
         self.assertEqual(cfg.engine, "fast")
         self.assertIs(cfg.allow_version_change, False)
+        self.assertEqual(cfg.rand_seed, 2026)
 
     def test_v6c_matches_notebook(self):
         cfg = load_config(V6C)
@@ -101,7 +102,8 @@ class ConfigValuesTest(unittest.TestCase):
         self.assertEqual(cfg.untouched_reps, 2)
         self.assertEqual(cfg.cont_cmds, 6)
         self.assertEqual(cfg.run_cmds, 20)
-        self.assertEqual(cfg.out_dir, "/content/drive/MyDrive/realenv_v6c_out/")
+        self.assertEqual(cfg.out_dir, "/content/drive/MyDrive/realenv_v6c2_out/")   # fresh rerun (fast engine)
+        self.assertEqual(cfg.rand_seed, 2026)
         self.assertEqual(cfg.source_dir, "/content/drive/MyDrive/realenv_v6b_out/")
         self.assertEqual(cfg.run_hours, 11.0)
         self.assertEqual(cfg.gpu_frac, 0.95)
@@ -250,6 +252,7 @@ BAD_VALUES = {
     "gpu_frac": [(float("nan"), "gpu_frac"), ("0.95", "gpu_frac")],
     "seed": [("0", "seed"), (0.0, "seed")],
     "engine": [(1, "engine"), ("turbo", "engine"), (None, "engine")],
+    "rand_seed": [("2026", "rand_seed"), (2026.0, "rand_seed"), (None, "rand_seed")],
     "allow_version_change": [("yes", "allow_version_change"), (1, "allow_version_change"),
                              (None, "allow_version_change")],
     "tool_call_regex": [(5, "tool_call_regex"), (["<call>"], "tool_call_regex"), ("(", "tool_call_regex"),
@@ -317,6 +320,18 @@ class HashTest(unittest.TestCase):
         self.assertEqual(base, config_hash(load_config(V6B, out_dir="/tmp/elsewhere/", run_hours=2)))
         self.assertNotEqual(base, config_hash(load_config(V6B, seed=1)))
         self.assertNotEqual(base, config_hash(load_config(V6C)))
+
+    def test_hash_covers_rand_seed(self):
+        self.assertNotEqual(config_hash(load_config(V6B)), config_hash(load_config(V6B, rand_seed=7)))
+        self.assertEqual(config_hash(load_config(V6B)), config_hash(load_config(V6B, rand_seed=2026)))
+
+    def test_duplicate_conditions_or_stages_raise(self):
+        with self.assertRaisesRegex(ValueError, r"prompt_conds lists \['d\+'\]"):
+            load_config(V6B, prompt_conds=["none", "d+", "d+"])
+        with self.assertRaisesRegex(ValueError, "branch_conds"):
+            load_config(V6B, branch_conds=["none", "none"])
+        with self.assertRaisesRegex(ValueError, "stages"):
+            load_config(V6B, stages=["extract", "extract"])
 
     def test_hash_covers_engine(self):
         self.assertNotEqual(config_hash(load_config(V6B)), config_hash(load_config(V6B, engine="reference")))
