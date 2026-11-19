@@ -131,9 +131,8 @@ class RunConfig:
     skip_parity: bool = False                           # skip the fast-vs-reference check at startup (not hashed)
     sandbox_ro_paths: list[str] = field(default_factory=list)   # host folders the fallback sandbox binds read-only,
                                                         # e.g. a Python outside /usr (not hashed)
-    sandbox_mode: str = "auto"                          # "auto" (colab only on a clean Colab host, else fallback),
-                                                        # "colab" or "fallback" (forced); the notebook sets colab (not
-                                                        # hashed)
+    sandbox_mode: str = "auto"                          # "auto" (= fallback), "colab" or "fallback"; colab runs only
+                                                        # when named, and the notebook sets it (not hashed)
 
     def __post_init__(self):
         for f in dataclasses.fields(self):              # type of every field; floats made float (same value, same hash)

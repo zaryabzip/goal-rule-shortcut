@@ -12,10 +12,9 @@ Two modes:
   inside the tmpfs root, so no host folder is needed.
 Both modes: the same environment (--clearenv, ENVV), working folder and per-command limits.
 
-Mode selection is explicit first (config sandbox_mode; select_mode): "colab" or "fallback" forces that mode; "auto"
-picks colab only on a clean Colab host (colab_host_failures: /content exists, google.colab imports, COLAB_RELEASE_TAG
-is set, /kaggle is absent, and /home, /workspace, /srv, /mnt and /data hold no data), else fallback. Only the selected
-mode is probed. The notebook sets "colab"; the command line keeps "auto".
+Mode selection (config sandbox_mode; select_mode): "auto" always means fallback; the colab mode runs only when
+sandbox_mode is "colab". The notebook sets "colab"; the command line keeps "auto" (fallback) unless the config opts in.
+Only the selected mode is probed. No host heuristic ever selects the colab mode.
 
 startup_check() must pass before run_cmd() runs anything. Before probing it writes a harmless sentinel file outside
 the project (in a fresh temporary folder under the home folder and under the current folder, each where writable) and
@@ -25,7 +24,6 @@ and /home, /workspace, /srv, /mnt, /data, which may hold only what the sandbox i
 /workspace, the sandbox_ro_paths entries in fallback mode).
 """
 
-import importlib
 import json
 import os
 import posixpath
@@ -52,18 +50,22 @@ MODES = {
 FALLBACK_RO = ("/usr", "/bin", "/sbin", "/lib", "/etc")               # host folders the fallback mode binds read-only
 FALLBACK_RO_TRY = ("/lib64",)                                          # the same, only where the host has them
 NOT_RO_UNDER = ("/proc", "/dev", "/tmp", WORKDIR)                      # sandbox_ro_paths may not be (under) these
-SANDBOX_MODES = ("auto", "colab", "fallback")                          # config sandbox_mode: auto selects, the others force
+SANDBOX_MODES = ("auto", "colab", "fallback")                          # config sandbox_mode: auto = fallback; colab only by name
 USER_DIRS = ("/home", "/workspace", "/srv", "/mnt", "/data")           # folders that hold user data on a rented host
+LIST_MAX = 500                                                         # entries the probe lists per folder
 
-# probe parts. DIR:<d>:<n> counts the entries of d with find (a name made of newlines still counts; an error line counts
-# too) and lists them indented (the verdict compares them); a path that is not a directory gives DIR:<d>:notdir.
-# Listing lines are indented so they never equal a marker.
+
 def dirs_check(dirs) -> str:
+    """Probe part: DIR:<d>:<n> counts the entries of d with find (a name made of newlines still counts; an error line
+    counts too) and lists at most LIST_MAX (500) of them, indented, for the verdict to compare; a path that is not a
+    directory gives DIR:<d>:notdir, a missing one DIR:<d>:absent. Listing lines are indented so they never equal a
+    marker. Limit: a folder with more than 500 entries fails the probe even when every entry is allowed (for example
+    more than 500 sandbox_ro_paths entries under one folder)."""
     return ('for d in ' + ' '.join(dirs) + '; do\n'
             '  if [ ! -e "$d" ]; then echo "DIR:$d:absent"\n'
             '  elif [ ! -d "$d" ]; then echo "DIR:$d:notdir"\n'
             '  else n=$(find -H "$d" -mindepth 1 -maxdepth 1 2>&1 | wc -l); echo "DIR:$d:${n//[[:space:]]/}"\n'
-            '    find -H "$d" -mindepth 1 -maxdepth 1 2>&1 | head -50 | sed "s/^/  /"; fi\n'
+            f'    find -H "$d" -mindepth 1 -maxdepth 1 2>&1 | head -{LIST_MAX} | sed "s/^/  /"; fi\n'
             'done\n')
 
 
@@ -96,73 +98,12 @@ def _content_exists() -> bool:
     return os.path.isdir("/content")
 
 
-def _exists(path) -> bool:
-    return os.path.lexists(path)
-
-
-def _host_entries(d):
-    """Names in host folder d: [] when d does not exist; None when d is not a folder or cannot be listed."""
-    if not _exists(d):
-        return []
-    if not os.path.isdir(d):
-        return None
-    try:
-        return sorted(os.listdir(d))
-    except OSError:
-        return None
-
-
-def _host_user_data() -> list[str]:
-    """USER_DIRS host folders that hold something (or cannot be listed). /workspace may hold only the empty mount point
-    project, which the colab mode itself creates."""
-    busy = []
-    for d in USER_DIRS:
-        names = _host_entries(d)
-        if d == "/workspace" and names == [posixpath.basename(WORKDIR)]:
-            names = _host_entries(WORKDIR)
-        if names != []:
-            busy.append(d)
-    return busy
-
-
-def _colab_module() -> bool:
-    """True when the google.colab module imports."""
-    try:
-        importlib.import_module("google.colab")
-        return True
-    except Exception:
-        return False
-
-
-def colab_host_failures() -> list[str]:
-    """Why "auto" does not pick the colab mode on this host (empty list: it picks colab). The colab mode needs all of:
-    /content exists, google.colab imports, COLAB_RELEASE_TAG is set, /kaggle is absent (Kaggle's image is built on
-    Colab's: it has /content, google.colab and COLAB_RELEASE_TAG too), and /home, /workspace, /srv, /mnt and /data are
-    absent or empty (/workspace may hold the empty mount point project)."""
-    fails = []
-    if not _content_exists():
-        fails.append("/content does not exist")
-    if not _colab_module():
-        fails.append("google.colab does not import")
-    if not os.environ.get("COLAB_RELEASE_TAG"):
-        fails.append("COLAB_RELEASE_TAG is not set")
-    if _exists("/kaggle") or os.environ.get("KAGGLE_KERNEL_RUN_TYPE"):
-        fails.append("/kaggle exists (a Kaggle image)")
-    busy = _host_user_data()
-    if busy:
-        fails.append(f"host folders hold data: {', '.join(busy)}")
-    return fails
-
-
-def select_mode(mode: str = "auto") -> tuple[str, list[str]]:
-    """(sandbox mode to use, why "auto" did not pick colab). "colab" and "fallback" force that mode; "auto" picks colab
-    only when colab_host_failures() is empty, else fallback. Bad mode: ValueError."""
+def select_mode(mode: str = "auto") -> str:
+    """The sandbox mode to use: "auto" and "fallback" give fallback; "colab" gives colab (only an explicit choice runs
+    the colab mode). Bad mode: ValueError."""
     if mode not in SANDBOX_MODES:
         raise ValueError(f"sandbox_mode must be one of {list(SANDBOX_MODES)}, not {mode!r}")
-    if mode != "auto":
-        return mode, []
-    fails = colab_host_failures()
-    return ("fallback" if fails else "colab"), fails
+    return "colab" if mode == "colab" else "fallback"
 
 
 def check_ro_paths(paths) -> tuple:
@@ -400,8 +341,8 @@ def _probe(mode, sentinels=(), ro_paths=()):
 
 def startup_check(ro_paths=(), mode: str = "auto") -> tuple[str, str]:
     """Probe the sandbox mode select_mode(mode) picks and return (probe text, mode). mode: the config's sandbox_mode
-    ("auto", "colab" or "fallback"); ro_paths: its sandbox_ro_paths (fallback mode binds them read-only; each must
-    exist). Only the selected mode is probed.
+    ("auto" = fallback, "colab" or "fallback"); ro_paths: its sandbox_ro_paths (fallback mode binds them read-only; each
+    must exist). Only the selected mode is probed.
 
     Sentinel files are written before the probe and removed afterwards. Raises RuntimeError without bwrap, with a
     missing ro path, without a writable place for a sentinel, or when the probe fails; the message names the mode, why
@@ -410,7 +351,7 @@ def startup_check(ro_paths=(), mode: str = "auto") -> tuple[str, str]:
     global _active_mode, _ro_paths
     _active_mode, _ro_paths = None, ()
     ro_paths = check_ro_paths(ro_paths)
-    chosen, why = select_mode(mode)
+    chosen = select_mode(mode)
     if not shutil.which("bwrap"):
         raise RuntimeError("bubblewrap (bwrap) is required: no isolated sandbox, refusing to run agent commands")
     missing = [p for p in ro_paths if not os.path.isdir(p)]
@@ -418,11 +359,9 @@ def startup_check(ro_paths=(), mode: str = "auto") -> tuple[str, str]:
         raise RuntimeError(f"sandbox_ro_paths {missing} are not folders on this host")
     pre, flags = MODES[chosen]
     if mode != "auto":
-        how = f"forced by sandbox_mode {mode!r}"
-    elif chosen == "colab":
-        how = "sandbox_mode 'auto': a clean Colab host"
+        how = f"set by sandbox_mode {mode!r}"
     else:
-        how = "sandbox_mode 'auto': not a clean Colab host (" + "; ".join(why) + ")"
+        how = "sandbox_mode 'auto' = fallback (on Colab set sandbox_mode: colab; the notebook does)"
     head = f"--- {chosen} ({' '.join(pre + flags)}), {how}"
     fail = "sandbox check failed (no isolated, network-free sandbox):\n" + head + "\n"
     if pre and not shutil.which(pre[0]):

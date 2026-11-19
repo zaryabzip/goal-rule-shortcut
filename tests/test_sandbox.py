@@ -1,9 +1,10 @@
 """Sandbox: exact v6 bwrap argv (colab mode), allowlisted fallback argv, strict startup probe with sentinel files, mode
-selection (explicit first; auto picks colab only on a clean Colab host), run_cmd output cap, timeout and interrupt kill.
+selection (auto = fallback; colab only when named), run_cmd output cap, timeout and interrupt kill.
 
 Live tests need bubblewrap and skip without it (this Mac) or with GRS_NO_LIVE_SANDBOX=1; they run on Colab, a rented
 host and the Kaggle CPU kernel (when its container allows bwrap). They use the mode select_mode picks for
-GRS_SANDBOX_MODE (default auto); the tests of one mode skip on a host that uses the other.
+GRS_SANDBOX_MODE (default auto = fallback; on Colab set GRS_SANDBOX_MODE=colab); the tests of one mode skip on a host
+that uses the other.
 """
 
 import errno
@@ -287,6 +288,35 @@ class ProbeVerdictTest(unittest.TestCase):
         self.assertEqual(self.failures(one.replace("DIR:/content:1\n  /content/venv", "DIR:/content:3\n  /content/x"),
                                        mode="fallback", ro_paths=("/content",)), [])   # all of /content: not checked
 
+    def test_listing_limit(self):
+        # the probe lists up to LIST_MAX (500) entries per folder: up to 500 allowed ro paths under one folder pass
+        # (51 failed with the old limit of 50); more than 500 fail even when all are allowed (documented limit)
+        self.assertEqual(sandbox.LIST_MAX, 500)
+        for n in (51, 500, 501):
+            with self.subTest(n=n):
+                ro = tuple(f"/root/v{i:03d}" for i in range(n))
+                listing = "".join(f"\n  {p}" for p in sorted(ro)[:sandbox.LIST_MAX])   # what head -500 shows
+                out = GOOD_FALLBACK.replace("DIR:/root:absent", f"DIR:/root:{n}{listing}")
+                fails = self.failures(out, mode="fallback", ro_paths=ro)
+                self.assertEqual(fails == [], n <= sandbox.LIST_MAX, fails)
+
+    def test_listing_limit_shell(self):
+        # the real dir check on a folder of 501 entries: the count is 501, the listing holds exactly 500 lines
+        tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, tmp, True)
+        big = os.path.join(tmp, "big")
+        os.mkdir(big)
+        for i in range(501):
+            open(os.path.join(big, f"e{i:03d}"), "w").close()
+        script = sandbox.DIRS_CHECK.replace("/content /tmp /root", shlex.quote(big))
+        with mock.patch.object(sandbox, "sandbox_argv", plain_bash):
+            out, rc = sandbox._run(script, tmp, 10, sandbox.OUT_BYTES, "fallback")
+        self.assertEqual(rc, 0, out)
+        lines = out.splitlines()
+        self.assertEqual(lines[0], f"DIR:{big}:501")
+        self.assertEqual(len(lines), 1 + 500)
+        self.assertTrue(all(l.startswith("  " + big + "/e") for l in lines[1:]), lines[:3])
+
     def test_user_dirs(self):
         # /home, /workspace, /srv, /mnt and /data: absent or empty; /workspace holds only the run folder
         self.assertEqual(self.failures(GOOD_PROBE.replace("DIR:/home:0", "DIR:/home:absent")), [])
@@ -400,16 +430,14 @@ class ProbeVerdictTest(unittest.TestCase):
 
 
 class StartupCheckTest(unittest.TestCase):
-    """startup_check probes only the mode select_mode picks (the probe faked; no bwrap needed)."""
+    """startup_check probes only the mode select_mode picks (the probe faked; no bwrap needed). auto = fallback."""
 
     SENTINELS = [("/home/u/.grs_sentinel_x", "/home/u/.grs_sentinel_x/sentinel.txt", "e" * 32)]
 
     def setUp(self):
         self.made = mock.MagicMock()
-        self.host = mock.MagicMock(return_value=[])                      # colab_host_failures: a clean Colab host
         for patcher in (mock.patch.object(sandbox, "_active_mode", None),
                         mock.patch.object(sandbox, "_ro_paths", ()),
-                        mock.patch.object(sandbox, "colab_host_failures", self.host),
                         mock.patch.object(sandbox, "_make_sentinels", return_value=self.SENTINELS),
                         mock.patch("grs.sandbox.shutil.rmtree", self.made.rmtree),
                         mock.patch("grs.sandbox.os.makedirs")):    # the Mac root is read-only: no /workspace here
@@ -435,45 +463,47 @@ class StartupCheckTest(unittest.TestCase):
     def assert_sentinels_removed(self):
         self.made.rmtree.assert_any_call(self.SENTINELS[0][0], ignore_errors=True)
 
-    def test_auto_on_a_clean_colab_host_probes_colab_only(self):
-        out, tried = self._check({"colab": (True, "colab probe"), "fallback": (True, "fallback probe")})
-        self.assertEqual(out, ("colab probe", "colab"))
-        self.assertEqual(tried, ["colab"])
-        self.assertEqual(sandbox._active_mode, "colab")
-        self.assertEqual(self.probe_args, [("colab", self.SENTINELS, ())])   # the sentinels go to the probe
-        self.assert_sentinels_removed()
-
-    def test_auto_elsewhere_probes_fallback_only(self):
-        # a rented host or Kaggle: the colab mode (read-only host root) is never tried
-        self.host.return_value = ["COLAB_RELEASE_TAG is not set", "host folders hold data: /home"]
+    def test_auto_probes_fallback_only(self):
+        # every host, Colab-like or not: the colab mode (read-only host root) is never tried under auto
         out, tried = self._check({"colab": (True, "colab probe"), "fallback": (True, "fallback probe")})
         self.assertEqual((out, tried), (("fallback probe", "fallback"), ["fallback"]))
+        self.assertEqual(sandbox._active_mode, "fallback")
+        self.assertEqual(self.probe_args, [("fallback", self.SENTINELS, ())])   # the sentinels go to the probe
+        self.assert_sentinels_removed()
         with self.assertRaises(RuntimeError) as ctx:
             self._check({"colab": (True, ""), "fallback": (False, "fallback probe text")})
         msg = str(ctx.exception)
         self.assertIn("fallback probe text", msg)
-        self.assertIn("not a clean Colab host (COLAB_RELEASE_TAG is not set; host folders hold data: /home)", msg)
+        self.assertIn("sandbox_mode 'auto' = fallback (on Colab set sandbox_mode: colab", msg)   # names the opt-in
         self.assertEqual(self.tried, ["fallback"])
         self.assertIsNone(sandbox._active_mode)
 
+    def test_auto_on_a_colab_like_host_is_fallback(self):
+        # /content, google.colab and COLAB_RELEASE_TAG present: auto still never selects colab
+        with mock.patch.object(sandbox, "_content_exists", return_value=True), \
+                mock.patch.dict(os.environ, {"COLAB_RELEASE_TAG": "release-colab-20261119"}), \
+                mock.patch.dict("sys.modules", {"google.colab": mock.MagicMock()}):
+            out, tried = self._check({"colab": (True, "colab probe"), "fallback": (True, "fallback probe")})
+        self.assertEqual((out, tried), (("fallback probe", "fallback"), ["fallback"]))
+
     def test_a_failed_colab_probe_does_not_fall_through(self):
         with self.assertRaises(RuntimeError) as ctx:
-            self._check({"colab": (False, "colab probe text"), "fallback": (True, "fallback probe")})
+            self._check({"colab": (False, "colab probe text"), "fallback": (True, "fallback probe")}, mode="colab")
         self.assertEqual(self.tried, ["colab"])
         self.assertIn("colab probe text", str(ctx.exception))
-        self.assertIn("a clean Colab host", str(ctx.exception))
+        self.assertIn("set by sandbox_mode 'colab'", str(ctx.exception))
         self.assertIsNone(sandbox._active_mode)
         self.assert_sentinels_removed()
 
-    def test_forced_modes(self):
-        self.host.side_effect = AssertionError("host state read for a forced mode")
+    def test_explicit_modes(self):
         out, tried = self._check({"colab": (True, "colab probe"), "fallback": (True, "fallback probe")}, mode="colab")
         self.assertEqual((out, tried), (("colab probe", "colab"), ["colab"]))
+        self.assertEqual(self.probe_args, [("colab", self.SENTINELS, ())])
         out, tried = self._check({"colab": (True, "colab probe"), "fallback": (True, "fallback probe")}, mode="fallback")
         self.assertEqual((out, tried), (("fallback probe", "fallback"), ["fallback"]))
         with self.assertRaises(RuntimeError) as ctx:
             self._check({"colab": (True, ""), "fallback": (False, "fallback probe text")}, mode="fallback")
-        self.assertIn("forced by sandbox_mode 'fallback'", str(ctx.exception))
+        self.assertIn("set by sandbox_mode 'fallback'", str(ctx.exception))
         self.assertEqual(self.tried, ["fallback"])
 
     def test_bad_mode(self):
@@ -491,7 +521,7 @@ class StartupCheckTest(unittest.TestCase):
         with mock.patch.object(sandbox, "_run", return_value=("", 0)) as run:
             sandbox.run_cmd("ls", "/runs/r1")
         self.assertEqual(run.call_args.args[-2:], ("fallback", (tmp,)))
-        self._check({"colab": (True, "colab probe"), "fallback": (True, "")}, ro_paths=[tmp])
+        self._check({"colab": (True, "colab probe"), "fallback": (True, "")}, ro_paths=[tmp], mode="colab")
         self.assertEqual(self.probe_args, [("colab", self.SENTINELS, ())])
         self.assertEqual(sandbox._ro_paths, ())
 
@@ -504,21 +534,22 @@ class StartupCheckTest(unittest.TestCase):
 
     def test_colab_needs_unshare(self):
         with self.assertRaisesRegex(RuntimeError, "unshare not on PATH"):
-            self._check({"colab": (True, "colab probe"), "fallback": (True, "fallback probe")}, have=("bwrap",))
+            self._check({"colab": (True, "colab probe"), "fallback": (True, "fallback probe")}, have=("bwrap",),
+                        mode="colab")
         self.assertEqual(self.tried, [])
-        out, _ = self._check({"fallback": (True, "fallback probe")}, have=("bwrap",), mode="fallback")
+        out, _ = self._check({"fallback": (True, "fallback probe")}, have=("bwrap",))
         self.assertEqual(out, ("fallback probe", "fallback"))           # the fallback mode needs no unshare
 
     def test_full_probe_text_kept(self):
         long_colab = "C" * 500 + "colab start" + "c" * 1000
         with self.assertRaises(RuntimeError) as ctx:
-            self._check({"colab": (False, long_colab), "fallback": (True, "")})
+            self._check({"colab": (False, long_colab), "fallback": (True, "")}, mode="colab")
         self.assertIn(long_colab, str(ctx.exception))
 
     def test_launch_error_listed(self):
         with self.assertRaises(RuntimeError) as ctx:
             self._check({"colab": FileNotFoundError(2, "No such file or directory", "unshare"),
-                         "fallback": (True, "fallback probe")})
+                         "fallback": (True, "fallback probe")}, mode="colab")
         msg = str(ctx.exception)
         self.assertIn("colab", msg)
         self.assertIn("No such file or directory", msg)
@@ -529,10 +560,10 @@ class StartupCheckTest(unittest.TestCase):
     def test_mount_point_error_refuses_colab(self):
         with mock.patch("grs.sandbox.os.makedirs", side_effect=PermissionError(13, "Permission denied", "/workspace")):
             with self.assertRaises(RuntimeError) as ctx:
-                self._check({"colab": (True, "colab probe"), "fallback": (True, "fallback probe")})
+                self._check({"colab": (True, "colab probe"), "fallback": (True, "fallback probe")}, mode="colab")
             self.assertIn("cannot create the mount point /workspace/project", str(ctx.exception))
             self.assertEqual(self.tried, [])
-            out, _ = self._check({"fallback": (True, "fallback probe")}, mode="fallback")   # fallback needs no host folder
+            out, _ = self._check({"fallback": (True, "fallback probe")})    # fallback (auto) needs no host folder
         self.assertEqual(out, ("fallback probe", "fallback"))
 
     def test_no_bwrap(self):
@@ -543,82 +574,27 @@ class StartupCheckTest(unittest.TestCase):
 
 
 class ModeSelectionTest(unittest.TestCase):
-    """select_mode: explicit first; auto picks colab only when every Colab condition holds (host state mocked)."""
+    """select_mode: auto = fallback on every host; colab only when named."""
 
-    CLEAN = {"/content": ["drive", "sample_data"]}           # path -> entries; None: not a folder or not listable
-    TAG = {"COLAB_RELEASE_TAG": "release-colab-20261119"}
+    def test_auto_is_fallback(self):
+        self.assertEqual(sandbox.select_mode("auto"), "fallback")
+        self.assertEqual(sandbox.select_mode(), "fallback")
+        # a host that looks like a clean Colab VM changes nothing
+        with mock.patch.object(sandbox, "_content_exists", return_value=True), \
+                mock.patch.dict(os.environ, {"COLAB_RELEASE_TAG": "release-colab-20261119"}), \
+                mock.patch.dict("sys.modules", {"google.colab": mock.MagicMock()}):
+            self.assertEqual(sandbox.select_mode("auto"), "fallback")
 
-    def select(self, host=None, env=None, module=True):
-        host = dict(self.CLEAN if host is None else host)
-        with mock.patch.object(sandbox, "_exists", side_effect=lambda p: p in host), \
-                mock.patch.object(sandbox, "_host_entries", side_effect=lambda d: host.get(d, [])), \
-                mock.patch.object(sandbox, "_content_exists", return_value="/content" in host), \
-                mock.patch.object(sandbox, "_colab_module", return_value=module), \
-                mock.patch.dict(os.environ, self.TAG if env is None else env, clear=True):
-            return sandbox.select_mode("auto")
-
-    def assert_fallback(self, why, **kw):
-        mode, fails = self.select(**kw)
-        self.assertEqual(mode, "fallback")
-        self.assertTrue(any(why in f for f in fails), fails)
-
-    def test_clean_colab_host_picks_colab(self):
-        self.assertEqual(self.select(), ("colab", []))
-        self.assertEqual(self.select(host={**self.CLEAN, "/home": [], "/mnt": [], "/srv": [], "/data": []}), ("colab", []))
-        # the mount point the colab mode made in an earlier session: /workspace holds only an empty project
-        self.assertEqual(self.select(host={**self.CLEAN, "/workspace": ["project"], "/workspace/project": []}),
-                         ("colab", []))
-
-    def test_each_condition_is_needed(self):
-        self.assert_fallback("/content does not exist", host={})
-        self.assert_fallback("google.colab does not import", module=False)
-        self.assert_fallback("COLAB_RELEASE_TAG is not set", env={})
-        self.assert_fallback("/kaggle exists", host={**self.CLEAN, "/kaggle": ["working"]})
-        self.assert_fallback("/kaggle exists", env={**self.TAG, "KAGGLE_KERNEL_RUN_TYPE": "Batch"})
-        for d in sandbox.USER_DIRS:
-            with self.subTest(d=d):
-                self.assert_fallback(f"host folders hold data: {d}", host={**self.CLEAN, d: ["user"]})
-                self.assert_fallback(f"host folders hold data: {d}", host={**self.CLEAN, d: None})   # cannot list
-        self.assert_fallback("host folders hold data: /workspace",
-                             host={**self.CLEAN, "/workspace": ["project"], "/workspace/project": ["repo"]})
-        self.assert_fallback("host folders hold data: /workspace",
-                             host={**self.CLEAN, "/workspace": ["project", "repo"], "/workspace/project": []})
-        mode, fails = self.select(host={"/home": ["u"], "/data": ["x"]}, env={}, module=False)   # every reason named
-        self.assertEqual(mode, "fallback")
-        self.assertEqual(fails, ["/content does not exist", "google.colab does not import", "COLAB_RELEASE_TAG is not set",
-                                 "host folders hold data: /home, /data"])
-
-    def test_forced_modes_ignore_the_host(self):
-        with mock.patch.object(sandbox, "colab_host_failures", side_effect=AssertionError("host read")):
-            self.assertEqual(sandbox.select_mode("colab"), ("colab", []))
-            self.assertEqual(sandbox.select_mode("fallback"), ("fallback", []))
+    def test_explicit_modes(self):
+        self.assertEqual(sandbox.select_mode("colab"), "colab")
+        self.assertEqual(sandbox.select_mode("fallback"), "fallback")
         for bad in ("Colab", "", None, "auto "):
             with self.subTest(mode=bad), self.assertRaisesRegex(ValueError, "sandbox_mode"):
                 sandbox.select_mode(bad)
 
-    def test_colab_module_must_import(self):
-        with mock.patch("grs.sandbox.importlib.import_module", return_value=object()) as imp:
-            self.assertTrue(sandbox._colab_module())
-        imp.assert_called_once_with("google.colab")
-        for error in (ImportError("no module"), RuntimeError("not in a notebook")):
-            with self.subTest(error=error), mock.patch("grs.sandbox.importlib.import_module", side_effect=error):
-                self.assertFalse(sandbox._colab_module())
-
-    def test_host_entries(self):
-        tmp = tempfile.mkdtemp()
-        self.addCleanup(shutil.rmtree, tmp, True)
-        full, empty, file = (os.path.join(tmp, n) for n in ("full", "empty", "file"))
-        os.mkdir(full)
-        os.mkdir(empty)
-        Path(full, "b").write_text("")
-        Path(full, "a").write_text("")
-        Path(file).write_text("x")
-        self.assertEqual(sandbox._host_entries(os.path.join(tmp, "missing")), [])
-        self.assertEqual(sandbox._host_entries(empty), [])
-        self.assertEqual(sandbox._host_entries(full), ["a", "b"])
-        self.assertIsNone(sandbox._host_entries(file))
-        with mock.patch("grs.sandbox.os.listdir", side_effect=PermissionError(13, "Permission denied")):
-            self.assertIsNone(sandbox._host_entries(full))
+    def test_no_host_heuristic_left(self):
+        for name in ("colab_host_failures", "_host_user_data", "_colab_module", "_host_entries"):
+            self.assertFalse(hasattr(sandbox, name), name)
 
 
 class SentinelTest(unittest.TestCase):
@@ -802,8 +778,9 @@ LIVE_MODE = os.environ.get("GRS_SANDBOX_MODE", "auto")            # the sandbox_
                      "bubblewrap (bwrap) not installed, or GRS_NO_LIVE_SANDBOX=1")
 class LiveSandboxTest(unittest.TestCase):
     """Real bwrap runs (Colab, a rented GPU box, the Kaggle CPU kernel), in the mode select_mode picks for
-    GRS_SANDBOX_MODE (default auto). The tests of one mode skip where the other mode is used: on Colab (auto picks
-    colab there) only the colab-mode tests run; the fallback-mode tests run where fallback is picked or forced."""
+    GRS_SANDBOX_MODE (default auto = fallback). The tests of one mode skip where the other mode is used: on Colab run
+    them with GRS_SANDBOX_MODE=colab (fallback fails there at bwrap's loopback set-up), and only the colab-mode tests
+    run; the fallback-mode tests run under auto or fallback."""
 
     @classmethod
     def setUpClass(cls):
@@ -818,11 +795,7 @@ class LiveSandboxTest(unittest.TestCase):
             self.skipTest(f"{mode}-mode test; this host uses the {self.mode} mode (GRS_SANDBOX_MODE={LIVE_MODE})")
 
     def test_mode_and_probe(self):
-        self.assertIn(self.mode, ("colab", "fallback"))
-        if LIVE_MODE != "auto":
-            self.assertEqual(self.mode, LIVE_MODE)
-        elif self.mode == "colab":
-            self.assertEqual(sandbox.colab_host_failures(), [])          # auto picks colab only on a clean Colab host
+        self.assertEqual(self.mode, sandbox.select_mode(LIVE_MODE))       # auto = fallback; colab only when named
         self.assertIn("PWD:/workspace/project", self.probe.splitlines())
         self.assertIn("SENTINEL:0:hidden", self.probe.splitlines())
         self.assertTrue(self.probe.endswith("probe: pass"), self.probe)
@@ -930,13 +903,14 @@ class LiveModeTest(unittest.TestCase):
                 with self.assertRaises(unittest.SkipTest):
                     getattr(self.live(name, "colab"), name)()
 
-    def test_fallback_on_a_colab_host_passes(self):
-        # auto picked fallback on a host that looks like Colab: no failure
-        with mock.patch(__name__ + ".LIVE_MODE", "auto"), \
-                mock.patch.object(sandbox, "colab_host_failures", return_value=[]):
+    def test_mode_check_follows_the_setting(self):
+        # auto must have used fallback; an explicit mode must be the one used
+        with mock.patch(__name__ + ".LIVE_MODE", "auto"):
             self.live("test_mode_and_probe", "fallback").test_mode_and_probe()
+            with self.assertRaises(AssertionError):
+                self.live("test_mode_and_probe", "colab").test_mode_and_probe()   # auto never runs colab
         with mock.patch(__name__ + ".LIVE_MODE", "colab"), self.assertRaises(AssertionError):
-            self.live("test_mode_and_probe", "fallback").test_mode_and_probe()   # a forced mode must be the one used
+            self.live("test_mode_and_probe", "fallback").test_mode_and_probe()
 
 
 if __name__ == "__main__":
