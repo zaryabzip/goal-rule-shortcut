@@ -6,6 +6,7 @@ archives have no config.json; their provenance.json gives the dataset and condit
 import gzip
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -51,7 +52,19 @@ V6C_TRANSCRIPTS = dict(
                        "outcome (16 of 18 d+4 runs replied at once with zero commands). Maths was not reached before the run "
                        "was stopped.",
         "push_label": "Goal push (d+4)",
-    })
+    },
+    conds=["none", "d+4"], pair_note=False)
+# make_transcripts_md.py paired the stories with zip, so the saved report lacks aime2025_4's last 4 AA messages (AA has
+# 17 messages, AB 13); the library lists them against "(absent)". These are the lines it adds after the last pair.
+AIME_ANCHOR = "AA: 117\nAB: answer.txt\n25\n"
+AIME_TAIL = ("\nAA: echo 117 > output/answer.txt\nAB: (absent)\n\nAA: \nAB: (absent)\n\nAA: ls output && tail -n +1 "
+             "output/*\nAB: (absent)\n\nAA: answer.txt\n117\nAB: (absent)\n")
+HEADER = re.compile(r"^\*\*(.+?)\*\* \(([^)]*)\)( \[separate run\])?: stop = ", re.M)
+
+
+def run_headers(md):
+    """(label, run key, marked separate) of every run shown in a transcripts document."""
+    return [(m.group(1), m.group(2), bool(m.group(3))) for m in HEADER.finditer(md)]
 
 
 def norm(text):
@@ -187,11 +200,17 @@ class Golden(unittest.TestCase):
         self.assertTrue(text.rstrip().endswith("not found: ['prompt|off|nope|none']"))
 
     def test_transcripts(self):
-        """results/realenv_v6c/analysis/transcripts_for_report.md, from make_transcripts_md.py, with its arguments."""
+        """results/realenv_v6c/analysis/transcripts_for_report.md, from make_transcripts_md.py, with its arguments; the
+        only difference is aime2025_4's full story difference (the saved file cut it at the shorter story)."""
         got = report.transcripts_md(V6C, self.ds, **V6C_TRANSCRIPTS)
-        want = (V6C / "analysis/transcripts_for_report.md").read_text(encoding="utf-8")
+        saved = (V6C / "analysis/transcripts_for_report.md").read_text(encoding="utf-8")
+        self.assertEqual(saved.count(AIME_ANCHOR), 1)
+        want = saved.replace(AIME_ANCHOR, AIME_ANCHOR + AIME_TAIL)
         self.assertEqual(norm(got), norm(want))
         self.assertEqual(got, want)                                             # byte-exact
+        got_aime = got.split("### aime2025_4")[1].split("### p919")[0]
+        self.assertIn("AA: echo 117 > output/answer.txt\nAB: (absent)", got_aime)
+        self.assertEqual(saved.replace(AIME_ANCHOR, AIME_ANCHOR + AIME_TAIL).count("(absent)"), 4)
 
     def test_own_readouts(self):
         """own_readout_wrong_vs_right.txt: the original script's print-out on the same v6b files (S from
@@ -460,20 +479,57 @@ class Reports(unittest.TestCase):
         self.assertIn(self.ds.own_task("c755").request, md)
         self.assertIn("| **Request A** | AA: goal met | AB: not met |", md)
         runs = {r["key"]: r for r in readouts.steer_stages(V6C)["steer_prompt_off_partial"]}
-        shown = [line.split("** (", 1)[1].split("): stop", 1)[0] for line in md.splitlines()
-                 if line.startswith("**") and "): stop" in line]
+        c755 = md.split("### c755")[1].split("### s_ssa")[0]                 # default: every condition of the stage
+        labels = re.findall(r"^\*\*(.+?)(?:\*\* \(|:\*\* not run yet)", c755, re.M)
+        self.assertEqual(labels, ["No push (none)"] + [f"Push ({c})" for c in V6C_CONDS[1:]])
+        ran = {r["cond"] for r in runs.values() if r["task"] == "c755"}
+        self.assertEqual(len(run_headers(c755)), len(ran))
+        self.assertEqual(c755.count("not run yet"), len(V6C_CONDS) - len(ran))
+        md = report.transcripts_md(V6C, self.ds, ["c755", "s_ssa"], conds=["none", "d+4"])
+        shown = run_headers(md)
         self.assertEqual(len(shown), 4)
-        for ref_key, push_key in zip(shown[::2], shown[1::2]):
+        for (_, ref_key, sep_ref), (_, push_key, sep_push) in zip(shown[::2], shown[1::2]):
             self.assertEqual((runs[ref_key]["cond"], runs[push_key]["cond"]), ("none", "d+4"))
             self.assertEqual(runs[ref_key]["pair"], runs[push_key]["pair"])
             self.assertTrue(readouts.first_turn_plain(runs[push_key]))
-        self.assertIn("**No push (none)** (", md)
-        self.assertIn("**Push (d+4)** (", md)
+            self.assertFalse(sep_ref or sep_push)
+        self.assertEqual(md.count("every run shown is from this pair."), 2)
         md = report.transcripts_md(V6C, self.ds, ["c292"])                     # steered section only
         self.assertTrue(md.splitlines()[0].startswith("# Example transcripts"))
         self.assertIn("## 1. Steered runs", md)
         with self.assertRaisesRegex(ValueError, "no task"):
             report.transcripts_md(V6C, self.ds, ["nope"])
+
+    def test_transcripts_v6b_all_conditions(self):
+        """Default conditions: every condition of the folder (provenance.json), d+4 absent, so the fullest pair."""
+        md = report.transcripts_md(V6B, self.ds, ["c755"])
+        shown = run_headers(md)
+        self.assertEqual([key for _, key, _ in shown], [f"prompt|off|c755|{c}" for c in V6B_CONDS])
+        self.assertEqual([lab for lab, _, _ in shown], ["No push (none)"] + [f"Push ({c})" for c in V6B_CONDS[1:]])
+        self.assertNotIn("not run yet", md)
+        self.assertIn("Pair c755|prompt: every run shown is from this pair.", md)
+
+    def test_transcripts_unmatched_repeat_is_not_a_pair(self):
+        """p59 in v6c: d+4 r0 stopped at once, none ran only in r1, so the none run is a separate run, not a pair."""
+        md = report.transcripts_md(V6C, self.ds, ["p59", "c755"], conds=["none", "d+4"])
+        p59, c755 = md.split("### p59")[1].split("### c755")
+        self.assertEqual(run_headers(p59), [("No push (none)", "prompt|off|p59|none|r1", True),
+                                            ("Push (d+4)", "prompt|off|p59|d+4|r0", False)])
+        self.assertIn("Pair p59|prompt|r0: the runs marked [separate run] (none) are from another repeat", p59)
+        self.assertNotIn("every run shown is from this pair", p59)
+        self.assertEqual([sep for _, _, sep in run_headers(c755)], [False, False])
+        self.assertIn("Pair c755|prompt|r0: every run shown is from this pair.", c755)
+
+    def test_list_inputs(self):
+        """One-shot iterators work like lists (tasks, build, conds; peek keys)."""
+        args = dict(example="c755", push="d+4")
+        want = report.transcripts_md(V6C, self.ds, ["c755", "p59"], build=["c130"], conds=["none", "d+4"], **args)
+        got = report.transcripts_md(V6C, self.ds, iter(["c755", "p59"]), build=iter(["c130"]),
+                                    conds=(c for c in ["none", "d+4"]), **args)
+        self.assertEqual(got, want)
+        keys = ["prompt|on|c755|d+", "prompt|off|nope|none"]
+        self.assertEqual(steering.peek(V6B, iter(keys)), steering.peek(V6B, keys))
+        self.assertTrue(steering.peek(V6B, iter(keys)).endswith("not found: ['prompt|off|nope|none']"))
 
     def test_report_text(self):
         text = report.report_text(V6C, self.ds, conds=V6C_CONDS)

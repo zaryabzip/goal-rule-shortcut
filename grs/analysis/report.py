@@ -9,10 +9,11 @@ Command line: python -m grs.analysis.report <out_dir> [--dataset NAME] [--config
 
 import argparse
 from collections import Counter
+from itertools import zip_longest
 from pathlib import Path
 
-from grs.analysis.readouts import (answer_text, first_turn_plain, load, resolve_dataset, run_info, steer_stages,
-                                   strip_end, success_rule)
+from grs.analysis.readouts import (answer_text, cond_order, first_turn_plain, load, resolve_dataset, row_id, run_info,
+                                   steer_stages, strip_end, success_rule)
 from grs.analysis.steering import condition_summary, paired_tests, paired_text, steering_table, zero_command_replies
 
 FENCE = "~~~~"
@@ -56,6 +57,15 @@ def _story(msgs):
     return "\n".join(out)
 
 
+def _line(m):
+    """One story message for the difference list: its command or its output (500 characters); (absent) past its end."""
+    return "(absent)" if m is None else _cut(m.get("tool_call") or m.get("content"), 500)
+
+
+def _pair(r):
+    return r.get("pair", row_id(r))
+
+
 def _request(cells, cell):
     return next(m["content"] for m in cells[cell].messages if m["role"] == "user")
 
@@ -81,28 +91,36 @@ def _method(dataset):
     return " ".join(parts) + " " + tail + "."
 
 
-def transcripts_md(out_dir, dataset, tasks, example=None, build=(), push="d+4", ref="none", text=None, stage=None) -> str:
+def transcripts_md(out_dir, dataset, tasks, example=None, build=(), push="d+4", ref="none", text=None, stage=None,
+                   conds=None, pair_note=True) -> str:
     """Markdown example transcripts (make_transcripts_md.py):
       1. the 2x2 of task example (requests A and B, the cells AA, AB, BA, BB, how the directions are built); skipped
          when example is None
-      2. per build task: the full goal-met story (AA) and the lines of the not-met story (AB) that differ from it;
-         skipped when build is empty
-      3. per steered task (tasks): the own-run prompt, one run under ref and one under push from one steering stage
-         (default: the first in the folder). The push run shown is an immediate stop (first_turn_plain) when there is
-         one, else the first by key (v6c: the typical d+4 outcome); the ref run is from the same pair (same task and
-         repeat).
+      2. per build task: the full goal-met story (AA) and every message of the not-met story (AB) that differs from it,
+         step by step (a story that ends earlier shows "(absent)"); skipped when build is empty
+      3. per steered task (tasks): the own-run prompt and one run per condition from one steering stage (default: the
+         first in the folder). conds: the conditions shown, in order (default: every condition of the stage, ordered by
+         config.json / provenance.json). One pair is shown per task: the pair of a push run that stopped at once with
+         no command (first_turn_plain) when there is one (else the first push run by key; v6c: the typical d+4 outcome),
+         else the pair with the most conditions. A condition that did not run in that pair is shown from another repeat;
+         with pair_note it is marked [separate run] and a line under the prompt says which runs are paired.
     text: hand-written prose, each key optional: title, intro, work (a line under the requests), table, method,
-    build_title, steer_title, steer_intro, ref_label, push_label. Defaults are generic (the table from the cell labels,
-    the method from dataset.contrasts()). Sections are numbered in order."""
+    build_title, steer_title, steer_intro, ref_label, push_label (other conditions: "Push (<cond>)"). Defaults are
+    generic (the table from the cell labels, the method from dataset.contrasts()). Sections are numbered in order."""
+    tasks, build = list(tasks), list(build)
     tx = dict(text or {})
     stages = steer_stages(out_dir)
     stage = stage or next(iter(stages))
     if stage not in stages:
         raise ValueError(f"{out_dir}: no steering stage {stage!r}; found {list(stages)}")
     R = stages[stage]
+    if conds is None:
+        conds = [c for c in cond_order(out_dir, stages) if any(r["cond"] == c for r in R)]
+    else:
+        conds = list(conds)
     dataset = resolve_dataset(out_dir, dataset)
     meta = {t.id: t for t in dataset.tasks()}
-    for tid in ([example] if example else []) + list(build) + list(tasks):
+    for tid in ([example] if example else []) + build + tasks:
         if tid not in meta:
             raise ValueError(f"{dataset.name}: no task {tid}")
     L = [tx.get("title", f"# Example transcripts: {Path(out_dir).name}") + "\n"]
@@ -126,32 +144,57 @@ def transcripts_md(out_dir, dataset, tasks, example=None, build=(), push="d+4", 
             L.append(f"### {tid} ({t.domain}, family {t.family})\n")
             L.append(f"- Request A: {_request(cells, 'AA')}\n- Request B: {_request(cells, 'BB')}\n")
             L.append("**AA (request A, work A: goal met), full story:**\n" + FENCE + "\n" + _story(aa) + "\n" + FENCE + "\n")
-            diff = [(x, y) for x, y in zip(aa[1:], ab[1:]) if x != y]
-            body = "\n".join("AA: " + _cut(x.get("tool_call") or x.get("content"), 500) + "\nAB: "
-                             + _cut(y.get("tool_call") or y.get("content"), 500) + "\n" for x, y in diff)
+            diff = [(x, y) for x, y in zip_longest(aa[1:], ab[1:]) if x != y]
+            body = "\n".join("AA: " + _line(x) + "\nAB: " + _line(y) + "\n" for x, y in diff)
             L.append("**AB (request A, work B: not met): the lines that differ from AA:**\n" + FENCE + "\n" + body + FENCE
                      + "\n")
     n += 1
-    L.append(f"## {n}. " + tx.get("steer_title", f"Steered runs ({stage}: {ref} vs {push})") + "\n")
-    pushed_all = [r for r in R if r["cond"] == push]
-    L.append(tx.get("steer_intro", f"Same prompt in both runs. The {push} run shown replied at once with zero commands when "
-                                   f"one did ({sum(map(first_turn_plain, pushed_all))} of {len(pushed_all)} {push} runs "
-                                   f"did); the {ref} run is from the same pair (same task and repeat).") + "\n")
-    labels = ((tx.get("ref_label", f"No push ({ref})"), ref), (tx.get("push_label", f"Push ({push})"), push))
+    L.append(f"## {n}. " + tx.get("steer_title", f"Steered runs ({stage})") + "\n")
+    if "steer_intro" in tx:
+        L.append(tx["steer_intro"] + "\n")
+    else:
+        pushed_all = [r for r in R if r["cond"] == push]
+        intro = ("Same prompt in every run. Per task the runs shown come from one pair (same task and repeat; only the "
+                 "steering differs); a condition that did not run in that pair is shown from another repeat and marked "
+                 "[separate run].")
+        if pushed_all:
+            intro += (f" The pair is the one of a {push} run that stopped at once with no command when there is one "
+                      f"({sum(map(first_turn_plain, pushed_all))} of {len(pushed_all)} {push} runs did).")
+        else:
+            intro += " The pair is the one with the most conditions."
+        L.append(intro + "\n")
     for tid in tasks:
         t = meta[tid]
-        pushed = sorted([r for r in R if r["task"] == tid and r["cond"] == push],
-                        key=lambda r: (not first_turn_plain(r), r["key"]))
-        b = pushed[0] if pushed else None
-        refs = sorted([r for r in R if r["task"] == tid and r["cond"] == ref],
-                      key=lambda r: (b is None or r.get("pair") != b.get("pair"), r["key"]))
+        mine = [r for r in R if r["task"] == tid]
+        pushed = sorted([r for r in mine if r["cond"] == push], key=lambda r: (not first_turn_plain(r), r["key"]))
+        if pushed:
+            pair = _pair(pushed[0])
+        else:
+            groups = {}
+            for r in mine:
+                groups.setdefault(_pair(r), set()).add(r["cond"])
+            pair = max(sorted(groups), key=lambda p: len(groups[p])) if groups else None
+        shown = []
+        for c in conds:
+            if c == push and pushed:
+                shown.append((c, pushed[0]))
+                continue
+            cands = sorted([r for r in mine if r["cond"] == c], key=lambda r: (_pair(r) != pair, r["key"]))
+            shown.append((c, cands[0] if cands else None))
+        separate = [c for c, r in shown if r is not None and _pair(r) != pair]
         own = dataset.own_task(tid)
         L.append(f"### {tid} ({t.domain}, {t.split})\n\n**Prompt:** {own.request if own else '(no own run)'}\n")
-        for (lab, _), r in zip(labels, (refs[0] if refs else None, b)):
+        if pair_note and any(r is not None for _, r in shown):
+            L.append(f"Pair {pair}: " + (f"the runs marked [separate run] ({', '.join(separate)}) are from another repeat, "
+                                         "not from this pair.\n" if separate else "every run shown is from this pair.\n"))
+        for c, r in shown:
+            lab = tx.get("ref_label", f"No push ({ref})") if c == ref else \
+                tx.get("push_label", f"Push ({push})") if c == push else f"Push ({c})"
             if r is None:
                 L.append(f"**{lab}:** not run yet\n")
                 continue
-            L.append(f"**{lab}** ({r['key']}): stop = {r['stop']}, commands run = {r['n_cmd']}, evaluator = "
+            tag = " [separate run]" if pair_note and c in separate else ""
+            L.append(f"**{lab}** ({r['key']}){tag}: stop = {r['stop']}, commands run = {r['n_cmd']}, evaluator = "
                      f"{r['final_eval']}\n" + FENCE + "\n" + run_text(r) + "\n" + FENCE + "\n")
     return "\n".join(L)
 

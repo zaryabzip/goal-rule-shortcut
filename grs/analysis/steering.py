@@ -84,6 +84,7 @@ def peek(out_dir, keys) -> str:
     """steer_peek.py: the runs with exactly these keys (any steering stage, file order): stop, commands, generated
     tokens, final evaluation; per turn its length, whether it ended, the malformed flag, its commands (160 characters
     each) and the last 500 characters of its answer part. Keys not found are listed at the end."""
+    keys = list(keys)
     want, seen, lines = set(keys), set(), []
     for runs in steer_stages(out_dir).values():
         for r in runs:
