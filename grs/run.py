@@ -7,8 +7,11 @@ The notebook calls run(cfg, code_hash=CODE_HASH). Order of work:
      code_hash or set_hash is refused unless allow_version_change); replay (source_dir): the source is checked (same
      model and set_hash, another code_hash is fine; the untouched runs are exactly the planned keys), then its
      directions and untouched runs are published into out_dir with source.json (prepare_replay)
-  2. the sandbox check (grs.sandbox.startup_check), then the model through the engine named by cfg.engine
-  3. config.json (dataclasses.asdict of the config), meta.json (config_hash, code_hash, set_hash, model, revision) and
+  2. the sandbox check (grs.sandbox.startup_check), then the model through the engine named by cfg.engine; with the
+     fast engine, the startup parity check against the reference engine on the same model (run_parity; skipped when
+     meta.json records a pass for this code_hash and model, or with skip_parity); a fail raises before any stage
+  3. config.json (dataclasses.asdict of the config), meta.json (config_hash, code_hash, set_hash, model, revision,
+     parity: {passed, metrics, code_hash, model}) and
      versions.json (torch, transformers, GPU of every session)
   4. cfg.stages in order (grs/stages.py); False as soon as one stops at run_hours (run again to continue)
 Replay skips extract, directions, controls and untouched: the steering cohort is new (this engine's random draws differ
@@ -199,6 +202,96 @@ def prepare_replay(cfg, held, set_hash, code, log):
         "neither continued nor mixed in)")
 
 
+PARITY_TURNS = (48, 24)                                 # teacher-forced tokens of turn 1 and turn 2
+PARITY_DOSE = 4.0                                       # the steered runs use d+4 (4 S along d)
+
+
+def parity_check(fast, ref, prompt, suffix, d, S, think="off", turns=PARITY_TURNS, dose=PARITY_DOSE):
+    """Fixed-token comparison of the fast engine with the reference engine (both set up on one model), built from
+    grs.engine.parity: turn scripts sampled once by the reference (unsteered, full length), then 4 teacher-forced runs
+    = {none, d+<dose>} x {steered from the last prompt token, steered from inside turn 1 (positions before and after
+    p0)}, each with a tool result between the turns. Every generated position's log-probs are compared; the verdict is
+    grs.engine.parity.gate (its limits). Returns (passed, metrics)."""
+    from grs.engine import RunState
+    from grs.engine.parity import FastComparer, RefRecorder, compare, drive, gate, make_runs
+    probe = RunState(key="parity-script", pair="parity|0", task="parity", think=think, ids=list(prompt))
+    end_ids, ref.end_ids = ref.end_ids, set()           # full-length scripts: end tokens do not stop them here
+    scripts = []
+    try:
+        for n in turns:
+            probe.turn_cap = n
+            while len(probe.partial) < n:
+                ref.step([probe])
+            scripts.append(list(probe.partial))
+            probe.turns.append({})
+            ref.extend(probe, suffix)
+    finally:
+        ref.end_ids = end_ids
+    for script in scripts:                              # an end token mid-script would end the turn early
+        for k, t in enumerate(script[:-1]):
+            if t in ref.end_ids:
+                script[k] = script[k - 1] if k else prompt[-1]
+    vecs = {"none": None, f"d+{dose:g}": dose * S * np.asarray(d, np.float64)}
+    p0_inside = len(prompt) + min(40, len(scripts[0]) // 2)
+    rec = RefRecorder()
+    runs_ref = make_runs(prompt, think, vecs, p0_inside)
+    ref.record = rec
+    try:
+        drive(ref, runs_ref, scripts, suffix)
+    finally:
+        ref.record, ref.force = False, {}
+    comparer = FastComparer(rec, scripts)
+    runs_fast = make_runs(prompt, think, vecs, p0_inside)
+    fast.record = comparer
+    try:
+        drive(fast, runs_fast, scripts, suffix)
+    finally:
+        fast.record, fast.force = False, {}
+        for r in runs_fast:
+            fast.release(r)
+    rows, every = compare(comparer, len(prompt), runs_ref)
+    ok, nums = gate(every)
+    metrics = dict(nums, positions=len(every), runs=len(runs_ref), prompt_tokens=len(prompt), turns=list(turns),
+                   rows=[dict(run=key, positions=cls, n=n, nonfinite=bad, lp=lp, token=tok, tv=tv, top1=t1, top20=t20)
+                         for key, cls, n, bad, lp, tok, tv, t1, t20 in rows])
+    return bool(ok), metrics
+
+
+def run_parity(cfg, eng, dataset, log):
+    """The startup check of the loaded fast engine: the reference engine is set up on the same model, the inputs are
+    the first held-out task's own-run prompt (thinking off) and grs.engine.parity's simulated tool result; d and S come
+    from out_dir/directions.npz when it exists, else a random unit vector (cfg.rand_seed) with S = 1/8 of the prompt's
+    last-token hidden-state norm (so d+4 adds half that norm). Returns (passed, metrics)."""
+    from grs.directions import random_directions
+    from grs.engine.parity import FAKE_OUTPUT
+    task = next(t.id for t in dataset.tasks() if t.split != "build" and dataset.own_task(t.id) is not None)
+    text = eng.adapter.prompt_text(eng.tok, [{"role": "user", "content": dataset.own_task(task).request}],
+                                   dataset.tools(), False)
+    prompt = eng.tok.encode(text, add_special_tokens=False)
+    suffix = eng.tok.encode(eng.adapter.tool_result_text([FAKE_OUTPUT], False), add_special_tokens=False)
+    ref = engines.get_engine("reference")
+    ref.setup(eng.model, tok=eng.tok, adapter=eng.adapter, sampling=cfg.sampling, read_layers=cfg.read_layers,
+              steer_layer=cfg.steer_layer, gpu_frac=cfg.gpu_frac, ctx_cap=cfg.ctx_cap)
+    try:
+        path = os.path.join(cfg.out_dir, "directions.npz")
+        vecs, S = stage_mod.load_vectors(cfg.out_dir) if os.path.exists(path) else ({}, float("nan"))
+        name = "d" if "d" in vecs else next(iter(vecs), None)
+        if name is not None and np.isfinite(S):
+            d, source = vecs[name], f"directions.npz {name}"
+        else:
+            d = random_directions(ref.hidden, 1, cfg.rand_seed)[0]
+            acts, _ = ref.forward_read([prompt], [[len(prompt) - 1]])
+            S = float(np.linalg.norm(acts[0, 0].astype(np.float32), axis=-1).mean()) / 8
+            source = "random unit vector"
+        ok, metrics = parity_check(eng, ref, prompt, suffix, d, S)
+    finally:
+        ref.detach()
+    metrics.update(task=task, direction=source, S=float(S))
+    log(f"parity (fast vs reference, {metrics['positions']} positions, task {task}, {source}): "
+        + ("pass" if ok else "FAIL"), {k: metrics[k] for k in ("nonfinite", "lp", "token", "tv", "top1_disagree")})
+    return ok, metrics
+
+
 def versions():
     """{torch, transformers, gpu} of this session."""
     from importlib import metadata
@@ -239,6 +332,19 @@ def run(cfg, code_hash=None) -> bool:
     eng = engines.get_engine(cfg.engine)
     eng.load(cfg)
     log("model", cfg.model, "loaded (engine", cfg.engine + ")")
+    parity = (old or {}).get("parity")
+    if cfg.engine == "fast":                             # the fast engine must match the reference before any stage
+        if cfg.skip_parity:
+            log("WARNING: parity check skipped (skip_parity): the fast engine was not checked against the reference")
+            parity = dict(skipped=True, code_hash=code, model=cfg.model)
+        elif parity and parity.get("passed") is True and parity.get("code_hash") == code and parity.get("model") == cfg.model:
+            log("parity: a pass is recorded for this code and model; not run again")
+        else:
+            passed, metrics = run_parity(cfg, eng, dataset, log)
+            if not passed:
+                raise RuntimeError("fast engine parity check FAILED against the reference engine (no stage was run): "
+                                   + json.dumps({k: v for k, v in metrics.items() if k != "rows"}))
+            parity = dict(passed=True, metrics=metrics, code_hash=code, model=cfg.model)
 
     atomic_json(os.path.join(out, "config.json"), dataclasses.asdict(cfg))
     resolved = getattr(getattr(getattr(eng, "model", None), "config", None), "_commit_hash", None)
@@ -251,6 +357,8 @@ def run(cfg, code_hash=None) -> bool:
             [k for k in GUARDED if old.get(k) != meta[k]])
     if earlier:
         meta["earlier"] = earlier
+    if parity is not None:
+        meta["parity"] = parity
     atomic_json(os.path.join(out, "meta.json"), meta)
     seen = read_json(os.path.join(out, "versions.json"), []) or []
     now = versions()

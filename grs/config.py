@@ -22,8 +22,9 @@ MODES = {"off", "on"}                                   # thinking modes
 STEER_TASKS = {"solved", "all"}                         # solved = held-out tasks the untouched model completed once
 STATE_PER = {"task", "run"}                             # first state per task and kind, or one per untouched run
 ENGINES = {"fast", "reference"}                         # grs.engine.get_engine names
-HASH_EXCLUDED = ("out_dir", "run_hours", "allow_version_change")   # where output goes, how long a session runs, and
-                                                        # permission to continue a folder made with other settings
+HASH_EXCLUDED = ("out_dir", "run_hours", "allow_version_change", "skip_parity")   # where output goes, how long a
+                                                        # session runs, permission to continue a folder made with other
+                                                        # settings, and skipping the startup parity check
 
 _COND = re.compile(r"([A-Za-z0-9_]+)([+-])(\d+(?:\.\d+)?)?")
 
@@ -124,6 +125,7 @@ class RunConfig:
     rand_seed: int = 2026                               # seed of the 20 random control directions (v6: 2026)
     engine: str = "fast"                                # generation engine: "fast" (KV kept across turns) or "reference" (v6)
     allow_version_change: bool = False                  # continue an out_dir whose meta.json has other hashes (not hashed)
+    skip_parity: bool = False                           # skip the fast-vs-reference check at startup (not hashed)
 
     def __post_init__(self):
         for f in dataclasses.fields(self):              # type of every field; floats made float (same value, same hash)
@@ -178,9 +180,9 @@ def load_config(path: str, **overrides) -> RunConfig:
 def config_hash(cfg: RunConfig) -> str:
     """sha256 hex of the canonical JSON of the config (sorted keys, no spaces).
 
-    Covers every field except out_dir, run_hours and allow_version_change: where output goes, how long a session runs
-    and the permission to continue a folder made with other settings do not change results, so a run can move folders
-    or continue in a session of another length and keep its hash. engine is covered (the two engines draw different
+    Covers every field except out_dir, run_hours, allow_version_change and skip_parity: where output goes, how long a
+    session runs, the permission to continue a folder made with other settings and skipping the startup check do not
+    change results, so a run can move folders or continue in a session of another length and keep its hash. engine is covered (the two engines draw different
     random numbers).
     """
     data = dataclasses.asdict(cfg)

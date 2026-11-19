@@ -317,10 +317,16 @@ def ids_of(rec):
 class Harness:
     """Patches for one run() call: fake sandbox, the two-task dataset, a fake engine per call, a fake clock."""
 
-    def __init__(self, test, engine_cls=None, **engine_kw):
+    def __init__(self, test, engine_cls=None, parity_ok=True, **engine_kw):
         self.test, self.engine_kw, self.engines = test, engine_kw, []
         self.engine_cls = engine_cls or FakeEngine
         self.clock = FakeClock()
+        self.parity_ok, self.parity_calls = parity_ok, 0
+
+    def fake_parity(self, cfg, eng, dataset, log):
+        """Stands in for grs.run.run_parity (the real check needs a model; parity_check is tested on a tiny one)."""
+        self.parity_calls += 1
+        return self.parity_ok, dict(lp=0.001 if self.parity_ok else 0.9, positions=4, fake=True)
 
     def make_engine(self, name):
         e = self.engine_cls(self.clock, **self.engine_kw)
@@ -335,6 +341,7 @@ class Harness:
             stack.enter_context(mock.patch.object(grs.engine, "get_engine", self.make_engine))
             stack.enter_context(mock.patch.dict(DATASETS, {"two_task": TwoTaskDataset}))
             stack.enter_context(mock.patch.object(grs.stages, "clock", self.clock))
+            stack.enter_context(mock.patch.object(grs_run, "run_parity", self.fake_parity))
             if quiet:
                 stack.enter_context(contextlib.redirect_stdout(out))
             done = grs_run.run(cfg, code_hash=code_hash)
@@ -919,6 +926,94 @@ class GuardTest(TempDirTest):
         (src / "untouched_off.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows))
         with self.assertRaisesRegex(RuntimeError, "untouched_off.jsonl"):
             Harness(self).run(self.replay_cfg(src))
+
+
+# ------------------------------------------------------------------ startup parity check (fast vs reference)
+class ParityGateTest(TempDirTest):
+    def test_parity_fail_stops_before_any_stage(self):
+        out = self.tmp / "out"
+        write_directions(out)
+        h = Harness(self, parity_ok=False)
+        with self.assertRaisesRegex(RuntimeError, "parity check FAILED.*no stage was run.*0.9"):
+            h.run(make_cfg(out))
+        self.assertEqual(h.parity_calls, 1)
+        self.assertEqual(h.engines[0].stepped, [])
+        self.assertEqual(h.engines[0].n_forward_read, 0)
+        self.assertFalse([f for f in os.listdir(out) if f.endswith(".jsonl")])
+        self.assertFalse((out / "meta.json").exists())
+
+    def test_recorded_pass_is_not_run_again(self):
+        out = self.tmp / "out"
+        write_directions(out)
+        h = Harness(self)
+        short = make_cfg(out, stages=["untouched_off"], run_hours=(300 + 1.5 + 2.5) / 3600)
+        self.assertFalse(h.run(short))
+        self.assertEqual(h.parity_calls, 1)
+        rec = json.loads((out / "meta.json").read_text())["parity"]
+        self.assertEqual((rec["passed"], rec["code_hash"], rec["model"]), (True, "code-1", "test/model"))
+        self.assertEqual(rec["metrics"]["positions"], 4)
+        self.assertTrue(h.run(make_cfg(out, stages=["untouched_off"])))            # resume: the pass is recorded
+        self.assertEqual(h.parity_calls, 1)
+        self.assertEqual(json.loads((out / "meta.json").read_text())["parity"], rec)
+        # Another code version (allowed) is checked again.
+        self.assertTrue(h.run(make_cfg(out, stages=["untouched_off"], allow_version_change=True), code_hash="code-2"))
+        self.assertEqual(h.parity_calls, 2)
+        self.assertEqual(json.loads((out / "meta.json").read_text())["parity"]["code_hash"], "code-2")
+
+    def test_skip_parity_and_reference_engine(self):
+        out = self.tmp / "out"
+        write_directions(out)
+        h = Harness(self)
+        self.assertTrue(h.run(make_cfg(out, stages=["untouched_off"], skip_parity=True)))
+        self.assertEqual(h.parity_calls, 0)
+        self.assertEqual(json.loads((out / "meta.json").read_text())["parity"],
+                         {"skipped": True, "code_hash": "code-1", "model": "test/model"})
+        out2 = self.tmp / "out2"
+        write_directions(out2)
+        self.assertTrue(h.run(make_cfg(out2, stages=["untouched_off"], engine="reference")))
+        self.assertEqual(h.parity_calls, 0)                                         # the reference is the reference
+        self.assertNotIn("parity", json.loads((out2 / "meta.json").read_text()))
+
+
+class ParityCheckTest(unittest.TestCase):
+    """grs.run.parity_check with the real engines on grs.engine.parity's tiny random Qwen3 (CPU)."""
+
+    def engines(self):
+        from grs.engine import get_engine
+        from grs.engine.parity import DEFAULTS, tiny_setup
+        model, facts, prompt, suffix = tiny_setup()
+        common = dict(sampling=DEFAULTS.sampling, read_layers=DEFAULTS.read_layers, steer_layer=DEFAULTS.steer_layer,
+                      gpu_frac=DEFAULTS.gpu_frac, ctx_cap=DEFAULTS.ctx_cap, **facts)
+        ref, fast = get_engine("reference"), get_engine("fast")
+        ref.setup(model, **common)
+        fast.setup(model, **common)
+        self.addCleanup(ref.detach)
+        self.addCleanup(fast.detach)
+        d = np.random.default_rng(3).normal(size=ref.hidden)
+        return fast, ref, prompt, suffix, d / np.linalg.norm(d)
+
+    def test_fast_matches_reference(self):
+        fast, ref, prompt, suffix, d = self.engines()
+        ok, m = grs_run.parity_check(fast, ref, prompt, suffix, d, 1.5, turns=(24, 12))
+        self.assertTrue(ok, m)
+        self.assertEqual((m["runs"], m["positions"]), (4, 4 * 36))
+        self.assertEqual({r["positions"] for r in m["rows"]}, {"turn1 before p0", "turn1 after p0", "turn2 (after tool)"})
+        self.assertEqual({r["run"] for r in m["rows"]}, {"none@prompt", "none@turn1", "d+4@prompt", "d+4@turn1"})
+        self.assertLess(m["lp"], 0.05)
+        self.assertEqual((fast.force, fast.record, ref.force, ref.record), ({}, False, {}, False))
+
+    def test_a_different_fast_engine_fails(self):
+        fast, ref, prompt, suffix, d = self.engines()
+        real = fast._forward
+
+        def perturbed(**kw):                                   # a fast engine whose numbers drift
+            out = real(**kw)
+            out.last_hidden_state = out.last_hidden_state * 1.5
+            return out
+        fast._forward = perturbed
+        ok, m = grs_run.parity_check(fast, ref, prompt, suffix, d, 1.5, turns=(24, 12))
+        self.assertFalse(ok)
+        self.assertGreater(m["lp"], 0.05)
 
 
 # ------------------------------------------------------------------ checkpoints and duplicate keys

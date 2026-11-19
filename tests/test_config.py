@@ -255,6 +255,7 @@ BAD_VALUES = {
     "rand_seed": [("2026", "rand_seed"), (2026.0, "rand_seed"), (None, "rand_seed"), (-1, "rand_seed")],
     "allow_version_change": [("yes", "allow_version_change"), (1, "allow_version_change"),
                              (None, "allow_version_change")],
+    "skip_parity": [("no", "skip_parity"), (0, "skip_parity"), (None, "skip_parity")],
     "tool_call_regex": [(5, "tool_call_regex"), (["<call>"], "tool_call_regex"), ("(", "tool_call_regex"),
                         ("", "tool_call_regex"), ("x*", "tool_call_regex")],
 }
@@ -336,6 +337,10 @@ class HashTest(unittest.TestCase):
     def test_hash_covers_engine(self):
         self.assertNotEqual(config_hash(load_config(V6B)), config_hash(load_config(V6B, engine="reference")))
         self.assertEqual(config_hash(load_config(V6B)), config_hash(load_config(V6B, engine="fast")))
+
+    def test_hash_ignores_skip_parity(self):
+        self.assertIs(load_config(V6B).skip_parity, False)
+        self.assertEqual(config_hash(load_config(V6B)), config_hash(load_config(V6B, skip_parity=True)))
 
     def test_hash_ignores_allow_version_change(self):
         # Permission to continue a folder made with other settings does not change the results.
