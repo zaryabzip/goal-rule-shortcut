@@ -10,10 +10,10 @@ bubblewrap, prints the user id and a raw check of user namespaces, unshare and b
 then runs:
   1. the unit tests with GRS_NO_LIVE_SANDBOX=1 (live bwrap tests skipped);
   2. grs.sandbox.startup_check() (the chosen mode and the probe), then the live sandbox tests (LiveSandboxTest).
-Kaggle has no /content and is not Colab, so the live tests exercise the allowlisted fallback mode. When bwrap itself
-cannot run in the container (the raw fallback-shaped check fails), the live results are printed and the kernel says
-"LIVE SANDBOX TESTS UNVERIFIED" without failing; when bwrap runs, a failed live test fails the kernel. The exit code is
-that of step 1 or a real live failure. The only output it drops is the Hub's unauthenticated-download notice (BOOT, by
+Kaggle is not a clean Colab host (/kaggle exists), so sandbox_mode auto selects the allowlisted fallback mode there.
+When bwrap itself cannot run in the container (the raw fallback-shaped check fails), the live results are printed and
+the kernel says "LIVE SANDBOX TESTS UNVERIFIED" without failing; when bwrap runs, a failed live test fails the kernel.
+The exit code is that of step 1 or a real live failure. The only output it drops is the Hub's unauthenticated-download notice (BOOT, by
 message). run_tests.py is generated at push time and ignored by git.
 """
 

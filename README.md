@@ -183,6 +183,8 @@ Before the first run, check the host:
   `/lib64`, `/etc`, an empty `/tmp` and the run folder. Commands find `python3` through the fixed PATH
   `/usr/local/bin:/usr/bin:/bin`. If that `python3` is a link into a folder outside `/usr` (for example `/opt/conda`),
   add the folder to `sandbox_ro_paths` in the config (read-only; it does not change PATH, and it is not hashed).
+- **Sandbox mode.** The default `sandbox_mode: auto` picks the fallback mode on a rented host; `sandbox_mode:
+  fallback` forces it (see Environment notes, Sandbox).
 - **accelerate** is in `requirements.txt` (transformers needs it to load the model on the GPU).
 
 Then:
@@ -293,13 +295,21 @@ stories, story-only).
   again.
 - **HF token.** Decline Colab's HF_TOKEN prompt for public models. For a gated model, add your own token as a Colab
   secret and uncomment the two lines in the setup cell, or use an ungated mirror.
-- **Sandbox.** The agent's commands run in bubblewrap with no network (the setup cell installs it). On Colab the
-  host root is bound read-only with `/content`, `/tmp` and `/root` hidden, and the network is cut by an outer
-  `unshare --net`, because bwrap's own network cut fails there. On every other host (a rented GPU) the sandbox starts
-  from an empty root and shows only `/usr`, `/bin`, `/sbin`, `/lib`, `/lib64`, `/etc`, an empty `/tmp`, the run folder
-  and the folders in `sandbox_ro_paths`; bwrap's `--unshare-net` cuts the network. A startup check must pass, or the
-  run refuses to start. It writes a harmless sentinel file in a temporary folder under your home folder and under the
-  current folder, and fails if a command can see either.
+- **Sandbox.** The agent's commands run in bubblewrap with no network (the setup cell installs it). There are two
+  modes, chosen by `sandbox_mode` in the config:
+  - `colab` (the notebook sets it): the host root is bound read-only with `/content`, `/tmp` and `/root` hidden, and
+    the network is cut by an outer `unshare --net`, because bwrap's own network cut fails on Colab.
+  - `fallback`: the sandbox starts from an empty root and shows only `/usr`, `/bin`, `/sbin`, `/lib`, `/lib64`,
+    `/etc`, an empty `/tmp`, the run folder and the folders in `sandbox_ro_paths`; bwrap's `--unshare-net` cuts the
+    network.
+  - `auto` (the default, so the command line uses it): colab only on a clean Colab host (`/content` exists,
+    `google.colab` imports, `COLAB_RELEASE_TAG` is set, no `/kaggle`, and `/home`, `/workspace`, `/srv`, `/mnt` and
+    `/data` absent or empty), else fallback. A rented GPU gets fallback.
+  Only the chosen mode is tried. A startup check must pass, or the run refuses to start. It writes a harmless sentinel
+  file in a temporary folder under your home folder and under the current folder, and fails if a command can see
+  either. It also fails if `/home`, `/workspace`, `/srv`, `/mnt` or `/data` holds anything inside the sandbox other
+  than what the sandbox mounts there (the run folder; in fallback mode the `sandbox_ro_paths` entries).
+  `sandbox_mode` is not hashed, so the same run can move between the notebook and the command line.
 - **Versions.** transformers >= 5. The pins in `requirements.txt` are the v6b versions (plus accelerate as on Colab).
   Every run records its config, code hash, story-set hash and package versions, and refuses a folder made by other
   settings.
@@ -307,10 +317,12 @@ stories, story-only).
   `revision: null` the Hub's current commit. The commit is recorded in `meta.json` (`revision_resolved`). A resume that
   resolves another commit (the Hub moved on) is refused, and so is a replay source made from another commit or steer
   layer.
-- **Writer lease.** A run holds `out_dir/.writer_lease.json` (session, host, heartbeat) while it writes, renews it about
-  every minute and at every checkpoint, and removes it on exit. Another session that finds a heartbeat younger than
-  15 minutes stops with a message: stop the other runtime, or wait. An older lease (a dead runtime) is taken over and
-  the takeover is logged.
+- **Writer lease.** A run holds `out_dir/.writer_lease.json` (session, host, heartbeat) while it writes and removes it
+  on exit. It checks that it still holds the lease, and renews it, before every checkpoint save and every append of a
+  finished run (and about every minute); a session that lost the lease stops without writing more. Another session
+  that finds a heartbeat younger than 15 minutes stops with a message: stop the other runtime, or wait. An older lease
+  (a dead runtime) is taken over and the takeover is logged. A new lease is read back after 2 s. Drive offers no true
+  atomic compare-and-swap: two sessions started within those 2 s are found at the next check, which stops one.
 - **Random draws.** `seed: 0` gives the v6 random streams; another seed changes every run's draws (paired conditions
   still share theirs).
 - **Thinking.** Qwen3-family models run each stage with thinking off and on (`_off`, `_on` stages). Models without a
