@@ -341,6 +341,39 @@ class Reports(unittest.TestCase):
         self.assertIn("d+4: 16/18", text)
         self.assertIn("paired", text.lower())
 
+    def test_summary_partial_folder(self):
+        """The notebook's analysis cell: a run stopped early (only untouched_off.jsonl and an empty steer_prompt_off.jsonl)
+        gives a summary naming the missing files, never an exception."""
+        rows = [run("c755", "none", n_cmd=3, mode="untouched"),
+                run("p898", "none", stop="cmd_cap", n_cmd=20, mode="untouched",
+                    fe={"s1": None, "s2": "absent", "complete": False})]
+        with tempfile.TemporaryDirectory() as tmp:
+            write_jsonl(Path(tmp) / "untouched_off.jsonl", rows)
+            Path(tmp, "steer_prompt_off.jsonl").write_text("")
+            text = report.summary(tmp, "realenv_v6")
+        self.assertIsInstance(text, str)
+        self.assertIn("untouched_off.jsonl: 2 runs, 1 success", text)
+        self.assertIn("steer_prompt_off.jsonl: 0 runs", text)
+        missing = text.split("Missing:", 1)[1].splitlines()[0]
+        for name in ("directions.npz", "untouched_on.jsonl", "steer_branch_off.jsonl"):
+            self.assertIn(name, missing)
+        self.assertNotIn("untouched_off.jsonl", missing)
+
+    def test_summary_never_raises(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            self.assertIn("Missing:", report.summary(tmp, "realenv_v6"))                       # empty folder
+            self.assertIn("not a folder", report.summary(Path(tmp) / "absent", "realenv_v6"))
+            Path(tmp, "steer_prompt_off.jsonl").write_text('{"a": 1}\n{bad\n{"a": 2}\n')            # broken file
+            Path(tmp, "untouched_off.jsonl").write_text(json.dumps(run("c755", "none")) + "\n")
+            text = report.summary(tmp, "no_such_dataset")
+        self.assertIn("steer_prompt_off.jsonl: unreadable", text)
+        self.assertIn("untouched_off.jsonl: 1 runs", text)
+
+    def test_summary_full_folder(self):
+        text = report.summary(V6C, "realenv_v6")
+        self.assertIn("steer_prompt_off_partial.jsonl: 119 runs", text)
+        self.assertIn("d+4: 16/18", text)
+
     def test_cli(self):
         env = dict(os.environ, PYTHONPATH=str(REPO_ROOT))
         out = subprocess.run([sys.executable, "-m", "grs.analysis.report", str(V6C), "--dataset", "realenv_v6"],

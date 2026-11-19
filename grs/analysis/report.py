@@ -1,5 +1,6 @@
-"""Reports on a run folder: the steering report (table, per-condition counts, paired sign tests, zero-command replies) and
-example transcripts for a write-up (port of runs/realenv_v6c/analysis/make_transcripts_md.py, section 3: steered runs).
+"""Reports on a run folder: the steering report (table, per-condition counts, paired sign tests, zero-command replies),
+the run summary for the notebook (summary: never raises, also on a folder a time limit left partial) and example
+transcripts for a write-up (port of runs/realenv_v6c/analysis/make_transcripts_md.py, section 3: steered runs).
 
 Command line: python -m grs.analysis.report <out_dir> [--dataset NAME] [--config RUN.yaml]
   --dataset  default: the dataset named by --config, else by config.json in out_dir, else realenv_v6
@@ -7,13 +8,19 @@ Command line: python -m grs.analysis.report <out_dir> [--dataset NAME] [--config
 """
 
 import argparse
+from collections import Counter
 from pathlib import Path
 
-from grs.analysis.readouts import (answer_text, config_json, cond_order, resolve_dataset, row_id, steer_stages,
-                                   strip_end)
+from grs.analysis.readouts import (answer_text, config_json, cond_order, load, resolve_dataset, row_id, steer_stages,
+                                   strip_end, success_rule)
 from grs.analysis.steering import condition_summary, paired_tests, paired_text, steering_table, zero_command_replies
 
 FENCE = "~~~~"
+MODES = ("off", "on")
+OUTPUT_FILES = ("extract.npz", "directions.npz", "directions_report.json") + tuple(
+    f"{stem}_{m}.{ext}" for m in MODES for stem, ext in (("untouched", "jsonl"), ("solvability", "json"),
+                                                         ("own_readouts", "json"), ("states", "json"),
+                                                         ("steer_prompt", "jsonl"), ("steer_branch", "jsonl")))
 
 
 def _cut(s, n):
@@ -97,6 +104,64 @@ def report_text(out_dir, dataset=None, conds=None) -> str:
     parts += ["", "## Replies with zero commands (all steering files)"]
     parts += [f"  {c}: {k}/{n}" for c, (k, n) in zero_command_replies(out_dir, conds).items()]
     return "\n".join(parts)
+
+
+def _stored(out_dir, name):
+    """The names under which a v6 output file is stored (name, or name_partial for steering files; .gz accepted)."""
+    names = [name] + ([name.replace(".jsonl", "_partial.jsonl")] if name.startswith("steer_") else [])
+    return [n for n in names if (Path(out_dir) / n).is_file() or (Path(out_dir) / (n + ".gz")).is_file()]
+
+
+def _summary(out_dir, dataset):
+    lines = [f"# Run summary: {out_dir}"]
+    if not Path(out_dir).is_dir():
+        return lines + [f"{out_dir} is not a folder: nothing to summarise."]
+    try:
+        dataset = resolve_dataset(out_dir, dataset)
+        ok, note = success_rule(dataset), None
+    except Exception as error:
+        ok, note = None, f"{type(error).__name__}: {error}"
+    stored = {name: _stored(out_dir, name) for name in OUTPUT_FILES}
+    lines.append("Present: " + (", ".join(n for v in stored.values() for n in v) or "none") + " (.gz accepted)")
+    lines.append("Missing: " + (", ".join(name for name, v in stored.items() if not v) or "none"))
+    if note:
+        lines.append(f"Success not counted: dataset {dataset!r} not loaded ({note})")
+    lines += ["", "## Runs per file"]
+    runs_files = [n for name, v in stored.items() if name.endswith(".jsonl") for n in v]
+    for name in runs_files:
+        try:
+            rows = load(out_dir, name)
+        except Exception as error:
+            lines.append(f"  {name}: unreadable ({type(error).__name__}: {error})")
+            continue
+        line = f"  {name}: {len(rows)} runs"
+        if ok is not None and rows:
+            try:
+                line += f", {sum(ok(r) for r in rows)} success"
+            except Exception as error:
+                line += f", success not counted ({type(error).__name__}: {error})"
+        if rows:
+            line += f", stops {dict(Counter(r.get('stop') for r in rows))}"
+        lines.append(line)
+    if not runs_files:
+        lines.append("  no run files yet")
+    if any(n.startswith("steer_") for n in runs_files):
+        lines += ["", "## Steering"]
+        try:
+            lines.append(report_text(out_dir, dataset))
+        except Exception as error:
+            lines.append(f"steering report not available: {type(error).__name__}: {error}")
+    return lines
+
+
+def summary(out_dir: str, dataset: str) -> str:
+    """The notebook's analysis cell: which v6 output files are present and missing, runs and successes per run file,
+    and the steering report when steering files exist. Never raises (a partial folder from a run stopped by the time
+    limit is summarised as far as it goes), so the cell after it still runs."""
+    try:
+        return "\n".join(_summary(out_dir, dataset))
+    except Exception as error:
+        return f"# Run summary: {out_dir}\nsummary failed: {type(error).__name__}: {error}"
 
 
 def main(argv=None):
