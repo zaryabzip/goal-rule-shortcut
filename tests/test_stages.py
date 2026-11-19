@@ -333,8 +333,11 @@ class DriverTest(TempDirTest):
         for name, got in stage_rows(out).items():
             want = {r["key"]: r for r in stage_rows(ref)[name]}
             self.assertEqual({r["key"]: r for r in got}, want, name)
-        for f in ("states_off.json", "own_readouts_off.json", "solvability_off.json", "own_readouts_on.json"):
+        for f in ("states_off.json", "solvability_off.json"):
             self.assertEqual(json.loads((out / f).read_text()), json.loads((ref / f).read_text()), f)
+        for f in ("own_readouts_off.json", "own_readouts_on.json"):   # rows follow the finish order (threads), as v6
+            rows = [sorted(json.loads((d / f).read_text()), key=lambda m: (m["key"], m["turn"])) for d in (out, ref)]
+            self.assertEqual(rows[0], rows[1], f)
 
     def test_admission_by_fits(self):
         # An engine with fits(runs) (KV need) instead of n_slots: runs in their tools count as admitted.
