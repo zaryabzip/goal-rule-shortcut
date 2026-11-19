@@ -2,7 +2,7 @@
 
 - Tool calls: pythonic calls inside <function_calls>...</function_calls>, one per line, e.g. bash(command="ls -la").
   The end of each block is found outside Python string literals and outside comments ("#" to the end of the line,
-  rule 4), so a literal </function_calls> in a string or a comment does not end it. Each closed block is parsed on
+  CR, LF or CRLF; rule 4), so a literal </function_calls> in a string or a comment does not end it. Each closed block is parsed on
   its own with ast as a module (string literals stay whole, even with U+2028 inside). Each statement must be
   bash(command="<string literal>"), else that call is None (malformed); a block that does not parse is [None]. An
   unclosed block is a malformed call (None); an empty block is malformed too.

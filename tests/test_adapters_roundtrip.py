@@ -26,7 +26,7 @@ TURNS = 200
 PIECES = ("<think>", "</think>", "<tool_call>", "</tool_call>", "<function_calls>", "</function_calls>",
           "</parameter>", "<parameter=command>", '"', "'", "\\", "\\n", "#", "\n", " ", "é", "日本",
           "\U0001f642", " ", "ls", "echo", "-la", "x=1", "|", ">", "$HOME", "{", "}", "(", ")")
-XML_LIMITS = ("</parameter>", "</tool_call>")
+XML_LIMITS = ("</parameter>", "</tool_call>")    # controller ruling (round 5): rule 3 wins, XML </tool_call> is malformed
 END_STRINGS = ("<|im_end|>", "<|endoftext|>", "<|eot_id|>", "<|eom_id|>", "<|end_of_text|>")
 
 # (adapter name, template family, model id, most calls per turn)

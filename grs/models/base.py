@@ -293,7 +293,7 @@ def _scan_call_body(text, i, close, strings):
 
     - json (Qwen JSON): a closing marker inside a JSON string does not count.
     - python (OLMo 3): nor inside a Python string literal, nor in a comment: outside strings, "#" starts a comment
-      that runs to the end of the line (rule 4).
+      that runs to the end of the line (rule 4); CR, LF and CRLF end a line, as in Python's tokenizer.
     - xml (Qwen XML, rule 3): a parameter body is raw text up to </parameter>. If </tool_call> comes before
       </parameter>, the call is broken and the block ends at that </tool_call>, so the next block is read on its own.
       Accepted limitation (XML calls have no escaping): a literal </parameter> in a command ends it early, and a
@@ -322,8 +322,8 @@ def _scan_call_body(text, i, close, strings):
             j = _skip_string(text, j, strings)
             continue
         elif strings == "python" and c == "#":
-            k = text.find("\n", j)
-            j = n if k < 0 else k
+            line_ends = [k for k in (text.find("\n", j), text.find("\r", j)) if k >= 0]
+            j = min(line_ends) if line_ends else n
             continue
         j += 1
     return n, n, "unclosed"

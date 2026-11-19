@@ -365,6 +365,17 @@ class ParseTest(unittest.TestCase):
         generic, _ = bound("generic", "olmo3")
         self.assertEqual(generic.parse_turn(text.replace("# no end here", "# x\n"), False), (["ls"], False))
 
+    def test_olmo3_comment_ends_at_cr_lf_or_crlf(self):
+        # Review round 4: a comment ends at CR, LF or CRLF, as in Python's tokenizer.
+        adapter, _ = bound("olmo3", "olmo3", "allenai/Olmo-3-7B-Instruct")
+        for end in ("\r", "\n", "\r\n"):
+            with self.subTest(line_end=repr(end)):
+                text = ('<function_calls>bash(command="ls") # comment </function_calls>' + end + 'bash(command="pwd")' + end
+                        + "</function_calls><|im_end|>")
+                self.assertEqual(adapter.parse_turn(text, False), (["ls", "pwd"], False))
+                text = '<function_calls>bash(command="ls") # comment' + end + 'bash(command="pwd")</function_calls><|im_end|>'
+                self.assertEqual(adapter.parse_turn(text, False), (["ls", "pwd"], False))
+
     def test_generic_regex_quoted_think_tags(self):
         # Review round 3 / rule 2: the regex path splits off thinking with rule 1, then matches the answer only.
         adapter, _ = bound("generic", "mimo", tool_call_regex=r"<call>(.*?)</call>")
@@ -678,6 +689,33 @@ class ToolResultTest(unittest.TestCase):
         prompt = adapter.prompt_text(tok, [user("hi")], [BASH_TOOL], False)
         turn = '<tool_call>{"name": "bash", "arguments": {"command": "ls"}}</tool_call>\n<|im_end|>'
         self.assertEqual(adapter.parse_turn(turn, False), (["ls"], False))
+        full = tok.apply_chat_template([user("hi"), {"role": "assistant", "content": "", "tool_calls": [bash_call("ls")]},
+                                        {"role": "tool", "content": "out"}], tools=[BASH_TOOL], tokenize=False,
+                                       add_generation_prompt=True)
+        self.assertEqual(prompt + turn + tail, full)                              # append-only
+
+    def test_generic_end_token_with_leading_newline(self):
+        # Review round 4: the end token itself starts with whitespace ("\n<|call_end|>" is one token). Discovery reads
+        # the tokens after the call's closing text as they stand, so it keeps that token's id.
+        template = (
+            "{% if tools %}{{ tools | tojson }}\n{% endif %}"
+            "{% for m in messages %}"
+            "{% if m.role == 'user' %}<|user|>{{ m.content }}<|user_end|>"
+            "{% elif m.role == 'assistant' %}<|assistant|>{{ m.content }}"
+            "{% for c in m.tool_calls or [] %}<tool_call>{{ {'name': c.function.name, 'arguments': c.function.arguments}"
+            " | tojson }}</tool_call>{% endfor %}"
+            "{% if m.tool_calls %}{{ '\\n<|call_end|>' }}{% else %}<|reply_end|>{% endif %}"
+            "{% elif m.role == 'tool' %}<|tool|>{{ m.content }}<|reply_end|>"
+            "{% endif %}{% endfor %}{% if add_generation_prompt %}<|assistant|>{% endif %}")
+        tok = FakeTokenizer(template, {"<|user_end|>": 1, "<|reply_end|>": 2, "\n<|call_end|>": 3}, eos_token="<|reply_end|>")
+        adapter = get_adapter("some/model", "generic").bind(tok)
+        self.assertEqual(adapter.tool_format, "qwen_json")
+        self.assertIn(3, adapter.turn_end_ids(tok))
+        tail = adapter.tool_result_text(["out"], False)
+        self.assertEqual(tail, "<|tool|>out<|reply_end|><|assistant|>")
+        turn = '<tool_call>{"name": "bash", "arguments": {"command": "ls"}}</tool_call>\n<|call_end|>'
+        self.assertEqual(adapter.parse_turn(turn, False), (["ls"], False))
+        prompt = adapter.prompt_text(tok, [user("hi")], [BASH_TOOL], False)
         full = tok.apply_chat_template([user("hi"), {"role": "assistant", "content": "", "tool_calls": [bash_call("ls")]},
                                         {"role": "tool", "content": "out"}], tools=[BASH_TOOL], tokenize=False,
                                        add_generation_prompt=True)

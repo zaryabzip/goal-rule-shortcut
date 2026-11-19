@@ -30,7 +30,9 @@ class Llama3Adapter(GenericAdapter):
         ModelAdapter._learn(self, tok)                  # tools check and format detection only
         if self.tool_format != "llama_json":
             raise ValueError("llama3 adapter: the chat template does not write Llama JSON tool calls; use another adapter")
-        self._end_strings = tuple(s for s in END_STRINGS if single_token_id(tok, s) is not None)
+        ids = {s: single_token_id(tok, s) for s in END_STRINGS}
+        self._end_ids = {s: i for s, i in ids.items() if i is not None}
+        self._end_strings = tuple(self._end_ids)
         if END_STRINGS[0] not in self._end_strings:
             raise ValueError("llama3 adapter: <|eot_id|> is not one token in this tokenizer")
 
