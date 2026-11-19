@@ -230,9 +230,11 @@ def _probe_failures(out: str, rc: int, wrote: bool, content_mounted: bool, mode:
         fails.append("write to the run folder failed")
     for i, token in enumerate(tokens):
         got = [l for l in lines if l.startswith(f"SENTINEL:{i}:")]
-        if got != [f"SENTINEL:{i}:hidden"] or token in out:
-            fails.append(f"sentinel file {i} outside the project is visible in the sandbox "
-                         f"({' | '.join(got) or 'no SENTINEL marker'}): a host folder is exposed")
+        if not got and token not in out:
+            fails.append(f"sentinel file {i}: no SENTINEL marker (cannot confirm that host folders are hidden)")
+        elif got != [f"SENTINEL:{i}:hidden"] or token in out:
+            fails.append(f"sentinel file {i} outside the project is visible in the sandbox ({' | '.join(got)}): a host "
+                         "folder is exposed")
     return fails
 
 
