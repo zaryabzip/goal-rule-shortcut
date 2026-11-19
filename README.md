@@ -4,22 +4,13 @@
 it does?** This repo holds the method, the code, the data and every result so far, packaged so you can rerun it on any
 tool-calling chat model.
 
-```mermaid
-flowchart LR
-    A["Written agent stories<br/>(crossed 2x2 cells)"] --> B["Hidden states<br/>at the decision token"]
-    B --> C["Directions d_W, d_R, d<br/>(difference of means)"]
-    C --> D["Readout on held-out<br/>tasks and domains"]
-    C --> E["The model's own runs<br/>in a sandbox"]
-    E --> F["Steering from the prompt<br/>or a natural state"]
-    F --> G["Analysis vs equal-size<br/>random and control pushes"]
-```
+<p align="center"><img src="docs/pipeline.svg" alt="Pipeline: written stories, hidden states, direction d, then readout, own agent runs, steering, and comparison with control pushes" width="900"></p>
 
-| | |
-|---|---|
-| **Model so far** | Qwen3-8B (layer 24 of 36) |
-| **Runs on** | Colab (one self-contained notebook) or any GPU box (command line) |
-| **Plug in** | a new model (adapter) or a new dataset (dataset interface); the environment stays the same |
-| **Full detail** | [AGENTS.md](AGENTS.md) (every format, stage and formula) and [RESULTS.md](RESULTS.md) (every number with its source) |
+- **Model so far:** Qwen3-8B (layer 24 of 36).
+- **Runs on:** Colab (one self-contained notebook) or any GPU box (command line).
+- **Plug in:** a new model (adapter) or a new dataset (dataset interface); the environment stays the same.
+- **Full detail:** [AGENTS.md](AGENTS.md) (every format, stage and formula) and [RESULTS.md](RESULTS.md) (every number
+  with its source).
 
 ---
 
