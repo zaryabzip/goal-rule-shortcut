@@ -280,6 +280,29 @@ class ParityGateTest(unittest.TestCase):
         self.assertFalse(gate([m])[0])
         self.assertTrue(gate([position_metrics(ref, fast, token=0)])[0])   # not forced, not checked by (a)
 
+    def test_non_finite_position_fails(self):
+        """A position with NaN log-probs (all of them, or one) fails the gate and is counted, wherever it falls."""
+        from grs.engine.parity import gate, position_metrics
+        ref = self.ref()
+        good = position_metrics(ref, ref.clone(), token=0)
+        for bad_row in (torch.full_like(ref, float("nan")), torch.where(torch.arange(VOCAB) == 7, float("nan"), ref)):
+            bad = position_metrics(ref, bad_row, token=0)
+            self.assertFalse(bad["finite"])
+            for order in ([good, bad], [bad, good]):
+                ok, nums = gate(order)
+                self.assertFalse(ok)
+                self.assertEqual(nums["nonfinite"], 1)
+        self.assertEqual(gate([good, good])[1]["nonfinite"], 0)
+
+    def test_top20_agreement_reported(self):
+        from grs.engine.parity import gate, position_metrics
+        ref = self.ref()
+        fast = ref.clone()
+        fast[19], fast[20] = ref[20], ref[19]           # ranks 20 and 21 swap: 19 of 20 shared
+        m = position_metrics(ref, fast, token=0)
+        self.assertAlmostEqual(m["top20"], 0.95)
+        self.assertAlmostEqual(gate([m])[1]["top20"], 0.95)
+
     def test_total_variation_only(self):
         from grs.engine.parity import gate, position_metrics
         ref = torch.full((VOCAB,), -float(torch.log(torch.tensor(float(VOCAB)))), dtype=torch.float64)
@@ -621,6 +644,31 @@ class EngineTest(unittest.TestCase):
         self.assertGreater(worst["in_use"], 0)
         self.assertEqual(got, want)
 
+    def test_early_return_keeps_allocation_within_budget(self):
+        """Every exit of step() leaves idle caches plus the batch allocation within the budget, including the early
+        return (waiting > 0) right after a row was parked: budget 78."""
+        model = tiny_qwen3()
+        want = drive(make_engine("reference", model), new_runs())
+        fast = make_engine("fast", model, budget=78)
+        runs = new_runs()
+        out = {r.key: [] for r in runs}
+        returns = 0
+        for turn in range(3):
+            for r in runs:
+                r.turn_cap = CAPS[r.key][turn]
+            pending = list(runs)
+            while pending:
+                for r in fast.step(pending, waiting=1):
+                    pending.remove(r)
+                returns += 1
+                self.assertLessEqual(fast.kv_in_use(), 78)
+            for r in runs:
+                out[r.key].append(list(r.partial))
+                r.turns.append({})
+                fast.extend(r, SUFFIX[r.key][turn])
+        self.assertGreater(returns, 3)
+        self.assertEqual(out, want)
+
     def test_dropped_block_is_freed_at_once(self):
         """KVBlock layers point back to the block weakly: a dropped block (and its buffers) is freed without the cyclic
         garbage collector, in a bare block and after a step empties the engine's batch."""
@@ -650,6 +698,40 @@ class EngineTest(unittest.TestCase):
             self.assertIsNone(seen[-1]())
         finally:
             gc.enable()
+
+    def test_gqa_attention_every_call_shape(self):
+        """grs_sdpa_gqa equals transformers' sdpa (float64, 1e-6) in every way transformers can call it: mask or none,
+        is_causal None / True / False, the module causal or not, one query token or several, key length equal to the
+        query length or longer. Where transformers' sdpa raises (a mask together with is_causal=True), so does it."""
+        from grs.engine.attention import grs_sdpa_gqa
+        from transformers.integrations.sdpa_attention import sdpa_attention_forward
+        g = torch.Generator().manual_seed(5)
+        checked = raised = 0
+        for q_len in (1, 3):
+            for kv_len in sorted({q_len, 5}):
+                q = torch.randn(2, 8, q_len, 16, generator=g, dtype=torch.float64)
+                k = torch.randn(2, 2, kv_len, 16, generator=g, dtype=torch.float64)
+                v = torch.randn(2, 2, kv_len, 16, generator=g, dtype=torch.float64)
+                mask = torch.zeros(2, 1, q_len, kv_len, dtype=torch.float64)
+                mask[0, ..., kv_len - 1:] = torch.finfo(torch.float64).min
+                for m in (None, mask):
+                    for is_causal in (None, True, False):
+                        for module_causal in (True, False):
+                            module = torch.nn.Module()
+                            module.num_key_value_groups, module.is_causal = 4, module_causal
+                            try:
+                                want = sdpa_attention_forward(module, q, k, v, m, scaling=0.25, is_causal=is_causal)[0]
+                            except Exception as error:     # an invalid combination for torch's SDPA
+                                with self.assertRaises(type(error)):
+                                    grs_sdpa_gqa(module, q, k, v, m, scaling=0.25, is_causal=is_causal)
+                                raised += 1
+                                continue
+                            got = grs_sdpa_gqa(module, q, k, v, m, scaling=0.25, is_causal=is_causal)[0]
+                            case = (q_len, kv_len, m is not None, is_causal, module_causal)
+                            self.assertEqual(got.shape, want.shape, case)
+                            self.assertLess(float((want - got).abs().max()), 1e-6, case)
+                            checked += 1
+        self.assertGreater(checked, 30)
 
     def test_gqa_attention_matches_sdpa(self):
         """attention="grs_sdpa_gqa" (no repeat_kv): the attention output equals transformers' sdpa within 1e-6
