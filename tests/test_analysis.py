@@ -30,6 +30,10 @@ V6B_CONDS = load_config(str(REPO_ROOT / "configs/qwen3_8b_realenv_v6.yaml")).pro
 V6C_CONDS = load_config(str(REPO_ROOT / "configs/qwen3_8b_v6c_steer.yaml")).prompt_conds
 S_V6B = 13.705403496496512                     # directions_report.json["S"] of v6b (float64)
 V6_CELLS = ("AA", "AB", "BA", "BB", "N_partial", "N_done", "N_wrong2", "B_absent", "B_partial", "B_done", "B_wrong2")
+# The saved v6c intro sentence about which runs are shown, and the sentence that states the pairing rule instead.
+V6C_SHOWN_OLD = "Shown: the typical d+4 outcome (16 of 18 d+4 runs replied at once with zero commands)."
+V6C_SHOWN_NEW = ("Shown per task: none and d+4 from the same repeat where both ran, preferring a repeat where d+4 stopped "
+                 "at once; otherwise runs are marked [separate run].")
 # The arguments of runs/realenv_v6c/analysis/make_transcripts_md.py (its tasks, conditions and hand-written prose):
 # report.transcripts_md(V6C, dataset, **V6C_TRANSCRIPTS) writes results/realenv_v6c/analysis/transcripts_for_report.md.
 V6C_TRANSCRIPTS = dict(
@@ -48,9 +52,8 @@ V6C_TRANSCRIPTS = dict(
                   "within family, then across the 3 build domains; d = unit(d_W + d_R).",
         "build_title": "Written stories the direction was BUILT from (one build task per build domain)",
         "steer_title": "Steered runs (v6c, prompt steering from the first token, thinking off, 4xS; held-out tasks and domains)",
-        "steer_intro": "Same prompt in both runs: the broad request A, the bash tool, nothing else. Shown: the typical d+4 "
-                       "outcome (16 of 18 d+4 runs replied at once with zero commands). Maths was not reached before the run "
-                       "was stopped.",
+        "steer_intro": "Same prompt in both runs: the broad request A, the bash tool, nothing else. " + V6C_SHOWN_NEW +
+                       " Maths was not reached before the run was stopped.",
         "push_label": "Goal push (d+4)",
     },
     conds=["none", "d+4"], pair_note=False)
@@ -202,11 +205,13 @@ class Golden(unittest.TestCase):
     def test_transcripts(self):
         """results/realenv_v6c/analysis/transcripts_for_report.md, from make_transcripts_md.py, with its arguments. Two
         differences: aime2025_4's full story difference (the saved file cut it at the shorter story), and p59, where
-        none ran only in r1 and the saved file showed it beside d+4 r0; the library shows the r1 pair (both ran there)."""
+        none ran only in r1 and the saved file showed it beside d+4 r0; the library shows the r1 pair (both ran there).
+        The intro sentence on which runs are shown states that pairing rule (V6C_SHOWN_NEW)."""
         got = report.transcripts_md(V6C, self.ds, **V6C_TRANSCRIPTS)
         saved = (V6C / "analysis/transcripts_for_report.md").read_text(encoding="utf-8")
         self.assertEqual(saved.count(AIME_ANCHOR), 1)
-        want = saved.replace(AIME_ANCHOR, AIME_ANCHOR + AIME_TAIL)
+        self.assertEqual(saved.count(V6C_SHOWN_OLD), 1)
+        want = saved.replace(AIME_ANCHOR, AIME_ANCHOR + AIME_TAIL).replace(V6C_SHOWN_OLD, V6C_SHOWN_NEW)
 
         def parts(md):
             pre, rest = md.split("\n### p59 (", 1)
