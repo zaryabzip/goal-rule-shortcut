@@ -22,6 +22,7 @@ A meta.json written by the v6 runner (memo, set_sha) is read as model Qwen/Qwen3
 
 import argparse
 import collections
+import contextlib
 import dataclasses
 import hashlib
 import io
@@ -210,13 +211,29 @@ PARITY_COMBOS = (("none", "prompt"), ("steer", "prompt"), ("none", "turn1"), ("s
 PARITY_MAX_PROMPTS = 4                                  # story-only datasets: up to this many story cells
 
 
+@contextlib.contextmanager
+def _single_run_oom(engine_name):
+    """An out-of-memory error inside a single-run parity call: the check cannot run (a clear RuntimeError)."""
+    try:
+        yield
+    except Exception as e:
+        if stage_mod.is_oom(e):
+            raise RuntimeError(f"startup parity could not run: the {engine_name} engine ran out of memory with a single "
+                               f"run ({type(e).__name__}: {str(e)[:200]}). Free GPU memory, or set skip_parity: true "
+                               "to start without the check") from e
+        raise
+
+
 def parity_check(fast, ref, prompts, suffix, d, S, think="off", turns=PARITY_TURNS, dose=PARITY_DOSE):
     """Fixed-token comparison of the fast engine with the reference engine (both set up on one model), built from
     grs.engine.parity (RefRecorder, FastComparer, drive, compare, gate). On each prompt (one or more), four
-    teacher-forced runs cover {none, d+<dose>} x {steered from the last prompt token, steered from inside turn 1
+    teacher-forced comparisons cover {none, d+<dose>} x {steered from the last prompt token, steered from inside turn 1
     (positions before and after p0)}. Per prompt, the turn scripts are sampled once by the reference (unsteered, full
-    length) and a tool result goes between the turns. Every generated position's log-probs are compared; the verdict is
-    grs.engine.parity.gate (its limits) over all of them. Returns (passed, metrics)."""
+    length) and a tool result goes between the turns. Each comparison is its own single-run call on each engine (one
+    prompt, one condition), so no batch can shrink on an out-of-memory retry under the recording callback; an
+    out-of-memory error with that one run raises RuntimeError (parity could not run). Every generated position's
+    log-probs are compared; the verdict is grs.engine.parity.gate (its limits) over all of them. Returns (passed,
+    metrics)."""
     from grs.engine import RunState
     from grs.engine.parity import FastComparer, RefRecorder, compare, drive, gate
     if not prompts:
@@ -229,13 +246,14 @@ def parity_check(fast, ref, prompts, suffix, d, S, think="off", turns=PARITY_TUR
         end_ids, ref.end_ids = ref.end_ids, set()       # full-length scripts: end tokens do not stop them here
         scripts = []
         try:
-            for n in turns:
-                probe.turn_cap = n
-                while len(probe.partial) < n:
-                    ref.step([probe])
-                scripts.append(list(probe.partial))
-                probe.turns.append({})
-                ref.extend(probe, suffix)
+            with _single_run_oom("reference"):
+                for n in turns:
+                    probe.turn_cap = n
+                    while len(probe.partial) < n:
+                        ref.step([probe])
+                    scripts.append(list(probe.partial))
+                    probe.turns.append({})
+                    ref.extend(probe, suffix)
         finally:
             ref.end_ids = end_ids
         for script in scripts:                          # an end token mid-script would end the turn early
@@ -243,32 +261,32 @@ def parity_check(fast, ref, prompts, suffix, d, S, think="off", turns=PARITY_TUR
                 if t in ref.end_ids:
                     script[k] = script[k - 1] if k else prompt[-1]
         p0_inside = len(prompt) + min(40, len(scripts[0]) // 2)
-        combos = PARITY_COMBOS
+        for c, where in PARITY_COMBOS:
+            steered = c == "steer"
 
-        def runs():
-            return [RunState(key=f"p{i}:{cond if c == 'steer' else 'none'}@{where}", pair=f"parity|{i}", task="parity",
-                             think=think, cond=cond if c == "steer" else "none", vec=vec if c == "steer" else None,
-                             ids=list(prompt),
-                             p0=(len(prompt) - 1 if where == "prompt" else p0_inside) if c == "steer" else 0)
-                    for c, where in combos]
-        rec, runs_ref = RefRecorder(), runs()
-        ref.record = rec
-        try:
-            drive(ref, runs_ref, scripts, suffix)
-        finally:
-            ref.record, ref.force = False, {}
-        comparer, runs_fast = FastComparer(rec, scripts), runs()
-        fast.record = comparer
-        try:
-            drive(fast, runs_fast, scripts, suffix)
-        finally:
-            fast.record, fast.force = False, {}
-            for r in runs_fast:
-                fast.release(r)
-        group_rows, group_every = compare(comparer, len(prompt), runs_ref)
-        rows += group_rows
-        every += group_every
-        n_runs += len(runs_ref)
+            def one():
+                return RunState(key=f"p{i}:{cond if steered else 'none'}@{where}", pair=f"parity|{i}", task="parity",
+                                think=think, cond=cond if steered else "none", vec=vec if steered else None,
+                                ids=list(prompt), p0=(len(prompt) - 1 if where == "prompt" else p0_inside) if steered else 0)
+            run_ref, run_fast, rec = one(), one(), RefRecorder()
+            ref.record = rec
+            try:
+                with _single_run_oom("reference"):
+                    drive(ref, [run_ref], scripts, suffix)
+            finally:
+                ref.record, ref.force = False, {}
+            comparer = FastComparer(rec, scripts)
+            fast.record = comparer
+            try:
+                with _single_run_oom("fast"):
+                    drive(fast, [run_fast], scripts, suffix)
+            finally:
+                fast.record, fast.force = False, {}
+                fast.release(run_fast)
+            one_rows, one_every = compare(comparer, len(prompt), [run_ref])
+            rows += one_rows
+            every += one_every
+            n_runs += 1
     ok, nums = gate(every)
     metrics = dict(nums, positions=len(every), runs=n_runs, prompts=len(prompts),
                    prompt_tokens=[len(p) for p in prompts], turns=list(turns),

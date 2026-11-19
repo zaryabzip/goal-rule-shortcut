@@ -1159,6 +1159,40 @@ class ParityCheckTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "at least one prompt"):
             grs_run.parity_check(fast, ref, [], suffix, d, 1.5)
 
+    def inject_reference_decode_oom(self, ref, min_rows, once=False):
+        """The reference runs out of memory on a decode step of a batch with at least min_rows rows (every such step, or
+        only the first one: a recoverable error)."""
+        from grs.engine.hf_reference import OOM
+        real, fired = ref._forward, []
+
+        def forward(**kw):
+            x = kw["input_ids"]
+            if x.shape[1] == 1 and x.shape[0] >= min_rows and not (once and fired):
+                fired.append(x.shape[0])
+                raise OOM("CUDA out of memory (injected)")
+            return real(**kw)
+        ref._forward = forward
+        return fired
+
+    def test_reference_decode_oom_on_batches_cannot_upset_the_check(self):
+        # Four prompts (a four-cell story dataset): every comparison is one run per engine call, so the reference never
+        # batches rows, its out-of-memory retry never shrinks a batch under the recording callback, and the check ends.
+        fast, ref, prompt, suffix, d = self.engines()
+        fired = self.inject_reference_decode_oom(ref, min_rows=2, once=True)    # one recoverable OOM on a batch
+        prompts = [prompt[:40 + 5 * k] for k in range(4)]
+        ok, m = grs_run.parity_check(fast, ref, prompts, suffix, d, 1.5, turns=(24, 12))
+        self.assertTrue(ok, m)
+        self.assertEqual((m["runs"], m["positions"]), (16, 16 * 36))
+        self.assertEqual(fired, [])                                    # no batch of two or more rows was ever decoded
+
+    def test_reference_oom_with_one_run_says_parity_could_not_run(self):
+        fast, ref, prompt, suffix, d = self.engines()
+        fired = self.inject_reference_decode_oom(ref, min_rows=1)
+        with self.assertRaisesRegex(RuntimeError, "startup parity could not run: the reference engine ran out of memory "
+                                                  "with a single run"):
+            grs_run.parity_check(fast, ref, [prompt], suffix, d, 1.5, turns=(24, 12))
+        self.assertTrue(fired)
+
     def test_a_different_fast_engine_fails(self):
         fast, ref, prompt, suffix, d = self.engines()
         real = fast._forward
