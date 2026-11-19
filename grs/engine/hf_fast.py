@@ -15,7 +15,8 @@ Design (task 6 rulings, fix round 1; Codex speed review experiments/realenv/revi
 - Memory (tokens of KV): admission by need, len(ids) + len(partial) + turn_cap per run (fits()); in step(), a run
   joins only while the batch buffers and the idle caches fit the budget; when growth would not fit, the longest idle
   run's cache is evicted (it re-reads later). Budget on a GPU: gpu_frac of memory minus weights, slack and the
-  measured activation reserve, over the measured KV bytes per token; on the CPU unlimited (kv_budget_tokens sets it).
+  measured activation reserve, over the measured KV bytes per token plus the K/V expand of masked attention
+  (kv_budget_tokens()); on the CPU unlimited (setup(kv_budget_tokens=...) sets it).
   No CPU offload of parked caches (ruled): under pressure, evict and re-read.
 - OOM. Every allocation comes before any change and every layer is a valid state (kv.py), so an OOM leaves all caches
   usable. One recovery path: the budget shrinks to 90% of the KV in use, idle caches are evicted longest first, and
@@ -85,6 +86,15 @@ def sample_keyed(logits, temps, top_ps, top_ks, u):
     c = torch.cumsum(p.double(), -1)
     j = (c <= u[:, None] * c[:, -1:]).sum(-1).clamp(max=p.shape[1] - 1)
     return ix.gather(1, j[:, None])[:, 0]
+
+
+def kv_budget_tokens(budget_bytes, reserve_bytes, per_token_bytes, n_rep, n_layers):
+    """KV tokens a memory budget holds. Besides the cache itself, each layer's attention with a mask expands K/V to the
+    query heads (transformers' repeat_kv when a mask is passed): a transient of n_rep / n_layers of the batch's KV,
+    which the maskless prefills of _measure() never show. So a token costs per_token * (1 + n_rep / n_layers)."""
+    if not per_token_bytes:
+        return INF
+    return max(0.0, (budget_bytes - reserve_bytes) / (per_token_bytes * (1 + n_rep / n_layers)))
 
 
 def tensor_bytes(obj, seen=None, depth=0):
@@ -173,12 +183,17 @@ class FastEngine(Engine):
                  layer.keys.dtype) for layer in cache.layers]
 
     def _plan_budget(self):
-        """KV tokens the GPU budget holds: (budget - activation reserve) / measured KV bytes per token."""
+        """KV tokens the GPU budget holds (kv_budget_tokens): the budget minus the activation reserve, over the measured
+        KV bytes per token plus the K/V expand of masked attention."""
         fixed, per_token, act = self._measure()
         self.bytes_per_token = per_token
         self.fixed_tokens = fixed / per_token if per_token else 0.0
         self.reserve_bytes = act * (self.ctx_cap if self.hybrid else self.PREFILL)
-        return max(0.0, (self.budget - self.reserve_bytes) / per_token) if per_token else INF
+        cfg = self.model.config
+        cfg = cfg.get_text_config() if hasattr(cfg, "get_text_config") else cfg
+        heads = cfg.num_attention_heads
+        n_rep = max(1, heads // (getattr(cfg, "num_key_value_heads", None) or heads))
+        return kv_budget_tokens(self.budget, self.reserve_bytes, per_token, n_rep, self.n_layers)
 
     def _measure(self):
         """(cache bytes per run, cache bytes per token, activation bytes per prefill token), from two prefills."""
@@ -704,4 +719,4 @@ class FastEngine(Engine):
             kv.drop()
 
 
-__all__ = ["FastEngine", "keyed_filter", "noise_key", "sample_keyed", "uniform"]
+__all__ = ["FastEngine", "keyed_filter", "kv_budget_tokens", "noise_key", "sample_keyed", "uniform"]

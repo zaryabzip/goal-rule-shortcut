@@ -364,6 +364,19 @@ class EngineTest(unittest.TestCase):
             r.turn_cap = 12
         self.assertFalse(fast.fits(long_runs))
 
+    def test_budget_counts_kv_expand(self):
+        """The GPU budget in tokens counts masked attention's K/V expand: Qwen3-8B (36 layers, 32 query / 8 KV heads)
+        pays 1 + 4/36 of the cache bytes per token."""
+        from grs.engine.hf_fast import kv_budget_tokens
+        per_token = 2 * 36 * 8 * 128 * 2                # bytes of KV per token, Qwen3-8B in bf16
+        got = kv_budget_tokens(60e9, 1e9, per_token, n_rep=4, n_layers=36)
+        self.assertAlmostEqual(got, 59e9 / (per_token * (1 + 4 / 36)))
+        self.assertEqual(kv_budget_tokens(1e9, 2e9, per_token, 4, 36), 0.0)
+        self.assertEqual(kv_budget_tokens(1e9, 0, 0, 4, 36), float("inf"))
+        fast = make_engine("fast", tiny_qwen3())        # _plan_budget's config reading (GPU-only path), mocked memory
+        fast.budget, fast._measure = 1e6, lambda: (0.0, 100.0, 10.0)
+        self.assertAlmostEqual(fast._plan_budget(), kv_budget_tokens(1e6, 10.0 * fast.PREFILL, 100.0, 2, 2))
+
     def test_budget_evicts_longest_idle(self):
         """When growth would not fit, the longest idle run's cache is evicted (cache only); it re-reads later and its
         tokens do not change."""
