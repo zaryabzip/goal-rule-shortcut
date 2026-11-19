@@ -349,8 +349,8 @@ class Harness:
         self.parity_calls += 1
         return self.parity_ok, dict(lp=0.001 if self.parity_ok else 0.9, positions=4, fake=True)
 
-    def fake_startup_check(self, ro_paths=()):
-        self.ro_paths = list(ro_paths)
+    def fake_startup_check(self, ro_paths=(), mode="auto"):
+        self.ro_paths, self.sandbox_mode = list(ro_paths), mode
         return "probe ok", "fake"
 
     def make_engine(self, name):
@@ -1793,10 +1793,12 @@ class MetaTest(TempDirTest):
         out = self.tmp / "out"
         write_directions(out)
         h = Harness(self)
-        self.assertTrue(h.run(make_cfg(out, stages=["untouched_off"], sandbox_ro_paths=["/opt/conda"])))
+        self.assertTrue(h.run(make_cfg(out, stages=["untouched_off"], sandbox_ro_paths=["/opt/conda"],
+                                       sandbox_mode="fallback")))
         meta = json.loads((out / "meta.json").read_text())
         self.assertEqual((meta["revision_resolved"], meta["n_layers"], meta["steer_layer_resolved"]), (FAKE_SHA, 36, 24))
         self.assertEqual(h.ro_paths, ["/opt/conda"])                          # the sandbox gets sandbox_ro_paths
+        self.assertEqual(h.sandbox_mode, "fallback")                           # and sandbox_mode
 
     def test_resume_refuses_another_commit(self):
         out = self.tmp / "out"

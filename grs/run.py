@@ -7,10 +7,10 @@ The notebook calls run(cfg, code_hash=CODE_HASH). Order of work:
      lease of another session is refused, a stale one taken over; renewed at every phase, before each stage and at
      every checkpoint; released on exit); the version guard (an out_dir whose meta.json has another config_hash,
      code_hash or set_hash is refused unless allow_version_change)
-  2. the sandbox check (grs.sandbox.startup_check with cfg.sandbox_ro_paths), then the model through the engine named
-     by cfg.engine: the engine resolves one commit sha (the pinned revision, or the Hub's current commit for revision
-     null) and loads tokenizer and weights at it. A folder whose meta.json records another resolved sha is refused
-     unless allow_version_change
+  2. the sandbox check (grs.sandbox.startup_check with cfg.sandbox_ro_paths and cfg.sandbox_mode), then the model
+     through the engine named by cfg.engine: the engine resolves one commit sha (the pinned revision, or the Hub's
+     current commit for revision null) and loads tokenizer and weights at it. A folder whose meta.json records another
+     resolved sha is refused unless allow_version_change
   3. replay (source_dir): the source is checked (same model id, same resolved commit sha (or pinned revision), same
      resolved steer layer, same set_hash; another code_hash is fine; the untouched runs are exactly the planned keys),
      then its directions and untouched runs are published into out_dir with source.json (prepare_replay); .jsonl.gz and
@@ -484,7 +484,7 @@ def run(cfg, code_hash=None) -> bool:
         replay = bool(cfg.source_dir)
         held = [t.id for t in dataset.tasks() if t.split != "build"]
 
-        probe, mode = sandbox.startup_check(cfg.sandbox_ro_paths)
+        probe, mode = sandbox.startup_check(cfg.sandbox_ro_paths, cfg.sandbox_mode)
         log("sandbox ok, network cut by mode", mode)
         lease.refresh()
         eng = engines.get_engine(cfg.engine)

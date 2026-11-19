@@ -1,8 +1,9 @@
 """Colab notebook generator: one self-contained notebook per run config (code, datasets and settings embedded).
 
 make_notebook(cfg_path, out, **overrides) writes seven cells: (1) summary, (2) setup (Drive, bubblewrap, version checks,
-GPU), (3) the grs package as a base64 gzip tar, unpacked to /content/grs_pkg, (4) settings (the config as YAML; do not
-edit), (5) run, (6) analysis summary, (7) zip of the output folder to Drive. Colab needs no repo access.
+GPU), (3) the grs package as a base64 gzip tar, unpacked to /content/grs_pkg, (4) settings (the config as YAML, with
+sandbox_mode: colab; do not edit), (5) run, (6) analysis summary, (7) zip of the output folder to Drive. Colab needs no
+repo access.
 
 The config file name and override values appear only in the markdown summary, as escaped code spans. Code cells hold
 fixed text plus repr() literals, so no config value can become code.
@@ -279,6 +280,7 @@ print('saved MyDrive/' + name + '.zip')
 def build_notebook(cfg_path: str, **overrides) -> tuple[dict, str]:
     """The notebook (as a dict) and its code_hash. Overrides use RunConfig field names; bad values: ValueError."""
     cfg = load_config(cfg_path, **_with_defaults(cfg_path, overrides))
+    cfg = dataclasses.replace(cfg, sandbox_mode="colab")   # the notebook runs on Colab: the colab sandbox, forced
     check_out_dir(cfg.out_dir)                          # the config keeps out_dir exactly as given
     set_hash = load_dataset(cfg.dataset).set_hash()     # unknown dataset: ValueError
     tar = package_tar()

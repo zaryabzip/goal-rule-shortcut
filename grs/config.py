@@ -16,7 +16,7 @@ from typing import get_args, get_origin
 import yaml
 
 from grs.models.base import compile_tool_call_regex
-from grs.sandbox import check_ro_paths
+from grs.sandbox import SANDBOX_MODES, check_ro_paths
 
 DEFAULT_DOSE = 2.0                                      # steering size in units of S when a condition gives none (v6)
 MODES = {"off", "on"}                                   # thinking modes
@@ -24,10 +24,10 @@ STEER_TASKS = {"solved", "all"}                         # solved = held-out task
 STATE_PER = {"task", "run"}                             # first state per task and kind, or one per untouched run
 ENGINES = {"fast", "reference"}                         # grs.engine.get_engine names
 READ_POINTS = ("decision", "evidence", "prebranch")    # as grs.datasets.base.READ_POINTS
-HASH_EXCLUDED = ("out_dir", "run_hours", "allow_version_change", "skip_parity", "sandbox_ro_paths")   # where output
-                                                        # goes, how long a session runs, permission to continue a folder
+HASH_EXCLUDED = ("out_dir", "run_hours", "allow_version_change", "skip_parity", "sandbox_ro_paths",  # where output
+                 "sandbox_mode")                        # goes, how long a session runs, permission to continue a folder
                                                         # made with other settings, skipping the startup parity check,
-                                                        # and host folders the sandbox may read
+                                                        # host folders the sandbox may read, and the sandbox mode
 
 _COND = re.compile(r"([A-Za-z0-9_]+)([+-])(\d+(?:\.\d+)?)?")
 
@@ -131,6 +131,9 @@ class RunConfig:
     skip_parity: bool = False                           # skip the fast-vs-reference check at startup (not hashed)
     sandbox_ro_paths: list[str] = field(default_factory=list)   # host folders the fallback sandbox binds read-only,
                                                         # e.g. a Python outside /usr (not hashed)
+    sandbox_mode: str = "auto"                          # "auto" (colab only on a clean Colab host, else fallback),
+                                                        # "colab" or "fallback" (forced); the notebook sets colab (not
+                                                        # hashed)
 
     def __post_init__(self):
         for f in dataclasses.fields(self):              # type of every field; floats made float (same value, same hash)
@@ -152,6 +155,8 @@ class RunConfig:
             raise ValueError(f"read_points {self.read_points}: each must be one of {list(READ_POINTS)}, and 'decision' must "
                              "be there (directions are built and the tool-call log-odds read at the decision token)")
         check_ro_paths(self.sandbox_ro_paths)
+        if self.sandbox_mode not in SANDBOX_MODES:
+            raise ValueError(f"sandbox_mode must be one of {list(SANDBOX_MODES)}, not {self.sandbox_mode!r}")
         if self.tool_call_regex is not None:
             compile_tool_call_regex(self.tool_call_regex)   # non-empty, valid, cannot match empty text
         if self.steer_tasks not in STEER_TASKS:
@@ -190,10 +195,10 @@ def load_config(path: str, **overrides) -> RunConfig:
 def config_hash(cfg: RunConfig) -> str:
     """sha256 hex of the canonical JSON of the config (sorted keys, no spaces).
 
-    Covers every field except out_dir, run_hours, allow_version_change, skip_parity and sandbox_ro_paths: where output
-    goes, how long a session runs, the permission to continue a folder made with other settings, skipping the startup
-    check and the host folders the sandbox may read do not change results, so a run can move folders or hosts, or
-    continue in a session of another length, and keep its hash. engine is covered (the two engines draw different
+    Covers every field except out_dir, run_hours, allow_version_change, skip_parity, sandbox_ro_paths and sandbox_mode:
+    where output goes, how long a session runs, the permission to continue a folder made with other settings, skipping
+    the startup check, the host folders the sandbox may read and the sandbox mode do not change results, so a run can
+    move folders or hosts (notebook or command line), or continue in a session of another length, and keep its hash. engine is covered (the two engines draw different
     random numbers), and so is seed.
     """
     data = dataclasses.asdict(cfg)

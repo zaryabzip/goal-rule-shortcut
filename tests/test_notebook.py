@@ -248,6 +248,8 @@ class SettingsTest(unittest.TestCase):
             want = load_config(path)
             self.assertEqual(config_hash(cfg), config_hash(want), name)
             self.assertEqual(cfg.out_dir, want.out_dir)
+            self.assertEqual((want.sandbox_mode, cfg.sandbox_mode), ("auto", "colab"))   # the notebook forces colab
+            self.assertIn("sandbox_mode: colab", sources(nb)[3])
             self.assertIn("do not edit; regenerate the notebook instead", sources(nb)[3])
 
     def test_override_model(self):

@@ -261,6 +261,7 @@ BAD_VALUES = {
     "skip_parity": [("no", "skip_parity"), (0, "skip_parity"), (None, "skip_parity")],
     "sandbox_ro_paths": [("/opt/conda", "sandbox_ro_paths"), (["/"], "sandbox_ro_paths"),
                          (["opt/conda"], "sandbox_ro_paths"), (["/tmp/venv"], "sandbox_ro_paths"), ([3], "sandbox_ro_paths")],
+    "sandbox_mode": [("colab ", "sandbox_mode"), ("Colab", "sandbox_mode"), (None, "sandbox_mode"), (1, "sandbox_mode")],
     "tool_call_regex": [(5, "tool_call_regex"), (["<call>"], "tool_call_regex"), ("(", "tool_call_regex"),
                         ("", "tool_call_regex"), ("x*", "tool_call_regex")],
 }
@@ -331,6 +332,12 @@ class HashTest(unittest.TestCase):
         # host plumbing, like out_dir: a run keeps its hash when it moves to a host whose Python lives elsewhere
         self.assertEqual(config_hash(load_config(V6B)), config_hash(load_config(V6B, sandbox_ro_paths=["/opt/conda"])))
         self.assertEqual(load_config(V6B).sandbox_ro_paths, [])
+
+    def test_hash_ignores_sandbox_mode(self):
+        # the notebook forces colab, the command line keeps auto: the same run keeps its hash on either
+        self.assertEqual(load_config(V6B).sandbox_mode, "auto")
+        for mode in ("colab", "fallback"):
+            self.assertEqual(config_hash(load_config(V6B)), config_hash(load_config(V6B, sandbox_mode=mode)))
 
     def test_read_points_any_order_with_decision(self):
         self.assertEqual(load_config(V6B, read_points=["evidence", "decision"]).read_points, ["evidence", "decision"])
