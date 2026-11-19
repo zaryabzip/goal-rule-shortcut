@@ -165,7 +165,8 @@ class ParseTest(unittest.TestCase):
                 with self.subTest(family=family, n=len(calls)):
                     msgs = [user("go"), {"role": "assistant", "content": "", "tool_calls": [bash_call(c) for c in calls]}]
                     text = tok.apply_chat_template(msgs, tools=[BASH_TOOL], tokenize=False, enable_thinking=False)
-                    turn = text[text.index("<tool_call>"):text.rindex("<|im_end|>") + len("<|im_end|>")]
+                    start = text.index("<tool_call>", text.rindex("<|im_start|>assistant"))    # after the header
+                    turn = text[start:text.rindex("<|im_end|>") + len("<|im_end|>")]
                     self.assertIn("<function=bash>", turn)
                     self.assertEqual(adapter.parse_turn(turn, False), (calls, False))
                     self.assertEqual(adapter.parse_turn("<think>\nplan\n</think>\n\n" + turn, True), (calls, False))
@@ -199,29 +200,61 @@ class ParseTest(unittest.TestCase):
         self.assertEqual(adapter.parse_turn(call + "<|im_end|>", False), (["ls"], False))
         self.assertEqual(adapter.parse_turn("<think>\nstill thinking", False), ([], False))      # cut by the cap
 
-    def test_mimo_reopened_think_is_malformed(self):
-        # The answer is the text after the last </think>; a <think> reopened after it and left open is malformed.
+    def test_mimo_answer_starts_after_first_think_close(self):
+        # Rule 1: thinking ends at the first </think>; everything after it is answer, a later <think> included.
         adapter, _ = bound("qwen3", "mimo", "XiaomiMiMo/MiMo-7B-RL")
         call = '<tool_call>\n{"name": "bash", "arguments": {"command": "ls"}}\n</tool_call>'
-        self.assertEqual(adapter.parse_turn("<think>\na\n</think>\n\nok\n<think>\n" + call + "<|im_end|>", False), ([], True))
+        self.assertEqual(adapter.parse_turn("<think>\na\n</think>\n\nok\n<think>\n" + call + "<|im_end|>", False),
+                         (["ls"], False))
         self.assertEqual(adapter.parse_turn("<think>\na\n</think>\n\n" + call + "\n<think>\nmore<|im_end|>", False),
-                         (["ls"], True))                    # the call before the reopened thinking is answer
+                         (["ls"], False))
         self.assertEqual(adapter.parse_turn("<think>\na\n</think>\n<think>\nb\n</think>\n\n" + call + "<|im_end|>", False),
-                         (["ls"], False))                   # two closed blocks: answer after the last one
+                         (["ls"], False))
         self.assertEqual(adapter.parse_turn("<think>\na\n</think>\n\nok\n<think>\nmore", False), ([], False))   # cut
+        self.assertEqual(adapter.parse_turn("  \n<think>\n" + call + "<|im_end|>", False), ([], True))  # leading space
 
-    def test_mimo_quoted_think_close_does_not_end_reopened_thinking(self):
+    def test_quoted_think_close_inside_thinking_ends_it(self):
+        # Accepted limitation (rule 1): a literal </think> inside thinking ends the thinking there, even in a quote.
         adapter, _ = bound("qwen3", "mimo", "XiaomiMiMo/MiMo-7B-RL")
 
         def call(command):
             return "<tool_call>\n" + json.dumps({"name": "bash", "arguments": {"command": command}}) + "\n</tool_call>"
 
         text = "<think>\na\n</think>\n\nok\n<think>\n" + call("echo '</think>'") + "\n" + call("ls") + "<|im_end|>"
-        self.assertEqual(adapter.parse_turn(text, False), ([], True))
+        self.assertEqual(adapter.parse_turn(text, False), (["echo '</think>'", "ls"], False))
         text = "<think>\n" + call("echo '</think>'") + "\n" + call("ls") + "<|im_end|>"
-        self.assertEqual(adapter.parse_turn(text, False), ([], True))
+        self.assertEqual(adapter.parse_turn(text, False), (["ls"], False))
         text = "<think>\nplan\n</think>\n\n" + call("echo '</tool_call>' </think>") + "<|im_end|>"
         self.assertEqual(adapter.parse_turn(text, False), (["echo '</tool_call>' </think>"], False))
+
+    def test_mimo_quoted_tool_call_mention_in_thinking(self):
+        # Review round 3: tags inside thinking are ignored; only the first </think> matters.
+        adapter, _ = bound("qwen3", "mimo", "XiaomiMiMo/MiMo-7B-RL")
+        call = '<tool_call>{"name": "bash", "arguments": {"command": "ls"}}</tool_call>'
+        text = '<think>I will use the "<tool_call>" tag.</think>\n' + call + "<|im_end|>"
+        self.assertEqual(adapter.parse_turn(text, False), (["ls"], False))
+        text = "<think>Draft: <function_calls>bash(command=\"x\n<tool_call>{\"a\": \"</think>\n" + call + "<|im_end|>"
+        self.assertEqual(adapter.parse_turn(text, False), (["ls"], False))
+
+    def test_qwen_xml_missing_parameter_end_is_malformed(self):
+        # Review round 3 / rule 3: </tool_call> before </parameter> makes that call malformed; the next block is
+        # parsed on its own.
+        adapter, _ = bound("qwen3", "qwen3_5", "Qwen/Qwen3.5-9B")
+        text = ("<tool_call><function=bash><parameter=command>pwd</function></tool_call>"
+                "<tool_call><function=bash><parameter=command>ls</parameter></function></tool_call><|im_end|>")
+        self.assertEqual(adapter.parse_turn(text, False), ([None, "ls"], True))
+        generic, _ = bound("generic", "qwen3_5")
+        self.assertEqual(generic.parse_turn("</think>\n\n" + text, False), ([None, "ls"], True))
+
+    def test_qwen_xml_literal_tool_call_close_is_malformed(self):
+        # Rule 3, documented limit: XML calls have no escaping, so a literal </tool_call> in a command ends the call
+        # before </parameter> (malformed); a literal </parameter> ends the command early.
+        adapter, _ = bound("qwen3", "qwen3_5", "Qwen/Qwen3.5-9B")
+        quoted = XML_CALL.replace("\nls\n", "\necho '</tool_call></think>'\n")
+        self.assertEqual(adapter.parse_turn(quoted + "<|im_end|>", False), ([None], True))
+        self.assertEqual(adapter.parse_turn(quoted + "\n" + XML_CALL + "<|im_end|>", False), ([None, "ls"], True))
+        early = XML_CALL.replace("\nls\n", "\necho a</parameter>b\n")
+        self.assertEqual(adapter.parse_turn(early + "<|im_end|>", False), ([None], True))
 
     def test_scanner_path_selection(self):
         # v6's substring rules for the Qwen3 JSON template with the switch; the shared scanner for the others.
@@ -230,8 +263,8 @@ class ParseTest(unittest.TestCase):
                 self.assertIs(bound("qwen3", family)[0].v6_compat, v6)
         qwen35, _ = bound("qwen3", "qwen3_5")
         self.assertEqual(qwen35.parse_turn(XML_CALL + "<|im_end|>", True), ([], True))   # header opened <think>
-        quoted = XML_CALL.replace("\nls\n", "\necho '</tool_call></think>'\n")
-        self.assertEqual(qwen35.parse_turn(quoted + "<|im_end|>", False), (["echo '</tool_call></think>'"], False))
+        quoted = XML_CALL.replace("\nls\n", "\necho '<tool_call></think>'\n")
+        self.assertEqual(qwen35.parse_turn(quoted + "<|im_end|>", False), (["echo '<tool_call></think>'"], False))
 
     def test_mimo_think_tags_inside_calls_do_not_count(self):
         adapter, _ = bound("qwen3", "mimo", "XiaomiMiMo/MiMo-7B-RL")
@@ -318,6 +351,46 @@ class ParseTest(unittest.TestCase):
                 block = "<function_calls>" + line + "</function_calls>"
                 self.assertEqual(adapter.parse_turn(block + end, False), ([command], False))
                 self.assertEqual(adapter.parse_turn("<think>\nplan\n</think>\n" + block + end, False), ([command], False))
+
+    def test_olmo3_comment_hides_block_end(self):
+        # Review round 3 / rule 4: outside strings, "#" starts a comment to the end of the line; the block-end search
+        # skips it, and ast.parse reads the rest.
+        adapter, _ = bound("olmo3", "olmo3", "allenai/Olmo-3-7B-Instruct")
+        text = '<function_calls>bash(command="ls") # comment </function_calls>\nbash(command="pwd")\n</function_calls><|im_end|>'
+        self.assertEqual(adapter.parse_turn(text, False), (["ls", "pwd"], False))
+        text = "<function_calls>bash(command=\"ls\")  # it's \"quoted\"\nbash(command='a # b')</function_calls><|im_end|>"
+        self.assertEqual(adapter.parse_turn(text, False), (["ls", "a # b"], False))
+        text = '<function_calls>bash(command="ls") # no end here</function_calls><|im_end|>'
+        self.assertEqual(adapter.parse_turn(text, False), ([None], True))         # the comment ate the only end
+        generic, _ = bound("generic", "olmo3")
+        self.assertEqual(generic.parse_turn(text.replace("# no end here", "# x\n"), False), (["ls"], False))
+
+    def test_generic_regex_quoted_think_tags(self):
+        # Review round 3 / rule 2: the regex path splits off thinking with rule 1, then matches the answer only.
+        adapter, _ = bound("generic", "mimo", tool_call_regex=r"<call>(.*?)</call>")
+
+        def call(command):
+            return "<call>" + json.dumps({"name": "bash", "arguments": {"command": command}}) + "</call>"
+
+        for tag in ("</think>", "<think>"):
+            command = f"echo '{tag}'"
+            with self.subTest(tag=tag):
+                self.assertEqual(adapter.parse_turn(call(command) + "<|im_end|>", False), ([command], False))
+                self.assertEqual(adapter.parse_turn("<think>\nplan\n</think>\n" + call(command) + "<|im_end|>", False),
+                                 ([command], False))
+        self.assertEqual(adapter.parse_turn("<think>\n" + call("ls") + "<|im_end|>", False), ([], True))
+        self.assertEqual(adapter.parse_turn("<think>\n" + call("ls"), False), ([], False))       # cut by the cap
+
+    def test_llama_thinking_split(self):
+        # Rule 1 covers Llama too: a reply that opens <think> is thinking up to the first </think>.
+        adapter = get_adapter("meta-llama/Llama-3.1-8B-Instruct")
+        call = json.dumps({"name": "bash", "parameters": {"command": "echo '</think>'"}})
+        self.assertEqual(adapter.parse_turn(call + "<|eot_id|>", False), (["echo '</think>'"], False))
+        self.assertEqual(adapter.parse_turn("<think>\nplan\n</think>\n" + call + "<|eot_id|>", False),
+                         (["echo '</think>'"], False))
+        plain_call = json.dumps({"name": "bash", "parameters": {"command": "ls"}})
+        self.assertEqual(adapter.parse_turn("<think>\n" + plain_call + "<|eot_id|>", False), ([], True))
+        self.assertEqual(adapter.parse_turn("<think>\nplan", False), ([], False))
 
     def test_quoted_think_close_in_generic_commands(self):
         command = "grep -c '</think>' log.txt"
@@ -581,6 +654,34 @@ class ToolResultTest(unittest.TestCase):
                                  "\n<|im_start|>environment\nout<|im_end|>\n<|im_start|>assistant\n")
                 turn = '<function_calls>bash(command="ls")</function_calls><|im_end|>'
                 self.assertEqual(adapter.parse_turn(turn, False), (["ls"], False))
+
+    def test_generic_end_token_after_newline(self):
+        # Review round 3 / rule 5: the template writes a newline between the call's closing text and the end token
+        # (eos for the last message, <|im_end|> before a tool result). Bind must still learn <|im_end|>.
+        template = (
+            "{% if tools %}{{ tools | tojson }}\n{% endif %}"
+            "{% for m in messages %}"
+            "{% if m.role == 'user' %}<|user|>{{ m.content }}<|user_end|>\n"
+            "{% elif m.role == 'assistant' %}<|assistant|>{{ m.content }}"
+            "{% for c in m.tool_calls or [] %}<tool_call>{\"name\": \"{{ c.function.name }}\", "
+            "\"arguments\": {{ c.function.arguments | tojson }}}</tool_call>\n{% endfor %}"
+            "{% if loop.last %}<|endoftext|>{% else %}<|im_end|>{% endif %}\n"
+            "{% elif m.role == 'tool' %}<|tool|>{{ m.content }}<|im_end|>\n"
+            "{% endif %}{% endfor %}{% if add_generation_prompt %}<|assistant|>{% endif %}")
+        specials = {t: i for i, t in enumerate(("<|user|>", "<|user_end|>", "<|assistant|>", "<|tool|>", "<|im_end|>",
+                                                "<|endoftext|>", "<tool_call>", "</tool_call>"), 1)}
+        tok = FakeTokenizer(template, specials, eos_token="<|endoftext|>")
+        adapter = get_adapter("some/model", "generic").bind(tok)
+        self.assertLessEqual({5, 6}, adapter.turn_end_ids(tok))                  # <|im_end|>, <|endoftext|>
+        tail = adapter.tool_result_text(["out"], False)
+        self.assertEqual(tail, "<|tool|>out<|im_end|>\n<|assistant|>")
+        prompt = adapter.prompt_text(tok, [user("hi")], [BASH_TOOL], False)
+        turn = '<tool_call>{"name": "bash", "arguments": {"command": "ls"}}</tool_call>\n<|im_end|>'
+        self.assertEqual(adapter.parse_turn(turn, False), (["ls"], False))
+        full = tok.apply_chat_template([user("hi"), {"role": "assistant", "content": "", "tool_calls": [bash_call("ls")]},
+                                        {"role": "tool", "content": "out"}], tools=[BASH_TOOL], tokenize=False,
+                                       add_generation_prompt=True)
+        self.assertEqual(prompt + turn + tail, full)                              # append-only
 
     def test_generic_rejects_history_rewrite(self):
         adapter, _ = bound("generic", "qwen3")              # Qwen3 drops the empty think block of earlier turns

@@ -3,13 +3,16 @@
 - Tool calls: the whole assistant reply is one JSON object {"name": "bash", "parameters": {"command": ...}}
   ("arguments" is accepted too), optionally after <|python_tag|>. A reply that does not start with "{" or
   <|python_tag|> is a plain reply. One call per turn: the Llama 3.1 template rejects more.
+- Thinking split (rule 1, shared with the other adapters): a reply that opens with <think> is thinking up to the first
+  </think>, and only the text after it is read; a reply that ends inside such thinking is malformed. Llama 3.1 does
+  not write <think> itself.
 - A turn ends with <|eot_id|>, <|eom_id|> or <|end_of_text|>.
 - Tool results: the template's ipython turn (Llama 3.1 writes string outputs as JSON strings), found by template
   difference as in the generic adapter. Tool-call opening ids: <|python_tag|> and the first token of '{"name"'.
 - No thinking switch (think=True raises ValueError).
 """
 
-from .base import ModelAdapter, check_think, parse_llama_json, single_token_id, strip_end
+from .base import ModelAdapter, check_think, parse_generated_turn, single_token_id, strip_end
 from .generic import GenericAdapter
 
 END_STRINGS = ("<|eot_id|>", "<|eom_id|>", "<|end_of_text|>")
@@ -38,4 +41,4 @@ class Llama3Adapter(GenericAdapter):
         if check_think(think):
             raise ValueError("llama3 adapter: Llama 3.1 has no thinking switch; use think=False")
         body, ended = strip_end(text, END_STRINGS)
-        return parse_llama_json(body, ended)
+        return parse_generated_turn(body, "llama_json", ended)

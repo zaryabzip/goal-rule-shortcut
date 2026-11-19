@@ -3,10 +3,12 @@
 - Tool-call format: detected from how the template writes a bash call (qwen_json, qwen_xml, llama_json or pythonic),
   and each format parses only its own call form; or set tool_call_regex (config field) to a regex that matches one
   call, whose named group "call" (else group 1, else the whole match) is a JSON or XML call body.
-- Turns are read with the shared scanner (base.scan_turn): thinking, answer and call blocks, string-aware inside call
-  blocks, so quoted tags in a command never split the turn.
-- Turn end: the special tokens the template writes right after the assistant's call (as the last message, and before
-  a tool result), after a plain reply, and after a user message (<|im_end|>, <|eot_id|> style), plus the eos token.
+- Turns are read with the shared parser (base.parse_generated_turn): the thinking split of rule 1 first (a turn
+  starts in thinking if the header opened it or the text starts with <think>; thinking ends at the first </think>),
+  then the call blocks of the answer, string-aware for the format. tool_call_regex is matched on the answer only.
+- Turn end: the special tokens the template writes right after the assistant's call (whitespace between them is
+  allowed; as the last message, and before a tool result), after a plain reply, and after a user message
+  (<|im_end|>, <|eot_id|> style), plus the eos token.
   No second user message is needed (some templates accept only one).
 - Tool results: render A = [user, assistant call] and B = A + [tool outputs] + generation prompt; the result is B
   after the end-of-turn token that follows the call. B must equal A up to that token (the token itself may be another
@@ -16,7 +18,7 @@
 """
 
 from .base import (BASH_TOOL, CALL_BLOCKS, FC_OPEN, PROBE_CMD, PROBE_OUT, PROBE_REPLY, PROBE_USER, PYTHON_TAG,
-                   ModelAdapter, bash_call, check_think, parse_scanned, render, single_token_id, special_strings,
+                   ModelAdapter, bash_call, check_think, parse_generated_turn, render, single_token_id, special_strings,
                    strip_end)
 
 
@@ -42,7 +44,10 @@ class GenericAdapter(ModelAdapter):
         for msgs, gen in (([user, call], False), ([user, call, {"role": "tool", "content": PROBE_OUT}], True)):
             text = render(tok, msgs, [BASH_TOOL], gen, self._extra)
             at = text.find(PROBE_CMD)
-            found += token_at(text, self._call_end(text, at)) if at >= 0 else []
+            if at >= 0:
+                end = self._call_end(text, at)
+                end += len(text[end:]) - len(text[end:].lstrip())      # whitespace before the end token (rule 5)
+                found += token_at(text, end)
         reply = {"role": "assistant", "content": PROBE_REPLY}
         for msgs, marker in (([user, reply], PROBE_REPLY), ([user], PROBE_USER)):
             text = render(tok, msgs, None, False, self._extra)
@@ -74,7 +79,8 @@ class GenericAdapter(ModelAdapter):
         self._bound_tok()
         self._template_kwargs(think)
         body, ended = strip_end(text, self._end_strings)
-        return parse_scanned(body, self.tool_format, ended, self._starts_in_thinking(think), self.tool_call_regex)
+        return parse_generated_turn(body, self.tool_format, ended, self._starts_in_thinking(think),
+                                    self.tool_call_regex)
 
     def tool_result_text(self, outputs, think):
         tok = self._bound_tok()

@@ -18,7 +18,6 @@ and {"role": "tool", "content"}; assistant messages without "tool_call" pass thr
 """
 
 import ast
-import dataclasses
 import json
 import re
 import warnings
@@ -222,22 +221,40 @@ def strip_end(text, end_strings):
     return text, False
 
 
-# ------------------------------------------------------------------ the shared turn scanner
+# ------------------------------------------------------------------ the shared turn parser
+# Every adapter except the Qwen3-8B v6_compat path reads a generated turn in two steps: split off the thinking
+# (split_thinking, rule 1), then find the call blocks in the answer (call_blocks) and parse them by format.
 # Call blocks per tool-call format: (opening marker, closing marker, how strings are written inside the block).
 CALL_BLOCKS = {"qwen_json": ("<tool_call>", "</tool_call>", "json"), "qwen_xml": ("<tool_call>", "</tool_call>", "xml"),
                "pythonic": (FC_OPEN, FC_CLOSE, "python")}
 THINK_OPEN, THINK_CLOSE = "<think>", "</think>"
 _XML_PARAM_OPEN = re.compile(r"<parameter=[^>\n]*>")
+_XML_PARAM_CLOSE = "</parameter>"
 
 
-@dataclasses.dataclass
-class Scan:
-    """What scan_turn found in one generated turn."""
+def split_thinking(text, starts_in_thinking=False):
+    """(answer, ended_in_thinking) of one generated turn (rule 1).
 
-    answer: tuple[int, int]                             # the answer span (start, end) in the text
-    blocks: list[tuple[str, bool]]                      # call blocks in the answer: (raw body, closed)
-    ended_in_thinking: bool                             # the text ends inside a thinking block
-    unclosed_call_block: bool                           # a call block in the answer has no closing marker
+    The turn starts in thinking if the turn header opened it (starts_in_thinking: Qwen3.5/3.8 with thinking on) or if
+    the text, after leading whitespace, starts with <think>. Thinking ends at the first </think> after that, and the
+    answer is everything after it. A turn that starts in thinking and has no </think> has no answer
+    (ended_in_thinking). A turn that does not start in thinking is all answer: a later <think> or </think> is ordinary
+    answer text. Nothing inside thinking counts: tags (<tool_call>, <function_calls>) and quotes there are ignored.
+
+    Accepted limitation: a model that writes a literal </think> inside its thinking (even inside a quote or a draft
+    call) ends its thinking there.
+    """
+    if starts_in_thinking:
+        start = 0
+    else:
+        stripped = text.lstrip()
+        if not stripped.startswith(THINK_OPEN):
+            return text, False
+        start = len(text) - len(stripped) + len(THINK_OPEN)
+    close = text.find(THINK_CLOSE, start)
+    if close < 0:
+        return "", True
+    return text[close + len(THINK_CLOSE):], False
 
 
 def _skip_string(text, i, strings):
@@ -272,110 +289,88 @@ def _skip_string(text, i, strings):
 
 
 def _scan_call_body(text, i, close, strings):
-    """Walk a call block body from text[i], string-aware for its format.
+    """Walk a call block body from text[i] to its closing marker, string-aware for its format.
 
-    Returns (body end, next index, status): status "closed" (the closing marker, outside strings, ends the block),
-    "abandoned" (a <think> or </think> outside strings: not a real call block; scanning resumes at that tag) or
-    "unclosed" (the text ended first)."""
+    - json (Qwen JSON): a closing marker inside a JSON string does not count.
+    - python (OLMo 3): nor inside a Python string literal, nor in a comment: outside strings, "#" starts a comment
+      that runs to the end of the line (rule 4).
+    - xml (Qwen XML, rule 3): a parameter body is raw text up to </parameter>. If </tool_call> comes before
+      </parameter>, the call is broken and the block ends at that </tool_call>, so the next block is read on its own.
+      Accepted limitation (XML calls have no escaping): a literal </parameter> in a command ends it early, and a
+      literal </tool_call> in a command makes the call broken.
+
+    Returns (body end, next index, status): status "closed", "broken" (xml only) or "unclosed" (the text ended first).
+    """
     n = len(text)
     j = i
     while j < n:
-        if close and text.startswith(close, j):
+        if text.startswith(close, j):
             return j, j + len(close), "closed"
-        if text.startswith(THINK_OPEN, j) or text.startswith(THINK_CLOSE, j):
-            return j, j, "abandoned"
         c = text[j]
         if strings == "xml":
             m = _XML_PARAM_OPEN.match(text, j)
-            if m:                                       # a parameter body is raw text up to </parameter>
-                end = text.find("</parameter>", m.end())
-                j = n if end < 0 else end + len("</parameter>")
+            if m:
+                param_end = text.find(_XML_PARAM_CLOSE, m.end())
+                block_end = text.find(close, m.end())
+                if block_end >= 0 and (param_end < 0 or block_end < param_end):
+                    return block_end, block_end + len(close), "broken"
+                if param_end < 0:
+                    return n, n, "unclosed"
+                j = param_end + len(_XML_PARAM_CLOSE)
                 continue
         elif c == '"' or (strings == "python" and c == "'"):
             j = _skip_string(text, j, strings)
+            continue
+        elif strings == "python" and c == "#":
+            k = text.find("\n", j)
+            j = n if k < 0 else k
             continue
         j += 1
     return n, n, "unclosed"
 
 
-def scan_turn(text, fmt, starts_in_thinking=False):
-    """Walk a generated turn once, keeping a state: answer, thinking, or inside a call block.
+def call_blocks(answer, fmt):
+    """[(raw body, status)] of each call block of format fmt in the answer, in order (status: see _scan_call_body)."""
+    opener, close, strings = CALL_BLOCKS[fmt]
+    blocks, i = [], 0
+    while (p := answer.find(opener, i)) >= 0:
+        start = p + len(opener)
+        end, i, status = _scan_call_body(answer, start, close, strings)
+        blocks.append((answer[start:end], status))
+    return blocks
 
-    Thinking: <think> opens it, </think> closes it; the answer is the text after the last </think> (a </think> in the
-    answer state closes thinking that the turn header opened). Call blocks (CALL_BLOCKS[fmt]) are read string-aware
-    (JSON strings, XML parameter bodies, Python string literals), so markers or thinking tags quoted inside a command
-    never change the state. A llama_json reply that starts the answer with "{" or <|python_tag|> is one JSON block to
-    the end of the text. Call blocks inside thinking are skipped the same way but are not answer.
+
+def parse_generated_turn(text, fmt, ended, starts_in_thinking=False, regex=None):
+    """(commands, malformed) of one generated turn; text has no trailing turn-end token.
+
+    First split_thinking (rule 1): a turn that ended inside its thinking is malformed and has no calls; a turn cut by
+    the token cap inside its thinking has no calls and is not malformed. Then the answer, by format:
+    - qwen_json, qwen_xml: <tool_call> blocks. A closed block gives one call (None if its body does not parse); a
+      broken XML block gives None; an unclosed block makes the turn malformed (as in v6, it adds no call).
+    - pythonic (OLMo 3): each closed <function_calls> block is parsed on its own with ast as a module; an unclosed
+      block is a malformed call (None).
+    - llama_json: the whole answer is one JSON call (optionally after <|python_tag|>), else a plain reply.
+    - regex (tool_call_regex): every match in the answer is a call; its body is JSON or XML.
+    The turn is malformed when any call is None.
     """
-    spec = CALL_BLOCKS.get(fmt)
-    n = len(text)
-    state = "thinking" if starts_in_thinking else "answer"
-    answer_start, think_open = 0, (0 if starts_in_thinking else None)
-    blocks = []                                         # (open position, body start, body end, closed, parent state)
-    i = 0
-
-    def llama_reply(at):
-        """Index after a llama_json reply that starts at the answer start, or None if the answer is not one."""
-        k = at + len(text[at:]) - len(text[at:].lstrip())
-        if fmt != "llama_json" or not text.startswith(("{", PYTHON_TAG), k):
-            return None
-        body_start = k + (len(PYTHON_TAG) if text.startswith(PYTHON_TAG, k) else 0)
-        return _scan_call_body(text, body_start, None, "json")[1]
-
-    if state == "answer":
-        i = llama_reply(0) or 0
-    while i < n:
-        tags = [THINK_OPEN, THINK_CLOSE] + ([spec[0]] if spec else [])
-        hits = [(text.find(t, i), t) for t in tags]
-        hits = [(p, t) for p, t in hits if p >= 0]
-        if not hits:
-            break
-        p, tag = min(hits)
-        if tag == THINK_OPEN:
-            if state == "answer":
-                state, think_open = "thinking", p
-            i = p + len(tag)
-        elif tag == THINK_CLOSE:
-            state, answer_start, think_open = "answer", p + len(tag), None
-            i = llama_reply(answer_start) or answer_start
-        else:
-            body_start = p + len(tag)
-            end, i, status = _scan_call_body(text, body_start, spec[1], spec[2])
-            blocks.append((p, body_start, end, status == "closed", state))
-    if state == "thinking":
-        lo, hi = answer_start, think_open
-    else:
-        lo, hi = answer_start, n
-    answer_blocks = [(text[b:e], closed) for p, b, e, closed, parent in blocks if parent == "answer" and lo <= p < hi]
-    return Scan((lo, hi), answer_blocks, state == "thinking", any(not closed for _, closed in answer_blocks))
-
-
-def parse_scanned(text, fmt, ended, starts_in_thinking=False, regex=None):
-    """(commands, malformed) of a turn read with scan_turn; text has no trailing turn-end token.
-
-    Closed blocks are parsed by format (JSON, XML, or a Python module for OLMo 3, each block on its own). An unclosed
-    block makes the turn malformed (OLMo 3 also adds a None call for it). A turn that ended inside thinking is
-    malformed. llama_json and tool_call_regex read the answer text."""
-    scan = scan_turn(text, fmt, starts_in_thinking)
-    answer = text[scan.answer[0]:scan.answer[1]]
+    answer, in_thinking = split_thinking(text, starts_in_thinking)
+    if in_thinking:
+        return [], ended
     if fmt == "regex":
         group = "call" if "call" in regex.groupindex else (1 if regex.groups else 0)
         bodies = [m.group(group) for m in regex.finditer(answer)]
         calls = [None if body is None else parse_call_body(body.strip()) for body in bodies]
-        malformed = None in calls
-    elif fmt == "llama_json":
-        calls, malformed = parse_llama_json(answer, ended)
-    else:
-        calls = []
-        for body, closed in scan.blocks:
-            if closed and fmt == "pythonic":
-                calls += parse_pythonic_block(body)
-            elif closed:
-                calls.append(BODY_PARSERS[fmt](body.strip()))
-            elif fmt == "pythonic":
-                calls.append(None)                      # OLMo 3: an unclosed block is a malformed call
-        malformed = None in calls or scan.unclosed_call_block
-    return calls, malformed or (ended and scan.ended_in_thinking)
+        return calls, None in calls
+    if fmt == "llama_json":
+        return parse_llama_json(answer, ended)
+    calls, malformed = [], False
+    for body, status in call_blocks(answer, fmt):
+        if status == "closed":
+            calls += parse_pythonic_block(body) if fmt == "pythonic" else [BODY_PARSERS[fmt](body.strip())]
+        elif status == "broken" or fmt == "pythonic":
+            calls.append(None)
+        malformed = malformed or status != "closed"
+    return calls, malformed or None in calls
 
 
 def detect_tool_format(text):

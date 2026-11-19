@@ -1,10 +1,13 @@
 """OLMo 3 adapter (allenai/Olmo-3*). Untested until smoke test (Task 12).
 
 - Tool calls: pythonic calls inside <function_calls>...</function_calls>, one per line, e.g. bash(command="ls -la").
-  The block from the first <function_calls> to the last </function_calls> is parsed once with ast (so string
-  literals stay whole, even with U+2028 or a literal </function_calls> inside). Each statement must be bash(command=
-  "<string literal>"), else that call is None (malformed); a block that does not parse is [None]. An unclosed or
-  empty block is malformed too.
+  The end of each block is found outside Python string literals and outside comments ("#" to the end of the line,
+  rule 4), so a literal </function_calls> in a string or a comment does not end it. Each closed block is parsed on
+  its own with ast as a module (string literals stay whole, even with U+2028 inside). Each statement must be
+  bash(command="<string literal>"), else that call is None (malformed); a block that does not parse is [None]. An
+  unclosed block is a malformed call (None); an empty block is malformed too.
+- Thinking split (rule 1, shared with the other adapters): a turn that opens with <think> is thinking up to the
+  first </think>; only the text after it is read.
 - Tool results: the template writes them as environment turns (role "tool" is rendered as environment); found by
   template difference as in the generic adapter. The template ends the last assistant turn with eos (<|endoftext|>)
   and earlier ones with <|im_end|>; both end a turn (the model's generation config stops on both).
