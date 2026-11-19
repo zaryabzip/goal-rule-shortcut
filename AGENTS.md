@@ -402,8 +402,9 @@ token of the state, for at most `cont_cmds` commands and 12000 generated tokens.
   one per Python process; host; pid; start time; heartbeat), written atomically. A lease of another session with a
   heartbeat younger than 15 minutes is refused (stop the other runtime or wait); an older one is taken over, logged
   and kept in the new lease (`took_over`). The heartbeat is renewed at every phase of `run()`, before each stage, at
-  every checkpoint and at most every 60 s in the stage loop; each renewal re-reads the lease, and a lease taken over
-  by another session raises `LeaseLost`, which stops the stage without writing a checkpoint. The lease is removed on
+  every checkpoint, and at most every 60 s in the stage loop and before each finished run is appended; each renewal
+  re-reads the lease, and a lease taken over by another session raises `LeaseLost`, which stops the stage without
+  appending or writing a checkpoint. The lease is removed on
   exit (only while it names this session). Drive has no atomic create: two sessions starting in the same second are
   separated by the read-back and the renewals.
 - Replay (`source_dir` set): `directions.npz` and the untouched runs (plus `directions_report.json` and
