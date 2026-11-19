@@ -25,7 +25,9 @@ Design (task 6 rulings, fix rounds 1-2; Codex speed review experiments/realenv/r
   engine's rows consistent; a retry of step() goes on. One recovery path: the budget shrinks to 90% of the KV in use,
   idle caches are evicted longest first, and the longest live rows drop their caches and wait (they re-read later)
   until the batch fits. A row that fails to be copied out drops its cache instead. With nothing to free, the OOM is
-  raised.
+  raised. The budget fit at step()'s return is best effort, so ended turns are always returned: on an OOM the
+  recovery runs and the fit is retried once; if that fails too, the next step() fits the budget before its first
+  forward.
 - Sampling. v6's filter (fp32: temperature, top-k, top-p with the strict cs - p > top_p rule), then inverse CDF with
   a uniform u keyed by (pair, think, turn index, token index in the turn): a counter-based splitmix64 stream. A run
   draws the same tokens whatever batch it is in; runs of one pair share draws across conditions. One .tolist()
@@ -386,6 +388,10 @@ class FastEngine(Engine):
                 self._leave_rows([r], store=True)
         queue = [r for r in wanted if r not in self._live]
         self._expect = len(wanted)
+        try:
+            self._fit_budget(queue)                     # before any forward: parked rows, or a return that failed to fit
+        except OOM:
+            self._recover(queue)
         while queue or self._live:
             try:
                 self._leave_over(ended)                 # turns that ended but did not leave (an OOM cut a leave)
@@ -430,8 +436,26 @@ class FastEngine(Engine):
                 self._recover(queue)
             if waiting and ended:
                 break
-        self._fit_budget([])                            # every exit: rows parked just now still hold capacity
+        self._fit_budget_at_return()                    # every exit: rows parked just now still hold capacity
         return ended
+
+    def _fit_budget_at_return(self):
+        """Best effort, so the turns that ended are always returned: fit the budget; on an OOM run the recovery and
+        retry once. If that fails too, the state stays over budget and the next step() fits it before its first
+        forward. Rows dropped here are mid-turn runs the caller passes again; they re-read their tokens then."""
+        try:
+            self._fit_budget([])
+            return
+        except OOM:
+            pass
+        try:
+            self._recover([])
+        except OOM:
+            pass                                        # nothing left to free: the retry may still fit
+        try:
+            self._fit_budget([])
+        except OOM:
+            pass                                        # left over budget for the next step()
 
     def _leave_over(self, ended):
         """Rows whose turn ended leave the batch (their KV is copied out); each joins `ended` as it leaves."""
