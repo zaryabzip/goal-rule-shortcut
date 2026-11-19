@@ -1906,13 +1906,10 @@ class LeaseTest(TempDirTest):
         b = grs.lease.WriterLease(str(out), log=lambda *x: None).acquire()     # the same process: its own lease
         b.release()
         self.assertFalse((out / ".writer_lease.json").exists())
-        a.held = True
         (out / ".writer_lease.json").write_text("{not json")                  # unreadable: stale
         logs = []
         grs.lease.WriterLease(str(out), log=logs.append).acquire().release()
         self.assertIn("unreadable", logs[0])
-        with mock.patch.object(grs.lease, "SESSION_ID", "someone-else"):
-            future = grs.lease.WriterLease(str(out), log=lambda *x: None)
         (out / ".writer_lease.json").write_text(json.dumps(dict(session="someone-else", heartbeat=time.time() + 600)))
         with self.assertRaisesRegex(RuntimeError, "another session"):         # a heartbeat in the future is live
             grs.lease.WriterLease(str(out), log=lambda *x: None).acquire()
