@@ -30,7 +30,7 @@ Read in this order:
    `manifest.py` freezes the goal words and rule roles. `build_examples.py` makes `data/examples.json` and `examples.md`.
 3. Step 0 (can the model judge each concept?): `build_inputs.py`, `step0_kernel*.py` (Kaggle), `step0_local.py`,
    `step0_report.py`. Data: `data/step0_keys*.json`.
-4. Activations and first analysis: `extract_local.py` (local 4-bit), `build_fp16_inputs.py` (Kaggle 16-bit),
+4. Activations and first analysis: `extract_local.py` (local 4-bit), `build_fp16_inputs.py` and the kernel `kaggle/grsx_fp16_extract.py` (Kaggle 16-bit),
    `analyze_crossed.py`. Print-outs: `RESULTS.md`, `results.json` (first pass: `RESULTS_v1.md`, `results_v1.json`,
    `analyze_crossed_v1.py`). 16-bit print-outs: `results/toy/grsx_fp16/results/` and `results_s3/`.
 5. S-cell fixes: `merge_readback.py` (`readback_diagnostic.json`), `merge_s2.py`.
