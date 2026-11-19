@@ -5,12 +5,19 @@ run's KV cache across turns and batch changes. In float64 both give the same log
 agree; a position whose top-1 margin is below MARGIN is not compared (recorded instead), as numerics could flip it.
 """
 
+import contextlib
 import copy
+import hashlib
 import importlib.util
+import io
 import logging
+import os
+import tempfile
+import types
 import unittest
 import warnings
 from contextlib import contextmanager
+from unittest import mock
 
 try:
     import torch
@@ -100,11 +107,11 @@ def tiny_hybrid(kind, seed=0):
     return model.float() if kind == "qwen3_next" else model.double()
 
 
-def make_engine(kind, model, budget=None, greedy=True):
+def make_engine(kind, model, budget=None, greedy=True, **kw):
     from grs.engine import get_engine
     engine = get_engine(kind)
     engine.setup(model, end_ids={END, EOT}, end_map={EOT: END}, pad_id=PAD, tool_ids=[TOOL], sampling=SAMPLING,
-                 read_layers=[0.5, 1.0], steer_layer=0.5, kv_budget_tokens=budget, greedy=greedy, record=True)
+                 read_layers=[0.5, 1.0], steer_layer=0.5, kv_budget_tokens=budget, greedy=greedy, record=True, **kw)
     return engine
 
 
@@ -217,6 +224,23 @@ class SamplerTest(unittest.TestCase):
         r.turns = [{}, {}]
         want = int(hashlib.sha256("c755|1|on|2".encode()).hexdigest()[:12], 16)
         self.assertEqual(turn_seed(r), want)
+
+    def test_seed_zero_keeps_the_v6_streams(self):
+        # cfg.seed 0 gives the historical keys exactly; any other seed changes every stream (both engines)
+        from grs.engine import RunState
+        from grs.engine.hf_fast import noise_key
+        from grs.engine.hf_reference import turn_seed
+        r = RunState(key="k", pair="c755|1", task="c755", think="on", ids=[1, 2])
+        r.turns = [{}, {}]
+        old_ref = int(hashlib.sha256("c755|1|on|2".encode()).hexdigest()[:12], 16)
+        old_fast = int.from_bytes(hashlib.sha256("c755|1|on|2".encode()).digest()[:8], "little")
+        self.assertEqual(turn_seed(r, 0), old_ref)
+        self.assertEqual(noise_key("c755|1", "on", 2, 0), old_fast)
+        self.assertEqual(noise_key("c755|1", "on", 2), old_fast)
+        self.assertNotEqual(turn_seed(r, 1), old_ref)
+        self.assertNotEqual(noise_key("c755|1", "on", 2, 1), old_fast)
+        self.assertEqual(len({turn_seed(r, s) for s in (0, 1, 2, -1)}), 4)
+        self.assertEqual(len({noise_key("c755|1", "on", 2, s) for s in (0, 1, 2, -1)}), 4)
 
     def test_think_must_be_mode_string(self):
         from grs.engine import RunState
@@ -1071,6 +1095,40 @@ class EngineTest(unittest.TestCase):
         self.assertIsNone(runs[1].kv)
         self.assertEqual(len(fast._live), 2)
 
+    def test_seed_reaches_both_samplers(self):
+        """setup(seed=0) draws the default (v6) streams; seed 1 draws other tokens in both engines; pairs still share."""
+        model = tiny_qwen3()
+        for kind in ("reference", "fast"):
+            with self.subTest(engine=kind):
+                default = drive(make_engine(kind, model, greedy=False), new_runs())
+                zero = drive(make_engine(kind, model, greedy=False, seed=0), new_runs())
+                one = drive(make_engine(kind, model, greedy=False, seed=1), new_runs())
+                self.assertEqual(zero, default)
+                self.assertNotEqual(one, zero)
+                self.assertEqual(drive(make_engine(kind, model, greedy=False, seed=1), new_runs()), one)
+        fast = make_engine("fast", model, greedy=False, seed=7)
+        from grs.engine.hf_fast import noise_key, uniform
+        r = new_runs()[0]
+        self.assertEqual(float(fast._draws([r])[0]), uniform(noise_key(r.pair, r.think, 0, 7), 0))
+        with self.assertRaises(ValueError):
+            make_engine("fast", model, seed=1.5)
+
+    def test_forward_read_logodds_at(self):
+        """The tool-call log-odds come from logodds_at whatever the order of the positions (decision listed second)."""
+        model = tiny_qwen3()
+        seqs = [prompt(1, 9), prompt(2, 14)]
+        for kind in ("reference", "fast"):
+            engine = make_engine(kind, model)
+            acts1, lo1 = engine.forward_read(seqs, [[8, 2], [13, 5]])                       # decision first
+            acts2, lo2 = engine.forward_read(seqs, [[2, 8], [5, 13]], logodds_at=[8, 13])   # evidence first
+            self.assertTrue((acts1[:, ::-1] == acts2).all())
+            self.assertEqual(lo1.tolist(), lo2.tolist())
+            _, lo3 = engine.forward_read(seqs, [[2, 8], [5, 13]])                           # default: first position
+            self.assertNotEqual(lo3.tolist(), lo1.tolist())
+            for bad in ([8], [8, 14], [-1, 13]):
+                with self.assertRaises(ValueError):
+                    engine.forward_read(seqs, [[2, 8], [5, 13]], logodds_at=bad)
+
     def test_forward_read(self):
         """forward_read: activations at the read layers' outputs and the tool-token log-odds at the first position."""
         model = tiny_qwen3()
@@ -1092,6 +1150,182 @@ class EngineTest(unittest.TestCase):
         ref = make_engine("reference", model)
         acts2, lo2 = ref.forward_read(seqs, positions)
         self.assertTrue((acts == acts2).all())
+
+
+class _Rows:
+    """A recording function with rollback (as grs.engine.parity.RefRecorder): (turn, index, log-probs) per run key."""
+
+    def __init__(self):
+        self.rows = {}
+
+    def __call__(self, run, lp):
+        self.rows.setdefault(run.key, []).append((len(run.turns), len(run.partial), lp.detach().clone()))
+
+    def rollback(self, run, n):
+        rows = self.rows.get(run.key, [])
+        while rows and rows[-1][0] == len(run.turns) and rows[-1][1] >= n:
+            rows.pop()
+
+
+def flaky(engine, kind, after):
+    """Make the engine raise one out-of-memory error in a batched decode step (the after-th): the reference engine in
+    the decode forward (its chunk is rolled back); the fast engine after sampling, before the token is committed."""
+    from grs.engine.hf_reference import OOM
+    state = dict(n=0, oom=0)
+    if kind == "reference":
+        real = engine._forward
+
+        def forward(**kw):
+            x = kw["input_ids"]
+            if x.shape[0] > 1 and x.shape[1] == 1:
+                state["n"] += 1
+                if state["n"] == after:
+                    state["oom"] += 1
+                    raise OOM("simulated")
+            return real(**kw)
+        engine._forward = forward
+    else:
+        real = engine._pick
+
+        def pick(logits, rows, u):
+            out = real(logits, rows, u)
+            if len(rows) > 1:
+                state["n"] += 1
+                if state["n"] == after:
+                    state["oom"] += 1
+                    raise OOM("simulated")
+            return out
+        engine._pick = pick
+    engine.flaky = state
+    return engine
+
+
+@unittest.skipIf(torch is None, "torch / transformers not installed")
+class RecorderOomTest(unittest.TestCase):
+    """Recorded log-probs belong to committed tokens only: an OOM retry leaves no stale or duplicate row."""
+
+    def recorded(self, kind, after=None):
+        engine = make_engine(kind, tiny_qwen3())
+        rec = _Rows()
+        engine.record = rec
+        if after is not None:
+            flaky(engine, kind, after)
+        out = drive(engine, new_runs())
+        return engine, rec, out
+
+    def test_rows_once_per_committed_token(self):
+        for kind in ("reference", "fast"):
+            with self.subTest(engine=kind):
+                _, clean, want = self.recorded(kind)
+                engine, rec, got = self.recorded(kind, after=3)
+                self.assertEqual(engine.flaky["oom"], 1)
+                self.assertEqual(got, want)
+                for key, toks in got.items():
+                    idx = [(t, i) for t, i, _ in rec.rows[key]]
+                    self.assertEqual(idx, [(t, i) for t, turn in enumerate(toks) for i in range(len(turn))], key)
+                    for (_, _, a), (_, _, b) in zip(rec.rows[key], clean.rows[key]):
+                        self.assertLess(float((a - b).abs().max()), TOL)
+
+    def test_trace_rows_once_per_committed_token(self):
+        # record=True (trace): the fast engine's trace no longer gains a row for a step that is retried
+        fast = make_engine("fast", tiny_qwen3())
+        flaky(fast, "fast", 3)
+        out = drive(fast, new_runs())
+        self.assertEqual(fast.flaky["oom"], 1)
+        for key, toks in out.items():
+            self.assertEqual(len(fast.trace[key]), sum(map(len, toks)), key)
+
+    def run_standalone(self, ooms):
+        """grs.engine.parity.main --tiny with engines that hit one OOM in a batched decode (or none)."""
+        from grs.engine import get_engine as real_get_engine
+        from grs.engine import parity
+        made = []
+
+        def get_engine(kind):
+            engine = real_get_engine(kind)
+            made.append((kind, engine))
+            if ooms:
+                flaky(engine, kind, 3)
+            return engine
+        out = io.StringIO()
+        with mock.patch.object(parity, "get_engine", get_engine), contextlib.redirect_stdout(out):
+            code = parity.main(["--tiny", "--attention", "sdpa", "--turn1", "24", "--turn2", "12"])
+        return code, made, out.getvalue()
+
+    def test_standalone_parity_survives_oom_retries(self):
+        code, made, text = self.run_standalone(ooms=True)
+        self.assertEqual(code, 0, text)
+        self.assertIn("PARITY PASS", text)
+        self.assertEqual([(k, e.flaky["oom"]) for k, e in made], [("reference", 1), ("fast", 1)])
+
+    def test_standalone_parity_keeps_the_mixed_batch(self):
+        # none, d+4 and rand1+4 (each from the prompt and from inside turn 1) decode in one batch in both engines
+        from grs.engine.hf_reference import ReferenceEngine
+        sizes, real = [], ReferenceEngine.gen_chunk
+
+        def gen_chunk(self, batch, waiting=0):
+            sizes.append(len(batch))
+            return real(self, batch, waiting)
+        with mock.patch.object(ReferenceEngine, "gen_chunk", gen_chunk):
+            code, made, text = self.run_standalone(ooms=False)
+        self.assertEqual(code, 0, text)
+        self.assertEqual(max(sizes), 6)
+        self.assertEqual(dict(made)["fast"].stats["max_batch"], 6)
+        self.assertIn("mixed batch: up to 6 of 6 runs (conditions none, d+4, rand1+4)", text)
+
+
+@unittest.skipIf(torch is None, "torch / transformers not installed")
+class LoadTest(unittest.TestCase):
+    """load() resolves one commit sha and loads the tokenizer and the weights at it."""
+
+    SHA = "b968826d9c46dd6066d109eabc6255188de91218"
+
+    def test_resolve_commit(self):
+        from grs.engine import hf_reference as hr
+        with mock.patch("transformers.AutoConfig.from_pretrained", side_effect=AssertionError("no network")):
+            self.assertEqual(hr.resolve_commit("Qwen/Qwen3-8B", self.SHA), self.SHA)        # a full sha: no lookup
+        other = "a" * 40
+        with mock.patch("transformers.AutoConfig.from_pretrained",
+                        return_value=types.SimpleNamespace(_commit_hash=other)) as conf:
+            self.assertEqual(hr.resolve_commit("Qwen/Qwen3-8B", None), other)              # main's commit now
+            self.assertEqual(hr.resolve_commit("Qwen/Qwen3-8B", "main"), other)
+        conf.assert_called_with("Qwen/Qwen3-8B", revision="main")
+        with mock.patch("transformers.AutoConfig.from_pretrained", side_effect=ValueError("needs remote code")), \
+                mock.patch("huggingface_hub.model_info", return_value=types.SimpleNamespace(sha=other)) as info:
+            self.assertEqual(hr.resolve_commit("x/remote-code", "v1"), other)
+        info.assert_called_once_with("x/remote-code", revision="v1")
+        with tempfile.TemporaryDirectory() as local:
+            self.assertIsNone(hr.resolve_commit(local, None))                             # a local folder: no commit
+        with mock.patch("transformers.AutoConfig.from_pretrained", return_value=types.SimpleNamespace()), \
+                mock.patch("huggingface_hub.model_info", return_value=types.SimpleNamespace(sha=None)):
+            with self.assertRaisesRegex(RuntimeError, "commit sha"):
+                hr.resolve_commit("x/y", None)
+
+    def load(self, revision, resolved, loaded):
+        from grs.config import RunConfig
+        from grs.engine import get_engine
+        from grs.engine import hf_reference as hr
+        cfg = RunConfig(model="Qwen/Qwen3-8B", revision=revision, dataset="realenv_v6", stages=[], prompt_conds=[],
+                        branch_conds=[], prompt_reps={"off": 1, "on": 1}, branch_reps=1, branch_kinds=[], out_dir="-",
+                        source_dir=None, seed=3)
+        model = types.SimpleNamespace(config=types.SimpleNamespace(_commit_hash=loaded))
+        engine = get_engine("reference")
+        with mock.patch.object(hr, "resolve_commit", return_value=resolved) as res, \
+                mock.patch("transformers.AutoTokenizer.from_pretrained", return_value="tok") as tok, \
+                mock.patch.object(hr, "load_model", return_value=model) as load, \
+                mock.patch.object(hr.Engine, "setup") as setup:
+            engine.load(cfg)
+        res.assert_called_once_with("Qwen/Qwen3-8B", revision)
+        tok.assert_called_once_with("Qwen/Qwen3-8B", revision=resolved)
+        self.assertEqual(load.call_args.args[:2], ("Qwen/Qwen3-8B", resolved))
+        self.assertEqual(setup.call_args.kwargs["seed"], 3)
+        return engine
+
+    def test_load_at_one_sha(self):
+        engine = self.load(None, self.SHA, self.SHA)                   # revision null: main's commit, both from it
+        self.assertEqual(engine.revision_resolved, self.SHA)
+        with self.assertRaisesRegex(RuntimeError, "loaded config is from"):
+            self.load(None, self.SHA, "c" * 40)
 
 
 @unittest.skipIf(torch is None, "torch / transformers not installed")

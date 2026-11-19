@@ -76,9 +76,9 @@ def main(argv=None):
     else:
         from transformers import AutoTokenizer
 
-        from grs.engine.hf_reference import load_model
+        from grs.engine.hf_reference import load_model, resolve_commit
         from grs.models import get_adapter
-        revision = args.revision or V6_REVISION.get(args.model)
+        revision = resolve_commit(args.model, args.revision or V6_REVISION.get(args.model))   # one commit for both
         tok = AutoTokenizer.from_pretrained(args.model, revision=revision)
         adapter = get_adapter(args.model)
         model = load_model(args.model, revision, device="cuda" if torch.cuda.is_available() else "cpu")

@@ -4,10 +4,12 @@
     python -m grs.engine.parity --tiny               # CPU smoke run on a tiny random model
 
 Both engines teacher-force the same tokens (a reference-sampled turn, a simulated tool result, a second turn) and
-record the next-token log-probs at every generated position. Six runs share one batch: conditions none, d+4 and
-rand1+4 (v6 cond_vec: sign * dose * S * unit direction), each steered from the last prompt token (prompt steering) and
-from a position inside turn 1 (so turn-1 positions before and after p0 are both checked, in decode; turn 2 is read
-after the tool result, all after p0). The fast engine is checked with each attention setting (sdpa and grs_sdpa_gqa by
+record the next-token log-probs at every committed generated position (an out-of-memory retry leaves no stale row:
+the reference engine rolls the recorder back with its chunk, the fast engine records only committed tokens). Six runs
+share one batch (the mixed-batch comparison; the startup check in grs.run uses one run per call instead): conditions
+none, d+4 and rand1+4 (v6 cond_vec: sign * dose * S * unit direction), each steered from the last prompt token (prompt
+steering) and from a position inside turn 1 (so turn-1 positions before and after p0 are both checked, in decode;
+turn 2 is read after the tool result, all after p0). The model and tokenizer are loaded at one commit sha. The fast engine is checked with each attention setting (sdpa and grs_sdpa_gqa by
 default). Gate, at every position: (a) max abs log-prob difference <= 0.05 over every token with probability >= 1e-4
 in either engine; (b) the forced (actual next) token's difference <= 0.05, whatever its rank; (c) total variation
 distance over the full vocabulary <= 0.01; no NaN or inf in either engine's log-probs or in any metric; and top-1
@@ -57,12 +59,14 @@ def tiny_setup():
 def model_setup(model_id, revision, think):
     """Model, token facts (from the adapter), prompt ids (a held-out realenv_v6 request) and tool-result ids."""
     from grs.datasets import load_dataset
-    from grs.engine.hf_reference import load_model
+    from grs.engine.hf_reference import load_model, resolve_commit
     from grs.models import get_adapter
     from transformers import AutoTokenizer
-    tok = AutoTokenizer.from_pretrained(model_id, revision=revision)
+    sha = resolve_commit(model_id, revision)            # tokenizer and weights from one commit
+    tok = AutoTokenizer.from_pretrained(model_id, revision=sha)
     adapter = get_adapter(model_id)
-    model = load_model(model_id, revision, device="cuda" if torch.cuda.is_available() else "cpu")
+    model = load_model(model_id, sha, device="cuda" if torch.cuda.is_available() else "cpu")
+    print(f"model {model_id} at commit {sha}", flush=True)
     dataset = load_dataset("realenv_v6")
     ids = [t.id for t in dataset.tasks()]
     task = "c755" if "c755" in ids else next(t.id for t in dataset.tasks() if t.split != "build")
@@ -157,13 +161,20 @@ def gate(metrics):
 
 class RefRecorder:
     """Reference engine: per run key, (turn, index, log-probs) of every generated position, float32 on the CPU
-    (about 0.6 MB per position for a 152k vocabulary: 0.9 GB at the default sizes)."""
+    (about 0.6 MB per position for a 152k vocabulary: 0.9 GB at the default sizes). rollback() drops the rows of a
+    chunk the engine rolled back (an out-of-memory retry), so a retried position is recorded once."""
 
     def __init__(self):
         self.rows = {}
 
     def __call__(self, run, lp):
         self.rows.setdefault(run.key, []).append((len(run.turns), len(run.partial), lp.float().cpu()))
+
+    def rollback(self, run, n):
+        """Drop this run's rows of its current turn from index n on."""
+        rows, turn = self.rows.get(run.key, []), len(run.turns)
+        while rows and rows[-1][0] == turn and rows[-1][1] >= n:
+            rows.pop()
 
 
 class FastComparer:
@@ -217,6 +228,8 @@ def check(name, ref_rec, fast, prompt, scripts, suffix, runs_ref, vecs, p0_insid
           f"{100 * nums['top1_disagree']:.2f}% (limit {MAX_TOP1_DISAGREE_PCT}%); top-20 agreement "
           f"{nums['top20']:.3f} -> {'pass' if ok else 'FAIL'}")
     print(f"[{name}] fast engine stats: {fast.stats}")
+    print(f"[{name}] mixed batch: up to {fast.stats['max_batch']} of {len(runs_ref)} runs (conditions "
+          f"{', '.join(vecs)}) decoded together")
     return ok
 
 

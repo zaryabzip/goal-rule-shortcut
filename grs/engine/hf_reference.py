@@ -15,12 +15,18 @@ Changes from v6, none of which alter v6's tokens on Qwen3-8B:
 - linear-attention hybrids (Qwen3.5, Qwen3.8): batch of 1, the model builds its own cache (past_key_values=None),
   one prefill without slices (a cache does not continue over a multi-token chunk on every transformers version);
 - the OOM retry of v6 run_stage moved into step() (a batch of one re-raises: the stage marks the run "oom");
-- test switches: greedy (argmax), force (scripted tokens), record (log-probs per generated token).
+- cfg.seed is mixed into each turn's stream (turn_seed); seed 0 gives v6's streams exactly;
+- load() resolves the model to one commit sha and loads the tokenizer and the weights at that sha (resolve_commit);
+- forward_read takes the tool-call log-odds position explicitly (logodds_at), whatever the order of the read points;
+- test switches: greedy (argmax), force (scripted tokens), record (log-probs per generated token; rows of a chunk that
+  is rolled back are dropped).
 """
 
 import gc
 import hashlib
 import math
+import os
+import re
 
 import numpy as np
 import torch
@@ -32,6 +38,7 @@ from .hooks import Hooks
 OOM = getattr(torch, "OutOfMemoryError", None) or torch.cuda.OutOfMemoryError
 GIB = 2 ** 30
 FAR = 2 ** 62                                           # p0 of unsteered rows: no position reaches it
+COMMIT = re.compile(r"[0-9a-f]{40}")                    # a full Hub commit sha
 
 
 def is_hybrid(config) -> bool:
@@ -51,6 +58,29 @@ def decoder_and_head(model, layers):
         if base is not None and any(m is layers for m in base.modules()):
             return base, model.get_output_embeddings()
     raise ValueError(f"cannot find the base model holding the decoder layers of {type(model).__name__}")
+
+
+def resolve_commit(model_id, revision=None):
+    """The commit sha that model_id at revision names: revision itself when it is a full sha (no network), else the
+    Hub's commit for that branch or tag (revision None: the current main), read from the config's _commit_hash, else
+    from huggingface_hub.model_info. None for a local model folder (it has no Hub commit). RuntimeError when no sha can
+    be found."""
+    if isinstance(revision, str) and COMMIT.fullmatch(revision):
+        return revision
+    if os.path.isdir(model_id):
+        return None
+    sha = None
+    try:
+        from transformers import AutoConfig
+        sha = getattr(AutoConfig.from_pretrained(model_id, revision=revision), "_commit_hash", None)
+    except Exception:                                   # e.g. a config that needs remote code: ask the Hub directly
+        sha = None
+    if not (isinstance(sha, str) and COMMIT.fullmatch(sha)):
+        from huggingface_hub import model_info
+        sha = getattr(model_info(model_id, revision=revision), "sha", None)
+    if not (isinstance(sha, str) and COMMIT.fullmatch(sha)):
+        raise RuntimeError(f"cannot resolve {model_id} at revision {revision!r} to a commit sha (got {sha!r})")
+    return sha
 
 
 def load_model(model_id, revision=None, device="cuda", dtype=None):
@@ -98,9 +128,11 @@ def sample_rows(logits, gens, temp, top_p, top_k):
     return out
 
 
-def turn_seed(run):
-    """v6: one random stream per (pair, mode, turn), shared across conditions (paired draws)."""
-    return int(hashlib.sha256(f"{run.pair}|{run.think}|{len(run.turns)}".encode()).hexdigest()[:12], 16)
+def turn_seed(run, seed=0):
+    """v6: one random stream per (pair, mode, turn), shared across conditions (paired draws). seed 0 gives v6's streams
+    exactly; any other seed (cfg.seed) is mixed into the key, so every stream changes."""
+    key = f"{run.pair}|{run.think}|{len(run.turns)}" + ("" if seed == 0 else f"|seed{seed}")
+    return int(hashlib.sha256(key.encode()).hexdigest()[:12], 16)
 
 
 class Engine:
@@ -115,33 +147,47 @@ class Engine:
         self.force = {}                                 # test switch: run key -> tokens to emit (by index in the turn)
         self.trace = {}                                 # record=True: run key -> log-probs of each generated token
         self.record = False
+        self.seed = 0
+        self.revision_resolved = None                   # the commit sha load() used (None: a local folder, or setup())
 
     # ------------------------------------------------------------------ setup
     def load(self, cfg):
-        """Load cfg.model (bf16, SDPA, on the GPU), its tokenizer and adapter, then setup()."""
+        """Load cfg.model (bf16, SDPA, on the GPU), its tokenizer and adapter at one commit sha, then setup().
+
+        The sha is resolve_commit(cfg.model, cfg.revision): the pinned revision, or the Hub's current commit for
+        revision null. Tokenizer and weights are both loaded at that sha, and the sha is kept in revision_resolved
+        (run() records it in meta.json and guards it on resume). RuntimeError when the loaded config names another sha.
+        """
         from transformers import AutoTokenizer
 
         from grs.models import get_adapter
-        tok = AutoTokenizer.from_pretrained(cfg.model, revision=cfg.revision)
+        sha = resolve_commit(cfg.model, cfg.revision)
+        tok = AutoTokenizer.from_pretrained(cfg.model, revision=sha)
         adapter = get_adapter(cfg.model, cfg.adapter, cfg.tool_call_regex)
-        model = load_model(cfg.model, cfg.revision, device="cuda" if torch.cuda.is_available() else "cpu")
-        self.tok, self.adapter = tok, adapter
+        model = load_model(cfg.model, sha, device="cuda" if torch.cuda.is_available() else "cpu")
+        loaded = getattr(model.config, "_commit_hash", None)
+        if sha is not None and isinstance(loaded, str) and loaded != sha:
+            raise RuntimeError(f"{cfg.model}: asked for commit {sha}, the loaded config is from {loaded}")
+        self.tok, self.adapter, self.revision_resolved = tok, adapter, sha
         self.setup(model, tok=tok, adapter=adapter, sampling=cfg.sampling, read_layers=cfg.read_layers,
-                   steer_layer=cfg.steer_layer, gpu_frac=cfg.gpu_frac, ctx_cap=cfg.ctx_cap)
+                   steer_layer=cfg.steer_layer, gpu_frac=cfg.gpu_frac, ctx_cap=cfg.ctx_cap, seed=cfg.seed)
 
     def setup(self, model, *, tok=None, adapter=None, end_ids=None, end_map=None, pad_id=None, tool_ids=None,
               sampling, read_layers, steer_layer, gpu_frac=0.95, ctx_cap=32000, kv_budget_tokens=None, attention=None,
-              greedy=False, record=False):
+              greedy=False, record=False, seed=0):
         """Use a loaded model. Token facts come from tok + adapter unless given (end_ids, end_map, pad_id, tool_ids).
 
         sampling: per mode [temperature, top-p, top-k]. read_layers / steer_layer: depth fractions (resolve_layer);
         HF hidden state L is the output of decoder layer index L-1. kv_budget_tokens: fast engine KV budget in tokens
         (default: from the memory budget on a GPU, unlimited on the CPU). attention: fast engine only, "grs_sdpa_gqa"
         for grouped-query SDPA without repeat_kv (attention.py; default None: the model's sdpa; the reference engine
-        always uses the model's own). Test switches: greedy (argmax), record
-        (True: log-probs of every generated token in trace[key], on the CPU; or a function f(run, logprobs) called
-        before the token is added, so len(run.partial) is its index in the turn), force (set later: run key -> tokens
-        to emit).
+        always uses the model's own). seed: cfg.seed, mixed into every run's random stream (0: the v6 streams).
+        Test switches: greedy (argmax), record (True: log-probs of every generated token in trace[key], on the CPU; or a
+        function f(run, logprobs) called before the token is added, so len(run.partial) is its index in the turn),
+        force (set later: run key -> tokens to emit). Only committed tokens keep their rows: the fast engine calls f
+        when a token is committed; the reference engine calls f as it decodes and, when a chunk is rolled back (an OOM
+        retry), drops that chunk's rows from trace and calls f.rollback(run, n), if f has one, for each run of the chunk
+        (n = the run's tokens in the turn before the chunk).
         """
         if self.hooks is not None:
             self.hooks.remove()
@@ -169,6 +215,9 @@ class Engine:
         self.hybrid = is_hybrid(model.config)
         self.hooks = Hooks(layers, self.steer_module, self.read_modules)
         self.greedy, self.record = greedy, record
+        if not isinstance(seed, int) or isinstance(seed, bool):
+            raise ValueError(f"seed must be an integer, not {seed!r}")
+        self.seed = seed
         self.ctx_cap, self.gpu_frac = ctx_cap, gpu_frac
         self.attention = attention
         self._init_budget()
@@ -249,10 +298,14 @@ class Engine:
         return torch.logsumexp(lg[:, self.tool_ids], 1) - torch.logsumexp(lg[:, other], 1)
 
     # ------------------------------------------------------------------ forward_read (v6, no steering)
-    def forward_read(self, seqs, positions):
+    def forward_read(self, seqs, positions, logodds_at=None):
         """Forward passes (no steering, right padding, no cache) over token lists. Returns acts [n, n_pos,
-        n_read_layers, H] float16 and the tool-call log-odds at the first listed position of each sequence."""
+        n_read_layers, H] float16 and the tool-call log-odds of each sequence at token index logodds_at[j] (default:
+        its first listed position). The stages pass the decision token explicitly, whatever the order of read_points."""
         n_pos, n_read, H = len(positions[0]), len(self.read_modules), self.hidden
+        at = [p[0] for p in positions] if logodds_at is None else [int(x) for x in logodds_at]
+        if len(at) != len(seqs) or any(not 0 <= a < len(sq) for a, sq in zip(at, seqs)):
+            raise ValueError("logodds_at needs one token index inside each sequence")
         acts = np.zeros((len(seqs), n_pos, n_read, H), np.float16)
         lo = np.zeros(len(seqs), np.float32)
         order = sorted(range(len(seqs)), key=lambda k: len(seqs[k]))
@@ -277,7 +330,7 @@ class Engine:
                     with torch.no_grad():
                         hs = self._forward(input_ids=x.to(self.device), attention_mask=am.to(self.device),
                                            use_cache=False).last_hidden_state
-                        dec = torch.stack([hs[r, positions[j][0]] for r, j in enumerate(batch)])
+                        dec = torch.stack([hs[r, at[j]] for r, j in enumerate(batch)])
                         lods = self._tool_logodds(self.head(dec).float()).cpu().numpy()
                 except OOM:
                     self.hooks.grab_at(None)
@@ -400,7 +453,7 @@ class ReferenceEngine(Engine):
             if r.gstate is not None:
                 g.set_state(r.gstate)
             else:
-                g.manual_seed(turn_seed(r))
+                g.manual_seed(turn_seed(r, self.seed))
             gens.append(g)
         steer = self.hooks.steer
         vec_d = vec.to(dev) if any(r.vec is not None for r in batch) else None
@@ -457,10 +510,13 @@ class ReferenceEngine(Engine):
                     nxt = self._pick(self.head(hs[:, -1]), gens, batch)
                 del cache
         except BaseException:
+            rollback = getattr(self.record, "rollback", None) if callable(self.record) else None
             for r, n in zip(batch, lens0):              # roll the chunk back (generator states untouched)
                 del r.partial[n:]
                 if r.key in self.trace:
                     del self.trace[r.key][trace0[r.key]:]
+                if rollback is not None:                # a recording function drops the chunk's rows too
+                    rollback(r, n)
             raise
         finally:
             steer.clear()

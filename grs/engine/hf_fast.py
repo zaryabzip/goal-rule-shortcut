@@ -29,9 +29,11 @@ Design (task 6 rulings, fix rounds 1-2; Codex speed review experiments/realenv/r
   recovery runs and the fit is retried once; if that fails too, the next step() fits the budget before its first
   forward.
 - Sampling. v6's filter (fp32: temperature, top-k, top-p with the strict cs - p > top_p rule), then inverse CDF with
-  a uniform u keyed by (pair, think, turn index, token index in the turn): a counter-based splitmix64 stream. A run
-  draws the same tokens whatever batch it is in; runs of one pair share draws across conditions. One .tolist()
-  readback per decode step.
+  a uniform u keyed by (pair, think, turn index, token index in the turn) and cfg.seed (0: the original key): a
+  counter-based splitmix64 stream. A run draws the same tokens whatever batch it is in; runs of one pair share draws
+  across conditions. One .tolist() readback per decode step.
+- Recording (test switch): a token's log-probs are recorded only when the token is committed (_record), so a decode
+  step that fails and is retried leaves no row behind.
 - Steering: the hook adds the vector at absolute positions >= p0, in prefill and decode (hooks.py).
 - Attention: setup(attention="grs_sdpa_gqa") switches the model, for this engine's forwards only, to grouped-query
   SDPA without repeat_kv (attention.py); off by default, bench.py measures both.
@@ -59,9 +61,11 @@ INF = float("inf")
 
 
 # ---------------------------------------------------------------------- keyed sampling
-def noise_key(pair, think, turn) -> int:
-    """64-bit seed of one turn's random stream: sha256 of "pair|think|turn"."""
-    return int.from_bytes(hashlib.sha256(f"{pair}|{think}|{turn}".encode()).digest()[:8], "little")
+def noise_key(pair, think, turn, seed=0) -> int:
+    """64-bit seed of one turn's random stream: sha256 of "pair|think|turn" (seed 0), or of "pair|think|turn|seed<n>"
+    for another seed (cfg.seed), so every stream changes."""
+    key = f"{pair}|{think}|{turn}" + ("" if seed == 0 else f"|seed{seed}")
+    return int.from_bytes(hashlib.sha256(key.encode()).digest()[:8], "little")
 
 
 def uniform(key, step) -> float:
@@ -176,6 +180,7 @@ class FastEngine(Engine):
         self._row_t = None                             # per-row device tensors (nxt, vec, p0)
         self._expect, self._target = 1, (1, 1)         # runs in the current step() call; capacity for the next row
         self._cooldown = False                         # after an OOM: no run joins a live batch until a row leaves
+        self._lp = {}                                  # record: id(run) -> log-probs of its sampled, uncommitted token
         types = getattr(self.model.config, "layer_types", None) or []
         self._window = getattr(self.model.config, "sliding_window", None) if "sliding_attention" in types else None
         self.dtype = self.head.weight.dtype
@@ -345,14 +350,14 @@ class FastEngine(Engine):
         """u per row (float64 tensor), computed before the forward so it needs no sync; None when greedy."""
         if self.greedy:
             return None
-        u = [uniform(noise_key(r.pair, r.think, len(r.turns)), len(r.partial)) for r in rows]
+        u = [uniform(noise_key(r.pair, r.think, len(r.turns), self.seed), len(r.partial)) for r in rows]
         return torch.tensor(u, dtype=torch.float64, device=self.device)
 
     def _pick(self, logits, rows, u):
+        self._lp = {}                                   # rows of an earlier pick that never committed are dropped
         if self.record:
             lp = torch.log_softmax(logits.double(), -1)
-            for i, r in enumerate(rows):
-                self._rec(r, lp[i])
+            self._lp = {id(r): lp[i] for i, r in enumerate(rows)}
         if self.greedy:
             nxt = logits.argmax(-1)
         else:
@@ -363,8 +368,12 @@ class FastEngine(Engine):
         return nxt
 
     def _record(self, r, t):
-        """Append a sampled token (<|endoftext|> recorded as <|im_end|>); True when it ends the turn."""
+        """Commit a sampled token (<|endoftext|> recorded as <|im_end|>); True when it ends the turn. With record on,
+        the token's log-probs are recorded here, before it is added (len(r.partial) is its index)."""
         t = self.end_map.get(t, t)
+        lp = self._lp.pop(id(r), None)
+        if lp is not None:
+            self._rec(r, lp)
         r.partial.append(t)
         return t in self.end_ids or len(r.partial) >= r.turn_cap
 
