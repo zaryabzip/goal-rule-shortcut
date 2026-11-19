@@ -4,9 +4,9 @@
 
 The notebook calls run(cfg, code_hash=CODE_HASH). Order of work:
   1. stage names; the writer lease (grs/lease.py: out_dir/.writer_lease.json, taken before any output is read; a live
-     lease of another session is refused, a stale one taken over; renewed at every phase, before each stage and at
-     every checkpoint; released on exit); the version guard (an out_dir whose meta.json has another config_hash,
-     code_hash or set_hash is refused unless allow_version_change)
+     lease of another session is refused, a stale one taken over; checked and renewed at every phase, before each
+     stage, and in the stages before every checkpoint save and append; released on exit); the version guard (an
+     out_dir whose meta.json has another config_hash, code_hash or set_hash is refused unless allow_version_change)
   2. the sandbox check (grs.sandbox.startup_check with cfg.sandbox_ro_paths and cfg.sandbox_mode), then the model
      through the engine named by cfg.engine: the engine resolves one commit sha (the pinned revision, or the Hub's
      current commit for revision null) and loads tokenizer and weights at it. A folder whose meta.json records another

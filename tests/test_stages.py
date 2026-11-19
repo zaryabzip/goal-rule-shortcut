@@ -366,6 +366,7 @@ class Harness:
             stack.enter_context(mock.patch.object(grs.engine, "get_engine", self.make_engine))
             stack.enter_context(mock.patch.dict(DATASETS, {"two_task": TwoTaskDataset}))
             stack.enter_context(mock.patch.object(grs.stages, "clock", self.clock))
+            stack.enter_context(mock.patch.object(grs.lease, "sleep", lambda s: None))   # no 2 s lease read-back wait
             if self.real_run_parity:
                 stack.enter_context(mock.patch.object(grs_run, "parity_check", self.fake_parity_check))
             else:
@@ -1899,18 +1900,85 @@ class LeaseTest(TempDirTest):
         self.assertFalse((out / "untouched_off_active.json").exists())
         self.assertEqual(json.loads(lease_path.read_text())["session"], "new-session")   # not removed by release
 
+    def test_displaced_writer_appends_nothing(self):
+        # the default throttle (REFRESH_S 60 s of wall time, so the loop renewal does not run again in this test): the
+        # forced check before every append stops a session whose lease was taken over during a step
+        out = self.tmp / "out"
+        write_directions(out)
+        h = Harness(self)
+        lease_path = out / ".writer_lease.json"
+        rows_at_takeover = []
+
+        class Takeover(FakeEngine):
+            def step(self, runs, waiting=0):
+                ended = super().step(runs, waiting)
+                if self.n_step == 3:
+                    lease_path.write_text(json.dumps(dict(session="new-session", host="new-host", heartbeat=time.time())))
+                    rows_at_takeover.append(len(read_jsonl(out / "untouched_off.jsonl")))
+                return ended
+        h.engine_cls = Takeover
+        self.assertEqual(grs.lease.REFRESH_S, 60.0)
+        with mock.patch.object(grs.stages, "ThreadPoolExecutor", SyncExecutor):
+            with self.assertRaises(grs.lease.LeaseLost):
+                h.run(make_cfg(out, stages=["untouched_off"]))
+        self.assertEqual(len(read_jsonl(out / "untouched_off.jsonl")), rows_at_takeover[0])   # nothing appended after
+        self.assertFalse((out / "untouched_off_active.json").exists())
+        self.assertEqual(json.loads(lease_path.read_text())["session"], "new-session")
+
+    def test_stale_writer_checkpoint_refused_after_an_error(self):
+        # the lease is taken over, then an unrelated error hits the old session: its error-path checkpoint save checks
+        # the lease first, writes nothing and raises LeaseLost (chained to the error)
+        out = self.tmp / "out"
+        write_directions(out)
+        lease_path = out / ".writer_lease.json"
+        active = out / "untouched_off_active.json"
+        before = []
+
+        class TakeoverThenFail(FakeEngine):
+            def step(self, runs, waiting=0):
+                if self.n_step == 2:                     # a checkpoint exists by now (CKPT -1: one per loop)
+                    before.append(active.read_bytes())
+                    lease_path.write_text(json.dumps(dict(session="new-session", host="new-host", heartbeat=time.time())))
+                    raise RuntimeError("engine failed after the takeover")
+                return super().step(runs, waiting)
+        h = Harness(self)
+        h.engine_cls = TakeoverThenFail
+        with mock.patch.object(grs.stages, "CKPT", -1.0), mock.patch.object(grs.stages, "ThreadPoolExecutor",
+                                                                              SyncExecutor):
+            with self.assertRaises(grs.lease.LeaseLost) as ctx:
+                h.run(make_cfg(out, stages=["untouched_off"]))
+        self.assertIsInstance(ctx.exception.__cause__, RuntimeError)
+        self.assertIn("engine failed after the takeover", str(ctx.exception.__cause__))
+        self.assertEqual(active.read_bytes(), before[0])                      # the checkpoint was not overwritten
+        self.assertEqual(json.loads(lease_path.read_text())["session"], "new-session")
+
+    def test_refresh_keeps_raising_after_a_loss(self):
+        out = self.tmp / "unit"
+        out.mkdir()
+        with mock.patch.object(grs.lease, "sleep", lambda s: None):
+            a = grs.lease.WriterLease(str(out), log=lambda *x: None).acquire()
+        (out / ".writer_lease.json").write_text(json.dumps(dict(session="new-session", heartbeat=time.time())))
+        for force in (True, False, True):
+            with self.assertRaises(grs.lease.LeaseLost):
+                a.refresh(force)
+        a.release()                                                          # never removes the other session's lease
+        self.assertEqual(json.loads((out / ".writer_lease.json").read_text())["session"], "new-session")
+
     def test_lease_unit(self):
         out = self.tmp / "unit"
         out.mkdir()
+        self.enterContext(mock.patch.object(grs.lease, "sleep", lambda s: None))
         a = grs.lease.WriterLease(str(out), log=lambda *x: None).acquire()
         rec = json.loads((out / ".writer_lease.json").read_text())
         self.assertEqual(rec["session"], grs.lease.SESSION_ID)
+        self.assertEqual(sorted(os.listdir(out)), [".writer_lease.json"])  # no temporary file left
         with mock.patch.object(grs.lease, "wall", lambda: rec["heartbeat"] + 30):
             a.refresh(force=False)                                             # throttled: under REFRESH_S
             self.assertEqual(json.loads((out / ".writer_lease.json").read_text())["heartbeat"], rec["heartbeat"])
         with mock.patch.object(grs.lease, "wall", lambda: rec["heartbeat"] + 90):
             a.refresh(force=False)
             self.assertEqual(json.loads((out / ".writer_lease.json").read_text())["heartbeat"], rec["heartbeat"] + 90)
+        self.assertEqual(sorted(os.listdir(out)), [".writer_lease.json"])
         b = grs.lease.WriterLease(str(out), log=lambda *x: None).acquire()     # the same process: its own lease
         b.release()
         self.assertFalse((out / ".writer_lease.json").exists())
@@ -1921,6 +1989,83 @@ class LeaseTest(TempDirTest):
         (out / ".writer_lease.json").write_text(json.dumps(dict(session="someone-else", heartbeat=time.time() + 600)))
         with self.assertRaisesRegex(RuntimeError, "another session"):         # a heartbeat in the future is live
             grs.lease.WriterLease(str(out), log=lambda *x: None).acquire()
+
+    def test_acquire_waits_and_reads_back(self):
+        # another session writes the lease during the read-back wait: acquire fails, and that lease stays
+        out = self.tmp / "unit"
+        out.mkdir()
+        path = out / ".writer_lease.json"
+        waits = []
+
+        def sleep(s):
+            waits.append(s)
+            path.write_text(json.dumps(dict(session="racer", host="h2", heartbeat=time.time())))
+        with mock.patch.object(grs.lease, "sleep", sleep):
+            with self.assertRaisesRegex(RuntimeError, "at the same moment"):
+                grs.lease.WriterLease(str(out), log=lambda *x: None).acquire()
+        self.assertEqual(waits, [2.0])
+        self.assertEqual(json.loads(path.read_text())["session"], "racer")
+        self.assertEqual(sorted(os.listdir(out)), [".writer_lease.json"])
+
+    def test_acquire_never_overwrites_a_lease_that_appears(self):
+        # a live lease written between the first read and the link: the link fails, the other lease is kept
+        out = self.tmp / "unit"
+        out.mkdir()
+        path = out / ".writer_lease.json"
+        other = dict(session="racer", host="h2", pid=7, heartbeat=time.time())
+        real_link = os.link
+
+        def link(src, dst):
+            path.write_text(json.dumps(other))
+            return real_link(src, dst)
+        with mock.patch.object(grs.lease, "sleep", lambda s: None), mock.patch("grs.lease.os.link", link):
+            with self.assertRaisesRegex(RuntimeError, "being written by another session.*h2"):
+                grs.lease.WriterLease(str(out), log=lambda *x: None).acquire()
+        self.assertEqual(json.loads(path.read_text()), other)
+        self.assertEqual(sorted(os.listdir(out)), [".writer_lease.json"])
+
+    def test_acquire_without_hard_links(self):
+        # Drive's FUSE mount may refuse os.link: the folder is checked again and the lease renamed into place
+        out = self.tmp / "unit"
+        out.mkdir()
+        path = out / ".writer_lease.json"
+        with mock.patch.object(grs.lease, "sleep", lambda s: None), \
+                mock.patch("grs.lease.os.link", side_effect=PermissionError(1, "Operation not permitted")):
+            a = grs.lease.WriterLease(str(out), log=lambda *x: None).acquire()
+            self.assertEqual(json.loads(path.read_text())["session"], grs.lease.SESSION_ID)
+            self.assertEqual(sorted(os.listdir(out)), [".writer_lease.json"])
+            a.release()
+            other = dict(session="racer", host="h2", heartbeat=time.time())
+            real_read = grs.lease._read
+            reads = []
+
+            def read(p):                                 # the lease appears after the first read
+                reads.append(p)
+                if len(reads) == 2:
+                    path.write_text(json.dumps(other))
+                return real_read(p)
+            with mock.patch.object(grs.lease, "_read", read), self.assertRaisesRegex(RuntimeError, "another session"):
+                grs.lease.WriterLease(str(out), log=lambda *x: None).acquire()
+        self.assertEqual(json.loads(path.read_text()), other)
+
+    def test_takeover_only_of_the_lease_that_was_read(self):
+        # the stale lease is renewed by its owner between the read and the replace: no takeover
+        out = self.tmp / "unit"
+        out.mkdir()
+        path = out / ".writer_lease.json"
+        stale = dict(session="old", host="h1", heartbeat=time.time() - 16 * 60)
+        path.write_text(json.dumps(stale))
+        fresh = dict(stale, heartbeat=time.time())
+        real_write = grs.lease._write_tmp
+
+        def write_tmp(p, session, obj):
+            path.write_text(json.dumps(fresh))       # the old session renews while the new one prepares its lease
+            return real_write(p, session, obj)
+        with mock.patch.object(grs.lease, "sleep", lambda s: None), mock.patch.object(grs.lease, "_write_tmp", write_tmp):
+            with self.assertRaisesRegex(RuntimeError, "being written by another session"):
+                grs.lease.WriterLease(str(out), log=lambda *x: None).acquire()
+        self.assertEqual(json.loads(path.read_text()), fresh)
+        self.assertEqual(sorted(os.listdir(out)), [".writer_lease.json"])
 
 
 # ------------------------------------------------------------------ replay: weights, steer layer, .gz sources

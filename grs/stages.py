@@ -28,8 +28,9 @@ its pre-turn checkpoint until extend() and its append have succeeded. Unfinished
 to <stage>_active.json every CKPT seconds, when the time limit is near (runs in their tools are finished first) and on
 an error; a rerun resumes them. On an error the worker threads are joined before the stage returns, so no project
 folder is removed under a running command. Each stage returns False when stopped by the time limit. The writer lease
-(grs/lease.py) is renewed at every checkpoint, and at most every minute in the loop and before a finished run is
-appended; a lost lease (LeaseLost) stops the stage without writing anything more. Project folders: grs/snapshot.py.
+(grs/lease.py) is checked and renewed before every checkpoint save (also on the time-limit and error paths) and before
+every append, and at most every minute in the loop; a lost lease (LeaseLost) stops the stage without writing anything
+more (on the error path the LeaseLost is raised, chained to the error). Project folders: grs/snapshot.py.
 """
 
 import base64
@@ -479,7 +480,7 @@ class Stages:
         pool = ThreadPoolExecutor(max_workers=WORKERS)
 
         def finish(r, final):                                            # the record first, then the cleanup
-            self.heartbeat(False)                                        # never append after a takeover
+            self.heartbeat(True)                                         # check the writer lease before every append
             rec = pack(r)
             rec["final_eval"] = final
             append_jsonl(path, rec)
@@ -501,6 +502,7 @@ class Stages:
                 active.append(r)
 
         def save():                                                      # runs in their tools: state before that turn
+            self.heartbeat(True)                                         # check the writer lease before every save
             atomic_json(apath, [pack(r) for r in queue + active] + [pre[id(r)] for r in busy.values() if id(r) in pre]
                         + list(ending.values()))
 
@@ -521,7 +523,6 @@ class Stages:
                         closed(fut)
                     for r in active:
                         self.engine.release(r)
-                    self.heartbeat(True)
                     save()
                     self.log(f"{name}: time limit near; {len(queue) + len(active)} runs saved (run again to continue)")
                     return False
@@ -550,8 +551,7 @@ class Stages:
                     active.remove(r)
                     futs[pool.submit(self.close_in_thread, r)] = r
                 if clock() - state["ckpt"] > CKPT:
-                    self.heartbeat(True)                                 # checkpoint: renew the writer lease first
-                    save()
+                    save()                                               # checks and renews the writer lease first
                     state["ckpt"] = clock()
                     append_jsonl(self.path(f"{name}_progress.jsonl"), dict(
                         t=round(clock() - self.t0), queued=len(queue), active=len(active), busy=len(busy),
@@ -559,12 +559,15 @@ class Stages:
                         cost=getattr(self.engine, "cost", {}).get("gen")))
                     self.log(f"{name}: {state['n_done']} finished this session, {len(queue)} queued, {len(active)} "
                              f"generating, {len(busy)} in tools, last step {state['last']:.0f}s")
+            self.heartbeat(True)
             atomic_json(apath, [])
             return True
         except BaseException as e:
             if not isinstance(e, LeaseLost):                             # another session owns the folder now
                 try:
                     save()                                               # best effort: completed turns survive
+                except LeaseLost as lost:                                # checked first: nothing was written
+                    raise lost from e
                 except Exception:
                     pass
             raise
