@@ -1068,6 +1068,54 @@ class StoryOnlyTest(TempDirTest):
         self.assertEqual(np.load(out / "extract.npz")["acts"].shape[1:], (1, 3, 4096))
 
 
+class TinyStoryDataset(Dataset):
+    """A story-only dataset with n_cells cells in all (one held-out task, then build tasks; no own runs)."""
+
+    name = "tiny_story"
+    build_domains = ("x",)
+    read_points = ("decision",)
+    n_cells = 1
+
+    def tasks(self):
+        return [TaskMeta("h1", "x", "x_f1", "heldout_task"), TaskMeta("b1", "x", "x_f1", "build")]
+
+    def cells(self, task_id):
+        names = {"h1": ("AA",), "b1": ("AA", "AB", "BA")}[task_id]
+        start = 0 if task_id == "h1" else 1
+        return {c: Cell(story(task_id, c[0], c[1]), True, "W", None) for i, c in enumerate(names, start)
+                if i < self.n_cells}
+
+    def contrasts(self):
+        return {}
+
+    def set_hash(self):
+        return f"tiny-story-{self.n_cells}"
+
+
+class SmallStoryParityTest(TempDirTest):
+    def run_with_cells(self, n):
+        cls = type(f"TinyStory{n}", (TinyStoryDataset,), {"n_cells": n})
+        h = Harness(self, real_run_parity=True)
+        cfg = make_cfg(self.tmp / f"out{n}", dataset="tiny_story", stages=["extract"], read_points=["decision"])
+        with mock.patch.dict(DATASETS, {"tiny_story": cls}):
+            done = h.run(cfg)
+        return h, done
+
+    def test_one_and_two_cell_story_datasets(self):
+        for n, want in ((1, ["h1/AA"]), (2, ["h1/AA", "b1/AA"])):
+            with self.subTest(cells=n):
+                h, done = self.run_with_cells(n)
+                self.assertTrue(done)
+                self.assertEqual(h.parity_calls, 1)
+                self.assertEqual(len(h.parity_inputs[0]["prompts"]), n)       # every comparison runs on each prompt
+                meta = json.loads((self.tmp / f"out{n}" / "meta.json").read_text())
+                self.assertEqual(meta["parity"]["metrics"]["inputs"], "story cells " + ", ".join(want))
+
+    def test_no_story_cell_raises(self):
+        with self.assertRaisesRegex(RuntimeError, "no own runs and no story cells"):
+            self.run_with_cells(0)
+
+
 class ParityCheckTest(unittest.TestCase):
     """grs.run.parity_check with the real engines on grs.engine.parity's tiny random Qwen3 (CPU)."""
 
@@ -1095,16 +1143,21 @@ class ParityCheckTest(unittest.TestCase):
         self.assertLess(m["lp"], 0.05)
         self.assertEqual((fast.force, fast.record, ref.force, ref.record), ({}, False, {}, False))
 
-    def test_four_prompts_one_run_each(self):
+    def test_every_comparison_on_each_prompt(self):
         fast, ref, prompt, suffix, d = self.engines()
-        prompts = [prompt[:40 + 5 * k] for k in range(4)]
-        ok, m = grs_run.parity_check(fast, ref, prompts, suffix, d, 1.5, turns=(24, 12))
-        self.assertTrue(ok, m)
-        self.assertEqual((m["runs"], m["positions"], m["prompts"]), (4, 4 * 36, 4))
-        self.assertEqual({r["run"] for r in m["rows"]}, {"p0:none@prompt", "p1:d+4@prompt", "p2:none@turn1", "p3:d+4@turn1"})
-        self.assertIn("turn1 before p0", {r["positions"] for r in m["rows"] if r["run"] == "p3:d+4@turn1"})
-        with self.assertRaisesRegex(ValueError, "1 or 4 prompts"):
-            grs_run.parity_check(fast, ref, prompts[:2], suffix, d, 1.5)
+        for n in (2, 3):
+            with self.subTest(prompts=n):
+                prompts = [prompt[:40 + 5 * k] for k in range(n)]
+                ok, m = grs_run.parity_check(fast, ref, prompts, suffix, d, 1.5, turns=(24, 12))
+                self.assertTrue(ok, m)
+                self.assertEqual((m["runs"], m["positions"], m["prompts"]), (4 * n, 4 * n * 36, n))
+                self.assertEqual({r["run"] for r in m["rows"]},
+                                 {f"p{k}:{c}@{w}" for k in range(n) for c in ("none", "d+4") for w in ("prompt", "turn1")})
+                for k in range(n):
+                    self.assertEqual({r["positions"] for r in m["rows"] if r["run"] == f"p{k}:d+4@turn1"},
+                                     {"turn1 before p0", "turn1 after p0", "turn2 (after tool)"})
+        with self.assertRaisesRegex(ValueError, "at least one prompt"):
+            grs_run.parity_check(fast, ref, [], suffix, d, 1.5)
 
     def test_a_different_fast_engine_fails(self):
         fast, ref, prompt, suffix, d = self.engines()

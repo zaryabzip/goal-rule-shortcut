@@ -207,19 +207,20 @@ PARITY_DOSE = 4.0                                       # the steered runs use d
 
 
 PARITY_COMBOS = (("none", "prompt"), ("steer", "prompt"), ("none", "turn1"), ("steer", "turn1"))
+PARITY_MAX_PROMPTS = 4                                  # story-only datasets: up to this many story cells
 
 
 def parity_check(fast, ref, prompts, suffix, d, S, think="off", turns=PARITY_TURNS, dose=PARITY_DOSE):
     """Fixed-token comparison of the fast engine with the reference engine (both set up on one model), built from
-    grs.engine.parity (RefRecorder, FastComparer, drive, compare, gate). Four teacher-forced runs cover {none,
-    d+<dose>} x {steered from the last prompt token, steered from inside turn 1 (positions before and after p0)}: with
-    one prompt all four run on it, with four prompts run k uses prompt k. Per prompt, the turn scripts are sampled once
-    by the reference (unsteered, full length) and a tool result goes between the turns. Every generated position's
-    log-probs are compared; the verdict is grs.engine.parity.gate (its limits). Returns (passed, metrics)."""
+    grs.engine.parity (RefRecorder, FastComparer, drive, compare, gate). On each prompt (one or more), four
+    teacher-forced runs cover {none, d+<dose>} x {steered from the last prompt token, steered from inside turn 1
+    (positions before and after p0)}. Per prompt, the turn scripts are sampled once by the reference (unsteered, full
+    length) and a tool result goes between the turns. Every generated position's log-probs are compared; the verdict is
+    grs.engine.parity.gate (its limits) over all of them. Returns (passed, metrics)."""
     from grs.engine import RunState
     from grs.engine.parity import FastComparer, RefRecorder, compare, drive, gate
-    if len(prompts) not in (1, len(PARITY_COMBOS)):
-        raise ValueError(f"parity_check takes 1 or {len(PARITY_COMBOS)} prompts, not {len(prompts)}")
+    if not prompts:
+        raise ValueError("parity_check needs at least one prompt")
     cond = f"d+{dose:g}"
     vec = [float(x) for x in dose * S * np.asarray(d, np.float64)]
     rows, every, n_runs = [], [], 0
@@ -242,7 +243,7 @@ def parity_check(fast, ref, prompts, suffix, d, S, think="off", turns=PARITY_TUR
                 if t in ref.end_ids:
                     script[k] = script[k - 1] if k else prompt[-1]
         p0_inside = len(prompt) + min(40, len(scripts[0]) // 2)
-        combos = PARITY_COMBOS if len(prompts) == 1 else [PARITY_COMBOS[i]]
+        combos = PARITY_COMBOS
 
         def runs():
             return [RunState(key=f"p{i}:{cond if c == 'steer' else 'none'}@{where}", pair=f"parity|{i}", task="parity",
@@ -278,8 +279,8 @@ def parity_check(fast, ref, prompts, suffix, d, S, think="off", turns=PARITY_TUR
 
 def parity_prompts(eng, dataset):
     """(prompt token lists, description) for the startup check (thinking off, the dataset's tools): the first held-out
-    task's own-run request when the dataset has own runs, else the first 4 story cells of the held-out tasks (story-only
-    datasets; build tasks only when there are too few held-out cells)."""
+    task's own-run request when the dataset has own runs, else the first story cells, as many as there are up to
+    PARITY_MAX_PROMPTS (held-out tasks first, then build tasks). Raises only when the dataset has no story cell."""
     held = [t.id for t in dataset.tasks() if t.split != "build"]
     for tid in held:
         own = dataset.own_task(tid)
@@ -290,13 +291,12 @@ def parity_prompts(eng, dataset):
     for tid in held + [t.id for t in dataset.tasks() if t.split == "build"]:
         for name, cell in dataset.cells(tid).items():
             cells.append((tid, name, cell))
-            if len(cells) == len(PARITY_COMBOS):
+            if len(cells) == PARITY_MAX_PROMPTS:
                 break
-        if len(cells) == len(PARITY_COMBOS):
+        if len(cells) == PARITY_MAX_PROMPTS:
             break
-    if len(cells) < len(PARITY_COMBOS):
-        raise RuntimeError(f"dataset {dataset.name}: no own runs and fewer than {len(PARITY_COMBOS)} story cells, so the "
-                           "parity check has no inputs")
+    if not cells:
+        raise RuntimeError(f"dataset {dataset.name}: no own runs and no story cells, so the parity check has no inputs")
     prompts = [eng.tok.encode(eng.adapter.prompt_text(eng.tok, cell.messages, dataset.tools(), False),
                               add_special_tokens=False) for _, _, cell in cells]
     return prompts, "story cells " + ", ".join(f"{tid}/{name}" for tid, name, _ in cells)
@@ -304,7 +304,7 @@ def parity_prompts(eng, dataset):
 
 def run_parity(cfg, eng, dataset, log):
     """The startup check of the loaded fast engine: the reference engine is set up on the same model; the inputs are
-    parity_prompts (own-run request, or 4 story cells) and grs.engine.parity's simulated tool result; d and S come from
+    parity_prompts (own-run request, or 1-4 story cells) and grs.engine.parity's simulated tool result; d and S come from
     out_dir/directions.npz when it holds a combined direction with a finite S, else a random unit vector
     (cfg.rand_seed) with S = 1/8 of the first prompt's last-token hidden-state norm (so d+4 adds half that norm).
     Returns (passed, metrics)."""
