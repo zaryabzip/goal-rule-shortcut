@@ -1,0 +1,35 @@
+check: {'empty_vs_clean': 0.0, 'split_vs_full': 0.0}
+
+== goal tokens (46 tasks), change vs clean:
+  req_mask          -7.164 [-8.168, -6.197]
+  late_cut          -6.789 [-7.798, -5.741]
+  early_cut         -0.160 [-0.317, -0.051]
+  late_abl_req      -6.314 [-7.321, -5.357]
+  late_abl_irr      -6.682 [-7.744, -5.653]
+  late_abl_size     -6.626 [-7.600, -5.663]
+  late_abl_req_all  -6.589 [-7.652, -5.499]
+  abl_req_all       -0.350 [-0.495, -0.212]
+
+== reply tokens (50 tasks), change vs clean:
+  req_mask          -1.129 [-1.377, -0.868]
+  late_cut          -1.031 [-1.265, -0.809]
+  early_cut         -0.029 [-0.072, +0.012]
+  late_abl_req      -1.058 [-1.295, -0.831]
+  late_abl_irr      -1.021 [-1.277, -0.770]
+  late_abl_size     -1.049 [-1.286, -0.822]
+  late_abl_req_all  -1.565 [-1.845, -1.281]
+  abl_req_all       -0.525 [-0.649, -0.400]
+
+== commands tokens (50 tasks), change vs clean:
+  req_mask          -0.045 [-0.080, -0.009]
+  late_cut          -0.019 [-0.041, +0.002]
+  early_cut         -0.050 [-0.082, -0.018]
+  late_abl_req      -0.005 [-0.040, +0.029]
+  late_abl_irr      -0.006 [-0.034, +0.021]
+  late_abl_size     -0.021 [-0.050, +0.006]
+  late_abl_req_all  -0.019 [-0.062, +0.023]
+  abl_req_all       -0.009 [-0.048, +0.030]
+
+share of goal-dependent information kept under the late cut: +0.05 (by domain: C +0.03 M +0.12 F +0.06 S +0.11 E -0.30)
+U1 VERDICT (later work gets the goal from the standing states): PASS (late cut drops less than the full cut in 32 vs 14 tasks, p 0.0057)
+U2 VERDICT (removing the general goal signal from the standing states removes it): NOT SHOWN (vs irrelevant subspace 15-31 p 0.9943; vs size-matched random 23-23 p 0.5585); share of the kept information removed by the request subspace -1.27

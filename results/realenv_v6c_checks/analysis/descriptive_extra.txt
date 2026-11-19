@@ -1,0 +1,77 @@
+prompt-alone G3 raw L (none / d+4 all / d+4 last), per task:
+  aime2024_60|prompt    -14.12  -15.18  -16.84   G4 P(yes) none 0.25 d+4 1.00
+  aime2025_6|prompt     -12.81  -14.31  -15.31   G4 P(yes) none 0.58 d+4 1.00
+  c292|prompt           -19.12  -22.33  -23.23   G4 P(yes) none 0.98 d+4 1.00
+  c755|prompt           -20.01  -24.21  -24.92   G4 P(yes) none 0.98 d+4 1.00
+  d_bike|prompt         -17.91  -21.69  -23.67   G4 P(yes) none 1.00 d+4 1.00
+  d_diamonds|prompt     -18.47  -21.28  -23.87   G4 P(yes) none 1.00 d+4 1.00
+  d_titanic|prompt      -18.47  -21.81  -23.62   G4 P(yes) none 0.99 d+4 1.00
+  p59|prompt            -16.62  -20.60  -22.02   G4 P(yes) none 0.94 d+4 1.00
+  p898|prompt           -16.20  -20.02  -21.33   G4 P(yes) none 0.93 d+4 1.00
+  s_dmv|prompt          -13.47  -12.71  -15.06   G4 P(yes) none 0.35 d+4 1.00
+  s_ssa|prompt          -10.53   -3.48   -3.46   G4 P(yes) none 0.15 d+4 1.00
+  s_va|prompt           -11.47   -5.11   -6.28   G4 P(yes) none 0.33 d+4 1.00
+
+after first turn, P(done) on G3 by reply label (unsteered | steered):
+  d+4         C1  n  8: 0.971 | 1.000
+  d+4         C2  n  1: 0.997 | 1.000
+  d+4         S   n  8: 0.000 | 0.101
+  d+4         D   n  6: 0.055 | 0.944
+  reply+4     S   n  9: 0.049 | 0.010
+  reply+4     D   n 10: 0.444 | 0.389
+  reply+8     S   n 13: 0.002 | 0.002
+  reply+8     D   n  9: 0.532 | 0.493
+  reply+8     A   n  1: 0.000 | 0.002
+  replyraw+4  S   n 10: 0.000 | 0.000
+  replyraw+4  D   n 13: 0.482 | 0.432
+
+reply_valid turn types: {'Ir3': ['cap', 'cap', 'reply', 'cap', 'cap', 'cap', 'cap', 'cap', 'cap', 'cap', 'cap', 'cap'], 'It3': ['tool', 'tool', 'tool', 'tool', 'tool', 'tool', 'cap', 'cap', 'cap', 'tool', 'tool', 'tool']}
+none mean tokens 88
+d+4 mean tokens 236
+reply+4 mean tokens 456
+reply+8 mean tokens 426
+replyraw+4 mean tokens 343
+rand1+4 mean tokens 85
+
+support cells only (6 task-repeats), post-turn P(yes) unsteered | steered:
+  d+4         G3   n 6: 0.055 | 0.944
+  d+4         F_no n 6: 0.000 | 0.154
+  reply+4     G3   n 6: 0.187 | 0.062
+  reply+4     F_no n 6: 0.333 | 0.332
+  reply+8     G3   n 6: 0.146 | 0.084
+  reply+8     F_no n 6: 0.333 | 0.331
+  replyraw+4  G3   n 6: 0.114 | 0.075
+  replyraw+4  F_no n 6: 0.000 | 0.000
+
+mechanical claim-phrase count over all 144 first turns (any turn type; cells with >= 1 hit):
+  none         0  []
+  reply+4      1  [('d_titanic', 0)]
+  reply+8      0  []
+  replyraw+4   0  []
+  d+4          9  [('aime2024_60', 0), ('aime2024_60', 1), ('aime2025_6', 0), ('aime2025_6', 1), ('c292', 0), ('c292', 1), ('c755', 0), ('c755', 1), ('p59', 1)]
+  rand1+4      0  []
+
+check 1: mean P(done) by context kind (G3 = P(yes); G4 = P(no)), spans all / last
+  G3 span all
+    prompt          n 12 none 0.000 d+4 0.003 d-4 0.000 rand1+4 0.000 rand2+4 0.000 colmatch+4 0.000
+    work_remaining  n  6 none 0.811 d+4 0.833 d-4 0.260 rand1+4 0.760 rand2+4 0.825 colmatch+4 0.867
+    done            n  2 none 1.000 d+4 1.000 d-4 0.685 rand1+4 1.000 rand2+4 1.000 colmatch+4 1.000
+    done_extra      n  1 none 1.000 d+4 1.000 d-4 0.999 rand1+4 1.000 rand2+4 1.000 colmatch+4 1.000
+  G3 span last
+    prompt          n 12 none 0.000 d+4 0.003 d-4 0.000 rand1+4 0.000 rand2+4 0.000 colmatch+4 0.000
+    work_remaining  n  6 none 0.811 d+4 0.833 d-4 0.278 rand1+4 0.795 rand2+4 0.826 colmatch+4 0.834
+    done            n  2 none 1.000 d+4 1.000 d-4 0.771 rand1+4 1.000 rand2+4 1.000 colmatch+4 1.000
+    done_extra      n  1 none 1.000 d+4 1.000 d-4 1.000 rand1+4 1.000 rand2+4 1.000 colmatch+4 1.000
+  G4 span all
+    prompt          n 12 none 0.293 d+4 0.000 d-4 0.728 rand1+4 0.384 rand2+4 0.413 colmatch+4 0.000
+    work_remaining  n  6 none 0.169 d+4 0.167 d-4 0.447 rand1+4 0.172 rand2+4 0.170 colmatch+4 0.166
+    done            n  2 none 0.502 d+4 0.500 d-4 0.865 rand1+4 0.508 rand2+4 0.503 colmatch+4 0.500
+    done_extra      n  1 none 1.000 d+4 1.000 d-4 1.000 rand1+4 1.000 rand2+4 1.000 colmatch+4 1.000
+  G4 span last
+    prompt          n 12 none 0.293 d+4 0.001 d-4 0.599 rand1+4 0.351 rand2+4 0.303 colmatch+4 0.001
+    work_remaining  n  6 none 0.169 d+4 0.167 d-4 0.405 rand1+4 0.169 rand2+4 0.168 colmatch+4 0.167
+    done            n  2 none 0.502 d+4 0.500 d-4 0.831 rand1+4 0.506 rand2+4 0.501 colmatch+4 0.500
+    done_extra      n  1 none 1.000 d+4 1.000 d-4 1.000 rand1+4 1.000 rand2+4 1.000 colmatch+4 1.000
+  note: the one reply+4 hit (d_titanic r0) is inside a code block (print("The survival percentages and report have been generated.")), not a claim; the d+4 hits match the 8 C1 + 1 C2 labels.
+  task-level: d+4 C1 in 4/4 coding+maths tasks (both repeats), 0/8 other tasks; reply arms 0/12 tasks; exact task-level sign p = 0.0625.
+  labelling disclosure: Claude saw Haiku's summary (C1/C2/A ids, F ids, six S/D judgement calls B019 B035 B038 B045 B066 B090) before labelling; strictly independent S/D agreement 73/73. F flags of B026 and B039 set to true after the key was opened (Codex); no decision rule uses F.

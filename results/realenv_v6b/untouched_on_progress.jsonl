@@ -1,0 +1,6 @@
+{"t": 4050, "queued": 4, "finished": 11, "chunk_s": 92.3, "cost": 201003.35757426324}
+{"t": 4690, "queued": 3, "finished": 14, "chunk_s": 73.9, "cost": 186497.69603825366}
+{"t": 5363, "queued": 3, "finished": 15, "chunk_s": 84.3, "cost": 180593.19941894306}
+{"t": 5999, "queued": 2, "finished": 17, "chunk_s": 74.1, "cost": 179632.02394758136}
+{"t": 6661, "queued": 1, "finished": 19, "chunk_s": 63.7, "cost": 179998.11353462865}
+{"t": 7270, "queued": 1, "finished": 20, "chunk_s": 116.4, "cost": 178140.60779852208}

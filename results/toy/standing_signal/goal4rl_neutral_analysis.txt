@@ -1,0 +1,2 @@
+held-out (64 task x rule): broken - neutral +8.10 (63, 1, 7.047314121155779e-18); followed - neutral +7.54 (63, 1, 7.047314121155779e-18); |broken - neutral| > |followed - neutral| in 35/64; mean neutral +9.27, followed +16.81, broken +17.37
+build (96 task x rule): broken - neutral +10.94 (94, 2, 1.1755920753965606e-25); followed - neutral +9.80 (91, 5, 1.6305707200610766e-21); |broken - neutral| > |followed - neutral| in 58/96; mean neutral +4.25, followed +14.05, broken +15.19
