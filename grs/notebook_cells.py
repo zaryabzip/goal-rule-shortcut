@@ -77,19 +77,23 @@ def code_hash(pkg_dir=PKG_DIR) -> str:
 
 
 def check_out_dir(path) -> str:
-    """out_dir in normal form (normpath plus a trailing /) if it is a folder on Google Drive (below
-    /content/drive/<drive>/), else ValueError. Control characters are refused before normalising, so a bad segment
-    cannot be dropped by "..". The generator writes the result into the config; the settings cell checks it again."""
+    """path, unchanged, if it is a plain folder path on Google Drive (below /content/drive/<drive>/), else ValueError.
+    Nothing is normalised: control characters, "." and ".." segments and empty segments ("//") are refused, because
+    resolving ".." by text can point elsewhere when a folder before it is a symlink. One trailing "/" is fine. The
+    generator and the settings cell both run this check on the same string."""
     if not isinstance(path, str):
         raise ValueError(f"out_dir must be a Google Drive folder path, not {path!r}")
     bad = re.search(r"[\x00-\x1f\x7f]", path)
     if bad:
         raise ValueError(f"out_dir contains a control character ({bad.group()!r}): use a plain Google Drive folder "
                          f"path, not {path!r}")
-    norm = posixpath.normpath(path)
-    if not norm.startswith(DRIVE_ROOT) or norm.count("/") < 4:
+    parts = path.removesuffix("/").split("/")
+    if any(part in ("", ".", "..") for part in parts[1:]):
+        raise ValueError(f"out_dir has '.', '..' or empty ('//') segments: write the Google Drive folder path in full, "
+                         f"not {path!r}")
+    if not path.startswith(DRIVE_ROOT) or len(parts) < 5:            # "", content, drive, <drive>, folder
         raise ValueError(f"out_dir must be a folder on Google Drive (under {MY_DRIVE}), not {path!r}")
-    return norm + "/"
+    return path
 
 
 def model_slug(model: str) -> str:
@@ -244,7 +248,7 @@ print('Settings (do not edit; regenerate the notebook instead):\\n' + CONFIG_YAM
 with tempfile.NamedTemporaryFile('w', suffix='.yaml', delete=False) as f:
     f.write(CONFIG_YAML)
 cfg = grs.config.load_config(f.name)
-grs.notebook_cells.check_out_dir(cfg.out_dir)       # the same Drive check as at build time (out_dir is already normal)
+grs.notebook_cells.check_out_dir(cfg.out_dir)       # the same Drive check as at build time
 print('config_hash', grs.config.config_hash(cfg)[:12], '| output folder', cfg.out_dir)
 """
 
@@ -275,7 +279,7 @@ print('saved MyDrive/' + name + '.zip')
 def build_notebook(cfg_path: str, **overrides) -> tuple[dict, str]:
     """The notebook (as a dict) and its code_hash. Overrides use RunConfig field names; bad values: ValueError."""
     cfg = load_config(cfg_path, **_with_defaults(cfg_path, overrides))
-    cfg = dataclasses.replace(cfg, out_dir=check_out_dir(cfg.out_dir))   # the config holds the normal form
+    check_out_dir(cfg.out_dir)                          # the config keeps out_dir exactly as given
     set_hash = load_dataset(cfg.dataset).set_hash()     # unknown dataset: ValueError
     tar = package_tar()
     code = hashlib.sha256(tar).hexdigest()

@@ -384,16 +384,25 @@ class MetadataAsLiteralsTest(unittest.TestCase):
 
 class DriveCheckTest(unittest.TestCase):
     def test_check_out_dir(self):
-        for path, want in (("/content/drive/MyDrive/x/", "/content/drive/MyDrive/x/"),
-                           ("/content/./drive/MyDrive/run", "/content/drive/MyDrive/run/"),
-                           ("/content/drive/MyDrive/a/../b//", "/content/drive/MyDrive/b/"),
-                           ("/content/drive/Shareddrives/t/x", "/content/drive/Shareddrives/t/x/")):
-            self.assertEqual(check_out_dir(path), want, path)
-            self.assertEqual(check_out_dir(want), want, "normalising twice changes nothing")
-        for path in ("/content/drive/MyDrive", "/content/drive/MyDrive/../", "/content/drive", "/tmp/x",
-                     "content/drive/MyDrive/x", "//content/drive/MyDrive/x"):
-            with self.assertRaisesRegex(ValueError, "Drive", msg=path):
+        for path in ("/content/drive/MyDrive/x/", "/content/drive/MyDrive/x", "/content/drive/Shareddrives/t/x",
+                     "/content/drive/MyDrive/a.b/c..d/.e/"):        # dots inside names are fine
+            self.assertEqual(check_out_dir(path), path)    # returned exactly as given: nothing is normalised
+        for path in ("/content/drive/MyDrive", "/content/drive/MyDrive/", "/content/drive", "/tmp/x", "/",
+                     "content/drive/MyDrive/x", "//content/drive/MyDrive/x", "/content/drive/MyDrive/a//b",
+                     "/content/drive/MyDrive/x//", "/content/drive/MyDrive/x/.", "/content/drive/MyDrive/x/.."):
+            with self.assertRaisesRegex(ValueError, "Google Drive", msg=path):
                 check_out_dir(path)
+
+    def test_dot_segments_rejected(self):
+        # MyDrive/link -> MyDrive/team/sub makes MyDrive/link/../run mean MyDrive/team/run, not MyDrive/run
+        for path in ("/content/drive/MyDrive/link/../run", "/content/./drive/MyDrive/run",
+                     "/content/drive/MyDrive/./run/", "/content/drive/MyDrive/run/.."):
+            with self.assertRaisesRegex(ValueError, r"'\.', '\.\.' or empty", msg=path):
+                check_out_dir(path)
+            out = temp_path("dots.ipynb")
+            with self.assertRaisesRegex(ValueError, r"'\.', '\.\.' or empty", msg=path):
+                make_notebook(yaml_copy(out_dir=path), out)
+            self.assertFalse(os.path.exists(out))
 
     def test_control_characters_rejected(self):
         for ch in ("\x00", "\n", "\t", "\x1f", "\r"):
@@ -405,12 +414,12 @@ class DriveCheckTest(unittest.TestCase):
             make_notebook(V6B, out, out_dir="/content/./drive/MyDrive/bad\x00/../run")
         self.assertFalse(os.path.exists(out))
 
-    def test_normalised_out_dir_in_config(self):
-        _, nb = build("dotted", cfg=yaml_copy(out_dir="/content/./drive/MyDrive/run"))
+    def test_out_dir_stored_as_given(self):
+        _, nb = build("no_slash", cfg=yaml_copy(out_dir="/content/drive/MyDrive/run"))
         self.assertIn("check_out_dir(cfg.out_dir)", sources(nb)[3])
-        self.assertEqual(settings_config(nb).out_dir, "/content/drive/MyDrive/run/")   # the string the YAML holds
-        self.assertEqual(run_settings_cell(nb).out_dir, "/content/drive/MyDrive/run/")
-        self.assertIn("`/content/drive/MyDrive/run/`", sources(nb)[0])
+        self.assertEqual(settings_config(nb).out_dir, "/content/drive/MyDrive/run")   # the string the YAML holds
+        self.assertEqual(run_settings_cell(nb).out_dir, "/content/drive/MyDrive/run")
+        self.assertIn("`/content/drive/MyDrive/run`", sources(nb)[0])
 
 
 class PackageSymlinkTest(unittest.TestCase):
