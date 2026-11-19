@@ -6,8 +6,9 @@ its newline in one write), flushes and fsyncs. Write and sync errors (EIO, ENOSP
 file system does not support (EINVAL, ENOTSUP, ENOSYS) is skipped.
 
 read_jsonl repairs only the record boundary at the end of the file, where a session cut mid-append leaves its trace:
-an unterminated final line that is valid JSON gets its newline; one that is not valid JSON is truncated (a warning is
-logged). A bad line anywhere else is corruption, not an interrupted append: ValueError naming the file and line.
+an unterminated final line that is valid JSON gets its newline; one that is not valid JSON, or is only whitespace, is
+truncated (a warning is logged). A bad line anywhere else is corruption, not an interrupted append: ValueError naming
+the file and line. parse_jsonl reads complete JSONL bytes (no repair; every line must end with a newline).
 """
 
 import errno
@@ -47,16 +48,11 @@ def read_json(path, default=None):
         return json.load(f)
 
 
-def read_jsonl(path, repair=True):
-    """Rows of a JSONL file ([] when missing). repair: fix the final record boundary in place (see the module
-    docstring); repair=False reads without changing the file and raises on an unterminated final line that is not
-    valid JSON. A bad terminated line raises ValueError with the file and line number."""
-    if not os.path.exists(path):
-        return []
-    with open(path, "rb") as f:
-        data = f.read()
+def _split_jsonl(data, path):
+    """(rows of the newline-terminated lines, the unterminated tail bytes, number of terminated lines). A bad terminated
+    line raises ValueError with the file and line number."""
     lines = data.split(b"\n")
-    tail = lines.pop()                                   # b"" when the file ends with a newline
+    tail = lines.pop()                                   # b"" when the data ends with a newline
     rows = []
     for n, line in enumerate(lines, 1):
         if not line.strip():
@@ -65,17 +61,41 @@ def read_jsonl(path, repair=True):
             rows.append(json.loads(line))
         except (json.JSONDecodeError, UnicodeDecodeError) as e:
             raise ValueError(f"{path}: line {n} is not valid JSON (corrupt record, not an interrupted append): {e}") from e
-    if not tail.strip():
+    return rows, tail, len(lines)
+
+
+def parse_jsonl(data, path="<bytes>"):
+    """Rows of complete JSONL bytes (every line ends with a newline); ValueError on a bad or unterminated line."""
+    rows, tail, n = _split_jsonl(data, path)
+    if tail:
+        raise ValueError(f"{path}: line {n + 1} has no newline (an interrupted write)")
+    return rows
+
+
+def read_jsonl(path, repair=True):
+    """Rows of a JSONL file ([] when missing). repair: fix the final record boundary in place (see the module
+    docstring; a whitespace-only tail is an unterminated tail with no record and is truncated); repair=False reads
+    without changing the file and raises on an unterminated final line that is not valid JSON. A bad terminated line
+    raises ValueError with the file and line number."""
+    if not os.path.exists(path):
+        return []
+    with open(path, "rb") as f:
+        data = f.read()
+    rows, tail, n = _split_jsonl(data, path)
+    if not tail:
         return rows
     try:
-        row = json.loads(tail)
+        row = json.loads(tail) if tail.strip() else None
     except (json.JSONDecodeError, UnicodeDecodeError) as e:
         if not repair:
-            raise ValueError(f"{path}: the unterminated last line ({len(lines) + 1}) is not valid JSON: {e}") from e
-        log.warning("%s: dropping a half-written last line (%d bytes, line %d)", path, len(tail), len(lines) + 1)
-        with open(path, "r+b") as f:
-            f.truncate(len(data) - len(tail))
-            _fsync(f)
+            raise ValueError(f"{path}: the unterminated last line ({n + 1}) is not valid JSON: {e}") from e
+        row = None
+    if row is None:                                      # half-written record or whitespace: drop the tail
+        if repair:
+            log.warning("%s: dropping a half-written last line (%d bytes, line %d)", path, len(tail), n + 1)
+            with open(path, "r+b") as f:
+                f.truncate(len(data) - len(tail))
+                _fsync(f)
         return rows
     rows.append(row)
     if repair:

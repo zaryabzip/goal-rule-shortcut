@@ -101,9 +101,13 @@ def is_oom(e):
 
 # ------------------------------------------------------------------ directions and steering vectors
 def load_vectors(out_dir):
-    """({name: unit vector}, S) from out_dir/directions.npz: the named directions (d, d_W, d_R, old, colmatch, ...)
-    and rand<i> = rand[i] (v6: rand1 is rand[1])."""
-    Dz = np.load(os.path.join(out_dir, "directions.npz"))
+    """({name: unit vector}, S) from out_dir/directions.npz (vectors_of)."""
+    return vectors_of(np.load(os.path.join(out_dir, "directions.npz")))
+
+
+def vectors_of(Dz):
+    """({name: unit vector}, S) of a loaded directions.npz: the named directions (d, d_W, d_R, old, colmatch, ...) and
+    rand<i> = rand[i] (v6: rand1 is rand[1])."""
     vecs = {k: Dz[k].astype(np.float32) for k in Dz.files if k not in NOT_DIRECTIONS}
     vecs.update({f"rand{i}": Dz["rand"][i].astype(np.float32) for i in range(len(Dz["rand"]))})
     return vecs, float(Dz["S"])
@@ -440,7 +444,8 @@ class Stages:
         twice = sorted(k for k, n in collections.Counter(r.key for r in runs).items() if n > 1)
         if twice:                                                        # before any project folder is made
             raise ValueError(f"{name}: run keys planned more than once (a condition or state listed twice?): {twice[:5]}")
-        done = {r["key"] for r in read_jsonl(path)}
+        done = {r["key"] for r in read_jsonl(path)}                     # repairs an interrupted append
+        read_jsonl(self.path(f"{name}_progress.jsonl"))                 # the other file this stage appends to
         saved = {s["key"]: s for s in read_json(apath, [])}
         queue = []
         for r in runs:
@@ -454,7 +459,8 @@ class Stages:
                 queue.append(r)
         self.log(f"{name}: {len(done)} finished earlier, {sum(r.key in saved for r in queue)} resumed, {len(queue)} to run")
         cap = [None]                                                     # runs at once after an out-of-memory error
-        active, busy, pre, ending = [], {}, {}, {}                       # ending: runs finished on the main thread
+        active, pre, ending = [], {}, {}                                 # ending: runs finished on the main thread
+        busy, futs = {}, {}                                              # in their tools: id -> run; future -> run
 
         def admits(nxt):
             held = active + list(busy.values())
@@ -475,14 +481,14 @@ class Stages:
             self.engine.release(r)
 
         def closed(fut):                                                 # r keeps its checkpoint until this succeeds
-            r = busy[fut]
+            r = futs[fut]
             tool_ids, final = fut.result()
             self.engine.extend(r, tool_ids)                              # the turn joins ids, then the tool result
             if r.stop:
                 finish(r, final)
             else:
                 self.open_turn(r)
-            del busy[fut]
+            del futs[fut], busy[id(r)]
             pre.pop(id(r), None)
             if not r.stop:
                 active.append(r)
@@ -493,17 +499,17 @@ class Stages:
 
         try:
             while queue or active or busy:
-                for fut in [f for f in busy if f.done()]:
+                for fut in [f for f in futs if f.done()]:
                     closed(fut)
                 while queue and admits(queue[0]):
                     active.append(queue.pop(0))
                 if not active:
                     if busy:
-                        for fut in wait(list(busy), return_when=FIRST_COMPLETED)[0]:
+                        for fut in wait(list(futs), return_when=FIRST_COMPLETED)[0]:
                             closed(fut)
                     continue
                 if clock() - self.t0 + 1.5 * state["last"] + LIMIT_MARGIN > self.limit:
-                    for fut in list(busy):                               # finish the turns in their tools first
+                    for fut in list(futs):                               # finish the turns in their tools first
                         closed(fut)
                     for r in active:
                         self.engine.release(r)
@@ -529,10 +535,11 @@ class Stages:
                         self.log(f"{name}: out of memory; {victim.key} waits, at most {cap[0]} runs at once from now")
                     continue
                 state["last"] = clock() - t0
-                for r in ended:
+                for r in ended:                                          # registered (with its checkpoint) first,
+                    pre[id(r)] = json.loads(json.dumps(pack(r)))         # so a failed submit cannot lose it
+                    busy[id(r)] = r
                     active.remove(r)
-                    pre[id(r)] = json.loads(json.dumps(pack(r)))
-                    busy[pool.submit(self.close_in_thread, r)] = r
+                    futs[pool.submit(self.close_in_thread, r)] = r
                 if clock() - state["ckpt"] > CKPT:
                     save()
                     state["ckpt"] = clock()

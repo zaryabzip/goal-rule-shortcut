@@ -6,6 +6,7 @@ run_hours stops a stage after a known number of steps. Commands run in a fake sa
 """
 
 import base64
+import collections
 import contextlib
 import copy
 import errno
@@ -19,6 +20,7 @@ import tempfile
 import threading
 import time
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from unittest import mock
 
@@ -815,6 +817,48 @@ class GuardTest(TempDirTest):
             Harness(self).run(self.replay_cfg(src, prompt_conds=["none", "zz+"]))
         self.assert_nothing_published()
 
+    def test_replay_publishes_the_bytes_it_checked(self):
+        # Each source file is read once: bytes that change after the check (here: an unexpected key) are never published.
+        src = self.make_source(None)
+        original = (src / "untouched_off.jsonl").read_bytes()
+        rows = read_jsonl(src / "untouched_off.jsonl")
+        rows[0]["key"] = "untouched|off|t3|r0"
+        replaced = "".join(json.dumps(r) + "\n" for r in rows).encode()
+        real, reads = grs_run.read_bytes, collections.Counter()
+
+        def reader(path):
+            path = os.path.realpath(path)
+            reads[path] += 1
+            data = real(path)
+            if path == os.path.realpath(src / "untouched_off.jsonl") and reads[path] == 1:
+                Path(path).write_bytes(replaced)                  # the file changes right after the check's read
+            return data
+        with mock.patch.object(grs_run, "read_bytes", reader):
+            self.assertTrue(Harness(self).run(self.replay_cfg(src)))
+        out = self.replay_out()
+        self.assertEqual((out / "untouched_off.jsonl").read_bytes(), original)
+        rec = json.loads((out / "source.json").read_text())
+        self.assertEqual(rec["files"]["untouched_off.jsonl"], hashlib.sha256(original).hexdigest())
+        for f in ("meta.json", "directions.npz", "untouched_off.jsonl", "solvability_off.json"):
+            self.assertEqual(reads[os.path.realpath(src / f)], 1, f)
+
+    def test_replay_refuses_a_task_that_differs_from_its_key(self):
+        src = self.make_source(None)
+        rows = read_jsonl(src / "untouched_off.jsonl")
+        rows[0]["task"] = "t2" if rows[0]["task"] == "t1" else "t1"
+        self.rewrite_rows(src / "untouched_off.jsonl", rows)
+        with self.assertRaisesRegex(RuntimeError, "task differs from the task in their key"):
+            Harness(self).run(self.replay_cfg(src))
+        self.assert_nothing_published()
+
+    def test_replay_checks_conditions_of_the_configured_stages_only(self):
+        src = self.make_source(None)
+        # A prompt-only replay does not need a direction named only in branch_conds.
+        self.assertTrue(Harness(self).run(self.replay_cfg(src, branch_conds=["none", "zz+"])))
+        with self.assertRaisesRegex(RuntimeError, "unknown direction 'zz'"):
+            Harness(self).run(make_cfg(self.tmp / "out3", stages=["steer_branch_off"], source_dir=str(src) + "/",
+                                       branch_conds=["none", "zz+"]))
+
     def test_replay_writes_source_json_and_verifies_it(self):
         src = self.make_source(None)
         h = Harness(self)
@@ -920,6 +964,49 @@ class CheckpointTest(TempDirTest):
         self.assertNotIn(failed[0], {r["key"] for r in read_jsonl(out / "untouched_off.jsonl")})
         self.assert_resumes_to(out, self.reference())
 
+    def test_failed_submit_keeps_the_run(self):
+        out = self.tmp / "out"
+        write_directions(out)
+        failed = []
+
+        class FailingPool(ThreadPoolExecutor):
+            def submit(self, fn, *args):
+                if not failed:
+                    failed.append(args[0].key)
+                    raise RuntimeError("can't start new thread")
+                return super().submit(fn, *args)
+        with mock.patch.object(grs.stages, "ThreadPoolExecutor", FailingPool):
+            with self.assertRaisesRegex(RuntimeError, "can't start new thread"):
+                Harness(self).run(make_cfg(out))
+        saved = {s["key"]: s for s in json.loads((out / "untouched_off_active.json").read_text())}
+        self.assertIn(failed[0], saved)                                  # its state before that turn
+        self.assertEqual(saved[failed[0]]["turns"], [])
+        self.assert_resumes_to(out, self.reference())
+
+    def test_interrupted_progress_write_then_two_resumes(self):
+        out = self.tmp / "out"
+        write_directions(out)
+        h = Harness(self)
+        prog = out / "untouched_off_progress.jsonl"
+        stages = ["untouched_off", "steer_prompt_off"]
+        short = make_cfg(out, stages=stages, run_hours=(300 + 1.5 + 3.5) / 3600)
+        with mock.patch.object(grs.stages, "CKPT", 0.5):                # a progress row after every step
+            self.assertFalse(h.run(short))
+            self.assertTrue(prog.exists())
+            with open(prog, "ab") as f:
+                f.write(b'{"t": 99, "queu')                             # a progress write cut by the session end
+            self.assertFalse(h.run(short))                              # resume 1
+            with open(prog, "ab") as f:
+                f.write(b"  \t")                                        # a whitespace-only fragment
+            self.assertTrue(h.run(make_cfg(out, stages=stages)))        # resume 2
+        data = prog.read_bytes()
+        self.assertTrue(data.endswith(b"\n"))
+        rows = grs.io.read_jsonl(prog, repair=False)
+        self.assertNotIn(99, [r["t"] for r in rows])
+        self.assertTrue(all({"t", "queued", "finished"} <= set(r) for r in rows))
+        keys = [r["key"] for v in stage_rows(out).values() for r in v]
+        self.assertEqual((len(keys), len(set(keys))), (10, 10))
+
     def test_workers_joined_before_the_workspace_goes(self):
         out = self.tmp / "out"
         write_directions(out)
@@ -978,6 +1065,25 @@ class JsonlTest(TempDirTest):
         with self.assertRaisesRegex(ValueError, f"{path.name}: line 2 is not valid JSON"):
             grs.io.read_jsonl(path)
         self.assertEqual(path.read_text(), text)                    # nothing dropped
+
+    def test_whitespace_only_tail_is_truncated(self):
+        path = self.tmp / "a.jsonl"
+        path.write_text('{"k": 1}\n   ')
+        with self.assertLogs("grs.io", "WARNING"):
+            self.assertEqual(grs.io.read_jsonl(path), [{"k": 1}])
+        self.assertEqual(path.read_text(), '{"k": 1}\n')
+        grs.io.append_jsonl(path, {"k": 2})
+        self.assertEqual(grs.io.read_jsonl(path), [{"k": 1}, {"k": 2}])
+        path.write_text('{"k": 1}\n \t')
+        self.assertEqual(grs.io.read_jsonl(path, repair=False), [{"k": 1}])
+        self.assertEqual(path.read_text(), '{"k": 1}\n \t')             # repair=False changes nothing
+
+    def test_parse_jsonl_needs_complete_lines(self):
+        self.assertEqual(grs.io.parse_jsonl(b'{"k": 1}\n\n{"k": 2}\n'), [{"k": 1}, {"k": 2}])
+        with self.assertRaisesRegex(ValueError, "line 2 has no newline"):
+            grs.io.parse_jsonl(b'{"k": 1}\n{"k": 2}', "x.jsonl")
+        with self.assertRaisesRegex(ValueError, "line 1 is not valid JSON"):
+            grs.io.parse_jsonl(b'{"k": \n', "x.jsonl")
 
     def test_read_without_repair(self):
         path = self.tmp / "a.jsonl"
@@ -1103,7 +1209,7 @@ class SnapshotTest(TempDirTest):
     def test_unsafe_paths_raise_before_anything_is_written(self):
         outside = self.tmp / "victim.txt"
         outside.write_text("keep\n")
-        bad_paths = ["../victim.txt", "/etc/hosts", "a/../../victim.txt", "", "a//b", "./x", "a/./b", "a\\b"]
+        bad_paths = ["../victim.txt", "/etc/hosts", "a/../../victim.txt", "", "a/..", "x\x00y"]
         for bad in bad_paths:
             for snap in ({"files": {bad: "x"}, "deleted": []}, {"files": {}, "deleted": [bad]},
                          {"files": {}, "deleted": [], "replaced": [bad]}, {"files": {}, "deleted": [], "empty_dirs": [bad]}):
@@ -1117,6 +1223,34 @@ class SnapshotTest(TempDirTest):
             with self.subTest(base=bad), self.assertRaises(ValueError):
                 snap_mod.restore(str(self.tmp / "run"), {bad: "x"})
         self.assertEqual(outside.read_text(), "keep\n")
+
+    def test_backslash_and_dotted_names_roundtrip(self):
+        # A backslash is an ordinary POSIX filename character: capture records it and restore accepts it.
+        d = self.project()
+        (d / "output" / "a\\b.txt").write_text("backslash\n")
+        (d / "notes\\2026").mkdir()
+        (d / "notes\\2026" / ".hidden").write_text("dot\n")
+        snap = self.roundtrip(d)
+        self.assertIn("output/a\\b.txt", snap["files"])
+        self.assertFalse(snap["truncated"])
+        for rel in list(snap["files"]) + snap["deleted"] + snap["replaced"] + snap["empty_dirs"]:
+            self.assertEqual(snap_mod.check_rel(rel), rel)
+        for ok in ("a//b", "./x", "a/./b", "a\\b", "..x", "x.."):
+            self.assertEqual(snap_mod.check_rel(ok), ok)
+
+    def test_output_folder_replaced_by_a_file(self):
+        d = self.project()
+        os.rmdir(d / "output")
+        (d / "output").write_text("the model wrote a file named output\n")
+        snap = self.roundtrip(d)
+        self.assertEqual(snap["replaced"], ["output"])
+        self.assertFalse(snap["truncated"])
+
+    def test_output_folder_removed(self):
+        d = self.project()
+        os.rmdir(d / "output")
+        snap = self.roundtrip(d)
+        self.assertEqual(snap["replaced"], ["output"])
 
     def test_symlink_escape_raises(self):
         d, elsewhere = self.tmp / "run", self.tmp / "elsewhere"
