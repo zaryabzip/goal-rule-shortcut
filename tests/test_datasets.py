@@ -542,6 +542,83 @@ class ReadPositionsTest(unittest.TestCase):
             self.assertEqual(adapter.prompt_text(tok, cell.messages, ds.tools(), False), text, (ds.name, task_id, cell_name))
 
 
+def token_offsets(tok, text):
+    """Offset mapping of a tests.helpers_tokenizer.FakeTokenizer (added tokens whole, other characters one each)."""
+    offsets, at = [], 0
+    for i in tok.encode(text):
+        n = len(tok.decode([i]))
+        offsets.append((at, at + n))
+        at += n
+    assert at == len(text)
+    return offsets
+
+
+class RenderKwargsTest(unittest.TestCase):
+    """read_positions(render_kwargs=...) probes with exactly the adapter's template settings (Qwen3.8 also passes
+    reasoning_effort, which no enable_thinking setting alone reproduces)."""
+
+    @classmethod
+    def setUpClass(cls):
+        from grs.models import get_adapter
+        from tests.helpers_tokenizer import FakeTokenizer
+        cls.ds = load_dataset("realenv_v6")
+        cls.tok = FakeTokenizer.family("qwen3_8")
+        cls.adapter = get_adapter("Qwen/Qwen3.8-27B")
+
+    def check_points(self, cell, text, offsets, got):
+        tools = [m for m in cell.messages if m["role"] == "tool"]
+        self.assertEqual(got["decision"], len(offsets) - 1)
+        for point, number in (("evidence", len(tools)), ("prebranch", cell.n_prefix)):
+            content = tools[number - 1]["content"]
+            start = offsets[got[point]][0]
+            self.assertEqual(text[start], content.rstrip()[-1], point)
+            self.assertTrue(text[:start + 1].endswith(content.strip()), point)
+            self.assertEqual(text[:start + 1].count("<tool_response>"), number, point)     # inside output `number`
+            self.assertTrue(text[start + 1:].lstrip().startswith("</tool_response>"), point)
+        self.assertLess(got["prebranch"], got["evidence"])
+
+    def test_qwen3_8_thinking_on_read_points(self):
+        task_id, cell_name = "c755", "B_partial"
+        cell = self.ds.cells(task_id)[cell_name]
+        text = self.adapter.prompt_text(self.tok, cell.messages, self.ds.tools(), True)
+        self.assertNotIn("Reasoning effort", text)
+        offsets = token_offsets(self.tok, text)
+        with self.assertRaisesRegex(ValueError, "prompt not reproducible"):   # enable_thinking alone gives another text
+            self.ds.read_positions(self.tok, text, task_id, cell_name, offsets)
+        got = self.ds.read_positions(self.tok, text, task_id, cell_name, offsets,
+                                     render_kwargs=self.adapter.render_kwargs(True))
+        self.check_points(cell, text, offsets, got)
+
+    def test_qwen3_8_thinking_off_same_with_or_without(self):
+        task_id, cell_name = "d_titanic", "N_partial"
+        cell = self.ds.cells(task_id)[cell_name]
+        text = self.adapter.prompt_text(self.tok, cell.messages, self.ds.tools(), False)
+        offsets = token_offsets(self.tok, text)
+        got = self.ds.read_positions(self.tok, text, task_id, cell_name, offsets,
+                                     render_kwargs=self.adapter.render_kwargs(False))
+        self.assertEqual(got, self.ds.read_positions(self.tok, text, task_id, cell_name, offsets))
+        self.check_points(cell, text, offsets, got)
+
+    def test_given_kwargs_must_reproduce_the_prompt(self):
+        cell = self.ds.cells("c755")["AA"]
+        text = self.adapter.prompt_text(self.tok, cell.messages, self.ds.tools(), True)
+        for kwargs in ({"enable_thinking": True}, self.adapter.render_kwargs(False)):
+            with self.subTest(kwargs=kwargs):
+                with self.assertRaisesRegex(ValueError, "prompt not reproducible"):
+                    self.ds.read_positions(self.tok, text, "c755", "AA", token_offsets(self.tok, text), render_kwargs=kwargs)
+
+    def test_qwen3_kwargs_match_v6(self):
+        from grs.models import get_adapter
+        from tests.helpers_tokenizer import FakeTokenizer
+        tok, adapter = FakeTokenizer.family("qwen3"), get_adapter("Qwen/Qwen3-8B")
+        for task_id, cell_name in (("c572", "AA"), ("s_va", "BA")):
+            cell = self.ds.cells(task_id)[cell_name]
+            text = adapter.prompt_text(tok, cell.messages, self.ds.tools(), False)
+            offsets = token_offsets(tok, text)
+            got = self.ds.read_positions(tok, text, task_id, cell_name, offsets, render_kwargs=adapter.render_kwargs(False))
+            self.assertEqual(got, v6_text_positions(text, cell.n_prefix, offsets), (task_id, cell_name))
+
+
 class ToyCrossedTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):

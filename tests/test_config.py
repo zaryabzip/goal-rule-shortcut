@@ -82,6 +82,8 @@ class ConfigValuesTest(unittest.TestCase):
         self.assertEqual(cfg.run_hours, 11.0)
         self.assertEqual(cfg.gpu_frac, 0.95)
         self.assertEqual(cfg.seed, 0)
+        self.assertEqual(cfg.engine, "fast")
+        self.assertIs(cfg.allow_version_change, False)
 
     def test_v6c_matches_notebook(self):
         cfg = load_config(V6C)
@@ -247,6 +249,9 @@ BAD_VALUES = {
     "run_hours": [(float("inf"), "run_hours")],
     "gpu_frac": [(float("nan"), "gpu_frac"), ("0.95", "gpu_frac")],
     "seed": [("0", "seed"), (0.0, "seed")],
+    "engine": [(1, "engine"), ("turbo", "engine"), (None, "engine")],
+    "allow_version_change": [("yes", "allow_version_change"), (1, "allow_version_change"),
+                             (None, "allow_version_change")],
     "tool_call_regex": [(5, "tool_call_regex"), (["<call>"], "tool_call_regex"), ("(", "tool_call_regex"),
                         ("", "tool_call_regex"), ("x*", "tool_call_regex")],
 }
@@ -312,6 +317,19 @@ class HashTest(unittest.TestCase):
         self.assertEqual(base, config_hash(load_config(V6B, out_dir="/tmp/elsewhere/", run_hours=2)))
         self.assertNotEqual(base, config_hash(load_config(V6B, seed=1)))
         self.assertNotEqual(base, config_hash(load_config(V6C)))
+
+    def test_hash_covers_engine(self):
+        self.assertNotEqual(config_hash(load_config(V6B)), config_hash(load_config(V6B, engine="reference")))
+        self.assertEqual(config_hash(load_config(V6B)), config_hash(load_config(V6B, engine="fast")))
+
+    def test_hash_ignores_allow_version_change(self):
+        # Permission to continue a folder made with other settings does not change the results.
+        self.assertEqual(config_hash(load_config(V6B)), config_hash(load_config(V6B, allow_version_change=True)))
+
+    def test_engine_and_allow_version_change_load(self):
+        cfg = load_config(v6b_with(engine="reference", allow_version_change=True))
+        self.assertEqual(cfg.engine, "reference")
+        self.assertIs(cfg.allow_version_change, True)
 
     def test_hash_covers_tool_call_regex(self):
         base = config_hash(load_config(V6B))

@@ -453,6 +453,13 @@ class ModelAdapter:
                              "use think=False")
         return {**self._extra, **({"enable_thinking": think} if self.supports_thinking else {})}
 
+    def render_kwargs(self, think: bool) -> dict:
+        """The keyword arguments prompt_text passes to apply_chat_template for this mode (a new dict), e.g.
+        {"reasoning_effort": "medium", "enable_thinking": True} for Qwen3.8. Read points probe with exactly these
+        (Dataset.read_positions render_kwargs). Bind first (prompt_text binds)."""
+        self._bound_tok()
+        return dict(self._template_kwargs(think))
+
     # ---------------------------------------------------------------- prompts
     def prompt_text(self, tok, messages: list[dict], tools: list[dict], think: bool) -> str:
         """The prompt text up to and including the assistant header (add_generation_prompt)."""

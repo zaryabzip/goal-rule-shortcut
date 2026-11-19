@@ -542,6 +542,38 @@ class PromptTest(unittest.TestCase):
                 self.assertNotIn("Reasoning effort", text)
                 self.assertNotIn("Reasoning effort", adapter.tool_result_text(["x"], think))
 
+    def test_render_kwargs_are_what_prompt_text_passes(self):
+        # render_kwargs(think) is exactly what prompt_text passes to apply_chat_template (read points probe with it).
+        cases = [("qwen3", "qwen3", "Qwen/Qwen3-8B", (False, True)), ("qwen3", "qwen3_5", "Qwen/Qwen3.5-9B", (False, True)),
+                 ("qwen3", "qwen3_8", "Qwen/Qwen3.8-27B", (False, True)), ("qwen3", "mimo", "XiaomiMiMo/MiMo-7B-RL", (False,)),
+                 ("llama3", "llama3_1", "meta-llama/Llama-3.1-8B-Instruct", (False,)),
+                 ("olmo3", "olmo3", "allenai/Olmo-3-7B-Instruct", (False,)), ("generic", "olmo3", "some/model", (False,))]
+        expected = {("qwen3", False): {"enable_thinking": False}, ("qwen3", True): {"enable_thinking": True},
+                    ("qwen3_5", False): {"enable_thinking": False}, ("qwen3_5", True): {"enable_thinking": True},
+                    ("qwen3_8", False): {"reasoning_effort": "medium", "enable_thinking": False},
+                    ("qwen3_8", True): {"reasoning_effort": "medium", "enable_thinking": True}}
+        msgs = [user("hi"), {"role": "assistant", "tool_call": "ls"}, {"role": "tool", "content": "a.txt\n"}]
+        for name, family, model_id, thinks in cases:
+            tok = FakeTokenizer.family(family)
+            adapter = get_adapter(model_id, name)
+            for think in thinks:
+                with self.subTest(family=family, adapter=name, think=think):
+                    text = adapter.prompt_text(tok, msgs, [BASH_TOOL], think)
+                    kw = adapter.render_kwargs(think)
+                    self.assertEqual(kw, expected.get((family, think), {}))
+                    from grs.models.base import hf_messages
+                    self.assertEqual(tok.apply_chat_template(hf_messages(msgs), tools=[BASH_TOOL], tokenize=False,
+                                                             add_generation_prompt=True, **kw), text)
+                    kw["enable_thinking"] = "changed"           # a copy: the adapter's own settings stay unchanged
+                    self.assertNotEqual(adapter.render_kwargs(think).get("enable_thinking"), "changed")
+
+    def test_render_kwargs_needs_bind(self):
+        with self.assertRaises(RuntimeError):
+            get_adapter("Qwen/Qwen3-8B").render_kwargs(False)
+        adapter, _ = bound("qwen3", "mimo", "XiaomiMiMo/MiMo-7B-RL")
+        with self.assertRaises(ValueError):                     # no thinking switch in this template
+            adapter.render_kwargs(True)
+
     def test_olmo3_prompt_keeps_template_system_text(self):
         adapter, tok = bound("olmo3", "olmo3", "allenai/Olmo-3-7B-Instruct")
         text = adapter.prompt_text(tok, [user("hi")], [BASH_TOOL], False)

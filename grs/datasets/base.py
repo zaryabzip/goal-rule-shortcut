@@ -125,10 +125,12 @@ class Dataset:
         """The tool definitions the stories are rendered with (key order matters: it changes the prompt text)."""
         return [copy.deepcopy(BASH_TOOL)]
 
-    def read_positions(self, tok, text, task_id, cell_name, offsets=None) -> dict:
+    def read_positions(self, tok, text, task_id, cell_name, offsets=None, render_kwargs=None) -> dict:
         """{read point: token index} for the prompt text of one cell, rendered by tok's chat template with
-        self.tools(). offsets: the tokenizer's offset mapping for text (computed with tok when None). The decision point
-        needs no template; evidence and prebranch do (see the module docstring)."""
+        self.tools(). offsets: the tokenizer's offset mapping for text (computed with tok when None). render_kwargs:
+        the template keyword arguments the prompt was rendered with (adapter.render_kwargs(think)); when given, the
+        probes use only these (they must reproduce the prompt), else every setting in SETTINGS is tried. The decision
+        point needs no template; evidence and prebranch do (see the module docstring)."""
         cell = self.cell(task_id, cell_name)
         if offsets is None:
             offsets = tok(text, add_special_tokens=False, return_offsets_mapping=True)["offset_mapping"]
@@ -151,8 +153,9 @@ class Dataset:
             if not cell.messages[tool_idx[number - 1]]["content"].strip():
                 raise ValueError(f"{where}: tool output number {number} is blank, so it has no {point} token")
             needed[point] = tool_idx[number - 1]
-        chars = tool_output_last_chars(tok, text, cell.messages, self.tools(), sorted(set(needed.values())), where) \
-            if needed else {}
+        settings = None if render_kwargs is None else (dict(render_kwargs),)
+        chars = tool_output_last_chars(tok, text, cell.messages, self.tools(), sorted(set(needed.values())), where,
+                                       settings) if needed else {}
         return {point: len(offsets) - 1 if point == "decision" else token_at(offsets, chars[needed[point]], where)
                 for point in self.read_points}
 
@@ -186,10 +189,11 @@ def _with_marker(message, marker):
     return m
 
 
-def _prompt_settings(tok, text, messages, tools):
-    """Every template setting whose full rendering of messages (with the generation prompt) is exactly text."""
+def _prompt_settings(tok, text, messages, tools, settings=SETTINGS):
+    """Every template setting (of settings) whose full rendering of messages (with the generation prompt) is exactly
+    text."""
     out = []
-    for setting in SETTINGS:
+    for setting in settings:
         try:
             if _render(tok, messages, tools, setting, add_generation_prompt=True) == text:
                 out.append(setting)
@@ -219,12 +223,13 @@ def _setting_last_chars(tok, text, messages, tools, setting, ks, where):
     return out
 
 
-def tool_output_last_chars(tok, text, messages, tools, ks, where="story"):
+def tool_output_last_chars(tok, text, messages, tools, ks, where="story", settings=None):
     """{tool message index k: index in text of the last non-blank character of its output} for the prompt text, which
-    must be messages rendered by tok's chat template with tools (see the module docstring)."""
+    must be messages rendered by tok's chat template with tools (see the module docstring). settings: the template
+    settings to try (default SETTINGS)."""
     if tok is None or not callable(getattr(tok, "apply_chat_template", None)):
         raise ValueError(f"{where}: placing tool outputs needs the tokenizer's chat template")
-    settings = _prompt_settings(tok, text, messages, tools)
+    settings = _prompt_settings(tok, text, messages, tools, SETTINGS if settings is None else settings)
     if not settings:
         raise ValueError(f"{where}: prompt not reproducible from the cell: render it with dataset.tools()")
     valid = [r for r in (_setting_last_chars(tok, text, messages, tools, s, ks, where) for s in settings) if r is not None]

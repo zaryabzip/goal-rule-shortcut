@@ -21,7 +21,9 @@ DEFAULT_DOSE = 2.0                                      # steering size in units
 MODES = {"off", "on"}                                   # thinking modes
 STEER_TASKS = {"solved", "all"}                         # solved = held-out tasks the untouched model completed once
 STATE_PER = {"task", "run"}                             # first state per task and kind, or one per untouched run
-HASH_EXCLUDED = ("out_dir", "run_hours")                # where output goes and how long a session runs
+ENGINES = {"fast", "reference"}                         # grs.engine.get_engine names
+HASH_EXCLUDED = ("out_dir", "run_hours", "allow_version_change")   # where output goes, how long a session runs, and
+                                                        # permission to continue a folder made with other settings
 
 _COND = re.compile(r"([A-Za-z0-9_]+)([+-])(\d+(?:\.\d+)?)?")
 
@@ -43,8 +45,8 @@ def parse_cond(s: str) -> tuple[str | None, float, float]:
 def _checked(name, value, tp):
     """Return value checked against the field type tp; floats come back as float. Bad value: ValueError naming name.
 
-    Handles the types RunConfig uses: str, int, float (finite), X | None, list, list[X] and dict[str, X]. Every dict
-    field is a per-mode dict, so its keys must be exactly "off" and "on".
+    Handles the types RunConfig uses: str, int, float (finite), bool, X | None, list, list[X] and dict[str, X]. Every
+    dict field is a per-mode dict, so its keys must be exactly "off" and "on".
     """
     origin, args = get_origin(tp), get_args(tp)
     if origin is types.UnionType:                       # X | None
@@ -56,6 +58,10 @@ def _checked(name, value, tp):
         if isinstance(value, str):
             return value
         want = "a string"
+    elif tp is bool:
+        if isinstance(value, bool):
+            return value
+        want = "true or false"
     elif tp is int:
         if isinstance(value, int) and not isinstance(value, bool):
             return value
@@ -115,6 +121,8 @@ class RunConfig:
     run_hours: float = 11
     gpu_frac: float = 0.95
     seed: int = 0
+    engine: str = "fast"                                # generation engine: "fast" (KV kept across turns) or "reference" (v6)
+    allow_version_change: bool = False                  # continue an out_dir whose meta.json has other hashes (not hashed)
 
     def __post_init__(self):
         for f in dataclasses.fields(self):              # type of every field; floats made float (same value, same hash)
@@ -132,6 +140,8 @@ class RunConfig:
             raise ValueError(f"steer_tasks must be one of {sorted(STEER_TASKS)}, not {self.steer_tasks!r}")
         if self.state_per not in STATE_PER:
             raise ValueError(f"state_per must be one of {sorted(STATE_PER)}, not {self.state_per!r}")
+        if self.engine not in ENGINES:
+            raise ValueError(f"engine must be one of {sorted(ENGINES)}, not {self.engine!r}")
 
 
 def load_config(path: str, **overrides) -> RunConfig:
@@ -160,8 +170,10 @@ def load_config(path: str, **overrides) -> RunConfig:
 def config_hash(cfg: RunConfig) -> str:
     """sha256 hex of the canonical JSON of the config (sorted keys, no spaces).
 
-    Covers every field except out_dir and run_hours: where output goes and how long a session runs do not change
-    results, so a run can move folders or continue in a session of another length and keep its hash.
+    Covers every field except out_dir, run_hours and allow_version_change: where output goes, how long a session runs
+    and the permission to continue a folder made with other settings do not change results, so a run can move folders
+    or continue in a session of another length and keep its hash. engine is covered (the two engines draw different
+    random numbers).
     """
     data = dataclasses.asdict(cfg)
     for name in HASH_EXCLUDED:
