@@ -27,8 +27,9 @@ ids); for a finished run the record is appended, then its project folder removed
 its pre-turn checkpoint until extend() and its append have succeeded. Unfinished runs (completed turns only) are saved
 to <stage>_active.json every CKPT seconds, when the time limit is near (runs in their tools are finished first) and on
 an error; a rerun resumes them. On an error the worker threads are joined before the stage returns, so no project
-folder is removed under a running command. Each stage returns False when stopped by the time limit. Project folders:
-grs/snapshot.py.
+folder is removed under a running command. Each stage returns False when stopped by the time limit. The writer lease
+(grs/lease.py) is renewed at every checkpoint and at most every minute in the loop; a lost lease (LeaseLost) stops the
+stage without writing anything more. Project folders: grs/snapshot.py.
 """
 
 import base64
@@ -53,6 +54,7 @@ from grs.datasets import load_dataset
 from grs.directions import boot, build_directions, profile, random_directions, task_contrast, tool_logodds_checks, unit
 from grs.engine import RunState, new_run
 from grs.io import append_jsonl, atomic_json, atomic_npz, read_json, read_jsonl
+from grs.lease import LeaseLost
 from grs.models.base import resolve_layer
 from grs.snapshot import restore, snapshot
 
@@ -133,10 +135,12 @@ def cond_vec(cond, vecs, S):
 
 class Stages:
     """The stages of one run: cfg (RunConfig), dataset, a loaded engine (tok and adapter attributes). Output goes to
-    cfg.out_dir; project folders live in a temporary folder removed by close()."""
+    cfg.out_dir; project folders live in a temporary folder removed by close(). heartbeat(force): renews the writer
+    lease (WriterLease.refresh; force=False may skip a recent renewal); raises LeaseLost when the lease is lost."""
 
-    def __init__(self, cfg, dataset, engine, t0=None):
+    def __init__(self, cfg, dataset, engine, t0=None, heartbeat=None):
         self.cfg, self.ds, self.engine = cfg, dataset, engine
+        self.heartbeat = heartbeat or (lambda force=True: None)
         self.tok, self.adapter = engine.tok, engine.adapter
         self.adapter.bind(self.tok)
         self.end_ids = set(self.adapter.turn_end_ids(self.tok))
@@ -213,7 +217,9 @@ class Stages:
                              "the directions need 'decision'")
         cells = [(t.id, c, cell) for t in self.ds.tasks() for c, cell in self.ds.cells(t.id).items()]
         items = self.story_items(self.ds, cells, points)
-        acts, lo = self.engine.forward_read([x["ids"] for x in items], [x["pos"] for x in items])
+        dec = points.index("decision")                  # the tool-call log-odds belong to the decision token
+        acts, lo = self.engine.forward_read([x["ids"] for x in items], [x["pos"] for x in items],
+                                            logodds_at=[x["pos"][dec] for x in items])
         atomic_npz(path, acts=acts, logodds=lo, task=np.array([x["task"] for x in items]),
                    cell=np.array([x["cell"] for x in items]), positions=np.array(points), layers=np.array(self.layers()))
         self.log("extract: saved", len(items), "stories")
@@ -508,11 +514,13 @@ class Stages:
                         for fut in wait(list(futs), return_when=FIRST_COMPLETED)[0]:
                             closed(fut)
                     continue
+                self.heartbeat(False)                                    # the writer lease, at most once a minute
                 if clock() - self.t0 + 1.5 * state["last"] + LIMIT_MARGIN > self.limit:
                     for fut in list(futs):                               # finish the turns in their tools first
                         closed(fut)
                     for r in active:
                         self.engine.release(r)
+                    self.heartbeat(True)
                     save()
                     self.log(f"{name}: time limit near; {len(queue) + len(active)} runs saved (run again to continue)")
                     return False
@@ -541,6 +549,7 @@ class Stages:
                     active.remove(r)
                     futs[pool.submit(self.close_in_thread, r)] = r
                 if clock() - state["ckpt"] > CKPT:
+                    self.heartbeat(True)                                 # checkpoint: renew the writer lease first
                     save()
                     state["ckpt"] = clock()
                     append_jsonl(self.path(f"{name}_progress.jsonl"), dict(
@@ -551,11 +560,12 @@ class Stages:
                              f"generating, {len(busy)} in tools, last step {state['last']:.0f}s")
             atomic_json(apath, [])
             return True
-        except BaseException:
-            try:
-                save()                                                   # best effort: completed turns survive
-            except Exception:
-                pass
+        except BaseException as e:
+            if not isinstance(e, LeaseLost):                             # another session owns the folder now
+                try:
+                    save()                                               # best effort: completed turns survive
+                except Exception:
+                    pass
             raise
         finally:
             pool.shutdown(wait=True, cancel_futures=True)                # no worker outlives the stage (or its folder)

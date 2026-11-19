@@ -29,6 +29,7 @@ import numpy as np
 
 import grs.engine
 import grs.io
+import grs.lease
 import grs.sandbox
 import grs.stages
 from grs import snapshot as snap_mod
@@ -45,6 +46,8 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 RESEARCH = Path(os.environ.get("GRS_RESEARCH_REPO", REPO_ROOT.parent / "rule-violation-mechanisms"))
 V6B_RUNS = RESEARCH / "runs" / "realenv_v6b"
 H = 8
+FAKE_SHA = "0" * 39 + "1"                               # the commit the fake engine "loads" by default
+V6_REV = "b968826d9c46dd6066d109eabc6255188de91218"
 HEADER_OFF = "<|im_start|>assistant\n<think>\n\n</think>\n\n"
 
 
@@ -203,7 +206,7 @@ class FakeEngine:
     MID_CHUNK = 5
 
     def __init__(self, clock, script=default_script, hidden=H, n_layers=36, slots=2, oom_keys=(), midturn=False,
-                 oom_many_keys=(), fail_extend=(), fail_step=None, commit=None):
+                 oom_many_keys=(), fail_extend=(), fail_step=None, commit=FAKE_SHA):
         self.tok = qwen3_tok()
         self.adapter = get_adapter("Qwen/Qwen3-8B")
         self.adapter.bind(self.tok)
@@ -233,8 +236,11 @@ class FakeEngine:
         self.loaded = cfg
         self.n_read = len(cfg.read_layers)
 
-    def forward_read(self, seqs, positions):
+    def forward_read(self, seqs, positions, logodds_at=None):
+        """Activations from the tokens up to each position; the log-odds from the tokens up to logodds_at[n] (default:
+        the first listed position), so they depend on the position asked for."""
         self.n_forward_read += 1
+        self.logodds_at = [p[0] for p in positions] if logodds_at is None else list(logodds_at)
         acts = np.zeros((len(seqs), len(positions[0]), self.n_read, self.hidden), np.float16)
         lo = np.zeros(len(seqs), np.float32)
         for n, (s, pos) in enumerate(zip(seqs, positions)):
@@ -243,7 +249,7 @@ class FakeEngine:
                 v = np.random.default_rng(seed).normal(size=self.hidden)
                 for li in range(self.n_read):
                     acts[n, j, li] = v + li
-            lo[n] = (sum(s) % 1000) / 100.0
+            lo[n] = (sum(s[:self.logodds_at[n] + 1]) % 1000) / 100.0
         return acts, lo
 
     def step(self, runs, waiting=0):
@@ -343,6 +349,10 @@ class Harness:
         self.parity_calls += 1
         return self.parity_ok, dict(lp=0.001 if self.parity_ok else 0.9, positions=4, fake=True)
 
+    def fake_startup_check(self, ro_paths=()):
+        self.ro_paths = list(ro_paths)
+        return "probe ok", "fake"
+
     def make_engine(self, name):
         e = self.engine_cls(self.clock, **self.engine_kw)
         self.engines.append(e)
@@ -351,7 +361,7 @@ class Harness:
     def run(self, cfg, code_hash="code-1", quiet=True):
         out = io.StringIO()
         with contextlib.ExitStack() as stack:
-            stack.enter_context(mock.patch.object(grs.sandbox, "startup_check", lambda: ("probe ok", "fake")))
+            stack.enter_context(mock.patch.object(grs.sandbox, "startup_check", self.fake_startup_check))
             stack.enter_context(mock.patch.object(grs.sandbox, "run_cmd", fake_run_cmd))
             stack.enter_context(mock.patch.object(grs.engine, "get_engine", self.make_engine))
             stack.enter_context(mock.patch.dict(DATASETS, {"two_task": TwoTaskDataset}))
@@ -790,9 +800,11 @@ class GuardTest(TempDirTest):
 
     def test_replay_accepts_v6_runner_meta(self):
         # v6b's folder was written by the v6 runner: meta.json has memo and set_sha (sha256 of set.json), no model.
+        # It is mapped to Qwen/Qwen3-8B at b968826d... with steer layer 24.
         src = self.make_source({"memo": {"runner": "abc"}, "set_sha": "two-task-set-1"})
-        h = Harness(self)
-        self.assertTrue(h.run(self.replay_cfg(src, model="Qwen/Qwen3-8B")))
+        h = Harness(self, commit=V6_REV)
+        self.assertTrue(h.run(self.replay_cfg(src, model="Qwen/Qwen3-8B", revision=V6_REV)))
+        self.assertEqual(json.loads((self.tmp / "out" / "source.json").read_text())["revision_resolved"], V6_REV)
         self.assertEqual(len(read_jsonl(self.tmp / "out" / "steer_prompt_off.jsonl")), 6)
         with self.assertRaisesRegex(RuntimeError, "test/model"):
             Harness(self).run(make_cfg(self.tmp / "out2", stages=["steer_prompt_off"], source_dir=str(src) + "/"))
@@ -996,7 +1008,8 @@ class ParityGateTest(TempDirTest):
         self.assertTrue(h.run(make_cfg(out, stages=["untouched_off"], skip_parity=True)))
         self.assertEqual(h.parity_calls, 0)
         self.assertEqual(json.loads((out / "meta.json").read_text())["parity"],
-                         {"skipped": True, "code_hash": "code-1", "model": "test/model", "revision": None, "commit": None})
+                         {"skipped": True, "code_hash": "code-1", "model": "test/model", "revision": None,
+                          "commit": FAKE_SHA})
         out2 = self.tmp / "out2"
         write_directions(out2)
         self.assertTrue(h.run(make_cfg(out2, stages=["untouched_off"], engine="reference")))
@@ -1016,8 +1029,13 @@ class ParityKeyTest(TempDirTest):
         self.assertTrue(h.run(cfg))
         self.assertEqual(h.parity_calls, 1)                                      # same weights: reused
         h.engine_kw["commit"] = "sha-2"                                          # same revision name, other weights
-        self.assertTrue(h.run(cfg))
-        self.assertEqual(h.parity_calls, 2)
+        with self.assertRaisesRegex(RuntimeError, "commit sha-1 .* loaded commit sha-2.*allow_version_change"):
+            h.run(cfg)                                                           # a resume never mixes weights
+        self.assertEqual(h.parity_calls, 1)
+        self.assertTrue(h.run(make_cfg(out, stages=["untouched_off"], revision="rev-a", allow_version_change=True)))
+        self.assertEqual(h.parity_calls, 2)                                      # allowed: checked again
+        meta = json.loads((out / "meta.json").read_text())
+        self.assertEqual((meta["revision_resolved"], meta["earlier"][-1]["revision_resolved"]), ("sha-2", "sha-1"))
         self.assertTrue(h.run(make_cfg(out, stages=["untouched_off"], revision="rev-b", allow_version_change=True)))
         self.assertEqual(h.parity_calls, 3)                                      # another revision: checked again
         rec = json.loads((out / "meta.json").read_text())["parity"]
@@ -1742,6 +1760,298 @@ class V6bParityTest(TempDirTest):
                                              (o["p0"], o["n_prompt"], o["state"]["kind"], o["state"]["source"],
                                               o["state"]["turn"]), r.key)
                             self.assertEqual(r.snap0, o["snap0"], r.key)
+
+
+
+# ------------------------------------------------------------------ decision log-odds, meta, ro paths
+class ReadPointOrderTest(TempDirTest):
+    def test_logodds_at_the_decision_token_in_any_order(self):
+        outs = {}
+        for name, points in (("dec_first", ["decision", "evidence"]), ("ev_first", ["evidence", "decision"])):
+            h = Harness(self)
+            self.assertTrue(h.run(make_cfg(self.tmp / name, stages=["extract"], read_points=points)))
+            outs[name] = (np.load(self.tmp / name / "extract.npz"), h.engines[0])
+        (a, eng_a), (b, eng_b) = outs["dec_first"], outs["ev_first"]
+        np.testing.assert_array_equal(a["logodds"], b["logodds"])            # the decision token's, both times
+        np.testing.assert_array_equal(a["acts"][:, ::-1], b["acts"])
+        self.assertEqual(list(b["positions"]), ["evidence", "decision"])
+        self.assertEqual(eng_a.logodds_at, eng_b.logodds_at)
+        # the engine was asked for the decision token (listed second), not the first listed (evidence) token
+        ds = TwoTaskDataset()
+        st = grs.stages.Stages(make_cfg(self.tmp / "x"), ds, eng_b)
+        self.addCleanup(st.close)
+        items = st.story_items(ds, [(t.id, c, cell) for t in ds.tasks() for c, cell in ds.cells(t.id).items()],
+                               ["evidence", "decision"])
+        self.assertEqual(eng_b.logodds_at, [x["pos"][1] for x in items])
+        self.assertTrue(all(x["pos"][0] < x["pos"][1] for x in items))
+        _, lo_evidence = eng_b.forward_read([x["ids"] for x in items], [x["pos"] for x in items])   # first position
+        self.assertFalse(np.array_equal(lo_evidence, b["logodds"]))
+
+
+class MetaTest(TempDirTest):
+    def test_meta_records_commit_and_layers(self):
+        out = self.tmp / "out"
+        write_directions(out)
+        h = Harness(self)
+        self.assertTrue(h.run(make_cfg(out, stages=["untouched_off"], sandbox_ro_paths=["/opt/conda"])))
+        meta = json.loads((out / "meta.json").read_text())
+        self.assertEqual((meta["revision_resolved"], meta["n_layers"], meta["steer_layer_resolved"]), (FAKE_SHA, 36, 24))
+        self.assertEqual(h.ro_paths, ["/opt/conda"])                          # the sandbox gets sandbox_ro_paths
+
+    def test_resume_refuses_another_commit(self):
+        out = self.tmp / "out"
+        write_directions(out)
+        self.assertTrue(Harness(self).run(make_cfg(out, stages=["untouched_off"])))
+        with self.assertRaisesRegex(RuntimeError, f"commit {FAKE_SHA}.*loaded commit {'a' * 40}"):
+            Harness(self, commit="a" * 40).run(make_cfg(out, stages=["untouched_off"]))
+        self.assertEqual(json.loads((out / "meta.json").read_text())["revision_resolved"], FAKE_SHA)
+        self.assertFalse((out / ".writer_lease.json").exists())               # released after the refusal
+
+
+# ------------------------------------------------------------------ writer lease
+class LeaseTest(TempDirTest):
+    def other_lease(self, out, age_s):
+        out.mkdir(parents=True, exist_ok=True)
+        lease = dict(session="other-session", host="other-host", pid=4242, started=time.time() - age_s - 5,
+                     heartbeat=time.time() - age_s)
+        (out / ".writer_lease.json").write_text(json.dumps(lease))
+        return lease
+
+    def test_live_lease_is_refused_before_any_output_is_read(self):
+        out = self.tmp / "out"
+        write_directions(out)
+        lease = self.other_lease(out, age_s=60)
+        h = Harness(self)
+        with mock.patch.object(grs_run, "check_version", side_effect=AssertionError("meta.json read")):
+            with self.assertRaisesRegex(RuntimeError, "another session.*other-host.*Stop the other runtime.*or wait"):
+                h.run(make_cfg(out, stages=["untouched_off"]))
+        self.assertEqual(h.engines, [])                                        # nothing loaded, nothing written
+        self.assertEqual(json.loads((out / ".writer_lease.json").read_text()), lease)   # the other lease is kept
+        self.assertFalse((out / "meta.json").exists())
+
+    def test_stale_lease_is_taken_over_and_released(self):
+        out = self.tmp / "out"
+        write_directions(out)
+        self.other_lease(out, age_s=16 * 60)
+        h = Harness(self)
+        seen = []
+        real_refresh = grs.lease.WriterLease.refresh
+
+        def refresh(lease, force=True):
+            seen.append(json.loads(Path(lease.path).read_text()))
+            return real_refresh(lease, force)
+        with mock.patch.object(grs.lease.WriterLease, "refresh", refresh):
+            self.assertTrue(h.run(make_cfg(out, stages=["untouched_off"])))
+        self.assertIn("taking over a stale lease", h.output)
+        self.assertEqual(seen[0]["took_over"]["session"], "other-session")
+        self.assertEqual(seen[0]["session"], grs.lease.SESSION_ID)
+        self.assertEqual({k for k in seen[0]}, {"session", "host", "pid", "started", "heartbeat", "took_over"})
+        self.assertFalse((out / ".writer_lease.json").exists())               # released on a clean exit
+        self.assertEqual(len(read_jsonl(out / "untouched_off.jsonl")), 4)
+
+    def test_released_after_an_error_and_after_a_refusal(self):
+        out = self.tmp / "out"
+        write_directions(out)
+        h = Harness(self, fail_step=1)
+        with self.assertRaisesRegex(RuntimeError, "engine failed"):
+            h.run(make_cfg(out, stages=["untouched_off"]))
+        self.assertFalse((out / ".writer_lease.json").exists())
+        self.assertTrue(Harness(self).run(make_cfg(out, stages=["untouched_off"])))   # the same process goes on
+
+    def test_heartbeat_at_checkpoints(self):
+        out = self.tmp / "out"
+        write_directions(out)
+        calls = []
+        real_refresh = grs.lease.WriterLease.refresh
+
+        def refresh(lease, force=True):
+            calls.append(force)
+            return real_refresh(lease, force)
+        with mock.patch.object(grs.lease.WriterLease, "refresh", refresh), mock.patch.object(grs.stages, "CKPT", -1.0):
+            self.assertTrue(Harness(self).run(make_cfg(out, stages=["untouched_off"])))
+        self.assertIn(False, calls)                                            # the throttled loop renewal
+        self.assertGreaterEqual(calls.count(True), 4)                          # phases, the stage start, checkpoints
+
+    def test_lost_lease_stops_the_stage_without_writing(self):
+        # another session takes the folder over mid-stage: the next renewal raises and nothing more is written
+        out = self.tmp / "out"
+        write_directions(out)
+        h = Harness(self)
+        lease_path = out / ".writer_lease.json"
+
+        class Takeover(FakeEngine):
+            def step(self, runs, waiting=0):
+                if self.n_step == 2:
+                    lease_path.write_text(json.dumps(dict(session="new-session", host="new-host", heartbeat=time.time())))
+                return super().step(runs, waiting)
+        h.engine_cls = Takeover
+        with mock.patch.object(grs.lease, "REFRESH_S", 0.0):
+            with self.assertRaises(grs.lease.LeaseLost):
+                h.run(make_cfg(out, stages=["untouched_off"]))
+        self.assertFalse((out / "untouched_off_active.json").exists())
+        self.assertEqual(json.loads(lease_path.read_text())["session"], "new-session")   # not removed by release
+
+    def test_lease_unit(self):
+        out = self.tmp / "unit"
+        out.mkdir()
+        a = grs.lease.WriterLease(str(out), log=lambda *x: None).acquire()
+        rec = json.loads((out / ".writer_lease.json").read_text())
+        self.assertEqual(rec["session"], grs.lease.SESSION_ID)
+        with mock.patch.object(grs.lease, "wall", lambda: rec["heartbeat"] + 30):
+            a.refresh(force=False)                                             # throttled: under REFRESH_S
+            self.assertEqual(json.loads((out / ".writer_lease.json").read_text())["heartbeat"], rec["heartbeat"])
+        with mock.patch.object(grs.lease, "wall", lambda: rec["heartbeat"] + 90):
+            a.refresh(force=False)
+            self.assertEqual(json.loads((out / ".writer_lease.json").read_text())["heartbeat"], rec["heartbeat"] + 90)
+        b = grs.lease.WriterLease(str(out), log=lambda *x: None).acquire()     # the same process: its own lease
+        b.release()
+        self.assertFalse((out / ".writer_lease.json").exists())
+        a.held = True
+        (out / ".writer_lease.json").write_text("{not json")                  # unreadable: stale
+        logs = []
+        grs.lease.WriterLease(str(out), log=logs.append).acquire().release()
+        self.assertIn("unreadable", logs[0])
+        with mock.patch.object(grs.lease, "SESSION_ID", "someone-else"):
+            future = grs.lease.WriterLease(str(out), log=lambda *x: None)
+        (out / ".writer_lease.json").write_text(json.dumps(dict(session="someone-else", heartbeat=time.time() + 600)))
+        with self.assertRaisesRegex(RuntimeError, "another session"):         # a heartbeat in the future is live
+            grs.lease.WriterLease(str(out), log=lambda *x: None).acquire()
+
+
+# ------------------------------------------------------------------ replay: weights, steer layer, .gz sources
+class ReplayIdentityTest(TempDirTest):
+    def source(self, **engine_kw):
+        src = self.tmp / "src"
+        write_directions(src)
+        self.assertTrue(Harness(self, **engine_kw).run(make_cfg(src, stages=["untouched_off"])))
+        return src
+
+    def replay(self, src, harness=None, **over):
+        cfg = make_cfg(self.tmp / "out", stages=["steer_prompt_off"], source_dir=str(src) + "/", **over)
+        return (harness or Harness(self)).run(cfg)
+
+    def assert_nothing_published(self):
+        for f in ("source.json", "untouched_off.jsonl", "directions.npz"):
+            self.assertFalse((self.tmp / "out" / f).exists(), f)
+
+    def test_refuses_another_commit(self):
+        src = self.source(commit="a" * 40)
+        with self.assertRaisesRegex(RuntimeError, f"commit {'a' * 40}.*loaded commit {FAKE_SHA}.*same weights"):
+            self.replay(src)
+        self.assert_nothing_published()
+
+    def test_refuses_another_steer_layer(self):
+        src = self.source()
+        with self.assertRaisesRegex(RuntimeError, "layer 24.*steers at layer 18"):
+            self.replay(src, read_layers=[0.5, 0.667, 0.833], steer_layer=0.5)
+        self.assert_nothing_published()
+
+    def test_refuses_a_source_without_commit_or_layer(self):
+        src = self.source()
+        meta = json.loads((src / "meta.json").read_text())
+        for drop, pattern in (("revision_resolved", "cannot check that it holds the same weights"),
+                              ("steer_layer_resolved", "built its directions at layer None")):
+            with self.subTest(drop=drop):
+                (src / "meta.json").write_text(json.dumps({k: v for k, v in meta.items() if k != drop}))
+                with self.assertRaisesRegex(RuntimeError, pattern):
+                    self.replay(src)
+                self.assert_nothing_published()
+
+    def test_pinned_revision_stands_for_the_commit(self):
+        src = self.source(commit=V6_REV)
+        meta = json.loads((src / "meta.json").read_text())
+        meta.pop("revision_resolved")
+        meta["revision"] = V6_REV
+        (src / "meta.json").write_text(json.dumps(meta))
+        self.assertTrue(self.replay(src, Harness(self, commit=V6_REV)))
+
+    def test_v6_runner_meta_needs_the_v6_commit(self):
+        src = self.source()
+        (src / "meta.json").write_text(json.dumps({"memo": {"runner": "abc"}, "set_sha": "two-task-set-1"}))
+        with self.assertRaisesRegex(RuntimeError, f"commit {V6_REV}"):
+            self.replay(src, Harness(self, commit="c" * 40), model="Qwen/Qwen3-8B")
+
+    def gzip_source(self, src, names):
+        for name in names:
+            data = (src / name).read_bytes()
+            (src / (name + ".gz")).write_bytes(gzip.compress(data))
+            (src / name).unlink()
+
+    def test_gz_source_files(self):
+        src = self.source()
+        plain = (src / "untouched_off.jsonl").read_bytes()
+        self.gzip_source(src, ["untouched_off.jsonl", "solvability_off.json"])
+        self.assertTrue(self.replay(src))
+        out = self.tmp / "out"
+        self.assertEqual((out / "untouched_off.jsonl").read_bytes(), plain)  # published plain, as the stages read it
+        self.assertFalse((out / "untouched_off.jsonl.gz").exists())
+        rec = json.loads((out / "source.json").read_text())
+        self.assertEqual(rec["files"]["untouched_off.jsonl"], hashlib.sha256(plain).hexdigest())
+        self.assertEqual(rec["source_files"], {"directions.npz": "directions.npz",
+                                               "untouched_off.jsonl": "untouched_off.jsonl.gz",
+                                               "solvability_off.json": "solvability_off.json.gz"})
+        self.assertEqual(len(read_jsonl(out / "steer_prompt_off.jsonl")), 6)
+        h2 = Harness(self)
+        self.assertTrue(self.replay(src, h2))                                  # a rerun verifies the copy
+        self.assertIn("matches source.json", h2.output)
+
+    def test_gz_rows_are_checked(self):
+        src = self.source()
+        rows = read_jsonl(src / "untouched_off.jsonl")
+        rows[0]["key"] = "untouched|off|t3|r0"
+        (src / "untouched_off.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows))
+        self.gzip_source(src, ["untouched_off.jsonl"])
+        with self.assertRaisesRegex(RuntimeError, "unexpected"):
+            self.replay(src)
+        self.assert_nothing_published()
+
+    def test_plain_and_gz_must_agree_and_gz_must_be_valid(self):
+        src = self.source()
+        data = (src / "untouched_off.jsonl").read_bytes()
+        (src / "untouched_off.jsonl.gz").write_bytes(gzip.compress(data))
+        self.assertTrue(self.replay(src))                                      # the same bytes: fine
+        shutil.rmtree(self.tmp / "out")
+        (src / "untouched_off.jsonl.gz").write_bytes(gzip.compress(data + data[:10]))
+        with self.assertRaisesRegex(RuntimeError, "differ: keep one"):
+            self.replay(src)
+        (src / "untouched_off.jsonl").unlink()
+        (src / "untouched_off.jsonl.gz").write_bytes(b"not gzip")
+        with self.assertRaisesRegex(RuntimeError, "not a valid gzip file"):
+            self.replay(src)
+        (src / "untouched_off.jsonl.gz").unlink()
+        with self.assertRaisesRegex(RuntimeError, r"lacks untouched_off.jsonl \(or untouched_off.jsonl.gz\)"):
+            self.replay(src)
+
+
+class RepoArchiveReplayTest(TempDirTest):
+    """The v6c preset replays the v6b archive shipped in the repo (results/realenv_v6b: untouched runs gzipped, meta.json
+    written by the v6 runner)."""
+
+    def test_v6c_replays_results_realenv_v6b(self):
+        from grs.config import load_config
+        cfg = load_config(str(REPO_ROOT / "configs/qwen3_8b_v6c_steer.yaml"), out_dir=str(self.tmp / "v6c2") + "/",
+                          source_dir=str(REPO_ROOT / "results/realenv_v6b") + "/")
+        os.makedirs(cfg.out_dir)
+        ds = load_dataset("realenv_v6")
+        held = [t.id for t in ds.tasks() if t.split != "build"]
+        logs = []
+        grs_run.prepare_replay(cfg, held, ds.set_hash(), "code-x", lambda *a: logs.append(" ".join(map(str, a))),
+                               V6_REV, 24)
+        out = Path(cfg.out_dir)
+        rec = json.loads((out / "source.json").read_text())
+        self.assertEqual(rec["source_files"]["untouched_off.jsonl"], "untouched_off.jsonl.gz")
+        self.assertEqual(rec["source_files"]["untouched_on.jsonl"], "untouched_on.jsonl.gz")
+        self.assertEqual((rec["model"], rec["revision_resolved"], rec["steer_layer"]), ("Qwen/Qwen3-8B", V6_REV, 24))
+        for m in ("off", "on"):
+            self.assertEqual((out / f"untouched_{m}.jsonl").read_bytes(),
+                             gzip.decompress((REPO_ROOT / f"results/realenv_v6b/untouched_{m}.jsonl.gz").read_bytes()))
+        st = grs.stages.Stages(cfg, ds, FakeEngine(FakeClock()))
+        try:
+            with contextlib.redirect_stdout(io.StringIO()):
+                counts = {m: (len(st.prompt_runs(m)), len(st.branch_runs(m))) for m in ("off", "on")}
+        finally:
+            st.close()
+        self.assertEqual(counts, {"off": (192, 160), "on": (96, 48)})
 
 
 if __name__ == "__main__":
