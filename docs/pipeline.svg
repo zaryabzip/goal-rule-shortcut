@@ -26,8 +26,8 @@
 
   <rect class="key" x="680" y="16" width="280" height="70" rx="10"/>
   <circle cx="704" cy="36" r="11" fill="#4f6fa8"/><text class="n" x="704" y="40">3</text>
-  <text class="t" x="830" y="45">Direction d</text>
-  <text class="s" x="830" y="67">difference of means: d_W + d_R</text>
+  <text class="t" x="836" y="45">Direction d: met minus not met</text>
+  <text class="s" x="830" y="67">not met = wrong result, or work left</text>
 
   <path class="line" d="M 300 51 L 346 51" marker-end="url(#arrow)"/>
   <path class="line" d="M 630 51 L 676 51" marker-end="url(#arrow)"/>
@@ -50,7 +50,7 @@
   <rect class="box" x="510" y="150" width="200" height="70" rx="10"/>
   <circle cx="532" cy="170" r="11" fill="#7a869a"/><text class="n" x="532" y="174">6</text>
   <text class="t" x="615" y="179">Steering</text>
-  <text class="s" x="610" y="201">add ±k·S·d from a token on</text>
+  <text class="s" x="610" y="201">push the hidden state along d</text>
 
   <rect class="key" x="755" y="150" width="205" height="70" rx="10"/>
   <circle cx="777" cy="170" r="11" fill="#4f6fa8"/><text class="n" x="777" y="174">7</text>
