@@ -7,7 +7,9 @@ agree; a position whose top-1 margin is below MARGIN is not compared (recorded i
 
 import copy
 import importlib.util
+import logging
 import unittest
+from contextlib import contextmanager
 
 try:
     import torch
@@ -46,6 +48,20 @@ def tiny_olmo3_sliding(seed=0):
     return Olmo3ForCausalLM(cfg).double().eval()
 
 
+@contextmanager
+def quiet(*names):
+    """Silence the named loggers (expected warnings only, e.g. the linear-attention CPU fallback notice)."""
+    loggers = [logging.getLogger(n) for n in names]
+    levels = [lg.level for lg in loggers]
+    for lg in loggers:
+        lg.setLevel(logging.ERROR)
+    try:
+        yield
+    finally:
+        for lg, level in zip(loggers, levels):
+            lg.setLevel(level)
+
+
 def tiny_hybrid(kind, seed=0):
     """Qwen3.5 (text) or Qwen3-Next: 2 layers, one linear attention and one full attention. Qwen3-Next runs in float32:
     its MoE kernel in transformers 5.x (grouped_mm) takes no float64."""
@@ -66,15 +82,16 @@ def tiny_hybrid(kind, seed=0):
         from transformers.models.qwen3_5.configuration_qwen3_5 import Qwen3_5TextConfig
         cfg = Qwen3_5TextConfig(**common)
         cls = modeling_qwen3_5.Qwen3_5ForCausalLM
-    model = cls(cfg).eval()
+    with quiet(f"transformers.models.{kind}.modeling_{kind}"):     # "fast path is not available": CPU fallback
+        model = cls(cfg).eval()
     return model.float() if kind == "qwen3_next" else model.double()
 
 
-def make_engine(kind, model, slots=None, greedy=True):
+def make_engine(kind, model, budget=None, greedy=True):
     from grs.engine import get_engine
     engine = get_engine(kind)
     engine.setup(model, end_ids={END, EOT}, end_map={EOT: END}, pad_id=PAD, tool_ids=[TOOL], sampling=SAMPLING,
-                 read_layers=[0.5, 1.0], steer_layer=0.5, slots=slots, greedy=greedy, record=True)
+                 read_layers=[0.5, 1.0], steer_layer=0.5, kv_budget_tokens=budget, greedy=greedy, record=True)
     return engine
 
 
@@ -124,7 +141,8 @@ def drive(engine, runs, turns=3, caps=CAPS, waiting=0):
 
 
 def compare_traces(test, ref, fast, keys, tol=TOL):
-    """Per generated token: log-probs within tol; greedy tokens equal unless the reference margin is below MARGIN."""
+    """Per generated token: log-probs within tol; greedy tokens equal unless the reference margin is below MARGIN.
+    Returns the positions not compared (low margin)."""
     skipped = []
     for key in keys:
         a, b = ref.trace[key], fast.trace[key]
@@ -211,26 +229,51 @@ class HookTest(unittest.TestCase):
 
 
 @unittest.skipIf(torch is None, "torch / transformers not installed")
+class ParityGateTest(unittest.TestCase):
+    def test_gate_counts_non_forced_tokens(self):
+        """The 0.05 limit applies to the top-20 union of both engines, not only to the forced token: a non-forced
+        token 0.2 apart fails the gate though the forced token and top-1 agree."""
+        from grs.engine.parity import gate, position_metrics
+        ref = torch.log_softmax(torch.linspace(0, -12, VOCAB), -1)
+        fast = ref.clone()
+        fast[5] += 0.2                                  # rank 5 of both top-20 sets; not the forced token, not top-1
+        m = position_metrics(ref, fast, token=0)
+        self.assertEqual(m["token"], 0.0)
+        self.assertTrue(m["top1"])
+        self.assertAlmostEqual(m["union"], 0.2, places=5)
+        self.assertFalse(gate([m])[0])
+        self.assertTrue(gate([position_metrics(ref, ref.clone(), token=0)])[0])
+
+    def test_gate_sees_tokens_only_one_engine_ranks_high(self):
+        from grs.engine.parity import position_metrics
+        ref = torch.log_softmax(torch.linspace(0, -12, VOCAB), -1)
+        fast = ref.clone()
+        fast[60] = ref[3] + 0.01                        # outside the reference top 20, inside the fast top 20
+        self.assertGreater(position_metrics(ref, fast, token=0)["union"], 1.0)
+
+
+@unittest.skipIf(torch is None, "torch / transformers not installed")
 class EngineTest(unittest.TestCase):
-    def pair(self, model=None, slots=None):
+    def pair(self, model=None, budget=None):
         model = model if model is not None else tiny_qwen3()
-        return make_engine("reference", model), make_engine("fast", model, slots=slots)
+        return make_engine("reference", model), make_engine("fast", model, budget=budget)
 
     def test_fast_matches_reference_tiny(self):
+        """Greedy, 3 turns, steered rows, mixed batch: log-probs within 1e-6 and identical tokens (the fixture's top-1
+        margins are all above 1e-4, checked here)."""
         ref, fast = self.pair()
         a = drive(ref, new_runs())
         b = drive(fast, new_runs())
-        skipped = compare_traces(self, ref, fast, "abcd")
-        if not skipped:
-            self.assertEqual(a, b)
+        self.assertEqual(compare_traces(self, ref, fast, "abcd"), [])
+        self.assertEqual(a, b)
         self.assertEqual(fast.stats["max_batch"], 4)
 
     def test_fast_matches_reference_sliding_window(self):
         ref, fast = self.pair(tiny_olmo3_sliding())
         a = drive(ref, new_runs())
         b = drive(fast, new_runs())
-        if not compare_traces(self, ref, fast, "abcd"):
-            self.assertEqual(a, b)
+        self.assertEqual(compare_traces(self, ref, fast, "abcd"), [])
+        self.assertEqual(a, b)
 
     def test_steering_changes_tokens(self):
         """Guard: the tiny vectors are large enough to change greedy tokens (else the parity tests prove little)."""
@@ -250,6 +293,7 @@ class EngineTest(unittest.TestCase):
         try:
             runs = new_runs()
             prompts = {r.key: len(r.ids) for r in runs}
+            seen.clear()
             drive(fast, runs)
         finally:
             handle.remove()
@@ -260,16 +304,96 @@ class EngineTest(unittest.TestCase):
         self.assertEqual(sum(seen), total_read)
         self.assertEqual(fast.stats["prefill_tokens"] + fast.stats["decode_tokens"], total_read)
 
+    def test_decode_copies_only_new_tokens(self):
+        """KV buffers are written in place: the bytes a decode step writes do not depend on the context length, and
+        growth copies are rare (large chunks)."""
+        from grs.engine import RunState, kv
+        model = tiny_qwen3()
+        per_step = []
+        for n in (10, 400):
+            fast = make_engine("fast", model)
+            runs = [RunState(key=f"r{i}", pair=f"p{i}", task="t", think="off", ids=prompt(20 + i, n + i))
+                    for i in range(2)]
+            for r in runs:
+                r.turn_cap = 30
+            kv.STATS.update(written=0, decode_written=0, grown=0, growths=0)
+            fast.step(runs)
+            per_step.append(kv.STATS["decode_written"] / fast.stats["decode_steps"])
+            self.assertEqual(kv.STATS["growths"], 0)
+        layer = 2 * 2 * 16 * 8                          # keys and values: 2 kv heads x 16 dims, float64
+        self.assertEqual(per_step, [2 * 2 * layer] * 2)  # 2 rows x 2 layers, short and long context alike
+        fast = make_engine("fast", model)               # a turn past the first chunk: one growth per layer
+        fast.end_ids = set()                            # (the turn runs to its cap)
+        r = RunState(key="long", pair="p", task="t", think="off", ids=prompt(30, 20))
+        r.turn_cap = 700
+        kv.STATS.update(written=0, decode_written=0, grown=0, growths=0)
+        fast.step([r])
+        self.assertEqual(kv.STATS["decode_written"] / fast.stats["decode_steps"], 2 * layer)
+        self.assertEqual(kv.STATS["growths"], 2)
+
+    def test_admission_by_current_lengths(self):
+        """Admission uses len(ids) + len(partial) + turn_cap per run, not ctx_cap: four short runs fit a budget that
+        ctx_cap sizing (32000 tokens each) would give no slot; four long runs do not."""
+        model = tiny_qwen3()
+        runs = new_runs()
+        for r in runs:
+            r.turn_cap = 12
+        need = sum(len(r.ids) + 12 for r in runs)
+        fast = make_engine("fast", model, budget=need + 40)
+        self.assertTrue(fast.fits(runs))
+        self.assertLess(fast.kv_budget, fast.ctx_cap)
+        fast.step(runs)
+        self.assertEqual(fast.stats["max_batch"], 4)
+        self.assertEqual(fast.stats["evictions"], 0)
+        long_runs = new_runs()
+        for r in long_runs:
+            r.ids = r.ids * 20
+            r.turn_cap = 12
+        self.assertFalse(fast.fits(long_runs))
+
+    def test_budget_evicts_longest_idle(self):
+        """When growth would not fit, the longest idle run's cache is evicted (cache only); it re-reads later and its
+        tokens do not change."""
+        model = tiny_qwen3()
+        want = drive(make_engine("reference", model), new_runs())
+        fast = make_engine("fast", model)
+        runs = new_runs()
+        by = {r.key: r for r in runs}
+        out = {r.key: [] for r in runs}
+        for turn in range(3):
+            for r in runs:
+                r.turn_cap = CAPS[r.key][turn]
+            if turn == 1:                               # all four idle with caches; b holds the most tokens
+                idle = {k: by[k].kv.n for k in "bcd"}
+                self.assertEqual(max(idle, key=idle.get), "b")
+                fast.kv_budget = fast._idle_tokens(keep={by["a"]}) + 100
+                self.assertTrue(fast._make_room(101, keep={by["a"]}))
+                self.assertFalse(by["b"].kv.held)
+                self.assertTrue(by["c"].kv.held and by["d"].kv.held)
+                self.assertEqual(fast.stats["evictions"], 1)
+                fast.kv_budget = float("inf")
+                before = fast.stats["prefill_tokens"]
+            fast.step(runs)
+            if turn == 1:                               # b re-read its whole history, the others only their news
+                reread = fast.stats["prefill_tokens"] - before
+                self.assertEqual(reread, len(by["b"].ids) + sum(1 + len(SUFFIX[k][0]) for k in "acd"))
+            for r in runs:
+                out[r.key].append(list(r.partial))
+                r.turns.append({})
+                fast.extend(r, SUFFIX[r.key][turn])
+        self.assertEqual(out, want)
+
     def test_oom_shrinks_batch(self):
-        """An OOM on the first batched decode rolls the step back, shrinks the slots, and the tokens stay the same."""
-        fast = make_engine("fast", tiny_qwen3(), slots=3)
-        want = drive(make_engine("fast", tiny_qwen3(), slots=3), new_runs())
+        """An OOM on the first batched decode: the step is not committed, the budget shrinks, the longest row waits,
+        and the tokens stay the same."""
+        from grs.engine.hf_reference import OOM
+        fast = make_engine("fast", tiny_qwen3())
+        want = drive(make_engine("fast", tiny_qwen3()), new_runs())
         real, calls = fast._forward, {"oom": 0}
 
         def flaky(**kw):
             if kw["input_ids"].shape[0] > 1 and calls["oom"] == 0:
                 calls["oom"] += 1
-                from grs.engine.hf_reference import OOM
                 raise OOM("simulated")
             return real(**kw)
 
@@ -277,16 +401,46 @@ class EngineTest(unittest.TestCase):
         got = drive(fast, new_runs())
         self.assertEqual(calls["oom"], 1)
         self.assertEqual(fast.stats["ooms"], 1)
-        self.assertLess(fast.slots, 3)
-        self.assertLess(fast.stats["max_batch_after_oom"], 3)
+        self.assertLess(fast.kv_budget, float("inf"))
+        self.assertLess(fast.stats["first_batch_after_oom"], 4)
         self.assertEqual(got, want)
 
+    def test_oom_after_cache_mutation_started(self):
+        """OOMs injected inside cache operations, after some layers were already handled: a row copied out, a column
+        growth, a prefill block. The caches stay valid, recovery goes on, and the tokens stay the same."""
+        from grs.engine import hf_fast, kv
+        from grs.engine.hf_reference import OOM
+        model = tiny_qwen3()
+        want = drive(make_engine("reference", model), new_runs())
+        small = lambda cols: cols + 2                   # noqa: E731 - frequent growths, to hit one mid-way
+        for tag, layer, nth in (("leave", 1, 1), ("grow", 1, 3), ("prefill", 1, 3)):
+            seen = {"n": 0}
+
+            def hook(t, li, tag=tag, layer=layer, nth=nth):
+                if t == tag and li == layer:
+                    seen["n"] += 1
+                    if seen["n"] == nth:
+                        raise OOM(f"simulated in {tag}")
+
+            old = (hf_fast.chunk_cols, kv.chunk_cols)
+            hf_fast.chunk_cols = kv.chunk_cols = small
+            kv.ALLOC_HOOK = hook
+            try:
+                fast = make_engine("fast", model)
+                got = drive(fast, new_runs())
+            finally:
+                kv.ALLOC_HOOK = None
+                hf_fast.chunk_cols, kv.chunk_cols = old
+            self.assertGreaterEqual(seen["n"], nth, tag)
+            self.assertEqual(fast.stats["ooms"], 1, tag)
+            self.assertEqual(got, want, tag)
+
     def test_same_tokens_alone_and_in_mixed_batch(self):
-        """Keyed sampling: a run draws the same tokens alone, in a mixed batch, and with fewer slots."""
+        """Keyed sampling: a run draws the same tokens alone, in a mixed batch, and one row at a time."""
         model = tiny_qwen3()
         alone = make_engine("fast", model, greedy=False)
         mixed = make_engine("fast", model, greedy=False)
-        narrow = make_engine("fast", model, greedy=False, slots=1)
+        narrow = make_engine("fast", model, greedy=False, budget=40)
         caps = {k: [12, 12, 12] for k in "abcd"}
         runs = new_runs("on")
         a = drive(alone, [runs[1]], caps=caps)["b"]
@@ -295,6 +449,7 @@ class EngineTest(unittest.TestCase):
         self.assertEqual(a, b)
         self.assertEqual(a, c)
         self.assertEqual(mixed.stats["max_batch"], 4)
+        self.assertEqual(narrow.stats["max_batch"], 1)
 
     def test_sampling_pairs_across_conditions(self):
         """Draws are keyed by the pair, not the run key or condition: an unsteered run and a zero-vector run of one
@@ -312,7 +467,7 @@ class EngineTest(unittest.TestCase):
         self.assertEqual(out["a"], out["a0"])
 
     def test_waiting_returns_early_without_reprefill(self):
-        """waiting > 0: step returns at the first ended turn; rows that stay keep their cache (no re-read)."""
+        """waiting > 0: step returns at the first ended turn; rows that stay keep their cache in the batch."""
         model = tiny_qwen3()
         fast = make_engine("fast", model)
         runs = new_runs()
@@ -320,10 +475,12 @@ class EngineTest(unittest.TestCase):
             r.turn_cap = CAPS[r.key][0]
         ended = fast.step(runs, waiting=1)
         self.assertEqual([r.key for r in ended], ["a"])           # cap 5 ends first
+        inserts = fast.stats["inserts"]
         rest = [r for r in runs if r not in ended]
         while rest:
             for r in fast.step(rest, waiting=1):
                 rest.remove(r)
+        self.assertEqual(fast.stats["inserts"], inserts)          # rows stayed in the batch across calls
         read = fast.stats["prefill_tokens"] + fast.stats["decode_tokens"]
         self.assertEqual(read, sum(len(r.ids) + len(r.partial) - 1 for r in runs))   # each token read once
         ref = make_engine("reference", model)
@@ -332,6 +489,27 @@ class EngineTest(unittest.TestCase):
             r.turn_cap = CAPS[r.key][0]
         ref.step(want)
         self.assertEqual([r.partial for r in runs], [r.partial for r in want])
+
+    def test_reference_step_completes_every_turn(self):
+        """Reference step(runs) with waiting=0 ends every turn in one call, across chunks (CHUNK cut to 4 here) and
+        across thinking modes (one mode per chunk): the same tokens as one call per run."""
+        model = tiny_qwen3()
+        ref = make_engine("reference", model, greedy=False)
+        ref.CHUNK = 4
+        runs = new_runs()
+        runs[1].think = runs[3].think = "on"
+        for r in runs:
+            r.turn_cap = 11
+        self.assertEqual(sorted(r.key for r in ref.step(runs)), list("abcd"))
+        for r in runs:
+            self.assertEqual(len(r.partial) if r.partial[-1] not in (END, EOT) else 11, 11)
+        for r in runs:
+            alone = make_engine("reference", model, greedy=False)
+            alone.CHUNK = 4
+            twin = new_runs()["abcd".index(r.key)]
+            twin.think, twin.turn_cap = r.think, 11
+            self.assertEqual(alone.step([twin]), [twin])
+            self.assertEqual(twin.partial, r.partial, r.key)
 
     def test_end_token_recorded_as_turn_end(self):
         """<|endoftext|> is recorded as <|im_end|> and ends the turn; the cache then reads <|im_end|>."""
@@ -383,6 +561,17 @@ class EngineTest(unittest.TestCase):
         ref.step([same])
         self.assertEqual(same.partial, r.partial)
 
+    def test_release_frees_batch_row(self):
+        fast = make_engine("fast", tiny_qwen3())
+        runs = new_runs()
+        for r in runs:
+            r.turn_cap = CAPS[r.key][0]
+        fast.step(runs, waiting=1)                      # a ended; b, c, d stay in the batch
+        fast.release(runs[1])
+        self.assertNotIn(runs[1], fast._live)
+        self.assertIsNone(runs[1].kv)
+        self.assertEqual(len(fast._live), 2)
+
     def test_forward_read(self):
         """forward_read: activations at the read layers' outputs and the tool-token log-odds at the first position."""
         model = tiny_qwen3()
@@ -410,40 +599,39 @@ class EngineTest(unittest.TestCase):
 class HybridTest(unittest.TestCase):
     """Linear-attention hybrids: the engines let the model build its cache, never left-pad, run each turn at B=1."""
 
-    def continuation_ok(self, model):
-        """True when a cache plus a multi-token chunk gives the one-shot result (the model keeps its state)."""
+    def continuation_diff(self, model):
+        """Max logit difference between a cache continued over a multi-token chunk and one forward."""
         base, head = model.get_decoder(), model.get_output_embeddings()
         x = torch.tensor([prompt(7, 20)])
         with torch.no_grad():
             full = head(base(input_ids=x).last_hidden_state[:, -1])
             cache = base(input_ids=x[:, :12], use_cache=True).past_key_values
             multi = head(base(input_ids=x[:, 12:], past_key_values=cache, use_cache=True).last_hidden_state[:, -1])
-        diff = float((full - multi).abs().max())
-        print(f"\n[{type(model).__name__}, transformers {transformers.__version__}] multi-token continuation max "
-              f"logit diff {diff:.3g}")
-        return diff < 1e-4
+        return float((full - multi).abs().max())
 
     def check(self, kind):
         model = tiny_hybrid(kind)
-        ok = self.continuation_ok(model)
+        diff = self.continuation_diff(model)
+        ok = diff < 1e-4
         ref, fast = make_engine("reference", model), make_engine("fast", model)
         self.assertTrue(fast.hybrid)
-        self.assertEqual(fast.hybrid_reuse, ok)
+        self.assertEqual(fast.hybrid_reuse, ok, f"{kind}: continuation diff {diff:.3g}")
         caps = {k: [5, 4, 3] for k in "abcd"}
         a = drive(ref, new_runs(), caps=caps)
         b = drive(fast, new_runs(), caps=caps)
-        if not compare_traces(self, ref, fast, "abcd", tol=HYBRID_TOL):
-            self.assertEqual(a, b)
+        self.assertEqual(compare_traces(self, ref, fast, "abcd", tol=HYBRID_TOL), [])
+        self.assertEqual(a, b)
         self.assertEqual(fast.stats["max_batch"], 1)
         seqs, positions = [prompt(1, 9), prompt(2, 14)], [[8, 2], [13, 5]]
         acts, _ = fast.forward_read(seqs, positions)              # right-padded batch: causal, so pads come after
         alone, _ = fast.forward_read(seqs[:1], positions[:1])
         self.assertLess(float(abs(acts[:1].astype("float32") - alone.astype("float32")).max()), 1e-2)
-        return ok
+        return ok, diff
 
     @unittest.skipUnless(has_model_type("qwen3_5"), "transformers has no qwen3_5 model type")
     def test_qwen3_5_hybrid(self):
-        self.assertTrue(self.check("qwen3_5"), "Qwen3.5 cache should continue over a multi-token chunk")
+        ok, diff = self.check("qwen3_5")
+        self.assertTrue(ok, f"Qwen3.5 cache should continue over a multi-token chunk (diff {diff:.3g})")
 
     @unittest.skipUnless(has_model_type("qwen3_next"), "transformers has no qwen3_next model type")
     def test_qwen3_next_hybrid(self):
