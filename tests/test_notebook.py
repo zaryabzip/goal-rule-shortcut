@@ -1,4 +1,5 @@
-"""Notebook generator: valid Colab JSON, embedded package round trip, no secrets, determinism, overrides, gated block."""
+"""Notebook generator: valid Colab JSON, embedded package round trip, no secrets, determinism, overrides, gated block,
+metadata kept out of code, symlinks refused, the same Drive check at build time and in Colab."""
 
 import ast
 import base64
@@ -16,20 +17,24 @@ import tempfile
 import unittest
 import zipfile
 from pathlib import Path
-from types import SimpleNamespace
+from types import ModuleType, SimpleNamespace
+from unittest import mock
 
 import yaml
 
 import grs
 from grs.config import config_hash, load_config
 from grs.datasets import load_dataset
-from grs.notebook_cells import GATED_BLOCK, code_hash, make_notebook
+from grs.notebook_cells import GATED_BLOCK, check_out_dir, code_hash, make_notebook, package_tar as build_tar
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 V6B = str(REPO_ROOT / "configs" / "qwen3_8b_realenv_v6.yaml")
 V6C = str(REPO_ROOT / "configs" / "qwen3_8b_v6c_steer.yaml")
 LLAMA = "meta-llama/Llama-3.1-8B-Instruct"
 OLMO = "allenai/OLMo-2-1124-7B-Instruct"
+UNKNOWN = "mistralai/Mistral-7B-Instruct-v0.3"           # not on the known-public list, not known gated
+PUBLIC = ("Qwen/Qwen3-8B", OLMO, "XiaomiMiMo/MiMo-7B-RL", "unsloth/Llama-3.1-8B-Instruct")
+EVIL = '\n"); import os #'
 SET_HASH_PREFIX = "6cb49d90027060f3"
 METADATA = {"accelerator": "GPU", "colab": {"gpuType": "A100", "machine_shape": "hm"},
             "kernelspec": {"display_name": "Python 3", "name": "python3"}}
@@ -63,6 +68,10 @@ def build(name, cfg=V6B, **overrides):
     return _BUILT[name]
 
 
+def model_name(model):
+    return re.sub(r"\W+", "_", model)
+
+
 def sources(nb):
     return ["".join(cell["source"]) for cell in nb["cells"]]
 
@@ -82,6 +91,14 @@ def settings_config(nb):
     with open(path, "w") as f:
         f.write(text)
     return load_config(path)
+
+
+def run_settings_cell(nb):
+    """Run the settings cell as Colab does (temp file, load_config, Drive check); return its cfg."""
+    namespace = {}
+    with mock.patch.object(tempfile, "tempdir", _TMP.name), contextlib.redirect_stdout(io.StringIO()):
+        exec(compile(sources(nb)[3], "settings_cell", "exec"), namespace)
+    return namespace["cfg"]
 
 
 def package_tar(nb):
@@ -194,7 +211,7 @@ class SecretsTest(unittest.TestCase):
         return texts
 
     def test_no_secrets(self):
-        for name, model in (("v6b", None), ("llama", LLAMA)):
+        for name, model in (("v6b", None), ("llama", LLAMA), ("unknown", UNKNOWN)):
             _, nb = build(name, model=model) if model else build(name)
             for i, src in enumerate(self.readable_sources(nb)):
                 if GATED_BLOCK in src:
@@ -212,13 +229,19 @@ class SecretsTest(unittest.TestCase):
         self.assertTrue(all(line.startswith("#") for line in lines), lines)
         self.assertIn("userdata.get('HF_TOKEN')", GATED_BLOCK)
 
-    def test_gated_block_only_for_llama(self):
+    def test_gated_block_not_for_public_models(self):
         _, llama = build("llama", model=LLAMA)
-        self.assertIn(GATED_BLOCK, sources(llama)[1])
-        self.assertIn("userdata.get('HF_TOKEN')", sources(llama)[1])
-        for name, model in (("v6b", None), ("olmo", OLMO)):
-            _, nb = build(name, model=model) if model else build(name)
-            self.assertNotIn("userdata", "".join(sources(nb)[:2] + sources(nb)[3:]))
+        _, unknown = build("unknown", model=UNKNOWN)
+        for nb in (llama, unknown):
+            self.assertIn(GATED_BLOCK, sources(nb)[1])
+            self.assertIn("userdata.get('HF_TOKEN')", sources(nb)[1])
+        self.assertIn("This model is gated", sources(llama)[0])
+        self.assertIn("if the model is gated, add your own Colab secret and uncomment the block", sources(unknown)[0])
+        self.assertNotIn("public", sources(unknown)[0])
+        for model in PUBLIC:
+            _, nb = build("public_" + model_name(model), model=model)
+            self.assertNotIn("userdata", "".join(sources(nb)[:2] + sources(nb)[3:]), model)
+            self.assertIn("this model is public, so close that prompt", sources(nb)[0], model)
 
 
 class SettingsTest(unittest.TestCase):
@@ -335,6 +358,97 @@ class CellsTest(unittest.TestCase):
         self.assertIn("MB", done.stdout)
         with open(out) as f:
             self.assertEqual(settings_config(json.load(f)).model, OLMO)
+
+
+
+class MetadataAsLiteralsTest(unittest.TestCase):
+    """A config file name or override value is shown in the markdown only; in code it is a repr() literal."""
+
+    def code_shapes(self, nb):
+        return [[type(node).__name__ for node in ast.parse(src).body] for src in sources(nb)[1:]]
+
+    def test_metadata_cannot_become_code(self):
+        folder = temp_path("evil")
+        os.makedirs(folder, exist_ok=True)
+        evil_cfg = os.path.join(folder, "cfg" + EVIL + ".yaml")
+        Path(evil_cfg).write_text(Path(V6B).read_text())
+        evil_model, evil_revision = "Qwen/Qwen3-8B" + EVIL, "abc" + EVIL
+        _, evil = build("evil", cfg=evil_cfg, model=evil_model, revision=evil_revision)
+        _, plain = build("plain", model="Qwen/Qwen3-8B-x", revision="abc")
+        self.assertEqual(self.code_shapes(evil), self.code_shapes(plain))   # no extra statements in any code cell
+        for src in sources(evil)[1:]:
+            self.assertNotIn(EVIL, src)                  # the raw value never appears in code
+        settings = sources(evil)[3]
+        self.assertNotIn("cfg" + EVIL, settings)
+        cfg = run_settings_cell(evil)
+        self.assertEqual((cfg.model, cfg.revision), (evil_model, evil_revision))
+        summary = sources(evil)[0]
+        self.assertNotIn(EVIL, summary)                  # the newline is shown escaped in the markdown
+        self.assertIn('\\n"); import os #', summary)
+
+
+class DriveCheckTest(unittest.TestCase):
+    def test_check_out_dir(self):
+        for path in ("/content/drive/MyDrive/x/", "/content/./drive/MyDrive/run", "/content/drive/Shareddrives/t/x"):
+            self.assertTrue(check_out_dir(path).startswith("/content/drive/"), path)
+        for path in ("/content/drive/MyDrive", "/content/drive/MyDrive/../", "/content/drive", "/tmp/x",
+                     "content/drive/MyDrive/x", "/content/drive/MyDrive/a\nb", "//content/drive/MyDrive/x"):
+            with self.assertRaisesRegex(ValueError, "Drive", msg=path):
+                check_out_dir(path)
+
+    def test_settings_cell_uses_the_build_check(self):
+        _, nb = build("dotted", cfg=yaml_copy(out_dir="/content/./drive/MyDrive/run"))
+        self.assertIn("check_out_dir(cfg.out_dir)", sources(nb)[3])
+        self.assertEqual(run_settings_cell(nb).out_dir, "/content/./drive/MyDrive/run")
+
+
+class PackageSymlinkTest(unittest.TestCase):
+    def tiny_package(self, tmp):
+        pkg = Path(tmp, "grs")
+        pkg.mkdir()
+        Path(pkg, "__init__.py").write_text("__version__ = '0'\n")
+        outside = Path(tmp, "outside")
+        outside.mkdir()
+        Path(outside, "secret.txt").write_text("not for the notebook\n")
+        return pkg, outside
+
+    def test_package_rejects_symlinks(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            pkg, outside = self.tiny_package(tmp)
+            self.assertTrue(build_tar(pkg))
+            os.symlink(outside / "secret.txt", pkg / "linked.txt")
+            with self.assertRaisesRegex(ValueError, "symlink.*linked.txt"):
+                build_tar(pkg)
+        with tempfile.TemporaryDirectory() as tmp:
+            pkg, outside = self.tiny_package(tmp)
+            os.symlink(outside, pkg / "linked_dir")
+            with self.assertRaisesRegex(ValueError, "symlink.*linked_dir"):
+                build_tar(pkg)
+
+
+class AnalysisCellTest(unittest.TestCase):
+    def test_analysis_cell_runs_on_partial_folder(self):
+        _, nb = build("v6b")
+        calls = []
+
+        def summary(out_dir, dataset):
+            calls.append((out_dir, dataset))
+            return "summary of " + ", ".join(sorted(os.listdir(out_dir)))
+
+        package, report = ModuleType("grs.analysis"), ModuleType("grs.analysis.report")
+        report.summary, package.report, package.__path__ = summary, report, []
+        with tempfile.TemporaryDirectory() as tmp:
+            out_dir = os.path.join(tmp, "run_out") + "/"           # stopped by the time limit: few files
+            os.makedirs(out_dir)
+            Path(out_dir, "config.json").write_text("{}")
+            Path(out_dir, "untouched_off_progress.jsonl").write_text('{"done": 3}\n')
+            printed = io.StringIO()
+            with mock.patch.dict(sys.modules, {"grs.analysis": package, "grs.analysis.report": report}), \
+                    contextlib.redirect_stdout(printed):
+                exec(compile(sources(nb)[5], "analysis_cell", "exec"),
+                     {"cfg": SimpleNamespace(out_dir=out_dir, dataset="realenv_v6")})
+        self.assertEqual(calls, [(out_dir, "realenv_v6")])
+        self.assertEqual(printed.getvalue(), "summary of config.json, untouched_off_progress.jsonl\n")
 
 
 if __name__ == "__main__":

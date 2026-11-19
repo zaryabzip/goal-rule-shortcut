@@ -4,19 +4,21 @@ make_notebook(cfg_path, out, **overrides) writes seven cells: (1) summary, (2) s
 GPU), (3) the grs package as a base64 gzip tar, unpacked to /content/grs_pkg, (4) settings (the config as YAML; do not
 edit), (5) run, (6) analysis summary, (7) zip of the output folder to Drive. Colab needs no repo access.
 
+The config file name and override values appear only in the markdown summary, as escaped code spans. Code cells hold
+fixed text plus repr() literals, so no config value can become code.
+
 code_hash = sha256 of the package tar (not of the gzip: gzip output can change with the zlib build). The tar is the same
-for the same sources: sorted names, mtime 0, uid/gid 0, mode 644, no __pycache__, .pyc or dot files. code_hash() on the
-unpacked copy in Colab gives the embedded CODE_HASH.
+for the same sources: sorted names, mtime 0, uid/gid 0, mode 644, no __pycache__, .pyc or dot files; a symlink is an
+error. code_hash() on the unpacked copy in Colab gives the embedded CODE_HASH.
 """
 
-import ast
 import base64
 import dataclasses
 import gzip
 import hashlib
 import io
 import json
-import os
+import posixpath
 import re
 import tarfile
 from pathlib import Path
@@ -29,7 +31,8 @@ from grs.datasets import load_dataset
 PKG_DIR = Path(__file__).resolve().parent                # the grs package folder
 DRIVE_ROOT = "/content/drive/"
 MY_DRIVE = "/content/drive/MyDrive/"
-GATED_PREFIXES = ("meta-llama/",)                        # models that need the user's own Hugging Face secret
+GATED_PREFIXES = ("meta-llama/",)                        # need the user's own Hugging Face secret
+PUBLIC_PREFIXES = ("Qwen/", "allenai/", "XiaomiMiMo/", "unsloth/")   # known public; any other model: neutral wording
 METADATA = {"accelerator": "GPU", "colab": {"gpuType": "A100", "machine_shape": "hm"},
             "kernelspec": {"display_name": "Python 3", "name": "python3"}}
 
@@ -53,9 +56,14 @@ def package_tar(pkg_dir=PKG_DIR) -> bytes:
     buf = io.BytesIO()
     with tarfile.open(fileobj=buf, mode="w", format=tarfile.USTAR_FORMAT) as tar:
         for rel in rels:
-            if _skipped(rel) or not (pkg_dir / rel).is_file():
+            if _skipped(rel):
                 continue
-            data = (pkg_dir / rel).read_bytes()
+            path = pkg_dir / rel
+            if path.is_symlink():                       # could pull in a file from outside the package
+                raise ValueError(f"symlink in the package: grs/{rel.as_posix()}; the notebook embeds regular files only")
+            if not path.is_file():
+                continue
+            data = path.read_bytes()
             info = tarfile.TarInfo("grs/" + rel.as_posix())
             info.size, info.mode, info.mtime = len(data), 0o644, 0
             info.uid = info.gid = 0
@@ -67,6 +75,22 @@ def package_tar(pkg_dir=PKG_DIR) -> bytes:
 def code_hash(pkg_dir=PKG_DIR) -> str:
     """sha256 hex of package_tar(pkg_dir)."""
     return hashlib.sha256(package_tar(pkg_dir)).hexdigest()
+
+
+def check_out_dir(path) -> str:
+    """The normalised out_dir if it is a folder on Google Drive (below /content/drive/<drive>/), else ValueError.
+    The generator and the notebook's settings cell both run this check."""
+    norm = posixpath.normpath(path) if isinstance(path, str) else ""
+    if not norm.startswith(DRIVE_ROOT) or norm.count("/") < 4 or re.search(r"[\x00-\x1f\x7f]", norm):
+        raise ValueError(f"out_dir must be a folder on Google Drive (under {MY_DRIVE}), not {path!r}")
+    return norm
+
+
+def hf_access(model: str) -> str:
+    """"public", "gated" or "unknown" (not on either list): decides the Hugging Face secret guidance."""
+    if model.startswith(GATED_PREFIXES):
+        return "gated"
+    return "public" if model.startswith(PUBLIC_PREFIXES) else "unknown"
 
 
 def model_slug(model: str) -> str:
@@ -109,16 +133,20 @@ def config_yaml(cfg) -> str:
     return text
 
 
-def _py_str(text: str) -> str:
-    """A Python literal for text: triple-quoted and readable when that reads back exactly, else repr."""
-    body = text.replace("\\", "\\\\").replace('"""', '\\"""')
-    literal = '"""\\\n' + body + '"""'
-    try:
-        if ast.literal_eval(literal) == text:
-            return literal
-    except (SyntaxError, ValueError):
-        pass
-    return repr(text)
+def _py_lines(text: str) -> str:
+    """text as a parenthesised run of repr() literals, one per line: readable, and nothing in text can become code."""
+    lines = text.splitlines(keepends=True)
+    if not lines:
+        return repr(text)
+    return "(\n" + "".join(f"    {line!r}\n" for line in lines) + ")"
+
+
+def _md_code(value) -> str:
+    """value as a markdown code span: control characters shown escaped (\\n), fence longer than any backtick run."""
+    text = re.sub(r"[\x00-\x1f\x7f\x85\u2028\u2029]", lambda m: m.group().encode("unicode_escape").decode(), str(value))
+    fence = "`" * (max((len(run) for run in re.findall("`+", text)), default=0) + 1)
+    pad = " " if text[:1] in ("`", " ") or text[-1:] in ("`", " ") else ""
+    return f"{fence}{pad}{text}{pad}{fence}"
 
 
 def _cell(cell_id, src, kind="code"):
@@ -129,36 +157,40 @@ def _cell(cell_id, src, kind="code"):
 
 
 def _ticks(items):
-    return ", ".join(f"`{x}`" for x in items) or "none"
+    return ", ".join(_md_code(x) for x in items) or "none"
 
 
-def summary_cell(cfg, source, set_hash, code, gated):
+HF_NOTE = {
+    "public": "Colab may ask to give this notebook access to a Hugging Face secret: this model is public, so close "
+              "that prompt.",
+    "gated": "This model is gated on Hugging Face: add your own Colab secret and uncomment the block at the end of "
+             "cell 2; it says how.",
+    "unknown": "Colab may ask to give this notebook access to a Hugging Face secret: if the model is gated, add your own "
+               "Colab secret and uncomment the block at the end of cell 2; otherwise close that prompt.",
+}
+
+
+def summary_cell(cfg, source, set_hash, code, access):
     conds = (f"prompt and branch steering: {_ticks(cfg.prompt_conds)}" if cfg.prompt_conds == cfg.branch_conds else
              f"prompt steering: {_ticks(cfg.prompt_conds)}; branch steering: {_ticks(cfg.branch_conds)}")
-    name = os.path.basename(os.path.normpath(cfg.out_dir))
-    revision = f"revision `{cfg.revision}`" if cfg.revision else "latest revision"
-    if gated:
-        hf = ("This model is gated on Hugging Face: add your Hugging Face secret in Colab (key icon) and turn on the "
-              "optional block at the end of cell 2; it says how.")
-    else:
-        hf = ("Colab may ask to give this notebook access to a Hugging Face secret: this model is public, so close "
-              "that prompt.")
-    return f"""# goal-rule-shortcut run: {cfg.model} on {cfg.dataset}
+    name = posixpath.basename(check_out_dir(cfg.out_dir))
+    revision = f"revision {_md_code(cfg.revision)}" if cfg.revision else "latest revision"
+    return f"""# goal-rule-shortcut run: {_md_code(cfg.model)} on {_md_code(cfg.dataset)}
 
 Generated by `make_notebook.py` from {source}. Do not edit the cells: change the config and regenerate the notebook.
 
-- **Model**: `{cfg.model}` ({revision})
-- **Dataset**: `{cfg.dataset}` (story-set hash `{set_hash[:16]}`)
+- **Model**: {_md_code(cfg.model)} ({revision})
+- **Dataset**: {_md_code(cfg.dataset)} (story-set hash `{set_hash[:16]}`)
 - **Stages, in order**: {_ticks(cfg.stages)}
 - **Conditions**: {conds}
-- **Output folder**: `{cfg.out_dir}`; the last cell zips it to `MyDrive/{name}.zip`
+- **Output folder**: {_md_code(cfg.out_dir)}; the last cell zips it to {_md_code(f"MyDrive/{name}.zip")}
 - **Code hash** `{code[:12]}`, **config hash** `{config_hash(cfg)[:12]}`
 
 **GPU**: A100 (80 GB, High-RAM), set in this notebook. An L4 (24 GB) works for 8B models but is about 6x slower on long
 contexts.
 
 **How to run**: Runtime > Run all. The first run of a new notebook file asks once for Google Drive access: allow it.
-{hf}
+{HF_NOTE[access]}
 
 **Resume**: a session stops cleanly after {cfg.run_hours:g} h (`run_hours`), or when Colab disconnects. Then
 Runtime > Run all again: the run continues from the results saved in the output folder and does not repeat finished
@@ -166,7 +198,7 @@ work. Nothing in this notebook deletes the output folder.
 """
 
 
-def setup_cell(gated):
+def setup_cell(access):
     src = """\
 # 2. Setup (about 5 min): Google Drive, the sandbox tool (bubblewrap), version checks, GPU
 import os
@@ -185,7 +217,7 @@ assert torch.cuda.is_available(), 'no GPU: Runtime > Change runtime type > A100 
 print('GPU', torch.cuda.get_device_name(0), round(torch.cuda.get_device_properties(0).total_memory / 2**30, 1), 'GiB',
       '| torch', torch.__version__, '| transformers', transformers.__version__)
 """
-    return src + ("\n" + GATED_BLOCK if gated else "")
+    return src + ("" if access == "public" else "\n" + GATED_BLOCK)
 
 
 def package_cell(code, blob):
@@ -208,17 +240,18 @@ print('grs', grs.__version__, 'from', PKG_DIR, '| code_hash', CODE_HASH[:12])
 """
 
 
-def settings_cell(text, source):
+def settings_cell(text):
     return f"""\
-# 4. Settings (do not edit; regenerate the notebook instead): the run config, generated from {source}
-CONFIG_YAML = {_py_str(text)}
+# 4. Settings (do not edit; regenerate the notebook instead): the run config after overrides. The summary at the top
+# says which config file and overrides made it.
+CONFIG_YAML = {_py_lines(text)}
 import tempfile
-import grs.config
+import grs.config, grs.notebook_cells
 print('Settings (do not edit; regenerate the notebook instead):\\n' + CONFIG_YAML)
 with tempfile.NamedTemporaryFile('w', suffix='.yaml', delete=False) as f:
     f.write(CONFIG_YAML)
 cfg = grs.config.load_config(f.name)
-assert cfg.out_dir.startswith('{DRIVE_ROOT}'), 'out_dir must be a Google Drive folder'
+grs.notebook_cells.check_out_dir(cfg.out_dir)       # the same Drive check as at build time
 print('config_hash', grs.config.config_hash(cfg)[:12], '| output folder', cfg.out_dir)
 """
 
@@ -249,22 +282,20 @@ print('saved MyDrive/' + name + '.zip')
 def build_notebook(cfg_path: str, **overrides) -> tuple[dict, str]:
     """The notebook (as a dict) and its code_hash. Overrides use RunConfig field names; bad values: ValueError."""
     cfg = load_config(cfg_path, **_with_defaults(cfg_path, overrides))
-    out_dir = os.path.normpath(cfg.out_dir)
-    if not out_dir.startswith(DRIVE_ROOT) or out_dir.count("/") < 4:
-        raise ValueError(f"out_dir must be a folder on Google Drive (under {MY_DRIVE}), not {cfg.out_dir!r}")
+    check_out_dir(cfg.out_dir)
     set_hash = load_dataset(cfg.dataset).set_hash()     # unknown dataset: ValueError
     tar = package_tar()
     code = hashlib.sha256(tar).hexdigest()
     blob = base64.b64encode(gzip.compress(tar, 9, mtime=0)).decode()
-    source = f"`{os.path.basename(cfg_path)}`"           # the file name only: no local paths in the notebook
+    source = _md_code(Path(cfg_path).name)               # the file name only: no local paths in the notebook
     if overrides:
-        source += " with " + ", ".join(f"`{k}={v}`" for k, v in sorted(overrides.items()))
-    gated = cfg.model.startswith(GATED_PREFIXES)
+        source += " with " + ", ".join(_md_code(f"{k}={v}") for k, v in sorted(overrides.items()))
+    access = hf_access(cfg.model)
     cells = [
-        _cell("summary", summary_cell(cfg, source, set_hash, code, gated), "markdown"),
-        _cell("setup", setup_cell(gated)),
+        _cell("summary", summary_cell(cfg, source, set_hash, code, access), "markdown"),
+        _cell("setup", setup_cell(access)),
         _cell("package", package_cell(code, blob)),
-        _cell("settings", settings_cell(config_yaml(cfg), source)),
+        _cell("settings", settings_cell(config_yaml(cfg))),
         _cell("run", RUN_CELL),
         _cell("analysis", ANALYSIS_CELL),
         _cell("zip", ZIP_CELL),
