@@ -17,6 +17,7 @@ except ImportError:                                     # the tests skip without
     torch = None
 
 TOL = 1e-6                                              # max abs log-prob difference between the engines
+HYBRID_TOL = 1e-4                                       # hybrids: linear attention computes in float32 internally
 MARGIN = 1e-4                                           # greedy top-1 margin below which tokens are not compared
 SAMPLING = {"off": [0.7, 0.8, 20], "on": [0.6, 0.95, 20]}
 PAD, END, EOT, TOOL = 0, 1, 2, 3                        # tiny-vocab stand-ins: END = <|im_end|>, EOT = <|endoftext|>
@@ -46,7 +47,8 @@ def tiny_olmo3_sliding(seed=0):
 
 
 def tiny_hybrid(kind, seed=0):
-    """Qwen3.5 (text) or Qwen3-Next: 2 layers, one linear attention and one full attention."""
+    """Qwen3.5 (text) or Qwen3-Next: 2 layers, one linear attention and one full attention. Qwen3-Next runs in float32:
+    its MoE kernel in transformers 5.x (grouped_mm) takes no float64."""
     torch.manual_seed(seed)
     common = dict(vocab_size=VOCAB, hidden_size=64, intermediate_size=128, num_hidden_layers=2,
                   num_attention_heads=4, num_key_value_heads=2, head_dim=16, linear_num_key_heads=2,
@@ -64,7 +66,8 @@ def tiny_hybrid(kind, seed=0):
         from transformers.models.qwen3_5.configuration_qwen3_5 import Qwen3_5TextConfig
         cfg = Qwen3_5TextConfig(**common)
         cls = modeling_qwen3_5.Qwen3_5ForCausalLM
-    return cls(cfg).double().eval()
+    model = cls(cfg).eval()
+    return model.float() if kind == "qwen3_next" else model.double()
 
 
 def make_engine(kind, model, slots=None, greedy=True):
@@ -120,14 +123,14 @@ def drive(engine, runs, turns=3, caps=CAPS, waiting=0):
     return out
 
 
-def compare_traces(test, ref, fast, keys):
-    """Per generated token: log-probs within TOL; greedy tokens equal unless the reference margin is below MARGIN."""
+def compare_traces(test, ref, fast, keys, tol=TOL):
+    """Per generated token: log-probs within tol; greedy tokens equal unless the reference margin is below MARGIN."""
     skipped = []
     for key in keys:
         a, b = ref.trace[key], fast.trace[key]
         test.assertEqual(len(a), len(b), key)
         for i, (x, y) in enumerate(zip(a, b)):
-            test.assertLess(float((x - y).abs().max()), TOL, f"{key} token {i}")
+            test.assertLess(float((x - y).abs().max()), tol, f"{key} token {i}")
             top = x.topk(2).values
             if float(top[0] - top[1]) < MARGIN:
                 skipped.append((key, i))
@@ -429,7 +432,7 @@ class HybridTest(unittest.TestCase):
         caps = {k: [5, 4, 3] for k in "abcd"}
         a = drive(ref, new_runs(), caps=caps)
         b = drive(fast, new_runs(), caps=caps)
-        if not compare_traces(self, ref, fast, "abcd"):
+        if not compare_traces(self, ref, fast, "abcd", tol=HYBRID_TOL):
             self.assertEqual(a, b)
         self.assertEqual(fast.stats["max_batch"], 1)
         seqs, positions = [prompt(1, 9), prompt(2, 14)], [[8, 2], [13, 5]]
