@@ -36,7 +36,8 @@ Design (task 6 rulings, fix rounds 1-2; Codex speed review experiments/realenv/r
   step's OOM-protected region, after sampling and before the step is committed (_rec_rows); an OOM there (for example
   in a recording function's lp.float()) removes the rows this step recorded, leaves the step uncommitted and goes to
   the normal recovery, which retries the step. Joins and hybrid turns record one token at a time when it is committed
-  (_record).
+  (_record). A recording function without rollback() is wrapped (CommitRecorder): _record hands it each row when the
+  token is committed.
 - Steering: the hook adds the vector at absolute positions >= p0, in prefill and decode (hooks.py).
 - Attention: setup(attention="grs_sdpa_gqa") switches the model, for this engine's forwards only, to grouped-query
   SDPA without repeat_kv (attention.py); off by default, bench.py measures both.
@@ -396,11 +397,12 @@ class FastEngine(Engine):
     def _record(self, r, t):
         """Commit a sampled token (<|endoftext|> recorded as <|im_end|>); True when it ends the turn. With record on,
         the token's log-probs are recorded here unless _rec_rows already did, before it is added (len(r.partial) is
-        its index)."""
+        its index); a wrapped recording function (CommitRecorder) gets the row here."""
         t = self.end_map.get(t, t)
         lp = self._lp.pop(id(r), None)
         if lp is not None:
             self._rec(r, lp)
+        self._commit_rows((r,))                         # committed now: its row to a wrapped recording function
         r.partial.append(t)
         return t in self.end_ids or len(r.partial) >= r.turn_cap
 

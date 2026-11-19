@@ -19,7 +19,8 @@ Changes from v6, none of which alter v6's tokens on Qwen3-8B:
 - load() resolves the model to one commit sha and loads the tokenizer and the weights at that sha (resolve_commit);
 - forward_read takes the tool-call log-odds position explicitly (logodds_at), whatever the order of the read points;
 - test switches: greedy (argmax), force (scripted tokens), record (log-probs per generated token; rows of a chunk that
-  is rolled back are dropped).
+  is rolled back are dropped; a recording function without rollback() is wrapped in CommitRecorder, which hands it a
+  row only after its token is committed).
 """
 
 import gc
@@ -135,6 +136,42 @@ def turn_seed(run, seed=0):
     return int(hashlib.sha256(key.encode()).hexdigest()[:12], 16)
 
 
+class CommitRecorder:
+    """A recording function f(run, logprobs) that has no rollback(), as Engine.record holds it. Rows are buffered per
+    run (log-probs copied to the CPU, inside the engine's out-of-memory retry) and handed to f only after the engine
+    commits their tokens (flush): the fast engine at each token's commit, the reference engine when the chunk ends.
+    rollback(run, n) drops the buffered rows of the run's current turn from index n on, so a retried step or chunk
+    never reaches f twice. During each call run.partial is cut to the row's index, so len(run.partial) is the index, as
+    for a function called before the token is added. If f raises, the run's rows not yet handed over are dropped (a row
+    never reaches f twice). A reference chunk holds its rows until it ends (about 1.2 MB per position for a 152k
+    vocabulary): for real models give the function a rollback(), as grs.engine.parity.RefRecorder has."""
+
+    def __init__(self, f):
+        self.f, self.rows = f, {}
+
+    def __call__(self, run, lp):
+        self.rows.setdefault(run.key, []).append((len(run.turns), len(run.partial), lp.detach().cpu()))
+
+    def rollback(self, run, n):
+        """Drop this run's buffered rows of its current turn from index n on."""
+        rows, turn = self.rows.get(run.key, []), len(run.turns)
+        while rows and rows[-1][0] == turn and rows[-1][1] >= n:
+            rows.pop()
+
+    def flush(self, run):
+        """Hand this run's buffered rows to f, in order (call only when their tokens are committed)."""
+        rows = self.rows.pop(run.key, None)
+        if not rows:
+            return
+        full = run.partial
+        try:
+            for _, idx, lp in rows:
+                run.partial = full if idx == len(full) else full[:idx]
+                self.f(run, lp)
+        finally:
+            run.partial = full
+
+
 class Engine:
     """Shared by both engines: model setup, hooks, memory budget, forward_read, extend, release, test switches."""
 
@@ -146,9 +183,27 @@ class Engine:
         self.hooks = None
         self.force = {}                                 # test switch: run key -> tokens to emit (by index in the turn)
         self.trace = {}                                 # record=True: run key -> log-probs of each generated token
-        self.record = False
+        self.record = False                             # the property below: a plain function is wrapped
         self.seed = 0
         self.revision_resolved = None                   # the commit sha load() used (None: a local folder, or setup())
+
+    @property
+    def record(self):
+        """Test switch (see setup): False, True (trace) or a recording function."""
+        return self._recorder
+
+    @record.setter
+    def record(self, value):
+        """A recording function without rollback() is wrapped in CommitRecorder (rows only after commit)."""
+        if callable(value) and not hasattr(value, "rollback"):
+            value = CommitRecorder(value)
+        self._recorder = value
+
+    def _commit_rows(self, runs):
+        """The tokens of these runs are committed: hand their buffered rows to a wrapped recording function."""
+        if isinstance(self._recorder, CommitRecorder):
+            for r in runs:
+                self._recorder.flush(r)
 
     # ------------------------------------------------------------------ setup
     def load(self, cfg):
@@ -183,11 +238,13 @@ class Engine:
         for grouped-query SDPA without repeat_kv (attention.py; default None: the model's sdpa; the reference engine
         always uses the model's own). seed: cfg.seed, mixed into every run's random stream (0: the v6 streams).
         Test switches: greedy (argmax), record (True: log-probs of every generated token in trace[key], on the CPU; or a
-        function f(run, logprobs) called before the token is added, so len(run.partial) is its index in the turn),
-        force (set later: run key -> tokens to emit). Only committed tokens keep their rows: the fast engine calls f
-        when a token is committed; the reference engine calls f as it decodes and, when a chunk is rolled back (an OOM
-        retry), drops that chunk's rows from trace and calls f.rollback(run, n), if f has one, for each run of the chunk
-        (n = the run's tokens in the turn before the chunk).
+        function f(run, logprobs) with len(run.partial) = the token's index in the turn), force (set later: run key ->
+        tokens to emit). Only committed tokens keep their rows. A function with rollback(run, n) is called as tokens are
+        recorded: the fast engine records a batched decode step before it commits and calls f.rollback for a step that
+        fails; the reference engine calls f as it decodes and, when a chunk is rolled back (an OOM retry), drops that
+        chunk's rows from trace and calls f.rollback(run, n) for each run of the chunk (n = the run's tokens in the turn
+        before the chunk). A function without rollback() is wrapped in CommitRecorder (also when assigned to
+        engine.record later): it gets each row once, after the token is committed.
         """
         if self.hooks is not None:
             self.hooks.remove()
@@ -410,6 +467,7 @@ class ReferenceEngine(Engine):
             for r in done:
                 pending.remove(r)
                 ended.append(r)
+            self._commit_rows(batch)                    # the chunk is committed: rows to a wrapped recording function
             if waiting:
                 break
         return ended

@@ -1296,6 +1296,61 @@ class RecorderOomTest(unittest.TestCase):
         for key, toks in out.items():
             self.assertEqual(len(fast.trace[key]), sum(map(len, toks)), key)
 
+    def test_plain_recorder_gets_each_row_once(self):
+        # a plain recording function (no rollback) with an OOM injected on the second row of a batched step: the engine
+        # wraps the function (CommitRecorder), the failed step's buffered rows are dropped with it, and each committed
+        # row reaches the function once, with len(run.partial) = its index
+        from grs.engine.hf_reference import OOM, CommitRecorder
+        for kind in ("reference", "fast"):
+            with self.subTest(engine=kind):
+                _, clean, want = self.recorded(kind)
+                engine = make_engine(kind, tiny_qwen3())
+                rows = {}
+
+                def plain(run, lp):
+                    rows.setdefault(run.key, []).append((len(run.turns), len(run.partial), lp.detach().clone()))
+                engine.record = plain
+                self.assertIsInstance(engine.record, CommitRecorder)
+                self.assertIs(engine.record.f, plain)
+                state, fired = {}, []
+                real_rec, real_chunk = engine._rec, getattr(engine, "gen_chunk", None)
+
+                def gen_chunk(batch, waiting=0):            # reference: remember the chunk's batch
+                    state["batch"] = batch
+                    return real_chunk(batch, waiting)
+
+                def rec(r, lp):                             # the second row of a batched step or chunk: OOM
+                    batch = engine._live if kind == "fast" else state.get("batch", [])
+                    if not fired and any(x is r for x in batch[1:]):
+                        fired.append((r.key, len(r.partial), sum(map(len, rows.values()))))
+                        raise OOM("simulated OOM on the second row")
+                    return real_rec(r, lp)
+                engine._rec = rec
+                if kind == "reference":
+                    engine.gen_chunk = gen_chunk
+                got = drive(engine, new_runs())
+                self.assertEqual(len(fired), 1)
+                if kind == "fast":
+                    self.assertEqual(engine.stats["ooms"], 1)   # the normal recovery ran, then the step was retried
+                self.assertEqual(got, want)
+                for key, toks in got.items():
+                    idx = [(t, i) for t, i, _ in rows[key]]
+                    self.assertEqual(idx, [(t, i) for t, turn in enumerate(toks) for i in range(len(turn))], key)
+                    for (_, _, a), (_, _, b) in zip(rows[key], clean.rows[key]):
+                        self.assertLess(float((a - b).abs().max()), TOL)
+                self.assertEqual(engine.record.rows, {})        # nothing left buffered
+
+    def test_recorders_with_rollback_are_not_wrapped(self):
+        from grs.engine.hf_reference import CommitRecorder
+        from grs.engine.parity import RefRecorder
+        engine = make_engine("fast", tiny_qwen3())
+        for value in (True, False, _Rows(), RefRecorder()):
+            engine.record = value
+            self.assertIs(engine.record, value)
+        wrapped = CommitRecorder(lambda run, lp: None)
+        engine.record = wrapped
+        self.assertIs(engine.record, wrapped)                   # never wrapped twice
+
     def run_standalone(self, ooms, comparer=None, made=None):
         """grs.engine.parity.main --tiny with engines that hit one OOM in a batched decode (or none); comparer
         replaces grs.engine.parity.FastComparer."""
