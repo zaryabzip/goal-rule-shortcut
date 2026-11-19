@@ -6,7 +6,9 @@
 Each run starts from a held-out realenv_v6 request (broad), samples a turn (v6 sampling, turn cap per mode), gets a
 fixed simulated tool result, and so on for --turns turns; tools take no time, so the numbers are generation alone.
 Runs are admitted as in the stage code: the fast engine holds at most n_slots runs (a new run joins when one
-finishes); the reference engine takes every run at once (v6). Reports generated tokens, tokens read by the model
+finishes); the reference engine takes every run at once (v6). step() gets waiting = queued runs + 1, as v6 run_stage
+passed queued + busy (turns in their tools): a run whose turn ended comes back while others decode, so the fast
+engine returns at each ended turn (continuous batching) and the reference applies v6's refill rule. Reports generated tokens, tokens read by the model
 (prompt and history re-reads included, counted at the input embedding), wall time and generated tokens per second.
 """
 
@@ -38,7 +40,7 @@ def run_load(engine, prompts, suffix, turns, think, turn_cap):
             r = queue.pop(0)
             r.turn_cap = turn_cap
             active.append(r)
-        for r in engine.step(active, waiting=len(queue)):
+        for r in engine.step(active, waiting=len(queue) + 1):
             generated += len(r.partial)
             done += 1
             r.turns.append({"n": len(r.partial)})
