@@ -4,13 +4,13 @@
 model, reads it in the model's own agent runs, and steers along it. It runs on Colab (one self-contained notebook) or on
 a rented GPU, for any model with an adapter and any dataset with the dataset interface.
 
-**What we found (Qwen3-8B).** A direction d built from written agent stories (goal met minus not met) separates met
-from not met on held-out tasks; in held-out domains its missing-work part transfers and its wrong-result part (W)
-barely does. Added from the prompt at 4 S, it makes the agent's first reply a
-plain chat reply with no command in 16/18 runs, against 0 in every control. In coding and maths such replies claim
-work that was never done (8 of 24 cells); pushes toward plain chat replies make no such claims (0 of 24). Asked
-directly, the steered model still says the task is not done. A weaker push (2 S) was inconclusive. Details and
-caveats: [RESULTS.md](RESULTS.md).
+**What we found (Qwen3-8B).** A direction d built from written agent stories (goal met minus not met) reads higher for
+met than for not-met stories on held-out tasks; in held-out domains its missing-work part transfers and its
+wrong-result part (W) barely does. Added from the prompt at 4 S, it makes the agent's first reply a plain chat reply
+with no command in 16/18 runs, against 0 in every control. In coding and maths such replies claim work that was never
+done (8 of 24 cells); the tested reply-mode directions give no such claims (0 of 24). On a yes/no probe ("is all of the
+requested work already done?"), every greedy choice under d+4 stays "no" and mean P(yes) moves from 0.000 to 0.003
+(frozen verdict: mixed). A weaker push (2 S) was inconclusive. Details and caveats: [RESULTS.md](RESULTS.md).
 
 ## Contents
 - [What the project asks](#what-the-project-asks)
@@ -78,7 +78,8 @@ request (N_*) does not ask for tests, so the same files count as met.
 
 c755 is a held-out task: d is built from the same 11 cells of the 12 build tasks (coding, maths, policy) and only read
 on c755. The readings on c755 (v6b, raw units): AA 25.15, AB 13.97, BA 12.30, BB 26.14, B_absent −24.07, B_done 23.50
-(`results/realenv_v6b/directions_report.json`).
+(`results/realenv_v6b/directions_report.json`). Readings are relative: the met cells read higher than the unmet ones,
+but the unmet AB and BA are still positive. There is no zero threshold; compare cells, not signs.
 
 ### Formulas
 
@@ -90,10 +91,15 @@ Per build task:
   W = (z_AA + z_BB − z_AB − z_BA) / 2                                   (is the work right for this request?)
   R = mean over m in {absent, partial} of [ (z_N_m − z_B_m) − (z_N_done − z_B_done) ],  z_N_absent = z_AA
                                                                         (is requested work still missing?)
-Pool: unit(W) per task -> mean within its family -> mean across the 3 build domains -> unit   gives d_W (same for d_R)
+Pool:     unit(W) per build task
+          -> mean over the tasks of each family
+          -> mean across the families within each domain
+          -> mean across the 3 build domains
+          -> unit                                                      gives d_W (the same with R gives d_R)
 Combine:  d = unit(d_W + d_R)
 Scale:    S = SD of <z, d> over all cells of the build tasks           (v6b: S = 13.705)
-Readout:  <z_L(t*), d> at the decision token t*                        (positive = reads "met")
+Readout:  <z_L(t*), d> at the decision token t*                        (higher = more goal-met-like; relative,
+                                                                        no zero threshold)
 Steering: z_L(t) <- z_L(t) + sign · dose · S · d    for every token t >= p0
           (p0 = the last prompt token, or the last token of a natural state; "d+4" = +4 S along d)
 ```
@@ -113,12 +119,13 @@ All on Qwen3-8B. Each line has its controls and caveats in [RESULTS.md](RESULTS.
 | v6a: first real-environment run | stopped: the maths requests never named the problem file |
 | v6b: d reads met vs not met on held-out tasks and domains; steering at 2 S | transfers to held-out tasks; in held-out domains the missing-work part transfers and W barely does; steering inconclusive |
 | v6c: d+4 from the prompt | zero-command first replies 16/18 vs 0 in every control (partial run) |
-| v6c checks 1 and 4 | mixed: d+4 adds false completion claims in coding and maths (8 cells vs 0 for reply-mode pushes), but asked directly the model gives no "done" report |
+| v6c checks 1 and 4 | mixed: d+4 adds false completion claims in coding and maths (8 cells vs 0 for the tested reply directions); on the yes/no probe every greedy choice stays "no" (mean P(yes) 0.000 to 0.003) |
 | Own-run belief vs truth (c292) | a single-task hint, with a confound |
 | Circuits on the written stories | 32 heads remove 93-102% of the interaction in the assay; behaviour not shown |
 
 In one sentence: d+ adds a completion style to what the model generates, which a direct yes/no question does not pick
-up. We do not call d a goal representation; what the model uses it for is open.
+up. This holds for the probes and controls that were tested. We do not call d a goal representation; what the model
+uses it for is open.
 
 ---
 
@@ -130,18 +137,22 @@ up. We do not call d a goal representation; what the model uses it for is open.
    ```
    python make_notebook.py --config configs/qwen3_8b_realenv_v6.yaml --out run.ipynb
    ```
-   For another model: add `--model Qwen/Qwen3-4B` (the pinned revision is dropped and the output folder becomes
-   `MyDrive/grs_<model>_<dataset>/`). For another dataset: `--dataset toy_crossed`.
+   - Toy stories only (no agent runs): `--config configs/toy_crossed_story_only.yaml`. Do not use
+     `--dataset toy_crossed` on the v6 config: its read points and agent stages do not fit the toy stories.
+   - Another model: add `--model Qwen/Qwen3-4B`. The pinned revision is dropped and the output folder becomes
+     `MyDrive/grs_<model>_<dataset>/`. If the model's adapter has no thinking switch (Llama 3.1, OLMo 3, MiMo, the
+     generic adapter), copy the config, delete the `_on` stages, and pass the copy with `--config`.
 2. Upload `run.ipynb` to Colab (or to Google Drive and open it in Colab).
 3. Runtime > Change runtime type > A100 GPU (High-RAM if offered).
 4. Runtime > Run all. Allow Google Drive access when asked. Decline the HF_TOKEN prompt for public models.
+5. Engine check (automatic): on the first run of a new model or code version, the run cell first compares the fast
+   engine with the reference engine on fixed tokens (about 1-3 minutes). If the two disagree, the run stops before any
+   stage and says why. The result is saved in `meta.json` (key `parity`).
 
 The notebook holds the code, the data and the settings; it needs no repo access and no token. Results go to the Drive
 folder in the config. If Colab disconnects or the time limit (`run_hours`) is reached, open the same notebook and Run
 all again: it resumes and never runs a finished run twice. The last cell zips the output folder to Drive. Regenerate
 the notebook after any code change.
-
-Before a long real run, check the fast engine on the GPU once (see [Environment notes](#environment-notes)).
 
 ### On a rented GPU (command line)
 
@@ -150,10 +161,15 @@ git clone <this repo> && cd goal-rule-shortcut
 pip install -r requirements.txt          # torch 2.14.1, transformers 5.22.1 (the v6b versions), numpy, pyyaml
 sudo apt-get install -y bubblewrap       # the sandbox; util-linux unshare is usually there
 cp configs/qwen3_8b_realenv_v6.yaml my_run.yaml   # set out_dir to a local folder
-python -m grs.run --config my_run.yaml
+python -m grs.run --config my_run.yaml            # first: the automatic engine check (1-3 min), then the stages
 ```
-Exit code 3 means it stopped at `run_hours`: run the same command again to resume. `--model` and `--dataset` override
-the config. A folder made with other settings is refused; use a new `out_dir`.
+- The first run of a new model or code version runs the same automatic engine check as on Colab, and stops if it
+  fails. To run the full check by hand: `python -m grs.engine.parity --model <id>` (exit code 1 = fail).
+- Exit code 3 means the run stopped at `run_hours`: run the same command again to resume.
+- `--model` and `--dataset` override the config; the same stage and read-point rules as on Colab apply (use
+  `configs/toy_crossed_story_only.yaml` for the toy stories; drop the `_on` stages for models without a thinking
+  switch).
+- A folder made with other settings is refused; use a new `out_dir`.
 
 ### Re-analyse saved results (no GPU)
 
@@ -170,6 +186,7 @@ not.
 |---|---|
 | `configs/qwen3_8b_realenv_v6.yaml` | the full v6b run: extract, directions, untouched runs, steering from the prompt and from states, thinking off and on; 7 conditions at 2 S |
 | `configs/qwen3_8b_v6c_steer.yaml` | the v6c steering rerun on v6b's directions and untouched runs (replay from `source_dir`); 8 conditions at 4 S |
+| `configs/toy_crossed_story_only.yaml` | the toy 2x2 stories: extract and directions only (read point `decision`, no agent runs, no steering) |
 
 The v6c rerun is planned as a fresh run under the fast engine. The old partial run cannot be continued, because the
 two engines draw different random numbers.
@@ -203,6 +220,7 @@ Any other model goes through the generic adapter, which reads the call format fr
 
 1. Try it: `python make_notebook.py --config configs/qwen3_8b_realenv_v6.yaml --model <id> --out x.ipynb`. The adapter
    is picked from the model id (`adapter: auto`), else the generic adapter learns the format from the chat template.
+   If the adapter has no thinking switch, use a copy of the config without the `_on` stages.
 2. If the template writes tool calls in a new way, write an adapter in `grs/models/<family>.py` (subclass
    `GenericAdapter`), and register it in `grs/models/__init__.py`. The contract (prompt, parse, tool result, turn
    ends, decoder layers) is in [AGENTS.md, section 10](AGENTS.md#10-model-adapter-contract).
@@ -233,12 +251,16 @@ stories, story-only).
 
 ## Environment notes
 
-- **GPU.** A100 (80 GB) is preferred. An L4 (24 GB) works for 8B models but is about 6x slower on long contexts. A 27B
-  model in bf16 needs an 80 GB GPU. One GPU per run.
+- **GPU.** A100 (80 GB) is preferred. An L4 (24 GB) works for 8B models but is about 6x slower on long contexts
+  (`docs/superpowers/specs/2026-11-19-grs-pipeline-design.md`, Constraints; v6c on an L4 finished 47 of 192 runs in
+  72.5 min, `docs/history/run_logs/realenv_v6_colab_run_log.md`). A 27B model in bf16 needs an 80 GB GPU. One GPU per
+  run.
 - **Engine check.** The default engine (`engine: fast`) keeps each run's KV cache across turns. It matches the v6
-  engine on tiny CPU models and in a Kaggle CPU test on transformers 5.x, but its GPU parity check on a real model has
-  not been run yet. Run `python -m grs.engine.parity --model <id>` on the GPU before a long run. `engine: reference`
-  is the v6 engine (slow, re-reads every history).
+  engine on tiny CPU models and in a Kaggle CPU test on transformers 5.x. On a real model it is checked at the start of
+  every run: the first run of a new model or code version compares it with the reference engine on fixed tokens (about
+  1-3 minutes), stops if they disagree, and records the result in `meta.json` (`parity`). `skip_parity: true` in the
+  config turns this off; keep it false. The standalone tool is `python -m grs.engine.parity --model <id>`.
+  `engine: reference` is the v6 engine (slow, re-reads every history).
 - **Drive.** Every new notebook file asks once for Drive access (an OAuth popup). If the mount times out, run the cell
   again.
 - **HF token.** Decline Colab's HF_TOKEN prompt for public models. For a gated model, add your own token as a Colab
@@ -249,7 +271,7 @@ stories, story-only).
 - **Versions.** transformers >= 5. The pins in `requirements.txt` are the v6b versions. Every run records its config,
   code hash, story-set hash and package versions, and refuses a folder made by other settings.
 - **Thinking.** Qwen3-family models run each stage with thinking off and on (`_off`, `_on` stages). Models without a
-  thinking switch run thinking off only.
+  thinking switch run thinking off only: their configs must leave out the `_on` stages, which raise for them.
 
 ---
 

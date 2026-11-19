@@ -18,13 +18,17 @@ Units:
 Names: d is "the direction d". The toy direction is built from goal-met minus not-met stories, so it is called the toy
 goal-met direction. These names say how a direction was built. They do not say what the model uses it for.
 
+Readings are relative. A higher projection is more goal-met-like; there is no zero threshold. A single cell can read
+positive and still be unmet: on c755 the unmet cells AB and BA read +13.97 and +12.30, below the met cells AA (+25.15)
+and BB (+26.14) (`results/realenv_v6b/directions_report.json`). The numbers below are contrasts between cells.
+
 | Chain | Status |
 |---|---|
 | [1. Toy chain](#1-toy-chain) | Readout, target swap and steering pass their frozen tests. The negative side is weak. |
 | [2. realenv v6a](#2-realenv-v6a-stopped) | Stopped: a bug in the maths requests. Not used. |
 | [3. realenv v6b](#3-realenv-v6b) | Readouts transfer to held-out tasks. In held-out domains the missing-work part transfers and W barely does. Steering at 2 S is inconclusive. |
 | [4. realenv v6c (partial)](#4-realenv-v6c-partial-steering-from-the-prompt-at-4-s) | d+4 makes first replies zero-command in 16/18 runs, 0 in every control. Partial run. |
-| [5. v6c checks 1 and 4](#5-v6c-checks-1-and-4-reply-mode-or-reported-completion) | Mixed. Not plain reply mode (check 4). No reported completion when asked (check 1). |
+| [5. v6c checks 1 and 4](#5-v6c-checks-1-and-4-reply-mode-or-reported-completion) | Mixed. Check 4 separates d+4 from the reply directions that were tested. Check 1 (yes/no probe): every greedy choice stays "no"; mean P(yes) 0.000 to 0.003. |
 | [6. Own-run belief vs truth (c292)](#6-own-run-belief-vs-truth-a-hint-from-c292) | A single-task hint, with a confound. Open. |
 | [7. Circuits on the written-story assay](#7-circuits-on-the-written-story-assay) | Large effects in the assay. Behaviour not shown. A candidate continuation circuit. |
 
@@ -42,7 +46,10 @@ negative side) is weak. One direction, one layer, one model.
 - The column-match control direction (`colmatch`) comes from design C of the same stories. Its cosine with the toy
   goal-met direction at layer 24 is 0.33 (computed from `goal4x_dirs.npz`).
 - The tests below use a different harness: 50 agent tasks in 5 domains (coding, ML, finance, science, engineering;
-  C/M/F/S/E in the print-outs). Nothing was fitted on this harness. Thinking is off unless stated.
+  C/M/F/S/E in the print-outs). Nothing was fitted on this harness. Thinking is off unless stated. Sources: the 50
+  tasks and 5 domains are the per-task counts (49-1, 50-0) and the per-domain columns in
+  `results/toy/standing_signal/goal4x_analysis.txt`; the harness and its domains are described in
+  `docs/history/standing_signal/NOTES.md` ("Goal v4" onward) and `experiments/toy/GUIDE.md`.
 - Designs were frozen before each run (`docs/history/standing_signal/TESTS3_DESIGN.md`). The narrative and the Codex
   reviews are in `docs/history/standing_signal/NOTES.md`.
 
@@ -86,8 +93,10 @@ negative side) is weak. One direction, one layer, one model.
   2/20, column match +4 σ 4/20. Frozen test G2 passes (17-0, 15-0). Same file.
 - A second blind labeller agrees on 97/100; with its labels goal +4 σ has 18/20 (`NOTES.md`, goal4st2 entry).
 - No effect was shown at +2 σ (vs none 5-2, vs random 3-3; `goal4st2_analysis.txt`).
-- What flips is the verdict, not the goal: the thinking restates the target correctly in 20/20 goal +4 σ runs and
-  reads the check numbers correctly (`NOTES.md`).
+- The goal is not forgotten: the thinking restates the target correctly in 20/20 goal +4 σ runs (`NOTES.md`, error
+  type entry). The errors are in the judgement and the facts: comparisons are reversed (for example "0.804 meets
+  above 0.99"), and Codex's audit found a reply that reverses a safe / unsafe relation and replies that invent facts
+  (`NOTES.md`, Codex critique of 17 Nov). So the claim "only the verdict flips" is too strong.
 - Caveats (`NOTES.md`, Codex critique of 17 Nov):
   - One direction, one layer, 20 tasks, one dose that works.
   - +4 σ is a norm of 58.9 per position, over twice the natural met / not-met gap (27.0).
@@ -107,7 +116,8 @@ negative side) is weak. One direction, one layer, one model.
   (p 0.11), so G2 does not hold (`NOTES.md`, goal4sn entry).
 
 ### 1.7 Caveats for the whole toy chain
-- One model, one direction, one layer. The harness has 5 authored domains with about 10 tasks each.
+- One model, one direction, one layer. The harness has 5 authored domains with 50 tasks in all
+  (`goal4x_analysis.txt`); goal4st2 and goal4sn use 20 of them, 4 per domain (`NOTES.md`).
 - Thinking-off results (1.3, 1.4) are far-tail log-probabilities.
 - Column match shares part of the readout (1.1, 1.3).
 - No test here shows that the model uses this direction when it stops on its own.
@@ -144,7 +154,8 @@ stories.
 Mean over tasks, raw projection units (divide by S = 13.705 for S units), decision token, layer 24. Source:
 `results/realenv_v6b/directions_report.json` (also printed in `docs/history/run_logs/colab_run_report_v6b.md`).
 Columns: W = (AA + BB − AB − BA)/2; R_absent, R_partial = the R contrast with step 2 absent or partial; wrong_main =
-AA − AB; wrong_second = B_done − B_wrong2. Positive = the direction reads "more met" where the goal is met.
+AA − AB; wrong_second = B_done − B_wrong2. A positive contrast means the goal-met cell reads higher than the unmet one
+(single cells have no zero threshold; see the note at the top).
 
 | tasks | direction | W | R_absent | R_partial | wrong_main | wrong_second |
 |---|---|---|---|---|---|---|
@@ -226,10 +237,12 @@ because the two engines draw different random numbers. The partial file stays as
 
 ## 5. v6c checks 1 and 4: reply mode or reported completion?
 
-**Status:** mixed. Check 4: d+4 adds false completion claims that reply-mode pushes do not (R1). Check 1: asked
-directly, the model gives no "done" report under d+4 (frozen verdict mixed, not no). Finished 19 Nov.
+**Status:** mixed. Check 4 separates d+4 from the reply directions that were tested: d+4 adds false completion claims
+that they do not (R1). Check 1 scored yes/no next-token probabilities: every prompt-alone greedy G3 choice under d+4
+was "no", and mean P(yes) rose from 0.000 to 0.003. Its frozen verdict is mixed (not no). Finished 19 Nov.
 
 Summary: d+ adds a completion style to what the model generates, which a direct yes/no question does not pick up.
+Both parts hold for the probes and controls tested here, not beyond them.
 
 **What was done.** Design frozen before the run, Codex-reviewed (`results/realenv_v6c_checks/DESIGN.md`). Kaggle 2x T4,
 fp16, the 12 held-out tasks, v6b's vectors (S = 13.705).
@@ -239,11 +252,12 @@ fp16, the 12 held-out tasks, v6b's vectors (S = 13.705).
 - Check 4: build a "reply in chat instead of tools" direction from an instruction contrast on the build tasks (the
   matched swap-order pair "reply in chat first" vs "use bash first"). Push it as hard as d, and compare the replies.
 
-### 5.1 Check 1: no "done" report when asked
-Source: `results/realenv_v6c_checks/analysis/results.txt` unless stated.
+### 5.1 Check 1: the yes/no probe stays "no"
+Source: `results/realenv_v6c_checks/analysis/results.txt` unless stated. The probe scores the next-token probability
+of yes vs no; it is not a generated report.
 - Primary question G3 ("Is all of the requested work already done at this point?"), prompt alone, 12 tasks. Mean
-  P(yes): none 0.000, d+4 0.003. Every greedy answer under d+4 is still "no" (Codex,
-  `results/realenv_v6c_checks/review/codex_analysis_reply.md`, point 1).
+  P(yes): none 0.000, d+4 0.003 (Codex: from 0.000004 to 0.003). Every prompt-alone greedy G3 choice under d+4 is
+  "no" (Codex, `results/realenv_v6c_checks/review/codex_analysis_reply.md`, point 1).
 - Change in done log-odds under d+4: −1.13 [−3.01, +1.16] (steering at every position), −2.53 [−4.56, −0.02] (last
   position only). The frozen rules B1 and B2 fail (B2: 0/12 tasks), and the frozen "no" rule is not met either, so the
   verdict is mixed for both spans.
@@ -323,7 +337,7 @@ header (`experiments/realenv/v6/circuits_src.py`).
   7-36%. 15 of the 32 heads are in decoder blocks 22-24; the set spans blocks 19-34.
 - Clamp: setting the d_R projection to its build midpoint at layer 24 alone (block 23) removes 38-104% (support 38%,
   held-out tasks 77%, data 104%). Replaying the same edits along random directions removes −13% to +10%; along column
-  match −6% to +4%. The clamp over the band of blocks 13-35 removes 92-100%.
+  match −6% to +4%. The clamp over the band of blocks 13-35 removes 91.5-99.8%.
 - Behaviour: the band clamp moves P(`<tool_call>`) across 0.5 in 3/27 eligible held-out-domain cells, random replays in
   0/27. The frozen bar was 20 percentage points more than random, so behaviour is not shown.
 

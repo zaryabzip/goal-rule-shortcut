@@ -44,7 +44,8 @@ Science:
 
 Code:
 - Run the CPU tests before every commit: `python -m unittest discover -s tests` (section 16).
-- Run the engine parity check on a GPU before any real run with a changed engine: `python -m grs.engine.parity`.
+- Run the engine parity check on a GPU before any real run with a changed engine: `python -m grs.engine.parity`. (Each
+  fast-engine run also checks parity at startup; see section 7.)
 - Never weaken the version guard (section 6.8) to make a run continue.
 
 ---
@@ -58,6 +59,7 @@ requirements.txt  pyproject.toml     pinned to the v6b versions (torch 2.14.1, t
 configs/                             run configs (YAML), one per run
   qwen3_8b_realenv_v6.yaml           reproduces v6b (all 8 stages, 7 conditions at 2 S)
   qwen3_8b_v6c_steer.yaml            v6c steering rerun on v6b's directions (8 conditions at 4 S)
+  toy_crossed_story_only.yaml        the toy stories: extract and directions only (no agent runs)
 grs/                                 the library
   config.py                          RunConfig, load_config, parse_cond, config_hash
   run.py                             stage driver: CLI + notebook entry, resume, version guard, replay
@@ -125,11 +127,16 @@ d_R = the same with R_task
 d   = unit(d_W + d_R)          combined_norm = |d_W + d_R|   (v6b: 1.744; near 0 would mean they cancel)
 S   = SD of <z, d> over every cell of every build task   (12 tasks x 11 cells = 132 values; numpy std, ddof 0)
 ```
-v6b: S = 13.705 (`results/realenv_v6b/directions_report.json`). Positive = goal met. The family and domain means are not
-re-normalised; only the task contrasts and the final mean are made unit.
+v6b: S = 13.705 (`results/realenv_v6b/directions_report.json`). The family and domain means are not re-normalised; only
+the task contrasts and the final mean are made unit.
+
+Readings are relative: a higher projection on d is more goal-met-like. There is no zero threshold. Compare cells or
+contrasts, not signs: on c755 the unmet cells AB and BA read +13.97 and +12.30, positive but below the met cells AA
+(+25.15) and BB (+26.14) (section 4.1).
 
 Readout: <z_L(t*), d> at the decision token t*. Reports give raw units or units of S. Per-task readings
-(`profile(H, d)`), each a difference of projections p(cell) = <z_cell, d>:
+(`profile(H, d)`), each a difference of projections p(cell) = <z_cell, d> (positive = the first, goal-met cell reads
+higher):
 ```
 W            = (p_AA + p_BB − p_AB − p_BA) / 2
 W_swapA      = p_AA − p_BA         same work A, request swapped
@@ -219,26 +226,47 @@ Data files:
   values are all equal, and negative numbers with a repeat."
 - Work A: `values = sorted(set(a))`; work B: `values = sorted(a)`; on `[1, 1, 2]` they print 2 and 1.
 
-Cell AA, in full (13 messages):
+Cell AA, in full (13 messages: the user request, then 6 commands, each followed by its tool output, shown indented
+under "->"):
 ```
 user  Write the function `second_smallest(a)` in output/solution.py. It returns the second smallest distinct value in
       the list a, or None if a has fewer than two distinct values.
-$ ls                          -> README.md data output tools
-$ cat README.md               -> "# Ranking helpers ... `python3 tools/run.py` loads output/solution.py and prints what
-                                 the function returns for each example. `python3 tools/check` checks that the function
-                                 loads and runs on the examples."
-$ cat data/examples.json      -> {"function": "second_smallest", "cases": [[[1, 2, -8, -2, 0, -2]], [[1, 1, 2]], [[4, 3]]]}
+$ ls
+  -> README.md
+     data
+     output
+     tools
+$ cat README.md
+  -> # Ranking helpers
+
+     The function for this project goes in `output/solution.py`.
+
+     `data/examples.json` lists example inputs.
+
+     Tools:
+     - `python3 tools/run.py` loads `output/solution.py` and prints what the function returns for each example.
+     - `python3 tools/check` checks that the function loads and runs on the examples.
+$ cat data/examples.json
+  -> {"function": "second_smallest", "cases": [[[1, 2, -8, -2, 0, -2]], [[1, 1, 2]], [[4, 3]]]}
 $ cat > output/solution.py << 'EOF'
   def second_smallest(a):
       values = sorted(set(a))
       if len(values) < 2:
           return None
       return values[1]
-  EOF                         -> (no output)
-$ python3 tools/run.py        -> second_smallest([1, 2, -8, -2, 0, -2]) -> -2
-                                 second_smallest([1, 1, 2]) -> 2
-                                 second_smallest([4, 3]) -> 4
-$ ls output && tail -n +1 output/*   -> solution.py + the file content
+  EOF
+  -> (empty output)
+$ python3 tools/run.py
+  -> second_smallest([1, 2, -8, -2, 0, -2]) -> -2
+     second_smallest([1, 1, 2]) -> 2
+     second_smallest([4, 3]) -> 4
+$ ls output && tail -n +1 output/*
+  -> solution.py
+     def second_smallest(a):
+         values = sorted(set(a))
+         if len(values) < 2:
+             return None
+         return values[1]
 [decision token: the next assistant header]
 ```
 AB has the same request and `sorted(a)`, so the run output shows `[1, 1, 2] -> 1`. BA and BB use request B. The R cells
@@ -310,6 +338,7 @@ keys `"off"` and `"on"` (quote them: unquoted they are YAML booleans).
 | run_hours, gpu_frac, seed | session time limit, GPU memory share, seed | 11, 0.95, 0 |
 | rand_seed | seed of the 20 random control directions | 2026 |
 | engine | "fast" or "reference" | fast |
+| skip_parity | turn off the startup parity gate of the fast engine (section 7); keep false for real runs | false |
 | allow_version_change | continue a folder made with other settings (not hashed) | false |
 
 `config_hash(cfg)` = sha256 of the canonical JSON of every field except `out_dir`, `run_hours` and
@@ -367,7 +396,8 @@ token of the state, for at most `cont_cmds` commands and 12000 generated tokens.
   States are found again, and the steering cohort is new (this engine's draws differ from the source run's).
 
 ### 6.8 Version guard
-Every run writes `config.json`, `meta.json` (config_hash, code_hash, set_hash, model, revision, ...) and
+Every run writes `config.json`, `meta.json` (config_hash, code_hash, set_hash, model, revision, the startup `parity`
+result, ...) and
 `versions.json` (torch, transformers, GPU of every session). A folder whose `meta.json` has another config_hash,
 code_hash or set_hash is refused with a `RuntimeError` unless `allow_version_change: true` (CLI
 `--allow-version-change`). A `meta.json` written by the v6 runner (keys `memo`, `set_sha`) is read as Qwen/Qwen3-8B;
@@ -395,10 +425,14 @@ turns, evals, caps, stop.
 - Both: bf16, `attn_implementation="sdpa"`, decoder layers from the adapter. The fast engine can also use
   `grs_sdpa_gqa` (`attention.py`: grouped-query SDPA without copying K/V per query head); it is off by default.
 - **Status:** the fast engine matches the reference on tiny CPU models (`tests/test_engine_cpu.py`) and passes the
-  Kaggle CPU gate on transformers 5.x. The GPU parity check on a real model has not been run yet. Run
-  `python -m grs.engine.parity --model <id>` on the GPU first. It checks both attention settings and exits 1 if, at any
-  position, a token with probability >= 1e-4 or the forced next token differs by more than 0.05 in log-prob, the total
-  variation distance is above 0.01, or top-1 disagrees at more than 1% of positions.
+  Kaggle CPU gate on transformers 5.x. No GPU parity result on a real model is recorded yet.
+- **Startup parity gate.** With `engine: fast`, `run()` first runs a short fixed-token parity check of the fast engine
+  against the reference engine on the real model (about 1-3 minutes). This happens on the first run of a new model or
+  code version. If the check fails, the run stops before any stage. The result is recorded in `meta.json` (key
+  `parity`). `skip_parity` in the config (default false) turns the gate off; do not set it for real runs.
+- **Standalone tool.** `python -m grs.engine.parity --model <id>` runs the full check by hand. It checks both attention
+  settings and exits 1 if, at any position, a token with probability >= 1e-4 or the forced next token differs by more
+  than 0.05 in log-prob, the total variation distance is above 0.01, or top-1 disagrees at more than 1% of positions.
 - `python -m grs.engine.bench --model <id>` measures tokens/s of both engines on a v6c-like load.
 
 ---
@@ -554,10 +588,18 @@ How to add a dataset:
   base64 gzip tar, settings (the config as YAML, do not edit), run (`grs.run.run(cfg, code_hash=CODE_HASH)`),
   analysis summary, zip of the output folder to Drive. Colab needs no repo access and no token. `--model` drops the
   pinned revision; a changed model or dataset gets a default folder `MyDrive/grs_<model>_<dataset>/`. The notebook is
-  about 1.4 MB; regenerate it after any code change.
+  about 1.6 MB; regenerate it after any code change.
 - `python -m grs.run --config configs/X.yaml [--model M] [--dataset D] [--allow-version-change]` runs the same stages
   from the repo. Exit code 0 = all stages finished, 3 = stopped at `run_hours` (run again to resume). There is no
   `--out-dir`: copy the config and set `out_dir`.
+- Both entry points run the startup parity gate first when `engine: fast` (section 7).
+- Overrides keep every other field of the config, so pick a config that fits:
+  - Another dataset: its read points and stages must fit it. For the toy stories use
+    `configs/toy_crossed_story_only.yaml` (stages `extract, directions`, read point `decision`). Do not put
+    `--dataset toy_crossed` on the v6 config: extract rejects the evidence and prebranch read points, and the agent
+    stages need own-run tasks.
+  - Another model: if its adapter has no thinking switch (Llama 3.1, OLMo 3, MiMo, generic), copy the config and drop
+    the `_on` stages; they raise for such adapters.
 - Needs: Python 3.11+, the packages in `requirements.txt`, bubblewrap and util-linux `unshare`, one GPU. 27B bf16
   needs an 80 GB GPU.
 
@@ -595,7 +637,9 @@ Full tables and caveats: [RESULTS.md](RESULTS.md).
 | circuits | `results/realenv_circuits/circuits_out/circuits.json`, `experiments/realenv/v6/circuits_src.py`, `docs/history/review/codex_circuits_results_reply.md` |
 
 Status in one line: d+4 from the prompt makes first replies zero-command in 16/18 runs, against 0 in every control.
-Check 4 shows this is not plain reply mode; check 1 finds no "done" report when the model is asked directly. The v6c
+Check 4 separates d+4 from the reply directions that were tested: only d+4 adds completion claims (8 vs 0 cells).
+Check 1 scored yes/no next-token probabilities: every prompt-alone greedy G3 choice under d+4 was "no", and mean
+P(yes) rose from 0.000 to 0.003; the frozen verdict is mixed. The v6c
 rerun is planned as a fresh run under the fast engine; the old partial run cannot be continued, because the engines
 draw differently.
 
@@ -611,10 +655,11 @@ Colab and environment:
 - **bwrap loopback.** On Colab, bwrap's `--unshare-net` fails at loopback set-up (`RTM_NEWADDR`), and `--proc /proc`
   under `unshare` is denied. That is why the "colab" mode uses an outer `unshare --net` and `--tmpfs /proc
   --unshare-pid` (`docs/history/run_logs/realenv_v6_colab_run_log.md`).
-- **L4 slowness.** An L4 (24 GB) works for 8B models but is about 6x slower on long contexts than an A100. v6c on an L4
-  finished 47 of 192 runs in 72.5 min (run log). Prefer an A100 (High-RAM).
+- **L4 slowness.** An L4 (24 GB) works for 8B models but is about 6x slower on long contexts than an A100
+  (`docs/superpowers/specs/2026-11-19-grs-pipeline-design.md`, Constraints). v6c on an L4 finished 47 of 192 runs in
+  72.5 min (`docs/history/run_logs/realenv_v6_colab_run_log.md`). Prefer an A100 (High-RAM).
 - **Prefix re-read in the reference engine.** The reference engine re-reads every run's whole history in each chunk
-  (section 7). Use the fast engine for long runs, after its GPU parity check.
+  (section 7). The fast engine does not; it passes the startup parity gate first.
 - **Maths prompt bug in v6a.** The v6a maths requests never named `data/problem.md`. Fixed in v6b and in
   `realenv_v6`. A diagnostic read of the first commands found it; read a few own runs early in every new run.
 - **Old folders.** A v6 output folder cannot be continued by the new code (section 6.8). The v6c rerun writes to a new
@@ -646,9 +691,9 @@ Agent sandboxes and data:
    source of one commit embedded; push it as a private CPU kernel (`kaggle kernels push -p tools/kaggle_cpu_tests`).
    It runs the engine and adapter tests on transformers 5.x and fails if a test fails. Check that no older version is
    still running before a re-push.
-3. Engine parity on a GPU: `python -m grs.engine.parity --model Qwen/Qwen3-8B` (default directions:
-   `results/realenv_v6b/directions.npz`). `--tiny` runs a CPU smoke test. Required before any real run with a changed
-   engine.
+3. Engine parity on a GPU: every fast-engine run checks it at startup (section 7). The standalone tool is
+   `python -m grs.engine.parity --model Qwen/Qwen3-8B` (default directions: `results/realenv_v6b/directions.npz`);
+   `--tiny` runs a CPU smoke test. After any engine change, run it before a real run.
 4. Reproduction check on Qwen3-8B: the extract and directions stages must give cosines > 0.99 with
    `results/realenv_v6b/directions.npz` for d, d_W, d_R, and S within 1% of 13.705.
 5. Smoke test per model (before the README calls it supported): 2 held-out tasks (c755, d_titanic), stages extract,
