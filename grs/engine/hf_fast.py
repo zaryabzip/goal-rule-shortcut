@@ -430,6 +430,7 @@ class FastEngine(Engine):
                 self._recover(queue)
             if waiting and ended:
                 break
+        self._fit_budget([])                            # every exit: rows parked just now still hold capacity
         return ended
 
     def _leave_over(self, ended):
@@ -448,6 +449,9 @@ class FastEngine(Engine):
         rows drop their caches and wait."""
         if self.kv_budget == INF or self.kv_in_use() <= self.kv_budget:
             return
+        if self._blk is not None and not self._live:       # no rows left: nothing to keep
+            self._blk.release()
+            self._blk = None
         blk = self._blk
         if blk is not None:
             blk.compact(cols=min(blk.cols_cap, max(blk.width + 1, self._turn_end_cols())))

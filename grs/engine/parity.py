@@ -10,7 +10,8 @@ from a position inside turn 1 (so turn-1 positions before and after p0 are both 
 after the tool result, all after p0). The fast engine is checked with each attention setting (sdpa and grs_sdpa_gqa by
 default). Gate, at every position: (a) max abs log-prob difference <= 0.05 over every token with probability >= 1e-4
 in either engine; (b) the forced (actual next) token's difference <= 0.05, whatever its rank; (c) total variation
-distance over the full vocabulary <= 0.01; and top-1 disagreement at <= 1% of positions. Exit 1 if any fails.
+distance over the full vocabulary <= 0.01; no NaN or inf in either engine's log-probs or in any metric; and top-1
+disagreement at <= 1% of positions. Top-20 agreement is printed too. Exit 1 if any fails.
 """
 
 import argparse
@@ -26,6 +27,8 @@ V6_REVISION = {"Qwen/Qwen3-8B": "b968826d9c46dd6066d109eabc6255188de91218"}
 DEFAULT_DIRECTIONS = "results/realenv_v6b/directions.npz"
 MAX_LP_DIFF, MAX_TV, MAX_TOP1_DISAGREE = 0.05, 0.01, 0.01
 P_MIN = 1e-4                                            # tokens checked by MAX_LP_DIFF: probability >= P_MIN anywhere
+TOP_K = 20                                              # top-k agreement (reported, not gated)
+INF = float("inf")
 FAKE_OUTPUT = "\n".join(f"src/module_{i}.py:{3 * i + 1}: def step_{i}(x): return x * {i} + {i % 7}" for i in range(24))
 DEFAULTS = RunConfig(model="-", revision=None, dataset="-", stages=[], prompt_conds=[], branch_conds=[],
                      prompt_reps={"off": 1, "on": 1}, branch_reps=1, branch_kinds=[], out_dir="-", source_dir=None)
@@ -109,22 +112,36 @@ def drive(engine, runs, scripts, suffix):
 
 def position_metrics(ref_lp, fast_lp, token):
     """One position's agreement, from both engines' full log-prob rows (float64 here).
-    lp: max abs log-prob difference over every token with probability >= P_MIN in either engine; token: the difference
-    at the forced (actual next) token, whatever its rank; tv: total variation distance over the full vocabulary;
-    top1: same top token."""
+    finite: both rows are finite (a NaN or inf anywhere fails the position); lp: max abs log-prob difference over every
+    token with probability >= P_MIN in either engine; token: the difference at the forced (actual next) token, whatever
+    its rank; tv: total variation distance over the full vocabulary; top1: same top token; top20: shared fraction of the
+    two top-20 sets. A non-finite position gets inf for the differences and no agreement."""
     a, b = ref_lp.double(), fast_lp.double()
+    if not bool(torch.isfinite(a).all() and torch.isfinite(b).all()):
+        return dict(finite=False, lp=INF, token=INF, tv=INF, top1=False, top20=0.0)
     pa, pb = a.exp(), b.exp()
     sel = (pa >= P_MIN) | (pb >= P_MIN)
-    return dict(lp=float((a[sel] - b[sel]).abs().max()) if bool(sel.any()) else 0.0,
-                token=float(abs(a[token] - b[token])), tv=float(0.5 * (pa - pb).abs().sum()),
-                top1=bool(a.argmax() == b.argmax()))
+    ta, tb = a.topk(TOP_K).indices.tolist(), b.topk(TOP_K).indices.tolist()
+    m = dict(finite=True, lp=float((a[sel] - b[sel]).abs().max()) if bool(sel.any()) else 0.0,
+             token=float(abs(a[token] - b[token])), tv=float(0.5 * (pa - pb).abs().sum()),
+             top1=ta[0] == tb[0], top20=len(set(ta) & set(tb)) / TOP_K)
+    if not np.isfinite([m["lp"], m["token"], m["tv"]]).all():
+        m.update(finite=False, lp=INF, token=INF, tv=INF, top1=False, top20=0.0)
+    return m
 
 
 def gate(metrics):
-    """(pass, numbers): max lp, max forced-token difference, max TV, top-1 disagreement over every position."""
-    nums = dict(lp=max(m["lp"] for m in metrics), token=max(m["token"] for m in metrics),
-                tv=max(m["tv"] for m in metrics), top1_disagree=1.0 - sum(m["top1"] for m in metrics) / len(metrics))
-    ok = (nums["lp"] <= MAX_LP_DIFF and nums["token"] <= MAX_LP_DIFF and nums["tv"] <= MAX_TV
+    """(pass, numbers) over every position: non-finite positions (any fails the gate), max lp, max forced-token
+    difference, max TV, top-1 disagreement, mean top-20 agreement."""
+    lp = np.array([m["lp"] for m in metrics], dtype=float)
+    token = np.array([m["token"] for m in metrics], dtype=float)
+    tv = np.array([m["tv"] for m in metrics], dtype=float)
+    bad = np.array([not m["finite"] for m in metrics]) | ~np.isfinite(lp) | ~np.isfinite(token) | ~np.isfinite(tv)
+    nonfinite = int(bad.sum())
+    nums = dict(nonfinite=nonfinite, lp=float(np.max(lp)), token=float(np.max(token)), tv=float(np.max(tv)),
+                top1_disagree=1.0 - sum(m["top1"] for m in metrics) / len(metrics),
+                top20=float(np.mean([m["top20"] for m in metrics])))
+    ok = (nonfinite == 0 and nums["lp"] <= MAX_LP_DIFF and nums["token"] <= MAX_LP_DIFF and nums["tv"] <= MAX_TV
           and nums["top1_disagree"] <= MAX_TOP1_DISAGREE)
     return ok, nums
 
@@ -155,8 +172,8 @@ class FastComparer:
 
 
 def compare(fast, n_prompt, runs):
-    """Rows of (run, position class, n, max lp, max forced-token difference, max TV, top-1 agreement), and the
-    metrics of every position."""
+    """Rows of (run, position class, n, non-finite, max lp, max forced-token difference, max TV, top-1 agreement,
+    top-20 agreement), and the metrics of every position."""
     out, every = [], []
     p0 = {r.key: r.p0 for r in runs}
     for key, rows in fast.rows.items():
@@ -167,8 +184,9 @@ def compare(fast, n_prompt, runs):
             groups.setdefault(cls, []).append(m)
             every.append(m)
         for cls, ms in sorted(groups.items()):
-            out.append((key, cls, len(ms), max(m["lp"] for m in ms), max(m["token"] for m in ms),
-                        max(m["tv"] for m in ms), float(np.mean([m["top1"] for m in ms]))))
+            out.append((key, cls, len(ms), sum(not m["finite"] for m in ms), max(m["lp"] for m in ms),
+                        max(m["token"] for m in ms), max(m["tv"] for m in ms),
+                        float(np.mean([m["top1"] for m in ms])), float(np.mean([m["top20"] for m in ms]))))
     return out, every
 
 
@@ -179,15 +197,16 @@ def check(name, ref_rec, fast, prompt, scripts, suffix, runs_ref, vecs, p0_insid
     drive(fast, make_runs(prompt, think, vecs, p0_inside), scripts, suffix)
     fast.record = False
     rows, every = compare(comparer, len(prompt), runs_ref)
-    print(f"\n[{name}]\n{'run':22s} {'positions':20s} {'n':>4s} {'max|dlp| p>=1e-4':>17s} {'|dlp| forced':>13s} "
-          f"{'max TV':>10s} {'top1 agree':>11s}")
-    for key, cls, n, lp, tok, tv, t1 in rows:
-        print(f"{key:22s} {cls:20s} {n:4d} {lp:17.4g} {tok:13.4g} {tv:10.4g} {t1:11.3f}")
+    print(f"\n[{name}]\n{'run':22s} {'positions':20s} {'n':>4s} {'nan':>4s} {'max|dlp| p>=1e-4':>17s} "
+          f"{'|dlp| forced':>13s} {'max TV':>10s} {'top1 agree':>11s} {'top20 agree':>12s}")
+    for key, cls, n, bad, lp, tok, tv, t1, t20 in rows:
+        print(f"{key:22s} {cls:20s} {n:4d} {bad:4d} {lp:17.4g} {tok:13.4g} {tv:10.4g} {t1:11.3f} {t20:12.3f}")
     ok, nums = gate(every)
-    print(f"[{name}] all {len(every)} positions: max abs log-prob diff over tokens with p >= {P_MIN:g} "
-          f"{nums['lp']:.4g} (limit {MAX_LP_DIFF}); forced token {nums['token']:.4g} (limit {MAX_LP_DIFF}); "
-          f"total variation {nums['tv']:.4g} (limit {MAX_TV}); top-1 disagreement {100 * nums['top1_disagree']:.2f}% "
-          f"(limit {100 * MAX_TOP1_DISAGREE:.0f}%) -> {'pass' if ok else 'FAIL'}")
+    print(f"[{name}] all {len(every)} positions: non-finite {nums['nonfinite']} (limit 0); max abs log-prob diff over "
+          f"tokens with p >= {P_MIN:g} {nums['lp']:.4g} (limit {MAX_LP_DIFF}); forced token {nums['token']:.4g} "
+          f"(limit {MAX_LP_DIFF}); total variation {nums['tv']:.4g} (limit {MAX_TV}); top-1 disagreement "
+          f"{100 * nums['top1_disagree']:.2f}% (limit {100 * MAX_TOP1_DISAGREE:.0f}%); top-20 agreement "
+          f"{nums['top20']:.3f} -> {'pass' if ok else 'FAIL'}")
     print(f"[{name}] fast engine stats: {fast.stats}")
     return ok
 
