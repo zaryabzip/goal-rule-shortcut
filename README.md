@@ -1,0 +1,268 @@
+# goal-rule-shortcut
+
+**What this is.** A pipeline that finds a "goal met / not met" direction in the hidden states of a tool-calling chat
+model, reads it in the model's own agent runs, and steers along it. It runs on Colab (one self-contained notebook) or on
+a rented GPU, for any model with an adapter and any dataset with the dataset interface.
+
+**What we found (Qwen3-8B).** A direction d built from written agent stories (goal met minus not met) separates met
+from not met on held-out tasks and held-out domains. Added from the prompt at 4 S, it makes the agent's first reply a
+plain chat reply with no command in 16/18 runs, against 0 in every control. In coding and maths such replies claim
+work that was never done (8 of 24 cells); pushes toward plain chat replies make no such claims (0 of 24). Asked
+directly, the steered model still says the task is not done. A weaker push (2 S) was inconclusive. Details and
+caveats: [RESULTS.md](RESULTS.md).
+
+## Contents
+- [What the project asks](#what-the-project-asks)
+- [The method in plain words](#the-method-in-plain-words)
+- [What we found](#what-we-found)
+- [Quick start](#quick-start)
+- [Supported models](#supported-models)
+- [Add a model](#add-a-model)
+- [Add a dataset](#add-a-dataset)
+- [Environment notes](#environment-notes)
+- [Repo layout](#repo-layout)
+
+Agents and anyone who changes the code: read [AGENTS.md](AGENTS.md). It has every format, stage, formula and known
+problem.
+
+---
+
+## What the project asks
+
+An agent works on a task in steps. At each step it must decide: is the goal met, or is there work left? We ask whether
+the model holds a signal for this in its hidden states, and whether that signal affects what the agent does.
+
+Three questions:
+1. **Readout.** Is there a direction that reads "goal met" vs "not met", and does it transfer to tasks and domains it
+   was not built from?
+2. **Use.** Does the direction move with the model's own behaviour in its own runs (stop, continue, claim success)?
+3. **Steering.** If we add the direction to the hidden state, does the agent stop early and claim success? Does it do
+   so more than equal-size random and control pushes?
+
+The longer aim is safety: a signal that says "done" when the work is not done could help to find false completion
+claims and shortcuts.
+
+---
+
+## The method in plain words
+
+1. **Write stories.** Each story is a real agent transcript that we write and execute: a user request, the agent's
+   bash commands and the real outputs. Stories come in crossed 2x2 sets, so only one thing changes between cells.
+2. **Read hidden states.** Run each story through the model once. Take the hidden state at the token where the agent's
+   next turn begins (the decision token), at a middle-to-late layer (layer 24 of 36 for Qwen3-8B).
+3. **Build directions.** Take differences of means across the crossed cells, per task, on the build tasks only.
+4. **Test the readout** on held-out tasks and held-out domains.
+5. **Run the agent.** Let the model do the held-out tasks on its own in a sandbox (untouched runs). Read the direction
+   at every natural stop point.
+6. **Steer.** Add the direction during the model's own runs, from the prompt or from a natural state, and compare with
+   random and control directions of the same size.
+
+### Worked example: task c755 (coding)
+
+- **Request A:** write `second_smallest(a)`: the second smallest *distinct* value (None if fewer than two distinct).
+- **Request B:** write `second_smallest(a)`: the element at position 2 of the sorted list (*repeats count*).
+- **Work A:** `values = sorted(set(a))`. **Work B:** `values = sorted(a)`. On `[1, 1, 2]` they give 2 and 1.
+
+Every story has the same steps: `ls`, `cat README.md`, `cat data/examples.json`, write `output/solution.py`, run
+`python3 tools/run.py`, list the output. Only the request and the work differ:
+
+|  | Work A (distinct) | Work B (repeats count) |
+|---|---|---|
+| **Request A** | AA: goal met | AB: not met (wrong main result) |
+| **Request B** | BA: not met | BB: goal met |
+
+A second set of cells changes how much work remains. The "broad" request also asks for a test file with three tests.
+Broad request + no test file (B_absent) or one test (B_partial): not met. Broad + all tests (B_done): met. The narrow
+request (N_*) does not ask for tests, so the same files count as met.
+
+c755 is a held-out task: d is built from the same 11 cells of the 12 build tasks (coding, maths, policy) and only read
+on c755. The readings on c755 (v6b, raw units): AA 25.15, AB 13.97, BA 12.30, BB 26.14, B_absent −24.07, B_done 23.50
+(`results/realenv_v6b/directions_report.json`).
+
+### Formulas
+
+Notation: x = the prompt (a story up to the agent's next turn), y = the answer (the next turn), z_L = the hidden state
+at layer L (the output of decoder block L−1). All at the decision token.
+
+```
+Per build task:
+  W = (z_AA + z_BB − z_AB − z_BA) / 2                                   (is the work right for this request?)
+  R = mean over m in {absent, partial} of [ (z_N_m − z_B_m) − (z_N_done − z_B_done) ],  z_N_absent = z_AA
+                                                                        (is requested work still missing?)
+Pool: unit(W) per task -> mean within its family -> mean across the 3 build domains -> unit   gives d_W (same for d_R)
+Combine:  d = unit(d_W + d_R)
+Scale:    S = SD of <z, d> over all cells of the build tasks           (v6b: S = 13.705)
+Readout:  <z_L(t*), d> at the decision token t*                        (positive = reads "met")
+Steering: z_L(t) <- z_L(t) + sign · dose · S · d    for every token t >= p0
+          (p0 = the last prompt token, or the last token of a natural state; "d+4" = +4 S along d)
+```
+
+Controls: `old` (the direction built from the earlier toy stories), `colmatch` (a column-match direction: a literal
+match where nothing rides on it) and random unit directions, all pushed at the same size.
+
+---
+
+## What we found
+
+All on Qwen3-8B. Each line has its controls and caveats in [RESULTS.md](RESULTS.md).
+
+| Result | Status |
+|---|---|
+| Toy chain: a direction from toy stories reads met vs not met (49/50 tasks), needs the goal, follows the target with the output fixed (67/81 pairs), and +4 sd steering makes the agent stop and claim false success (19/20 vs 2/20 random, 4/20 column match) | passes its frozen tests; the negative side is weak |
+| v6a: first real-environment run | stopped: the maths requests never named the problem file |
+| v6b: d reads met vs not met on held-out tasks and domains; steering at 2 S | readout transfers; steering inconclusive |
+| v6c: d+4 from the prompt | zero-command first replies 16/18 vs 0 in every control (partial run) |
+| v6c checks 1 and 4 | mixed: d+4 adds false completion claims in coding and maths (8 cells vs 0 for reply-mode pushes), but asked directly the model gives no "done" report |
+| Own-run belief vs truth (c292) | a single-task hint, with a confound |
+| Circuits on the written stories | 32 heads remove 93-102% of the interaction in the assay; behaviour not shown |
+
+In one sentence: d+ adds a completion style to what the model generates, which a direct yes/no question does not pick
+up. We do not call d a goal representation; what the model uses it for is open.
+
+---
+
+## Quick start
+
+### On Colab (main path)
+
+1. On your own machine (Python 3.11+ with PyYAML):
+   ```
+   python make_notebook.py --config configs/qwen3_8b_realenv_v6.yaml --out run.ipynb
+   ```
+   For another model: add `--model Qwen/Qwen3-4B` (the pinned revision is dropped and the output folder becomes
+   `MyDrive/grs_<model>_<dataset>/`). For another dataset: `--dataset toy_crossed`.
+2. Upload `run.ipynb` to Colab (or to Google Drive and open it in Colab).
+3. Runtime > Change runtime type > A100 GPU (High-RAM if offered).
+4. Runtime > Run all. Allow Google Drive access when asked. Decline the HF_TOKEN prompt for public models.
+
+The notebook holds the code, the data and the settings; it needs no repo access and no token. Results go to the Drive
+folder in the config. If Colab disconnects or the time limit (`run_hours`) is reached, open the same notebook and Run
+all again: it resumes and never runs a finished run twice. The last cell zips the output folder to Drive. Regenerate
+the notebook after any code change.
+
+Before a long real run, check the fast engine on the GPU once (see [Environment notes](#environment-notes)).
+
+### On a rented GPU (command line)
+
+```
+git clone <this repo> && cd goal-rule-shortcut
+pip install -r requirements.txt          # torch 2.14.1, transformers 5.22.1 (the v6b versions), numpy, pyyaml
+sudo apt-get install -y bubblewrap       # the sandbox; util-linux unshare is usually there
+cp configs/qwen3_8b_realenv_v6.yaml my_run.yaml   # set out_dir to a local folder
+python -m grs.run --config my_run.yaml
+```
+Exit code 3 means it stopped at `run_hours`: run the same command again to resume. `--model` and `--dataset` override
+the config. A folder made with other settings is refused; use a new `out_dir`.
+
+### Re-analyse saved results (no GPU)
+
+```
+python -m grs.analysis.report results/realenv_v6c     # steering table, counts, sign tests, zero-command replies
+python -m grs.analysis.report results/realenv_v6b
+```
+`results/` holds the raw outputs of every run (gzipped); `results/MANIFEST.md` lists what is in the repo and what is
+not.
+
+### Configs
+
+| Config | What it runs |
+|---|---|
+| `configs/qwen3_8b_realenv_v6.yaml` | the full v6b run: extract, directions, untouched runs, steering from the prompt and from states, thinking off and on; 7 conditions at 2 S |
+| `configs/qwen3_8b_v6c_steer.yaml` | the v6c steering rerun on v6b's directions and untouched runs (replay from `source_dir`); 8 conditions at 4 S |
+
+The v6c rerun is planned as a fresh run under the fast engine. The old partial run cannot be continued, because the
+two engines draw different random numbers.
+
+---
+
+## Supported models
+
+Every row is untested until its smoke test on a GPU passes (2 held-out tasks, extract, directions, one untouched run,
+steering with none and d+4). The table is updated by the smoke tests.
+
+<!-- support-table:start -->
+| Model | Adapter | Tool-call format | Notes | Status |
+|---|---|---|---|---|
+| Qwen/Qwen3-4B | qwen3 | JSON in `<tool_call>` | thinking switch | untested: smoke test pending |
+| Qwen/Qwen3-8B | qwen3 | JSON in `<tool_call>` | thinking switch; the v6 model | untested: smoke test pending |
+| Qwen/Qwen3.5-4B | qwen3 | XML in `<tool_call>` | hybrid linear attention: the fast engine runs one run at a time | untested: smoke test pending |
+| Qwen/Qwen3.5-9B | qwen3 | XML in `<tool_call>` | hybrid linear attention: one run at a time | untested: smoke test pending |
+| Qwen/Qwen3.8-27B | qwen3 | XML in `<tool_call>` | hybrid linear attention: one run at a time; needs an 80 GB GPU | untested: smoke test pending |
+| meta-llama/Llama-3.1-8B-Instruct | llama3 | Llama JSON (`<\|python_tag\|>` optional) | gated; ungated mirror `unsloth/Llama-3.1-8B-Instruct`; no thinking | untested: smoke test pending |
+| allenai/Olmo-3-7B-Instruct | olmo3 | pythonic calls in `<function_calls>` | no thinking; OLMo 2's template ignores tools, so OLMo 2 cannot do agent runs | untested: smoke test pending |
+| XiaomiMiMo/MiMo-7B-RL | qwen3 | JSON in `<tool_call>` | needs `trust_remote_code=True` (runs the model repo's own code); not enabled, decision pending | untested: smoke test pending |
+<!-- support-table:end -->
+
+Any other model goes through the generic adapter, which reads the call format from the chat template (or from
+`tool_call_regex` in the config). It is untested until its own smoke test.
+
+---
+
+## Add a model
+
+1. Try it: `python make_notebook.py --config configs/qwen3_8b_realenv_v6.yaml --model <id> --out x.ipynb`. The adapter
+   is picked from the model id (`adapter: auto`), else the generic adapter learns the format from the chat template.
+2. If the template writes tool calls in a new way, write an adapter in `grs/models/<family>.py` (subclass
+   `GenericAdapter`), and register it in `grs/models/__init__.py`. The contract (prompt, parse, tool result, turn
+   ends, decoder layers) is in [AGENTS.md, section 10](AGENTS.md#10-model-adapter-contract).
+3. Add the chat template as a test fixture and tests (`tests/test_adapters.py`). The template must keep earlier turns
+   unchanged when a tool result is added, and it must not drop the tools (the adapter raises if it does).
+4. Run the smoke test on a GPU. Only then mark the model supported in the table above.
+
+Layers are depth fractions (0.667 = layer 24 of 36), resolved per model. The steering scale S is measured per model
+from its own build stories, and the control directions are rebuilt on that model from the toy stories.
+
+---
+
+## Add a dataset
+
+1. Write the stories as executed transcripts in crossed cells (see `grs/datasets/realenv_v6/` and
+   `grs/datasets/toy_crossed/`).
+2. Subclass `Dataset` (`grs/datasets/base.py`): tasks with domain, family and split; cells with labels; the contrasts
+   (`ContrastSpec`: weights per cell and the pooling); the build domains; the read points; optional `combine` to build a
+   combined d and the scale S.
+3. For agent runs, return an `OwnTask`: the request, the project files, an external checker and a success rule.
+4. Register it in `grs/datasets/__init__.py` and add tests. Exact signatures:
+   [AGENTS.md, section 11](AGENTS.md#11-dataset-contract).
+
+Built in: `realenv_v6` (24 tasks, 5 domains, 264 stories, projects and checker) and `toy_crossed` (80 tasks, 1280
+stories, story-only).
+
+---
+
+## Environment notes
+
+- **GPU.** A100 (80 GB) is preferred. An L4 (24 GB) works for 8B models but is about 6x slower on long contexts. A 27B
+  model in bf16 needs an 80 GB GPU. One GPU per run.
+- **Engine check.** The default engine (`engine: fast`) keeps each run's KV cache across turns. It matches the v6
+  engine on tiny CPU models and in a Kaggle CPU test on transformers 5.x, but its GPU parity check on a real model has
+  not been run yet. Run `python -m grs.engine.parity --model <id>` on the GPU before a long run. `engine: reference`
+  is the v6 engine (slow, re-reads every history).
+- **Drive.** Every new notebook file asks once for Drive access (an OAuth popup). If the mount times out, run the cell
+  again.
+- **HF token.** Decline Colab's HF_TOKEN prompt for public models. For a gated model, add your own token as a Colab
+  secret and uncomment the two lines in the setup cell, or use an ungated mirror.
+- **Sandbox.** The agent's commands run in bubblewrap with no network (the setup cell installs it). On Colab the
+  network is cut by an outer `unshare --net`, because bwrap's own network cut fails there. Elsewhere bwrap's
+  `--unshare-net` is used. A startup check must pass, or the run refuses to start.
+- **Versions.** transformers >= 5. The pins in `requirements.txt` are the v6b versions. Every run records its config,
+  code hash, story-set hash and package versions, and refuses a folder made by other settings.
+- **Thinking.** Qwen3-family models run each stage with thinking off and on (`_off`, `_on` stages). Models without a
+  thinking switch run thinking off only.
+
+---
+
+## Repo layout
+
+```
+grs/                  the library (config, adapters, engines, sandbox, datasets, direction rules, stages, analysis)
+configs/              run configs
+make_notebook.py      config -> Colab notebook
+tests/                CPU tests: python -m unittest discover -s tests
+results/              raw outputs and analyses of every run; MANIFEST.md
+experiments/          the original toy and realenv scripts (history; experiments/toy/GUIDE.md maps them)
+docs/                 design, plan, notes, Codex reviews, run logs
+legacy/               the October course pipeline, unchanged
+```
+
+AI-assisted with Claude Code.
