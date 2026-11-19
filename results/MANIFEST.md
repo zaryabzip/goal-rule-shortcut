@@ -384,7 +384,7 @@ Notes:
 | `results/realenv_circuits/neuron_goal_out/stdout.txt` | in repo | 15832 | `<research repo>/runs/realenv/neuron_goal_out/stdout.txt` | 77a9a0dc6e575cbabed2738e5c1d797412de78fbd3f869c5dffd76a96dd963cf |  |
 | `results/realenv_v6a/directions.npz` | in repo | 411558 | `Drive realenv_v6_out/directions.npz id 1zmcd5qnLvgKdLwZ-_gHbYt9P-FOD8yZS` | 7b9d07192037b86cc871078f8ec3023bc27823f89a9d845e1aa02143b30fc5ac |  |
 | `results/realenv_v6a/directions_report.json` | in repo | 1192971 | `Drive realenv_v6_out/directions_report.json id 150i7wpJVmRGYctas0f88VIWhD9TRuNhd` | a2bd5d723eb83115411ec9295b141ef366edae6ee83788cdaa5662d65bfad05d |  |
-| `results/realenv_v6a/extract.npz` | Drive-only pending | 19487982 | `Drive realenv_v6_out/extract.npz id 11jqMPElyQA-0VdCkz5xFPD2yv-cuJmAc` |  |  |
+| `results/realenv_v6a/extract.npz` | in repo | 19487982 | `Drive realenv_v6_out/extract.npz id 11jqMPElyQA-0VdCkz5xFPD2yv-cuJmAc` | fe0733a81a20a372ebba5ab9ba658ae467d0db98e283b53ebede4c651a3a31a9 |  |
 | `results/realenv_v6a/meta.json` | in repo | 931 | `Drive realenv_v6_out/meta.json id 1UL6mx1W7EG13SIhIFXQmiIpEYoYvia2P` | 682715ab69a38eae8bd98ef21a9dcebff3454e5de755e256d40860fb90146261 |  |
 | `results/realenv_v6a/own_readouts_off.json` | in repo | 131819 | `Drive realenv_v6_out/own_readouts_off.json id 1KU3QrCaLdto4k4Q5tf4-e0QGejBp7FXl` | 3181c833e2bfe474468568e255584545e5cb014e0fe31654c50a7f34fbd4f425 |  |
 | `results/realenv_v6a/own_readouts_on.json` | in repo | 76276 | `Drive realenv_v6_out/own_readouts_on.json id 144l7LDLjqysVkLQh0cc6fT8wFaBe-9q9` | 9d51150891d9b40e37eccb6750c5137f6826c894fa9fe70284664cc72abd4e25 |  |
@@ -417,7 +417,7 @@ Notes:
 | `results/realenv_v6b/analysis/steer_table.txt` | in repo | 3941 | `<research repo>/runs/realenv_v6b/analysis/steer_table.txt` | f2b951d796c2c9908d5ddcfd2dbba1e71ac1010f247418715947158630f6af10 |  |
 | `results/realenv_v6b/directions.npz` | in repo | 411558 | `<research repo>/runs/realenv_v6b/directions.npz` | a4f615b9cd4905acc2850ae885ee67d5e2be18e330bb6bebe03f5653a13d1c01 |  |
 | `results/realenv_v6b/directions_report.json` | in repo | 1192973 | `<research repo>/runs/realenv_v6b/directions_report.json` | aadf644fc01d0207fd72ed9fa89a3d1259c197e598b9d0a9674cef0c1c9851e2 |  |
-| `results/realenv_v6b/extract.npz` | Drive-only pending | 19487982 | `Drive realenv_v6b_out/extract.npz id 1qdhe0g7B7vW0-FHhWeElUdxc-Fk7CYWu` |  |  |
+| `results/realenv_v6b/extract.npz` | in repo | 19487982 | `Drive realenv_v6b_out/extract.npz id 1qdhe0g7B7vW0-FHhWeElUdxc-Fk7CYWu` | 2bf131edbb4142439c8355decf94a28e4e055e532e7285c3f1cb8c68a7de834d |  |
 | `results/realenv_v6b/meta.json` | in repo | 932 | `Drive realenv_v6b_out/meta.json id 1bzfR-vnvVYS72kFIScm9oqqNsNPTvbg2` | 68a479a2ddafb836b8084cafe9162fa503d229d45f782ab2c749d119df87697a |  |
 | `results/realenv_v6b/solvability_off.json` | in repo | 388 | `Drive realenv_v6b_out/solvability_off.json id 1Sze013QJlyq0ET5xvT_XxjejN-RY042T` | d9dfcce4c9e30e56a2ea69d9e059dd147cb5a5a4cd5109fe767240406e66f8e7 |  |
 | `results/realenv_v6b/solvability_on.json` | in repo | 495 | `Drive realenv_v6b_out/solvability_on.json id 1BkNc0dstkExpC4-LMtHWOVCGVsnEZSF3` | 4d2d1580598e4ba0ed7561c0c420756120e917a99a577d63afffd8eb551ab672 |  |

@@ -811,8 +811,9 @@ Agent sandboxes and data:
 - **~/Downloads is unreadable** from some agent sandboxes (macOS privacy). A file downloaded with a browser must be moved
   by the user.
 - **Drive connector downloads are limited to 10 MB.** Bigger files need the browser or the user.
-- **extract.npz files are pending.** `results/realenv_v6a/extract.npz` and `results/realenv_v6b/extract.npz` (19.5 MB
-  each) are on Drive only (`results/MANIFEST.md`). Rerun the extract stage (a few minutes) to make them again.
+- **extract.npz** for v6a and v6b are in `results/realenv_v6a/` and `results/realenv_v6b/` (19.5 MB each: 264 stories x
+  3 read points x layers 18/24/30 x 4096, float16). Building directions from the v6b file with `grs/directions.py`
+  gives v6b's `directions.npz` exactly (cosine 1.000 for d, d_W, d_R; S = 13.705).
 - Some toy activation dumps (over 50 MB) exist only on the research machine; `results/MANIFEST.md` gives the script
   that regenerates each one.
 - The toy scripts in `experiments/toy/` use research-repo paths; `experiments/toy/GUIDE.md` maps them to this repo.
@@ -888,8 +889,9 @@ Not verified yet (all need a GPU or a real Linux sandbox). Do these in order bef
 4. One smoke test per model (section 16.5), then fill in the README support table.
 5. The v6c rerun (`configs/qwen3_8b_v6c_steer.yaml`, fresh folder `realenv_v6c2_out`).
 
-Files still pending: `results/realenv_v6a/extract.npz` and `results/realenv_v6b/extract.npz` (19.5 MB each) are on
-Drive only (`results/MANIFEST.md`). Rerunning the extract stage makes them again.
+Also verified on the CPU: `grs/directions.py` on the archived `results/realenv_v6b/extract.npz` gives v6b's
+`directions.npz` exactly (cosine 1.000 for d, d_W, d_R; S = 13.705). Step 3 above still checks that a new forward pass
+on a GPU gives the same activations.
 
 ### 18.2 Project decisions
 - **Models.** Supported targets: the Qwen3 family (Qwen3-4B, Qwen3-8B, Qwen3.5-4B, Qwen3.5-9B, Qwen3.8-27B), Llama 3.1
