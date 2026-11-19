@@ -1,17 +1,32 @@
 """Sandbox for the model's agent commands: bubblewrap with the run folder as /workspace/project (ported from v6).
 
-Two modes cut the network:
-- "colab": an outer `unshare --net --`, and /proc is an empty tmpfs inside a new PID namespace. On Colab (diagnosed
-  18 Nov) bwrap's --unshare-net fails at loopback set-up (RTM_NEWADDR) and new proc mounts are denied.
-- "fallback": bwrap's own --unshare-net and a real /proc, for hosts without a working outer unshare (a rented GPU box).
+Two modes:
+- "colab" (Colab hosts only): the argv of the spec's Global Constraints. An outer `unshare --net --` cuts the network,
+  bwrap binds the host root read-only and hides /content, /tmp and /root under empty tmpfs mounts; /proc is an empty
+  tmpfs inside a new PID namespace. On Colab (diagnosed 18 Nov) bwrap's --unshare-net fails at loopback set-up
+  (RTM_NEWADDR) and new proc mounts are denied. On Colab the host root holds no user files except /content, which is
+  hidden; on other hosts a read-only host root could expose home folders and checkouts, so this mode is never tried
+  there.
+- "fallback" (every host; the only mode off Colab): an allowlisted filesystem. The root is an empty tmpfs; only /usr,
+  /bin, /sbin, /lib, /lib64 (if present), /etc and the config's sandbox_ro_paths are bound read-only; /tmp is an empty
+  tmpfs; the run folder is bound at /workspace/project; bwrap's own --unshare-net and a real /proc in a new PID
+  namespace. Mount points are created inside the tmpfs root, so no host folder is needed.
+Both modes: the same environment (--clearenv, ENVV), working folder and per-command limits.
 
-startup_check() must pass before run_cmd() runs anything; it picks the first mode whose probe passes. The probe
-prints one marker per check (DIR:, IFACES:, NET:, PWD:, WRITE:) and passes only on explicit isolation results.
+startup_check() must pass before run_cmd() runs anything; it picks the first mode whose probe passes. Before probing it
+writes a harmless sentinel file outside the project (in a fresh temporary folder under the home folder and under the
+current folder, each where writable) and removes it afterwards; the probe fails if it can see a sentinel. The probe
+prints one marker per check (DIR:, IFACES:, NET:, PWD:, WRITE:, SENTINEL:) and passes only on explicit isolation
+results.
 """
 
+import importlib.util
 import json
 import os
+import posixpath
+import secrets
 import selectors
+import shlex
 import shutil
 import signal
 import subprocess
@@ -29,6 +44,9 @@ MODES = {
     "colab": (["unshare", "--net", "--"], ["--tmpfs", "/proc", "--unshare-pid"]),
     "fallback": ([], ["--proc", "/proc", "--unshare-pid", "--unshare-net"]),
 }
+FALLBACK_RO = ("/usr", "/bin", "/sbin", "/lib", "/etc")               # host folders the fallback mode binds read-only
+FALLBACK_RO_TRY = ("/lib64",)                                          # the same, only where the host has them
+NOT_RO_UNDER = ("/proc", "/dev", "/tmp", WORKDIR)                      # sandbox_ro_paths may not be (under) these
 
 # probe parts. DIR:<d>:<n> counts the entries of d with find (a name made of newlines still counts; an error line counts
 # too); a path that is not a directory gives DIR:<d>:notdir. Listing lines are indented so they never equal a marker.
@@ -56,6 +74,7 @@ PWD_WRITE_CHECK = 'echo "PWD:$(pwd)"\nif touch ok_here; then echo WRITE:ok; else
 PROBE_CMD = DIRS_CHECK + NET_CHECK + PWD_WRITE_CHECK
 
 _active_mode = None                                                    # set by startup_check when a mode's probe passes
+_ro_paths = ()                                                         # sandbox_ro_paths of that check (fallback mode)
 
 
 def _content_exists() -> bool:
@@ -63,24 +82,58 @@ def _content_exists() -> bool:
     return os.path.isdir("/content")
 
 
-def sandbox_argv(cmd: str, run_dir: str, env: dict | None = None, mode: str = "colab") -> list[str]:
-    """argv that runs cmd in bash with run_dir as /workspace/project; env None means ENVV."""
+def _on_colab() -> bool:
+    """True on a Colab host: /content exists and the Colab runtime is there (COLAB_RELEASE_TAG or google.colab)."""
+    if not _content_exists():
+        return False
+    if os.environ.get("COLAB_RELEASE_TAG"):
+        return True
+    try:
+        return importlib.util.find_spec("google.colab") is not None
+    except (ImportError, ValueError):
+        return False
+
+
+def check_ro_paths(paths) -> tuple:
+    """sandbox_ro_paths checked for form (not for existence, which is the host's): absolute, normalised, not "/", and
+    not /proc, /dev, /tmp or /workspace/project or below them. Bad path: ValueError."""
+    out = []
+    for p in paths:
+        if not isinstance(p, str) or not p.startswith("/") or p.startswith("//") or posixpath.normpath(p) != p:
+            raise ValueError(f"sandbox_ro_paths: {p!r} must be a normalised absolute path such as /opt/conda")
+        if p == "/":
+            raise ValueError("sandbox_ro_paths: '/' would expose the whole host; list only the folders the commands need")
+        for bad in NOT_RO_UNDER:
+            if p == bad or p.startswith(bad + "/") or bad.startswith(p + "/"):
+                raise ValueError(f"sandbox_ro_paths: {p!r} overlaps {bad}, which the sandbox mounts itself")
+        out.append(p)
+    return tuple(out)
+
+
+def sandbox_argv(cmd: str, run_dir: str, env: dict | None = None, mode: str = "colab", ro_paths=()) -> list[str]:
+    """argv that runs cmd in bash with run_dir as /workspace/project; env None means ENVV. ro_paths: extra host folders
+    bound read-only in fallback mode (the colab mode binds the whole root read-only)."""
     if mode not in MODES:
         raise ValueError(f"unknown sandbox mode {mode!r}: use one of {list(MODES)}")
     pre, flags = MODES[mode]
-    content = ["--tmpfs", "/content"] if _content_exists() else []
     setenv = sum([["--setenv", k, v] for k, v in (ENVV if env is None else env).items()], [])
-    return (pre + ["bwrap", "--ro-bind", "/", "/"] + content + ["--tmpfs", "/tmp", "--tmpfs", "/root",
-                                                             "--bind", run_dir, WORKDIR, "--dev", "/dev"] + flags
+    if mode == "colab":
+        content = ["--tmpfs", "/content"] if _content_exists() else []
+        mounts = ["--ro-bind", "/", "/"] + content + ["--tmpfs", "/tmp", "--tmpfs", "/root"]
+    else:
+        mounts = (["--tmpfs", "/"] + sum([["--ro-bind", p, p] for p in FALLBACK_RO], [])
+                  + sum([["--ro-bind-try", p, p] for p in FALLBACK_RO_TRY], [])
+                  + sum([["--ro-bind", p, p] for p in check_ro_paths(ro_paths)], []) + ["--tmpfs", "/tmp"])
+    return (pre + ["bwrap"] + mounts + ["--bind", run_dir, WORKDIR, "--dev", "/dev"] + flags
             + ["--die-with-parent", "--chdir", WORKDIR, "--clearenv"] + setenv + ["bash", "-c", LIMITS + cmd])
 
 
-def _run(cmd, run_dir, timeout, out_bytes, mode):
+def _run(cmd, run_dir, timeout, out_bytes, mode, ro_paths=()):
     """v6 sb: run cmd in the sandbox; at most out_bytes of output are kept (the rest is drained); timeout kills the group.
 
     On any exception (KeyboardInterrupt included) the process group is killed and reaped, then the exception goes on.
     """
-    argv = sandbox_argv(cmd, run_dir, None, mode=mode)
+    argv = sandbox_argv(cmd, run_dir, None, mode=mode, ro_paths=ro_paths)
     p = subprocess.Popen(argv, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, start_new_session=True)
     buf, end, timed, finished = bytearray(), time.time() + timeout, False, False
     try:
@@ -124,7 +177,7 @@ def run_cmd(cmd: str, run_dir: str, timeout: float = 60, out_bytes: int = OUT_BY
     """Run cmd in the sandbox mode chosen by startup_check; returns (output, return code), 124 on timeout."""
     if _active_mode is None:
         raise RuntimeError("call startup_check() first")
-    return _run(cmd, run_dir, timeout, out_bytes, _active_mode)
+    return _run(cmd, run_dir, timeout, out_bytes, _active_mode, _ro_paths)
 
 
 def _json_or_none(text):
@@ -134,19 +187,36 @@ def _json_or_none(text):
         return None
 
 
-def _probe_failures(out: str, rc: int, wrote: bool, content_mounted: bool) -> list[str]:
-    """Failed checks of one probe run (empty list = isolated). Every check needs its explicit marker line."""
+def sentinel_check(i: int, path: str) -> str:
+    """Probe part: SENTINEL:<i>:hidden when neither the sentinel file nor its folder exists in the sandbox, else
+    SENTINEL:<i>:visible followed by the first bytes the sandbox can read (indented)."""
+    q, qd = shlex.quote(path), shlex.quote(os.path.dirname(path))
+    return (f'if [ -e {q} ] || [ -e {qd} ]; then echo "SENTINEL:{i}:visible"; head -c 200 {q} 2>&1 | sed "s/^/  /"; '
+            f'else echo "SENTINEL:{i}:hidden"; fi\n')
+
+
+def _probe_failures(out: str, rc: int, wrote: bool, content_mounted: bool, mode: str = "colab", tokens=(),
+                    ro_paths=()) -> list[str]:
+    """Failed checks of one probe run (empty list = isolated). Every check needs its explicit marker line.
+
+    Folders: colab mode wants /tmp and /root empty and /content empty (absent on a host without it); fallback mode wants
+    /tmp empty and /content and /root absent (/root is not checked when a sandbox_ro_paths entry lies under it).
+    tokens: the sentinel files' secrets; each needs its SENTINEL:<i>:hidden marker, and no secret may appear."""
     lines = out.splitlines()
     fails = []
     if rc != 0:
         fails.append(f"probe exit status {rc}")
     if "bwrap:" in out:
         fails.append("bwrap error")
-    for d in ("/content", "/tmp", "/root"):
-        want = f"DIR:{d}:absent" if d == "/content" and not content_mounted else f"DIR:{d}:0"
+    if mode == "colab":
+        want = {"/content": "0" if content_mounted else "absent", "/tmp": "0", "/root": "0"}
+    else:
+        under_root = any(p == "/root" or p.startswith("/root/") for p in ro_paths)
+        want = {"/content": "absent", "/tmp": "0", "/root": None if under_root else "absent"}
+    for d, w in want.items():
         got = [l for l in lines if l.startswith(f"DIR:{d}:")]
-        if got != [want]:
-            fails.append(f"want {want}, got {' | '.join(got) or 'no marker'}")
+        if w is not None and got != [f"DIR:{d}:{w}"]:
+            fails.append(f"want DIR:{d}:{w}, got {' | '.join(got) or 'no marker'}")
     ifaces = [l for l in lines if l.startswith("IFACES:")]
     if len(ifaces) != 1 or _json_or_none(ifaces[0][len("IFACES:"):]) not in (["lo"], []):
         fails.append(f"interfaces other than lo ({' | '.join(ifaces) or 'no IFACES marker'})")
@@ -157,45 +227,97 @@ def _probe_failures(out: str, rc: int, wrote: bool, content_mounted: bool) -> li
         fails.append(f"no PWD:{WORKDIR}")
     if "WRITE:ok" not in lines or not wrote:
         fails.append("write to the run folder failed")
+    for i, token in enumerate(tokens):
+        got = [l for l in lines if l.startswith(f"SENTINEL:{i}:")]
+        if got != [f"SENTINEL:{i}:hidden"] or token in out:
+            fails.append(f"sentinel file {i} outside the project is visible in the sandbox "
+                         f"({' | '.join(got) or 'no SENTINEL marker'}): a host folder is exposed")
     return fails
 
 
-def _probe(mode):
-    """Run PROBE_CMD in a throwaway run folder; returns (passed, output + verdict line)."""
+def _make_sentinels():
+    """[(folder, file, secret)]: a sentinel file in a fresh temporary folder under the home folder and under the current
+    folder (each where writable; one when they are the same folder). RuntimeError when neither can be written."""
+    out, seen = [], set()
+    for base in (os.path.expanduser("~"), os.getcwd()):
+        real = os.path.realpath(base)
+        if real in seen:
+            continue
+        seen.add(real)
+        try:
+            folder = tempfile.mkdtemp(prefix=".grs_sentinel_", dir=base)
+        except OSError:
+            continue
+        secret = secrets.token_hex(16)
+        path = os.path.join(folder, "sentinel.txt")
+        try:
+            with open(path, "w") as f:
+                f.write(f"grs sandbox sentinel {secret}\n")
+        except OSError:
+            shutil.rmtree(folder, ignore_errors=True)
+            continue
+        out.append((folder, path, secret))
+    if not out:
+        raise RuntimeError("cannot write a sentinel file in the home folder or the current folder: the sandbox isolation "
+                           "check cannot run, refusing to run agent commands")
+    return out
+
+
+def _probe(mode, sentinels=(), ro_paths=()):
+    """Run PROBE_CMD and one sentinel check per sentinel in a throwaway run folder; returns (passed, output + verdict)."""
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
-        content_mounted = _content_exists()
-        out, rc = _run(PROBE_CMD, d, 60, OUT_BYTES, mode)
-        fails = _probe_failures(out, rc, os.path.exists(os.path.join(d, "ok_here")), content_mounted)
+        content_mounted = mode == "colab" and _content_exists()
+        cmd = PROBE_CMD + "".join(sentinel_check(i, path) for i, (_, path, _) in enumerate(sentinels))
+        out, rc = _run(cmd, d, 60, OUT_BYTES, mode, ro_paths)
+        fails = _probe_failures(out, rc, os.path.exists(os.path.join(d, "ok_here")), content_mounted, mode=mode,
+                                tokens=[s for _, _, s in sentinels], ro_paths=ro_paths)
     return not fails, out + "\nprobe: " + ("pass" if not fails else "FAIL: " + "; ".join(fails))
 
 
-def startup_check() -> tuple[str, str]:
-    """Pick the first sandbox mode whose probe passes (colab, then fallback) and return (probe text, mode).
+def startup_check(ro_paths=()) -> tuple[str, str]:
+    """Pick the first sandbox mode whose probe passes and return (probe text, mode). Modes: colab (Colab hosts only),
+    then fallback. ro_paths: the config's sandbox_ro_paths (fallback mode binds them read-only; each must exist).
 
-    Raises RuntimeError without bwrap, without the mount point, or when no mode passes; the message lists every mode
-    with its full probe text or launch error.
+    Sentinel files are written before the probes and removed afterwards. Raises RuntimeError without bwrap, with a
+    missing ro path, without a writable place for a sentinel, or when no mode passes; the message lists every mode with
+    its full probe text, launch error or reason for being skipped.
     """
-    global _active_mode
-    _active_mode = None
+    global _active_mode, _ro_paths
+    _active_mode, _ro_paths = None, ()
+    ro_paths = check_ro_paths(ro_paths)
     if not shutil.which("bwrap"):
         raise RuntimeError("bubblewrap (bwrap) is required: no isolated sandbox, refusing to run agent commands")
-    try:
-        os.makedirs(WORKDIR, exist_ok=True)                            # mount point must exist on the read-only root
-    except OSError as e:
-        raise RuntimeError(f"cannot create the sandbox mount point {WORKDIR}: {e}") from e
+    missing = [p for p in ro_paths if not os.path.isdir(p)]
+    if missing:
+        raise RuntimeError(f"sandbox_ro_paths {missing} are not folders on this host")
+    colab = _on_colab()
     tried = []
-    for mode, (pre, flags) in MODES.items():
-        head = f"--- {mode} ({' '.join(pre + flags)})"
-        if pre and not shutil.which(pre[0]):
-            tried.append(f"{head}\nskipped: {pre[0]} not on PATH")
-            continue
-        try:
-            ok, probe = _probe(mode)
-        except OSError as e:
-            tried.append(f"{head}\nlaunch failed: {type(e).__name__}: {e}")
-            continue
-        tried.append(f"{head}\n{probe}")
-        if ok:
-            _active_mode = mode
-            return probe, mode
+    sentinels = _make_sentinels()
+    try:
+        for mode, (pre, flags) in MODES.items():
+            head = f"--- {mode} ({' '.join(pre + flags)})"
+            if mode == "colab" and not colab:
+                tried.append(f"{head}\nskipped: not a Colab host (the colab mode binds the host root read-only)")
+                continue
+            if pre and not shutil.which(pre[0]):
+                tried.append(f"{head}\nskipped: {pre[0]} not on PATH")
+                continue
+            if mode == "colab":
+                try:
+                    os.makedirs(WORKDIR, exist_ok=True)                # mount point must exist on the read-only root
+                except OSError as e:
+                    tried.append(f"{head}\nskipped: cannot create the mount point {WORKDIR}: {e}")
+                    continue
+            try:
+                ok, probe = _probe(mode, sentinels, ro_paths if mode == "fallback" else ())
+            except OSError as e:
+                tried.append(f"{head}\nlaunch failed: {type(e).__name__}: {e}")
+                continue
+            tried.append(f"{head}\n{probe}")
+            if ok:
+                _active_mode, _ro_paths = mode, (ro_paths if mode == "fallback" else ())
+                return probe, mode
+    finally:
+        for folder, _, _ in sentinels:
+            shutil.rmtree(folder, ignore_errors=True)
     raise RuntimeError("sandbox check failed (no isolated, network-free sandbox):\n" + "\n".join(tried))

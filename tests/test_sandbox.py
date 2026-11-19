@@ -1,6 +1,8 @@
-"""Sandbox: exact v6 bwrap argv, strict startup probe, mode choice, run_cmd output cap, timeout and interrupt kill.
+"""Sandbox: exact v6 bwrap argv (colab mode), allowlisted fallback argv, strict startup probe with sentinel files, mode
+choice, run_cmd output cap, timeout and interrupt kill.
 
-Live tests need bubblewrap and skip without it (this Mac); they run on Colab.
+Live tests need bubblewrap and skip without it (this Mac) or with GRS_NO_LIVE_SANDBOX=1; they run on Colab, a rented
+host and the Kaggle CPU kernel (when its container allows bwrap).
 """
 
 import errno
@@ -14,6 +16,7 @@ import subprocess
 import tempfile
 import time
 import unittest
+from pathlib import Path
 from unittest import mock
 
 from grs import sandbox
@@ -32,13 +35,18 @@ V6_LIMITS = "ulimit -t 120; ulimit -f 2097152; ulimit -v 6291456; "
 MOUNTS = ["bwrap", "--ro-bind", "/", "/", "--tmpfs", "/content", "--tmpfs", "/tmp", "--tmpfs", "/root",
           "--bind", "/runs/r1", "/workspace/project", "--dev", "/dev"]
 TAIL = ["--die-with-parent", "--chdir", "/workspace/project", "--clearenv"]
+FALLBACK_MOUNTS = ["bwrap", "--tmpfs", "/", "--ro-bind", "/usr", "/usr", "--ro-bind", "/bin", "/bin", "--ro-bind", "/sbin",
+                   "/sbin", "--ro-bind", "/lib", "/lib", "--ro-bind", "/etc", "/etc", "--ro-bind-try", "/lib64", "/lib64",
+                   "--tmpfs", "/tmp", "--bind", "/runs/r1", "/workspace/project", "--dev", "/dev"]
 
 # probe output of an isolated sandbox (host with /content): the evaluator must pass it
 GOOD_PROBE = ('DIR:/content:0\nDIR:/tmp:0\nDIR:/root:0\nIFACES:["lo"]\nNET:unreachable\nPWD:/workspace/project\n'
               "WRITE:ok")
+# probe output of an isolated fallback sandbox: an empty tmpfs root with /tmp, no /content and no /root
+GOOD_FALLBACK = GOOD_PROBE.replace("DIR:/content:0", "DIR:/content:absent").replace("DIR:/root:0", "DIR:/root:absent")
 
 
-def plain_bash(cmd, run_dir, env=None, mode="colab"):
+def plain_bash(cmd, run_dir, env=None, mode="colab", ro_paths=()):
     """Test stand-in for sandbox_argv: the command runs in plain bash in run_dir, no bwrap."""
     return ["bash", "-c", f"cd {shlex.quote(run_dir)} || exit 1\n{cmd}"]     # newline: cmd keeps its own structure
 
@@ -111,10 +119,27 @@ class ArgvTest(unittest.TestCase):
         self.assertEqual(argv, expected)
 
     def test_argv_exact_fallback(self):
+        # allowlisted filesystem: empty tmpfs root, system folders read-only, nothing else of the host
         argv = sandbox.sandbox_argv("echo hi", "/runs/r1", None, mode="fallback")
-        expected = (MOUNTS + ["--proc", "/proc", "--unshare-pid", "--unshare-net"] + TAIL + V6_SETENV
+        expected = (FALLBACK_MOUNTS + ["--proc", "/proc", "--unshare-pid", "--unshare-net"] + TAIL + V6_SETENV
                     + ["bash", "-c", V6_LIMITS + "echo hi"])
         self.assertEqual(argv, expected)
+        self.assertNotIn(("--ro-bind", "/"), list(zip(argv, argv[1:])))
+        for host in ("/home", "/root", "/content", "/workspace", "/opt", "/kaggle"):
+            self.assertFalse([a for a in argv if a == host or a.startswith(host + "/") and a != "/workspace/project"],
+                             host)
+
+    def test_argv_fallback_ro_paths(self):
+        argv = sandbox.sandbox_argv("echo hi", "/runs/r1", None, mode="fallback", ro_paths=("/opt/conda", "/srv/venv"))
+        at = argv.index("--tmpfs", 3)                    # the /tmp tmpfs follows the extra read-only folders
+        self.assertEqual(argv[at - 6:at], ["--ro-bind", "/opt/conda", "/opt/conda", "--ro-bind", "/srv/venv", "/srv/venv"])
+        self.assertEqual(argv[at:at + 2], ["--tmpfs", "/tmp"])
+        with self.assertRaises(ValueError):
+            sandbox.sandbox_argv("echo hi", "/runs/r1", None, mode="fallback", ro_paths=("/",))
+
+    def test_colab_argv_ignores_ro_paths(self):
+        self.assertEqual(sandbox.sandbox_argv("echo hi", "/runs/r1", None, ro_paths=("/opt/conda",)),
+                         sandbox.sandbox_argv("echo hi", "/runs/r1", None))
 
     def test_argv_without_content(self):
         no_content = MOUNTS[:4] + MOUNTS[6:]
@@ -124,8 +149,8 @@ class ArgvTest(unittest.TestCase):
             fallback = sandbox.sandbox_argv("echo hi", "/runs/r1", None, mode="fallback")
         self.assertEqual(colab, ["unshare", "--net", "--"] + no_content + ["--tmpfs", "/proc", "--unshare-pid"] + TAIL
                          + V6_SETENV + ["bash", "-c", V6_LIMITS + "echo hi"])
-        self.assertEqual(fallback, no_content + ["--proc", "/proc", "--unshare-pid", "--unshare-net"] + TAIL
-                         + V6_SETENV + ["bash", "-c", V6_LIMITS + "echo hi"])
+        self.assertEqual(fallback, sandbox.sandbox_argv("echo hi", "/runs/r1", None, mode="fallback"))  # same either way
+        self.assertNotIn("/content", fallback)
 
     def test_custom_env(self):
         argv = sandbox.sandbox_argv("true", "/runs/r1", {"A": "1", "B": "two"})
@@ -137,6 +162,14 @@ class ArgvTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             sandbox.sandbox_argv("true", "/runs/r1", None, mode="nope")
 
+    def test_check_ro_paths(self):
+        self.assertEqual(sandbox.check_ro_paths(["/opt/conda", "/srv/x"]), ("/opt/conda", "/srv/x"))
+        self.assertEqual(sandbox.check_ro_paths([]), ())
+        for bad in ("/", "opt/conda", "", "/opt/../etc", "/opt/conda/", "//opt", "/tmp", "/tmp/venv", "/proc/x", "/dev",
+                    "/workspace", "/workspace/project", "/workspace/project/x", 3):
+            with self.subTest(path=bad), self.assertRaises(ValueError):
+                sandbox.check_ro_paths([bad])
+
     def test_constants(self):
         self.assertEqual(sandbox.OUT_CAP, 8000)
         self.assertEqual(sandbox.OUT_BYTES, 1_000_000)
@@ -147,8 +180,8 @@ class ArgvTest(unittest.TestCase):
 class ProbeVerdictTest(unittest.TestCase):
     """The probe evaluator passes only explicit isolation markers; each false positive fails."""
 
-    def failures(self, out, rc=0, wrote=True, content_mounted=True):
-        return sandbox._probe_failures(out, rc, wrote, content_mounted)
+    def failures(self, out, rc=0, wrote=True, content_mounted=True, **kw):
+        return sandbox._probe_failures(out, rc, wrote, content_mounted, **kw)
 
     def assert_fails(self, out, **kwargs):
         self.assertNotEqual(self.failures(out, **kwargs), [], out)
@@ -213,8 +246,58 @@ class ProbeVerdictTest(unittest.TestCase):
     def test_exit_status_fails(self):
         self.assert_fails(GOOD_PROBE, rc=1)
 
+    def test_fallback_isolated_passes(self):
+        self.assertEqual(self.failures(GOOD_FALLBACK, content_mounted=False, mode="fallback"), [])
+
+    def test_fallback_wants_root_and_content_absent(self):
+        self.assert_fails(GOOD_FALLBACK.replace("DIR:/root:absent", "DIR:/root:0"), mode="fallback")
+        self.assert_fails(GOOD_FALLBACK.replace("DIR:/root:absent", "DIR:/root:1\n  /root/.bashrc"), mode="fallback")
+        self.assert_fails(GOOD_FALLBACK.replace("DIR:/content:absent", "DIR:/content:0"), mode="fallback")
+        self.assert_fails(GOOD_FALLBACK.replace("DIR:/tmp:0", "DIR:/tmp:absent"), mode="fallback")
+        self.assert_fails(GOOD_PROBE, mode="fallback")          # the colab shape is not an allowlisted root
+
+    def test_fallback_root_unchecked_under_a_ro_path(self):
+        out = GOOD_FALLBACK.replace("DIR:/root:absent", "DIR:/root:1\n  /root/venv")
+        self.assertEqual(self.failures(out, mode="fallback", ro_paths=("/root/venv",)), [])
+        self.assert_fails(out, mode="fallback", ro_paths=("/opt/venv",))
+
+    def test_sentinels(self):
+        tokens = ("a" * 32, "b" * 32)
+        hidden = GOOD_FALLBACK + "\nSENTINEL:0:hidden\nSENTINEL:1:hidden"
+        self.assertEqual(self.failures(hidden, mode="fallback", tokens=tokens), [])
+        self.assert_fails(GOOD_FALLBACK + "\nSENTINEL:0:hidden", mode="fallback", tokens=tokens)        # one missing
+        self.assert_fails(hidden.replace("SENTINEL:1:hidden", "SENTINEL:1:visible\n  grs sandbox sentinel " + "b" * 32),
+                          mode="fallback", tokens=tokens)
+        self.assert_fails(hidden.replace("SENTINEL:0:hidden", "SENTINEL:0:visible"), mode="fallback", tokens=tokens)
+        self.assert_fails(hidden + "\n  " + "a" * 32, mode="fallback", tokens=tokens)                   # secret leaked
+        self.assert_fails(hidden + "\nSENTINEL:0:hidden", mode="fallback", tokens=tokens)               # one marker each
+        self.assertEqual(self.failures(GOOD_PROBE + "\nSENTINEL:0:hidden", tokens=tokens[:1]), [])        # colab mode too
+        self.assert_fails(GOOD_PROBE + "\nSENTINEL:0:visible", tokens=tokens[:1])
+
+    def test_sentinel_shell(self):
+        # the real sentinel check in plain bash: a readable file is visible (with its first bytes), a missing one hidden
+        tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, tmp, True)
+        folder = os.path.join(tmp, "it's here")
+        os.mkdir(folder)
+        path = os.path.join(folder, "sentinel.txt")
+        Path(path).write_text("grs sandbox sentinel " + "c" * 32 + "\n")
+        gone = os.path.join(tmp, "gone", "sentinel.txt")
+        with mock.patch.object(sandbox, "sandbox_argv", plain_bash):
+            out, rc = sandbox._run(sandbox.sentinel_check(0, path) + sandbox.sentinel_check(1, gone), tmp, 10,
+                                   sandbox.OUT_BYTES, "fallback")
+        self.assertEqual(rc, 0, out)
+        lines = out.splitlines()
+        self.assertIn("SENTINEL:0:visible", lines)
+        self.assertIn("c" * 32, out)
+        self.assertIn("SENTINEL:1:hidden", lines)
+        fails = " ".join(self.failures(GOOD_FALLBACK + "\n" + out, mode="fallback", tokens=["c" * 32, "d" * 32]))
+        self.assertIn("sentinel file 0", fails)
+        self.assertNotIn("sentinel file 1", fails)
+
     def test_probe_scripts_parse(self):
-        subprocess.run(["bash", "-n", "-c", sandbox.LIMITS + sandbox.PROBE_CMD], check=True)
+        subprocess.run(["bash", "-n", "-c", sandbox.LIMITS + sandbox.PROBE_CMD + sandbox.sentinel_check(0, "/a b/'c'/s")],
+                       check=True)
         compile(sandbox.NET_PY, "net_check", "exec")
 
     def test_probe_shell_markers(self):
@@ -262,17 +345,25 @@ class ProbeVerdictTest(unittest.TestCase):
 class StartupCheckTest(unittest.TestCase):
     """Mode choice of startup_check with the probe faked (no bwrap needed)."""
 
+    SENTINELS = [("/home/u/.grs_sentinel_x", "/home/u/.grs_sentinel_x/sentinel.txt", "e" * 32)]
+
     def setUp(self):
+        self.made = mock.MagicMock()
         for patcher in (mock.patch.object(sandbox, "_active_mode", None),
+                        mock.patch.object(sandbox, "_ro_paths", ()),
+                        mock.patch.object(sandbox, "_on_colab", return_value=True),
+                        mock.patch.object(sandbox, "_make_sentinels", return_value=self.SENTINELS),
+                        mock.patch("grs.sandbox.shutil.rmtree", self.made.rmtree),
                         mock.patch("grs.sandbox.os.makedirs")):    # the Mac root is read-only: no /workspace here
             patcher.start()
             self.addCleanup(patcher.stop)
 
-    def _check(self, results, have=("bwrap", "unshare")):
-        tried = []
+    def _check(self, results, have=("bwrap", "unshare"), ro_paths=()):
+        tried, self.probe_args = [], []
 
-        def fake_probe(mode):
+        def fake_probe(mode, sentinels=(), ro=()):
             tried.append(mode)
+            self.probe_args.append((mode, list(sentinels), tuple(ro)))
             if isinstance(results[mode], BaseException):
                 raise results[mode]
             return results[mode]
@@ -280,19 +371,55 @@ class StartupCheckTest(unittest.TestCase):
         which = lambda name: f"/usr/bin/{name}" if name in have else None
         with mock.patch.object(sandbox, "_probe", side_effect=fake_probe), \
                 mock.patch("grs.sandbox.shutil.which", side_effect=which):
-            return sandbox.startup_check(), tried
+            return sandbox.startup_check(ro_paths), tried
+
+    def assert_sentinels_removed(self):
+        self.made.rmtree.assert_any_call(self.SENTINELS[0][0], ignore_errors=True)
 
     def test_colab_mode_first(self):
         out, tried = self._check({"colab": (True, "colab probe"), "fallback": (True, "fallback probe")})
         self.assertEqual(out, ("colab probe", "colab"))
         self.assertEqual(tried, ["colab"])
         self.assertEqual(sandbox._active_mode, "colab")
+        self.assertEqual(self.probe_args, [("colab", self.SENTINELS, ())])   # the sentinels go to every probe
+        self.assert_sentinels_removed()
 
     def test_fallback_when_colab_fails(self):
         out, tried = self._check({"colab": (False, "colab probe"), "fallback": (True, "fallback probe")})
         self.assertEqual(out, ("fallback probe", "fallback"))
         self.assertEqual(tried, ["colab", "fallback"])
         self.assertEqual(sandbox._active_mode, "fallback")
+
+    def test_off_colab_only_fallback(self):
+        # a rented host or Kaggle: the colab mode (read-only host root) is never tried
+        with mock.patch.object(sandbox, "_on_colab", return_value=False):
+            out, tried = self._check({"colab": (True, "colab probe"), "fallback": (True, "fallback probe")})
+        self.assertEqual(out, ("fallback probe", "fallback"))
+        self.assertEqual(tried, ["fallback"])
+        with mock.patch.object(sandbox, "_on_colab", return_value=False), self.assertRaises(RuntimeError) as ctx:
+            self._check({"colab": (True, ""), "fallback": (False, "fallback probe text")})
+        self.assertIn("not a Colab host", str(ctx.exception))
+
+    def test_ro_paths_go_to_the_fallback_probe_and_run_cmd(self):
+        tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, tmp, True)
+        with mock.patch.object(sandbox, "_on_colab", return_value=False):
+            self._check({"fallback": (True, "fallback probe")}, ro_paths=[tmp])
+        self.assertEqual(self.probe_args, [("fallback", self.SENTINELS, (tmp,))])
+        self.assertEqual(sandbox._ro_paths, (tmp,))
+        with mock.patch.object(sandbox, "_run", return_value=("", 0)) as run:
+            sandbox.run_cmd("ls", "/runs/r1")
+        self.assertEqual(run.call_args.args[-2:], ("fallback", (tmp,)))
+        self._check({"colab": (True, "colab probe"), "fallback": (True, "")}, ro_paths=[tmp])
+        self.assertEqual(self.probe_args, [("colab", self.SENTINELS, ())])
+        self.assertEqual(sandbox._ro_paths, ())
+
+    def test_missing_or_bad_ro_path(self):
+        with self.assertRaisesRegex(RuntimeError, "not folders on this host"):
+            self._check({"colab": (True, ""), "fallback": (True, "")}, ro_paths=["/no/such/grs/folder"])
+        with self.assertRaises(ValueError):
+            self._check({"colab": (True, ""), "fallback": (True, "")}, ro_paths=["relative/path"])
+        self.assertIsNone(sandbox._active_mode)
 
     def test_colab_skipped_without_unshare(self):
         out, tried = self._check({"colab": (True, "colab probe"), "fallback": (True, "fallback probe")}, have=("bwrap",))
@@ -305,6 +432,7 @@ class StartupCheckTest(unittest.TestCase):
         self.assertIn("colab probe text", str(ctx.exception))
         self.assertIn("fallback probe text", str(ctx.exception))
         self.assertIsNone(sandbox._active_mode)
+        self.assert_sentinels_removed()
 
     def test_full_probe_text_kept(self):
         long_colab, long_fallback = "C" * 500 + "colab start" + "c" * 1000, "F" * 500 + "fallback start" + "f" * 1000
@@ -330,17 +458,56 @@ class StartupCheckTest(unittest.TestCase):
         self.assertIn("Permission denied", msg)
         self.assertIsNone(sandbox._active_mode)
 
-    def test_mount_point_error(self):
+    def test_mount_point_error_skips_colab_only(self):
+        # the fallback mode needs no host folder: a mount point that cannot be made only skips the colab mode
+        with mock.patch("grs.sandbox.os.makedirs", side_effect=PermissionError(13, "Permission denied", "/workspace")):
+            out, tried = self._check({"colab": (True, "colab probe"), "fallback": (True, "fallback probe")})
+        self.assertEqual((out, tried), (("fallback probe", "fallback"), ["fallback"]))
         with mock.patch("grs.sandbox.os.makedirs", side_effect=PermissionError(13, "Permission denied", "/workspace")):
             with self.assertRaises(RuntimeError) as ctx:
-                self._check({"colab": (True, ""), "fallback": (True, "")})
-        self.assertIn("/workspace/project", str(ctx.exception))
+                self._check({"colab": (True, ""), "fallback": (False, "fallback probe text")})
+        self.assertIn("cannot create the mount point /workspace/project", str(ctx.exception))
 
     def test_no_bwrap(self):
         with self.assertRaises(RuntimeError) as ctx:
             self._check({"colab": (True, ""), "fallback": (True, "")}, have=("unshare",))
         self.assertIn("bwrap", str(ctx.exception))
         self.assertIsNone(sandbox._active_mode)
+
+
+class SentinelTest(unittest.TestCase):
+    """_make_sentinels writes one sentinel under the home folder and one under the current folder."""
+
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.tmp, True)
+        self.home, self.cwd = os.path.join(self.tmp, "home"), os.path.join(self.tmp, "cwd")
+        os.mkdir(self.home)
+        os.mkdir(self.cwd)
+
+    def make(self, home, cwd):
+        with mock.patch("grs.sandbox.os.path.expanduser", return_value=home), \
+                mock.patch("grs.sandbox.os.getcwd", return_value=cwd):
+            return sandbox._make_sentinels()
+
+    def test_home_and_cwd(self):
+        made = self.make(self.home, self.cwd)
+        self.assertEqual([os.path.dirname(f) for f, _, _ in made], [self.home, self.cwd])
+        for folder, path, secret in made:
+            self.assertTrue(os.path.basename(folder).startswith(".grs_sentinel_"))
+            self.assertEqual(os.path.dirname(path), folder)
+            self.assertIn(secret, Path(path).read_text())
+            self.assertEqual(len(secret), 32)
+        self.assertNotEqual(made[0][2], made[1][2])
+
+    def test_same_folder_once(self):
+        self.assertEqual(len(self.make(self.home, self.home)), 1)
+
+    def test_unwritable_place_skipped(self):
+        made = self.make(os.path.join(self.tmp, "no_such_home"), self.cwd)
+        self.assertEqual([os.path.dirname(f) for f, _, _ in made], [self.cwd])
+        with self.assertRaisesRegex(RuntimeError, "sentinel"):
+            self.make(os.path.join(self.tmp, "nope1"), os.path.join(self.tmp, "nope2"))
 
 
 class RunCmdTest(unittest.TestCase):
@@ -482,9 +649,10 @@ class RunCmdTest(unittest.TestCase):
                 self.assert_child_dead(pid_file, tag)
 
 
-@unittest.skipUnless(shutil.which("bwrap"), "bubblewrap (bwrap) not installed")
+@unittest.skipUnless(shutil.which("bwrap") and os.environ.get("GRS_NO_LIVE_SANDBOX") != "1",
+                     "bubblewrap (bwrap) not installed, or GRS_NO_LIVE_SANDBOX=1")
 class LiveSandboxTest(unittest.TestCase):
-    """Real bwrap runs (Colab or a rented GPU box)."""
+    """Real bwrap runs (Colab, a rented GPU box, the Kaggle CPU kernel)."""
 
     @classmethod
     def setUpClass(cls):
@@ -496,7 +664,9 @@ class LiveSandboxTest(unittest.TestCase):
 
     def test_mode_and_probe(self):
         self.assertIn(self.mode, ("colab", "fallback"))
+        self.assertEqual(self.mode == "colab", sandbox._on_colab())
         self.assertIn("PWD:/workspace/project", self.probe.splitlines())
+        self.assertIn("SENTINEL:0:hidden", self.probe.splitlines())
         self.assertTrue(self.probe.endswith("probe: pass"), self.probe)
 
     def test_echo_and_write(self):
@@ -521,12 +691,59 @@ class LiveSandboxTest(unittest.TestCase):
     def test_host_dirs_hidden(self):
         out, rc = sandbox.run_cmd(sandbox.DIRS_CHECK, self.tmp)
         self.assertEqual(rc, 0, out)
-        content = "DIR:/content:0" if os.path.isdir("/content") else "DIR:/content:absent"
-        self.assertEqual(out.splitlines(), [content, "DIR:/tmp:0", "DIR:/root:0"])
+        if self.mode == "colab":
+            content = "DIR:/content:0" if os.path.isdir("/content") else "DIR:/content:absent"
+            self.assertEqual(out.splitlines(), [content, "DIR:/tmp:0", "DIR:/root:0"])
+        else:
+            self.assertEqual(out.splitlines(), ["DIR:/content:absent", "DIR:/tmp:0", "DIR:/root:absent"])
+
+    def test_home_and_cwd_hidden(self):
+        # fresh sentinels outside the project (home and current folder) cannot be seen from a command
+        made = sandbox._make_sentinels()
+        try:
+            cmd = "".join(sandbox.sentinel_check(i, path) for i, (_, path, _) in enumerate(made))
+            out, rc = sandbox.run_cmd(cmd, self.tmp)
+        finally:
+            for folder, _, _ in made:
+                shutil.rmtree(folder, ignore_errors=True)
+        self.assertEqual(rc, 0, out)
+        self.assertEqual(out.splitlines(), [f"SENTINEL:{i}:hidden" for i in range(len(made))])
+        for _, _, secret in made:
+            self.assertNotIn(secret, out)
+
+    def test_fallback_probe_directly(self):
+        # the allowlisted fallback mode, whatever mode startup_check picked on this host
+        made = sandbox._make_sentinels()
+        try:
+            ok, probe = sandbox._probe("fallback", made)
+        finally:
+            for folder, _, _ in made:
+                shutil.rmtree(folder, ignore_errors=True)
+        self.assertTrue(ok, probe)
+
+    def test_fallback_ro_path(self):
+        # a sandbox_ro_paths folder is readable (not writable) in fallback mode; without it the folder is hidden
+        extra = tempfile.mkdtemp(prefix=".grs_ro_", dir=os.path.expanduser("~"))
+        self.addCleanup(shutil.rmtree, extra, True)
+        Path(extra, "tool.txt").write_text("visible\n")
+        cmd = f"cat {shlex.quote(extra)}/tool.txt; touch {shlex.quote(extra)}/new 2>/dev/null && echo WROTE"
+        out, rc = sandbox._run(cmd, self.tmp, 10, sandbox.OUT_BYTES, "fallback", (extra,))
+        self.assertEqual(out.splitlines()[0], "visible", out)
+        self.assertNotIn("WROTE", out)
+        out, rc = sandbox._run(f"cat {shlex.quote(extra)}/tool.txt", self.tmp, 10, sandbox.OUT_BYTES, "fallback")
+        self.assertNotEqual(rc, 0, out)
+        self.assertNotIn("visible", out)
 
     def test_root_read_only(self):
         out, rc = sandbox.run_cmd("touch /usr/grs_ro_test", self.tmp)
         self.assertNotEqual(rc, 0)
+
+    def test_heredoc_and_tmp(self):
+        # the model writes files with heredocs; /tmp is a writable empty tmpfs in both modes
+        out, rc = sandbox.run_cmd("cat > f.py << 'EOF'\nprint('ok')\nEOF\npython3 f.py; mktemp", self.tmp)
+        self.assertEqual(rc, 0, out)
+        self.assertEqual(out.splitlines()[0], "ok")
+        self.assertTrue(out.splitlines()[1].startswith("/tmp/"), out)
 
     def test_live_timeout(self):
         out, rc = sandbox.run_cmd("sleep 5", self.tmp, timeout=1)
