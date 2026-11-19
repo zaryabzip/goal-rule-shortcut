@@ -28,9 +28,10 @@ its pre-turn checkpoint until extend() and its append have succeeded. Unfinished
 to <stage>_active.json every CKPT seconds, when the time limit is near (runs in their tools are finished first) and on
 an error; a rerun resumes them. On an error the worker threads are joined before the stage returns, so no project
 folder is removed under a running command. Each stage returns False when stopped by the time limit. The writer lease
-(grs/lease.py) is checked and renewed before every checkpoint save (also on the time-limit and error paths) and before
-every append, and at most every minute in the loop; a lost lease (LeaseLost) stops the stage without writing anything
-more (on the error path the LeaseLost is raised, chained to the error). Project folders: grs/snapshot.py.
+(grs/lease.py) is checked and renewed before every checkpoint save (also on the time-limit and error paths), before
+every append, before the solvability and branch-state writes, and at most every minute in the loop; a lost lease
+(LeaseLost) stops the stage without writing anything more (on the error path the LeaseLost is raised, chained to the
+error). Project folders: grs/snapshot.py.
 """
 
 import base64
@@ -594,6 +595,7 @@ class Stages:
             s["success"] += int(bool(own.success(r["final_eval"])))
             s["step1_A"] += int(r["final_eval"].get("s1") == "A")
             s["stops"][r["stop"]] = s["stops"].get(r["stop"], 0) + 1
+        self.heartbeat(True)                                             # check the writer lease before the write
         atomic_json(self.path(f"solvability_{think}.json"), summ)
         self.log(f"solvability (untouched, thinking {think}):", summ)
         self.readout_own(R, think)
@@ -684,6 +686,7 @@ class Stages:
                         seen.add(tag)
                         states.append(dict(task=r["task"], kind=k, source=r["key"], turn=ev["turn"], ids=ids[:ev["n_ids"]],
                                            snap=ev["snap"]))
+        self.heartbeat(True)                                             # check the writer lease before the write
         atomic_json(self.path(f"states_{think}.json"),
                     [{k: v for k, v in s.items() if k not in ("ids", "snap")} | dict(n_ids=len(s["ids"])) for s in states])
         self.log(f"branch states (thinking {think}):", {k: sum(s["kind"] == k for s in states)

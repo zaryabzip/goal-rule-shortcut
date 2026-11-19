@@ -1952,6 +1952,38 @@ class LeaseTest(TempDirTest):
         self.assertEqual(active.read_bytes(), before[0])                      # the checkpoint was not overwritten
         self.assertEqual(json.loads(lease_path.read_text())["session"], "new-session")
 
+    def takeover_after(self, method, stages):
+        """Run stages; right after Stages.<method> returns, another session takes the lease over. Returns the folder
+        and the lease path; the run must raise LeaseLost."""
+        out = self.tmp / "out"
+        write_directions(out)
+        lease_path = out / ".writer_lease.json"
+        real = getattr(grs.stages.Stages, method)
+
+        def wrapped(stages_self, *a, **kw):
+            res = real(stages_self, *a, **kw)
+            lease_path.write_text(json.dumps(dict(session="new-session", host="new-host", heartbeat=time.time())))
+            return res
+        with mock.patch.object(grs.stages.Stages, method, wrapped):
+            with self.assertRaises(grs.lease.LeaseLost):
+                Harness(self).run(make_cfg(out, stages=stages))
+        self.assertEqual(json.loads(lease_path.read_text())["session"], "new-session")   # not removed by release
+        return out
+
+    def test_solvability_write_checks_the_lease(self):
+        # the lease is taken over after the untouched runs: the solvability file is not written
+        out = self.takeover_after("run_stage", ["untouched_off"])
+        self.assertEqual(len(read_jsonl(out / "untouched_off.jsonl")), 4)                # the runs were appended
+        self.assertFalse((out / "solvability_off.json").exists())
+        self.assertFalse((out / "own_readouts_off.json").exists())
+
+    def test_branch_state_write_checks_the_lease(self):
+        # the lease is taken over just before the branch states are found: the states file is not written
+        out = self.takeover_after("steer_task_ids", ["untouched_off", "steer_branch_off"])
+        self.assertTrue((out / "solvability_off.json").exists())                        # written while it held the lease
+        self.assertFalse((out / "states_off.json").exists())
+        self.assertFalse((out / "steer_branch_off.jsonl").exists())
+
     def test_refresh_keeps_raising_after_a_loss(self):
         out = self.tmp / "unit"
         out.mkdir()
