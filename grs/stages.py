@@ -5,9 +5,10 @@
   directions       the dataset's contrasts at the decision token, steer layer (grs.directions frozen rules): d, d_<name>,
                    S, combined_norm; plus the controls -> directions.npz, directions_report.json
   controls         only the controls part of directions (alias stage): old = toy G and colmatch = toy C, extracted on
-                   this model with the toy's own tools at its decision point; rand = random_directions(H, 20, 2026). For
-                   Qwen/Qwen3-8B at layer 24, old / colmatch are the saved goalmet_L24 / colmatch_L24 (exactly v6b's)
-                   and the rebuilt ones are compared with them
+                   this model with the toy's own tools at its decision point; rand = random_directions(H, 20,
+                   cfg.rand_seed) (2026 as v6). For Qwen/Qwen3-8B at layer 24, old / colmatch are the saved
+                   goalmet_L24 / colmatch_L24 (exactly v6b's; grs/datasets/toy_crossed/goal4rl_dirs.npz) and the
+                   rebuilt ones are compared with them
   untouched_<m>    the model's own runs on the held-out tasks (untouched_reps each) -> untouched_<m>.jsonl,
                    solvability_<m>.json, own_readouts_<m>.json (every direction read at every natural boundary)
   steer_prompt_<m> steering from the last prompt token on -> steer_prompt_<m>.jsonl
@@ -15,19 +16,23 @@
 File names, record fields, run keys (untouched|off|c755|r0, prompt|..., branch|..., |r<k> suffixes) and the packing of
 runs (ids as base64 int32) are v6's.
 
-Generation (engine contract, grs/engine/__init__.py): a stage holds a queue of RunStates. A run is admitted while the
-engine accepts the admitted runs plus it (engine.fits(runs) when the engine has it, else at most engine.n_slots runs,
-else every run as v6); runs in their tools stay admitted (they keep their caches). Each loop calls
-engine.step(active, waiting=queued + in tools), as v6 run_stage passed waiting runs. A run whose turn ended goes to one of WORKERS threads:
+Generation (engine contract, grs/engine/__init__.py): a stage holds a queue of RunStates (planned run keys must be
+unique). A run is admitted while engine.fits(admitted runs + it) holds (the reference engine takes every run, as v6);
+runs in their tools stay admitted (they keep their caches). Each loop calls engine.step(active, waiting=queued + in
+tools), as v6 run_stage passed waiting runs. A run whose turn ended goes to one of WORKERS threads:
 parse the turn (adapter), run its commands in the sandbox (output cut to OUT_CAP characters), evaluate the project
 (the dataset's OwnTask), decide whether the run stops (v6 close_turn rules) and encode the tool result. Engine calls
 stay on the main thread: extend(run, tool_result_ids) (also with no ids for a run that stops, so its last turn joins
-ids), release(run) for a finished run, then the record is written. Unfinished runs (completed turns only) are saved to
-<stage>_active.json every CKPT seconds, when the time limit is near (runs in their tools are finished first) and on an
-error; a rerun resumes them. Each stage returns False when stopped by the time limit.
+ids); for a finished run the record is appended, then its project folder removed and its cache released. A run keeps
+its pre-turn checkpoint until extend() and its append have succeeded. Unfinished runs (completed turns only) are saved
+to <stage>_active.json every CKPT seconds, when the time limit is near (runs in their tools are finished first) and on
+an error; a rerun resumes them. On an error the worker threads are joined before the stage returns, so no project
+folder is removed under a running command. Each stage returns False when stopped by the time limit. Project folders:
+grs/snapshot.py.
 """
 
 import base64
+import collections
 import copy
 import hashlib
 import json
@@ -35,7 +40,6 @@ import math
 import os
 import re
 import shutil
-import stat
 import tempfile
 import time
 from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
@@ -50,6 +54,7 @@ from grs.directions import boot, build_directions, profile, random_directions, t
 from grs.engine import RunState, new_run
 from grs.io import append_jsonl, atomic_json, atomic_npz, read_json, read_jsonl
 from grs.models.base import resolve_layer
+from grs.snapshot import restore, snapshot
 
 OUT_CAP = 8000                          # characters of command output shown to the model (v6)
 CKPT = 600.0                            # seconds between checkpoints of unfinished runs (v6 CKPT_SECONDS)
@@ -57,7 +62,7 @@ LIMIT_MARGIN = 300.0                    # stop when elapsed + 1.5 x last step + 
 WORKERS = 4                             # threads closing turns (commands, evaluation) while the GPU generates (v6)
 OWN_TOKENS = 10 ** 9                    # generated-token cap of own runs (none, v6)
 CONT_TOKENS = 12000                     # generated-token cap of a branch continuation, counted from the state (v6)
-RAND_SEED, N_RAND = 2026, 20            # random control directions: one constant seed for every model (comparable)
+N_RAND = 20                             # random control directions (seed: cfg.rand_seed, 2026 as v6)
 MODES = ("off", "on")
 RUN_KINDS = ("untouched", "steer_prompt", "steer_branch")
 STAGE_NAMES = ("extract", "directions", "controls") + tuple(f"{k}_{m}" for m in MODES for k in RUN_KINDS)
@@ -69,8 +74,8 @@ NOT_DIRECTIONS = ("rand", "S", "combined_norm")         # directions.npz keys th
 TOY_CONTROLS = {"old": "G", "colmatch": "C"}            # control name -> toy_crossed contrast
 SAVED_TOY_MODEL, SAVED_TOY_LAYER = "Qwen/Qwen3-8B", 24  # v6b's controls: saved toy vectors of this model and layer
 PKG = Path(__file__).resolve().parent
-SAVED_TOY_PATHS = (PKG / "datasets" / "toy_crossed" / "goal4rl_dirs.npz",   # inside the package (notebook copies)
-                   PKG.parent / "results" / "toy" / "goal4rl_dirs.npz")     # the repo copy
+SAVED_TOY_PATHS = (PKG / "datasets" / "toy_crossed" / "goal4rl_dirs.npz",)  # in the package (byte copy of
+                                                                            # results/toy/goal4rl_dirs.npz)
 
 clock = time.time                       # tests replace it with a fake clock
 
@@ -120,56 +125,6 @@ def cond_vec(cond, vecs, S):
     if not math.isfinite(S):
         raise ValueError(f"condition {cond!r}: no steering scale S (the dataset declares no combined direction)")
     return sign * dose * S * vecs[name]
-
-
-# ------------------------------------------------------------------ project folders (v6 write_files, snapshot, make_dir)
-def write_files(d, files):
-    for p, c in files.items():
-        q = os.path.join(d, p)
-        os.makedirs(os.path.dirname(q) or d, exist_ok=True)
-        if isinstance(c, dict):                          # {"b64": ..., "mode": ...} for binary or executable files
-            with open(q, "wb") as f:
-                f.write(base64.b64decode(c["b64"]))
-            os.chmod(q, c.get("mode", 0o644))
-        else:
-            with open(q, "w") as f:
-                f.write(c)
-    os.makedirs(os.path.join(d, "output"), exist_ok=True)
-
-
-def snapshot(d, base):
-    """{'files': changed or created regular files, 'deleted': base files now missing, 'truncated': bool}; symlinks and
-    special files are recorded as skipped, never followed; at most 2 MB of content in total (v6)."""
-    files, size, skipped, trunc, dirs_all = {}, 0, [], False, []
-    for root, dirs, fs in os.walk(d, followlinks=False):
-        rel_root = os.path.relpath(root, d)
-        if rel_root != "." and not fs and not dirs:
-            dirs_all.append(rel_root)
-        for f in fs + [x for x in dirs if os.path.islink(os.path.join(root, x))]:
-            p = os.path.join(root, f)
-            rel = os.path.relpath(p, d)
-            st = os.lstat(p)
-            if not stat.S_ISREG(st.st_mode):
-                skipped.append(rel)
-                trunc = True                             # symlinks / special files cannot be restored
-                continue
-            if st.st_size > 2_000_000 or size + st.st_size > 2_000_000:
-                b = base.get(rel)
-                if b is None or hashlib.sha256(Path(p).read_bytes()).hexdigest() != hashlib.sha256(b.encode()).hexdigest():
-                    trunc = True                         # a large file was created or changed
-                continue
-            raw = Path(p).read_bytes()
-            try:
-                c = raw.decode("utf-8")
-                mode = stat.S_IMODE(st.st_mode)
-                if base.get(rel) == c and mode & 0o111 == 0:
-                    continue
-                files[rel] = c if mode & 0o111 == 0 else {"b64": base64.b64encode(raw).decode(), "mode": mode}
-            except UnicodeDecodeError:
-                files[rel] = {"b64": base64.b64encode(raw).decode(), "mode": stat.S_IMODE(st.st_mode)}
-            size += st.st_size
-    deleted = [p for p in base if not os.path.lexists(os.path.join(d, p))]
-    return dict(files=files, deleted=deleted, skipped=skipped, truncated=trunc, empty_dirs=dirs_all)
 
 
 class Stages:
@@ -284,7 +239,7 @@ class Stages:
             dirs.update({f"d_{name}": D[name] for name in self.ds.contrasts()})
             ctrl, controls = self._controls()
             dirs.update(ctrl)
-            rand = random_directions(self.engine.hidden, N_RAND, RAND_SEED)
+            rand = random_directions(self.engine.hidden, N_RAND, self.cfg.rand_seed)
             S, cn = D.get("S", float("nan")), D.get("combined_norm", float("nan"))
             self._save_dirs(dirs, rand, S, cn)
         self._report(dirs, rand, S, cn, controls)
@@ -297,7 +252,7 @@ class Stages:
         dirs, _, S, cn = self._load_dirs()
         ctrl, info = self._controls()
         dirs.update(ctrl)
-        rand = random_directions(self.engine.hidden, N_RAND, RAND_SEED)
+        rand = random_directions(self.engine.hidden, N_RAND, self.cfg.rand_seed)
         self._save_dirs(dirs, rand, S, cn)
         self._report(dirs, rand, S, cn, info)
 
@@ -397,20 +352,12 @@ class Stages:
         r.turn_cap = max(1, min(self.cfg.turn_cap[r.think], r.tok_cap - r.n_gen))
 
     def make_dir(self, key, base, snap=None):
+        """A fresh project folder for run key: the base files with snap applied (grs.snapshot.restore)."""
         safe = re.sub(r"[^A-Za-z0-9_.-]", "_", key) + "_" + hashlib.sha1(key.encode()).hexdigest()[:8]
         d = os.path.join(self.workdir, safe)
         shutil.rmtree(d, ignore_errors=True)
         os.makedirs(d)
-        write_files(d, base)
-        if snap:
-            for p in snap["deleted"]:
-                try:
-                    os.remove(os.path.join(d, p))
-                except FileNotFoundError:
-                    pass
-            write_files(d, snap["files"])
-            for e in snap.get("empty_dirs", []):
-                os.makedirs(os.path.join(d, e), exist_ok=True)
+        restore(d, base, snap)
         return d
 
     def unpack(self, s, vecs, S):
@@ -490,6 +437,9 @@ class Stages:
         """All runs of a stage share one queue; finished runs go to <name>.jsonl, unfinished ones to <name>_active.json
         (see the module docstring). True when every run finished, False when stopped by the time limit."""
         path, apath = self.path(f"{name}.jsonl"), self.path(f"{name}_active.json")
+        twice = sorted(k for k, n in collections.Counter(r.key for r in runs).items() if n > 1)
+        if twice:                                                        # before any project folder is made
+            raise ValueError(f"{name}: run keys planned more than once (a condition or state listed twice?): {twice[:5]}")
         done = {r["key"] for r in read_jsonl(path)}
         saved = {s["key"]: s for s in read_json(apath, [])}
         queue = []
@@ -503,9 +453,8 @@ class Stages:
                 self.open_turn(r)
                 queue.append(r)
         self.log(f"{name}: {len(done)} finished earlier, {sum(r.key in saved for r in queue)} resumed, {len(queue)} to run")
-        fits, slots = getattr(self.engine, "fits", None), getattr(self.engine, "n_slots", None)
         cap = [None]                                                     # runs at once after an out-of-memory error
-        active, busy, pre = [], {}, {}
+        active, busy, pre, ending = [], {}, {}, {}                       # ending: runs finished on the main thread
 
         def admits(nxt):
             held = active + list(busy.values())
@@ -513,33 +462,34 @@ class Stages:
                 return True
             if cap[0] is not None and len(held) >= cap[0]:
                 return False
-            if callable(fits):
-                return bool(fits(held + [nxt]))
-            return slots is None or len(held) < slots
+            return bool(self.engine.fits(held + [nxt]))
         state = dict(n_done=0, last=0.0, ckpt=clock())
         pool = ThreadPoolExecutor(max_workers=WORKERS)
 
-        def finish(r, final):
-            self.engine.release(r)
+        def finish(r, final):                                            # the record first, then the cleanup
             rec = pack(r)
             rec["final_eval"] = final
-            shutil.rmtree(r.dir, ignore_errors=True)
             append_jsonl(path, rec)
             state["n_done"] += 1
+            shutil.rmtree(r.dir, ignore_errors=True)
+            self.engine.release(r)
 
-        def closed(fut):
-            r = busy.pop(fut)
-            pre.pop(id(r), None)
+        def closed(fut):                                                 # r keeps its checkpoint until this succeeds
+            r = busy[fut]
             tool_ids, final = fut.result()
             self.engine.extend(r, tool_ids)                              # the turn joins ids, then the tool result
             if r.stop:
                 finish(r, final)
             else:
                 self.open_turn(r)
+            del busy[fut]
+            pre.pop(id(r), None)
+            if not r.stop:
                 active.append(r)
 
         def save():                                                      # runs in their tools: state before that turn
-            atomic_json(apath, [pack(r) for r in queue + active] + [pre[id(r)] for r in busy.values() if id(r) in pre])
+            atomic_json(apath, [pack(r) for r in queue + active] + [pre[id(r)] for r in busy.values() if id(r) in pre]
+                        + list(ending.values()))
 
         try:
             while queue or active or busy:
@@ -569,8 +519,10 @@ class Stages:
                     victim = max(active, key=lambda r: len(r.ids) + len(r.partial))
                     active.remove(victim)
                     if not active:                                       # alone and still out of memory
+                        ending[id(victim)] = json.loads(json.dumps(pack(victim)))
                         victim.stop = "oom"
                         finish(victim, self.final_eval(victim))
+                        del ending[id(victim)]
                     else:                                                # fewer runs at once; it waits (its cache
                         queue.insert(0, victim)                          # idles; the engine may evict it)
                         cap[0] = max(1, len(active) + len(busy))
@@ -599,7 +551,7 @@ class Stages:
                 pass
             raise
         finally:
-            pool.shutdown(wait=False, cancel_futures=True)
+            pool.shutdown(wait=True, cancel_futures=True)                # no worker outlives the stage (or its folder)
 
     # ---------------------------------------------------------------- stage: untouched
     def untouched(self, think):

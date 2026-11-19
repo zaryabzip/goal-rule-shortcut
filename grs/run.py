@@ -4,8 +4,9 @@
 
 The notebook calls run(cfg, code_hash=CODE_HASH). Order of work:
   1. checks that need no model: stage names; the version guard (an out_dir whose meta.json has another config_hash,
-     code_hash or set_hash is refused unless allow_version_change); replay (source_dir): its meta.json must name the
-     same model and set_hash (another code_hash is fine), and its directions and untouched runs are copied in
+     code_hash or set_hash is refused unless allow_version_change); replay (source_dir): the source is checked (same
+     model and set_hash, another code_hash is fine; the untouched runs are exactly the planned keys), then its
+     directions and untouched runs are published into out_dir with source.json (prepare_replay)
   2. the sandbox check (grs.sandbox.startup_check), then the model through the engine named by cfg.engine
   3. config.json (dataclasses.asdict of the config), meta.json (config_hash, code_hash, set_hash, model, revision) and
      versions.json (torch, transformers, GPU of every session)
@@ -16,10 +17,13 @@ A meta.json written by the v6 runner (memo, set_sha) is read as model Qwen/Qwen3
 """
 
 import argparse
+import collections
 import dataclasses
+import hashlib
 import os
 import shutil
 import sys
+import tempfile
 
 from grs import engine as engines
 from grs import sandbox
@@ -66,9 +70,21 @@ def source_identity(meta):
     return meta.get("model"), meta.get("set_hash")
 
 
-def check_source(cfg, set_hash, code, log):
+def sha256_file(path):
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def replay_source(cfg, held, set_hash, code, log):
+    """Check the source run and return its identity (see prepare_replay). Nothing is written."""
     src = cfg.source_dir
-    meta = read_json(os.path.join(src, "meta.json"))
+    if os.path.realpath(src) == os.path.realpath(cfg.out_dir):
+        raise RuntimeError(f"source_dir and out_dir are the same folder ({src})")
+    meta_path = os.path.join(src, "meta.json")
+    meta = read_json(meta_path)
     if meta is None:
         raise RuntimeError(f"source_dir {src} has no meta.json: cannot check it holds the same model and stories")
     model, src_set = source_identity(meta)
@@ -79,26 +95,89 @@ def check_source(cfg, set_hash, code, log):
         raise RuntimeError(f"source_dir {src} was made from other stories: set_hash {src_set} there, {set_hash} here")
     if meta.get("code_hash") != code:
         log(f"replay: source_dir {src} was made by another code version (allowed)")
-
-
-def copy_source(cfg, held, log):
-    """Copy directions and untouched runs from source_dir into out_dir (never overwriting) and check them."""
-    src, out = cfg.source_dir, cfg.out_dir
     modes = sorted({s.rsplit("_", 1)[1] for s in cfg.stages if s.startswith("steer_")})
     need = ["directions.npz"] + [f"untouched_{m}.jsonl" for m in modes]
-    for f in need + ["directions_report.json"] + [f"solvability_{m}.json" for m in modes]:
-        if os.path.exists(os.path.join(src, f)) and not os.path.exists(os.path.join(out, f)):
-            tmp = os.path.join(out, f + ".copy")
-            shutil.copyfile(os.path.join(src, f), tmp)
-            os.replace(tmp, os.path.join(out, f))
+    optional = [f for f in ["directions_report.json"] + [f"solvability_{m}.json" for m in modes]
+                if os.path.exists(os.path.join(src, f))]
     for f in need:
-        if not os.path.exists(os.path.join(out, f)):
+        if not os.path.isfile(os.path.join(src, f)):
             raise RuntimeError(f"source_dir {src} lacks {f}")
+    try:                                                 # every steering condition names a direction it holds
+        vecs, S = stage_mod.load_vectors(src)
+        for c in cfg.prompt_conds + cfg.branch_conds:
+            stage_mod.cond_vec(c, vecs, S)
+    except Exception as e:
+        raise RuntimeError(f"source_dir {src}: directions.npz does not serve this config: {e}") from e
+    reps = cfg.untouched_reps
     for m in modes:
-        n, want = len(read_jsonl(os.path.join(out, f"untouched_{m}.jsonl"))), len(held) * cfg.untouched_reps
-        if n != want:
-            raise RuntimeError(f"untouched_{m}.jsonl from source_dir {src} has {n} runs, expected {want} "
-                               f"({len(held)} held-out tasks x {cfg.untouched_reps})")
+        path = os.path.join(src, f"untouched_{m}.jsonl")
+        with open(path, "rb") as f:
+            data = f.read()
+        if data and not data.endswith(b"\n"):
+            raise RuntimeError(f"{path}: the last line has no newline (an interrupted write): the source is not complete")
+        try:
+            rows = read_jsonl(path, repair=False)        # the source folder is never changed
+        except ValueError as e:
+            raise RuntimeError(f"source_dir {src}: {e}") from e
+        keys = [r.get("key") for r in rows]
+        want = {f"untouched|{m}|{tid}|r{k}" for tid in held for k in range(reps)}
+        twice = sorted(k for k, n in collections.Counter(keys).items() if n > 1)
+        missing, extra = sorted(want - set(keys)), sorted(set(keys) - want, key=str)
+        if twice or missing or extra:
+            raise RuntimeError(f"{path}: not the expected untouched runs ({len(held)} held-out tasks x {reps}): "
+                               f"duplicated {twice[:5]}, missing {missing[:5]}, unexpected {extra[:5]}")
+        lacking = [r["key"] for r in rows if not all(k in r for k in ("task", "ids_b64", "evals", "final_eval"))]
+        if lacking:
+            raise RuntimeError(f"{path}: runs without ids_b64 / evals / final_eval: {lacking[:5]}")
+    return dict(source_dir=src, model=model, set_hash=src_set, config_hash=meta.get("config_hash"),
+                code_hash=meta.get("code_hash"), meta_sha256=sha256_file(meta_path),
+                files={f: sha256_file(os.path.join(src, f)) for f in need + optional})
+
+
+def prepare_replay(cfg, held, set_hash, code, log):
+    """Replay inputs in out_dir: directions.npz and untouched_<m>.jsonl (plus directions_report.json and
+    solvability_<m>.json when the source has them), byte copies of the source's.
+
+    The source is checked first (meta.json: model and set_hash; every file present; the directions serve the conditions;
+    the untouched runs are exactly the planned keys, no duplicates, no missing, none extra, every line complete).
+    Publishing: the files are copied into a temporary folder in out_dir and checked against the source's sha256, moved
+    into place, then source.json (the source's identity: meta hashes and file sha256s) is written; it is the commit
+    point, so copies without it are never used. A later run (retry or resume) re-checks the published copies against
+    source.json and the source against it, and refuses any difference. Files left by an interrupted publish are
+    replaced only when they hold the same bytes as the source; any other file in their place is refused."""
+    src, out = cfg.source_dir, cfg.out_dir
+    ident = replay_source(cfg, held, set_hash, code, log)
+    rec_path = os.path.join(out, "source.json")
+    rec = read_json(rec_path)
+    keys = ("model", "set_hash", "config_hash", "code_hash", "meta_sha256", "files")
+    if rec is not None:
+        diff = [k for k in keys if rec.get(k) != ident[k]]
+        if diff:
+            raise RuntimeError(f"{out} holds a replay copy of another source: source.json differs from {src} in "
+                               f"{diff}. Use a new out_dir")
+        for f, h in rec["files"].items():
+            p = os.path.join(out, f)
+            if not os.path.isfile(p) or sha256_file(p) != h:
+                raise RuntimeError(f"{p} differs from the copy recorded in source.json: use a new out_dir")
+        log(f"replay: the copy of {src} in out_dir matches source.json")
+    else:
+        for f, h in ident["files"].items():
+            p = os.path.join(out, f)
+            if os.path.lexists(p) and (not os.path.isfile(p) or sha256_file(p) != h):
+                raise RuntimeError(f"{p} exists and is not a copy of {src}/{f} (no source.json records it): use a new "
+                                   "out_dir")
+        tmp = tempfile.mkdtemp(prefix=".replay_", dir=out)
+        try:
+            for f, h in ident["files"].items():
+                shutil.copyfile(os.path.join(src, f), os.path.join(tmp, f))
+                if sha256_file(os.path.join(tmp, f)) != h:
+                    raise RuntimeError(f"{src}/{f} changed while it was copied")
+            for f in ident["files"]:
+                os.replace(os.path.join(tmp, f), os.path.join(out, f))
+            atomic_json(rec_path, ident)                 # commit point
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+        log(f"replay: copied {sorted(ident['files'])} from {src} (source.json records them)")
     log(f"replay from {src}: directions and untouched runs are read from it, states are found again under this config; "
         "the steering cohort is new (this engine's random draws differ from the source run's, so its steering runs are "
         "neither continued nor mixed in)")
@@ -137,8 +216,7 @@ def run(cfg, code_hash=None) -> bool:
     replay = bool(cfg.source_dir)
     held = [t.id for t in dataset.tasks() if t.split != "build"]
     if replay:
-        check_source(cfg, meta["set_hash"], code, log)
-        copy_source(cfg, held, log)
+        prepare_replay(cfg, held, meta["set_hash"], code, log)
 
     probe, mode = sandbox.startup_check()
     log("sandbox ok, network cut by mode", mode)
@@ -150,10 +228,13 @@ def run(cfg, code_hash=None) -> bool:
     resolved = getattr(getattr(getattr(eng, "model", None), "config", None), "_commit_hash", None)
     meta.update(revision_resolved=resolved, stages=list(cfg.stages), out_cap=stage_mod.OUT_CAP, ckpt_s=stage_mod.CKPT,
                 source_dir=cfg.source_dir)
+    earlier = list((old or {}).get("earlier") or [])                 # carried forward on every write
     if old is not None and any(old.get(k) != meta[k] for k in GUARDED):
-        meta["earlier"] = (old.get("earlier") or []) + [{k: v for k, v in old.items() if k != "earlier"}]
+        earlier.append({k: v for k, v in old.items() if k != "earlier"})
         log("WARNING: continuing a folder made with other settings (allow_version_change):",
             [k for k in GUARDED if old.get(k) != meta[k]])
+    if earlier:
+        meta["earlier"] = earlier
     atomic_json(os.path.join(out, "meta.json"), meta)
     seen = read_json(os.path.join(out, "versions.json"), []) or []
     now = versions()

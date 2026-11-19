@@ -697,15 +697,27 @@ class ToyCrossedTest(unittest.TestCase):
             self.assertEqual(self.ds.read_positions(tok, text, task_id, cell_name, enc["offset_mapping"]), {"decision": decision})
 
 
+def _saved_toy_summary():
+    import numpy as np
+    z = np.load(REPO_ROOT / "results/toy/goal4rl_dirs.npz")
+    return [sorted(z.files), round(float(z["goalmet_L24"][:4].sum()), 6)]
+
+
+SAVED_TOY_FROM_SITE = _saved_toy_summary()
+
 WHEEL_SMOKE = """
 import json, sys
 sys.path.insert(0, sys.argv[1])
 import grs
 from grs.datasets import load_dataset
 v6, toy = load_dataset("realenv_v6"), load_dataset("toy_crossed")
+import numpy as np
+from pathlib import Path
+z = np.load(Path(grs.__file__).parent / "datasets" / "toy_crossed" / "goal4rl_dirs.npz")
 print(json.dumps(dict(grs_file=grs.__file__, set_hash=v6.set_hash(), toy_hash=toy.set_hash(),
                       v6_cell=v6.cell("c755", "AA").messages, toy_cell=toy.cell("coding_f0_v0", "G_AA").messages,
-                      own_files=sorted(v6.own_task("c755").files))))
+                      own_files=sorted(v6.own_task("c755").files),
+                      saved_toy=[sorted(z.files), round(float(z["goalmet_L24"][:4].sum()), 6)])))
 """
 
 
@@ -744,8 +756,9 @@ class PackageDataTest(unittest.TestCase):
         if importlib.util.find_spec("setuptools") is None or importlib.util.find_spec("wheel") is None:
             self.skipTest("setuptools or wheel is not importable")
         data = sorted(str(f.relative_to(REPO_ROOT)) for f in (REPO_ROOT / "grs/datasets").rglob("*")
-                      if f.name.endswith((".json", ".json.gz")))
-        self.assertEqual(len(data), 4)
+                      if f.name.endswith((".json", ".json.gz", ".npz")))
+        self.assertEqual(len(data), 5)
+        self.assertIn("grs/datasets/toy_crossed/goal4rl_dirs.npz", data)
         with tempfile.TemporaryDirectory() as tmp:
             src, out = Path(tmp) / "src", Path(tmp) / "wheels"
             shutil.copytree(REPO_ROOT / "grs", src / "grs", ignore=shutil.ignore_patterns("__pycache__"))
@@ -766,8 +779,10 @@ class PackageDataTest(unittest.TestCase):
             self.assertEqual(r.returncode, 0, r.stderr[-3000:])
             got = json.loads(r.stdout.strip().splitlines()[-1])
             self.assertTrue(os.path.realpath(got["grs_file"]).startswith(os.path.realpath(site) + os.sep), got["grs_file"])
+            self.assertEqual(got["saved_toy"], SAVED_TOY_FROM_SITE)
         for path in data:
             self.assertIn(path, names)
+        self.assertIn("grs/datasets/toy_crossed/goal4rl_dirs.npz", names)
         self.assertIn("grs/datasets/realenv_v6/own_eval.py", names)
         v6, toy = load_dataset("realenv_v6"), load_dataset("toy_crossed")
         self.assertEqual((got["set_hash"], got["toy_hash"]), (v6.set_hash(), toy.set_hash()))
@@ -775,6 +790,24 @@ class PackageDataTest(unittest.TestCase):
         self.assertEqual(got["v6_cell"], v6.cell("c755", "AA").messages)
         self.assertEqual(got["toy_cell"], toy.cell("coding_f0_v0", "G_AA").messages)
         self.assertEqual(got["own_files"], sorted(v6.own_task("c755").files))
+
+    def test_saved_toy_vectors_are_the_research_copy(self):
+        """The packaged goal4rl_dirs.npz (v6b's old / colmatch for Qwen3-8B, layer 24) is byte-identical to
+        results/toy/goal4rl_dirs.npz, and the stages look for it inside the package."""
+        import grs.stages
+        packaged = REPO_ROOT / "grs/datasets/toy_crossed/goal4rl_dirs.npz"
+        self.assertEqual(packaged.read_bytes(), (REPO_ROOT / "results/toy/goal4rl_dirs.npz").read_bytes())
+        self.assertEqual([Path(p).resolve() for p in grs.stages.SAVED_TOY_PATHS], [packaged.resolve()])
+
+    def test_notebook_package_holds_the_saved_toy_vectors(self):
+        """The notebook embeds grs/ as a tar (grs.notebook_cells.package_tar): the saved toy vectors are in it."""
+        import io
+        import tarfile
+        from grs.notebook_cells import package_tar
+        with tarfile.open(fileobj=io.BytesIO(package_tar()), mode="r") as tar:
+            member = tar.getmember("grs/datasets/toy_crossed/goal4rl_dirs.npz")
+            data = tar.extractfile(member).read()
+        self.assertEqual(data, (REPO_ROOT / "results/toy/goal4rl_dirs.npz").read_bytes())
 
 
 class LoadDatasetTest(unittest.TestCase):

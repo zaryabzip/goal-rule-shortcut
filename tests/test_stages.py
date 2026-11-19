@@ -1,19 +1,23 @@
 """Stages and driver (grs/stages.py, grs/run.py) with a fake engine: scripted turns per run key, no model weights.
 
 The fake engine keeps the engine contract (a run goes to step() only with unread tokens: new, or after extend(); never
-after release(); at most n_slots runs hold a cache) and counts time on a fake clock (one second per step), so a tiny
+after release(); admission by fits(runs), here at most `slots` runs holding a cache) and counts time on a fake clock (one second per step), so a tiny
 run_hours stops a stage after a known number of steps. Commands run in a fake sandbox (touch / ln -s / big output).
 """
 
 import base64
 import contextlib
 import copy
+import errno
 import gzip
+import hashlib
 import io
 import json
 import os
 import shutil
 import tempfile
+import threading
+import time
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -21,8 +25,10 @@ from unittest import mock
 import numpy as np
 
 import grs.engine
+import grs.io
 import grs.sandbox
 import grs.stages
+from grs import snapshot as snap_mod
 from grs import run as grs_run
 from grs.config import RunConfig, config_hash
 from grs.datasets import DATASETS, load_dataset
@@ -121,7 +127,18 @@ def fake_run_cmd(cmd, run_dir, timeout=60, out_bytes=None):
         return "", 0
     if words[:1] == ["big"]:
         return "x" * 9000, 0
+    if words[:1] == ["slow"]:                           # a command still running when the stage fails
+        time.sleep(0.4)
+        try:
+            Path(run_dir, "output", "slow.txt").write_text("done")
+            SLOW_WRITES.append(True)
+        except OSError:
+            SLOW_WRITES.append(False)
+        return "slow done", 0
     return f"ran {cmd}", 0
+
+
+SLOW_WRITES = []
 
 
 class SyncExecutor:
@@ -183,7 +200,7 @@ class FakeEngine:
     MID_CHUNK = 5
 
     def __init__(self, clock, script=default_script, hidden=H, n_layers=36, slots=2, oom_keys=(), midturn=False,
-                 oom_many_keys=()):
+                 oom_many_keys=(), fail_extend=(), fail_step=None):
         self.tok = qwen3_tok()
         self.adapter = get_adapter("Qwen/Qwen3-8B")
         self.adapter.bind(self.tok)
@@ -194,10 +211,13 @@ class FakeEngine:
         self.max_held = 0
         self.n_forward_read = 0
         self.loaded = None
+        self.fail_extend = set(fail_extend)               # (key, turn index): extend() raises once there
+        self.fail_step, self.n_step = fail_step, 0        # fail_step: the step call (1-based) that raises
 
-    @property
-    def n_slots(self):
-        return self.slots
+    def fits(self, runs):
+        """Admission (task 6 interface): at most `slots` runs at once."""
+        assert len({r.key for r in runs}) == len(runs)
+        return len(runs) <= self.slots
 
     def load(self, cfg):
         self.loaded = cfg
@@ -218,6 +238,9 @@ class FakeEngine:
 
     def step(self, runs, waiting=0):
         self.clock.t += 1.0
+        self.n_step += 1
+        if self.n_step == self.fail_step:
+            raise RuntimeError("engine failed (fake)")
         if len(runs) > 1 and any(r.key in self.oom_many_keys for r in runs):
             self.n_oom += 1
             raise OutOfMemoryError("CUDA out of memory (fake, several runs)")
@@ -246,6 +269,9 @@ class FakeEngine:
         return ended
 
     def extend(self, run, token_ids):
+        if (run.key, len(run.turns) - 1) in self.fail_extend:
+            self.fail_extend.discard((run.key, len(run.turns) - 1))
+            raise RuntimeError(f"extend failed (fake): {run.key}")
         run.ids = run.ids + run.partial + [int(t) for t in token_ids]
         run.partial = []
         self.need_extend.discard(run.key)
@@ -254,16 +280,6 @@ class FakeEngine:
         self.released_mid_turn += bool(run.partial)
         self.released.add(run.key)
         self.held.discard(run.key)
-
-
-class FitsEngine(FakeEngine):
-    """The engine interface of task 6 fix round 1: admission by fits(runs) (KV need), no slot count."""
-
-    n_slots = None
-
-    def fits(self, runs):
-        assert len({r.key for r in runs}) == len(runs)
-        return len(runs) <= self.slots
 
 
 # ------------------------------------------------------------------ helpers
@@ -378,11 +394,11 @@ class DriverTest(TempDirTest):
             self.assertEqual(rows[0], rows[1], f)
 
     def test_admission_by_fits(self):
-        # An engine with fits(runs) (KV need) instead of n_slots: runs in their tools count as admitted.
+        # Admission by fits(runs): runs in their tools count as admitted.
         out, ref = self.tmp / "out", self.tmp / "ref"
         write_directions(out)
         write_directions(ref)
-        h = Harness(self, engine_cls=FitsEngine, slots=3)
+        h = Harness(self, slots=3)
         self.assertTrue(h.run(make_cfg(out)))
         self.assertEqual(h.engines[0].max_held, 3)
         self.assertTrue(Harness(self).run(make_cfg(ref)))
@@ -418,7 +434,7 @@ class DriverTest(TempDirTest):
         out, ref = self.tmp / "out", self.tmp / "ref"
         write_directions(out)
         write_directions(ref)
-        h = Harness(self, engine_cls=FitsEngine, slots=3, midturn=True)
+        h = Harness(self, slots=3, midturn=True)
         self.assertTrue(h.run(make_cfg(out)))
         self.assertGreater(h.engines[0].n_mid, 0)
         self.assertTrue(Harness(self).run(make_cfg(ref)))
@@ -445,9 +461,15 @@ class DriverTest(TempDirTest):
             h.run(make_cfg(out, stages=["untouched_off"], run_cmds=21))
         with self.assertRaisesRegex(RuntimeError, "allow_version_change"):
             h.run(make_cfg(out, stages=["untouched_off"]), code_hash="code-2")
+        first = json.loads((out / "meta.json").read_text())
+        self.assertNotIn("earlier", first)
         self.assertTrue(h.run(make_cfg(out, stages=["untouched_off"], run_cmds=21, allow_version_change=True)))
         meta = json.loads((out / "meta.json").read_text())
         self.assertEqual(meta["config_hash"], config_hash(make_cfg(out, stages=["untouched_off"], run_cmds=21)))
+        self.assertEqual(meta["earlier"], [first])
+        # A normal resume with the new settings keeps the history.
+        self.assertTrue(h.run(make_cfg(out, stages=["untouched_off"], run_cmds=21)))
+        self.assertEqual(json.loads((out / "meta.json").read_text())["earlier"], [first])
 
     def test_replay_reads_source(self):
         src, out = self.tmp / "v6b", self.tmp / "v6c"
@@ -748,12 +770,382 @@ class GuardTest(TempDirTest):
         with self.assertRaisesRegex(RuntimeError, "test/model"):
             Harness(self).run(make_cfg(self.tmp / "out2", stages=["steer_prompt_off"], source_dir=str(src) + "/"))
 
+    def replay_out(self):
+        return self.tmp / "out"
+
+    def assert_nothing_published(self):
+        out = self.replay_out()
+        for f in ("source.json", "untouched_off.jsonl", "directions.npz", "solvability_off.json"):
+            self.assertFalse((out / f).exists(), f)
+
+    def rewrite_rows(self, path, rows):
+        Path(path).write_text("".join(json.dumps(r) + "\n" for r in rows))
+
+    def test_replay_refuses_duplicate_keys_with_the_right_count(self):
+        src = self.make_source(None)
+        rows = read_jsonl(src / "untouched_off.jsonl")
+        rows[-1] = copy.deepcopy(rows[0])                       # 4 rows, one key twice, one missing
+        self.rewrite_rows(src / "untouched_off.jsonl", rows)
+        with self.assertRaisesRegex(RuntimeError, "duplicated .*missing"):
+            Harness(self).run(self.replay_cfg(src))
+        self.assert_nothing_published()
+
+    def test_replay_refuses_unexpected_keys(self):
+        src = self.make_source(None)
+        rows = read_jsonl(src / "untouched_off.jsonl")
+        rows[0]["key"] = "untouched|off|t3|r0"
+        self.rewrite_rows(src / "untouched_off.jsonl", rows)
+        with self.assertRaisesRegex(RuntimeError, "unexpected \\['untouched\\|off\\|t3\\|r0'\\]"):
+            Harness(self).run(self.replay_cfg(src))
+        self.assert_nothing_published()
+
+    def test_replay_refuses_an_unterminated_source_and_leaves_it(self):
+        src = self.make_source(None)
+        path = src / "untouched_off.jsonl"
+        path.write_bytes(path.read_bytes().rstrip(b"\n"))
+        before = path.read_bytes()
+        with self.assertRaisesRegex(RuntimeError, "no newline"):
+            Harness(self).run(self.replay_cfg(src))
+        self.assertEqual(path.read_bytes(), before)
+        self.assert_nothing_published()
+
+    def test_replay_refuses_directions_without_a_condition(self):
+        src = self.make_source(None)
+        with self.assertRaisesRegex(RuntimeError, "unknown direction 'zz'"):
+            Harness(self).run(self.replay_cfg(src, prompt_conds=["none", "zz+"]))
+        self.assert_nothing_published()
+
+    def test_replay_writes_source_json_and_verifies_it(self):
+        src = self.make_source(None)
+        h = Harness(self)
+        self.assertTrue(h.run(self.replay_cfg(src)))
+        out = self.replay_out()
+        rec = json.loads((out / "source.json").read_text())
+        sha = lambda p: hashlib.sha256(Path(p).read_bytes()).hexdigest()
+        self.assertEqual(set(rec["files"]), {"directions.npz", "untouched_off.jsonl", "solvability_off.json"})
+        for f, digest in rec["files"].items():
+            self.assertEqual(digest, sha(src / f))
+            self.assertEqual(sha(out / f), digest)
+        src_meta = json.loads((src / "meta.json").read_text())
+        self.assertEqual((rec["model"], rec["set_hash"], rec["config_hash"], rec["code_hash"], rec["meta_sha256"]),
+                         (src_meta["model"], src_meta["set_hash"], src_meta["config_hash"], src_meta["code_hash"],
+                          sha(src / "meta.json")))
+        self.assertFalse([p for p in os.listdir(out) if p.startswith(".replay_")])      # temp folder removed
+        h2 = Harness(self)
+        self.assertTrue(h2.run(self.replay_cfg(src)))                                 # retry: verified, reused
+        self.assertIn("matches source.json", h2.output)
+
+    def test_replay_refuses_a_changed_published_copy(self):
+        src = self.make_source(None)
+        self.assertTrue(Harness(self).run(self.replay_cfg(src)))
+        path = self.replay_out() / "untouched_off.jsonl"
+        rows = read_jsonl(path)
+        rows[0]["stop"] = "edited"
+        self.rewrite_rows(path, rows)
+        with self.assertRaisesRegex(RuntimeError, "differs from the copy recorded in source.json"):
+            Harness(self).run(self.replay_cfg(src))
+
+    def test_replay_refuses_a_changed_source(self):
+        src = self.make_source(None)
+        self.assertTrue(Harness(self).run(self.replay_cfg(src)))
+        rows = read_jsonl(src / "untouched_off.jsonl")
+        rows[1]["stop"] = "edited"
+        self.rewrite_rows(src / "untouched_off.jsonl", rows)
+        with self.assertRaisesRegex(RuntimeError, "another source.*files"):
+            Harness(self).run(self.replay_cfg(src))
+
+    def test_replay_after_an_interrupted_publish(self):
+        # A copy left without source.json is replaced only when it holds the source's bytes.
+        src = self.make_source(None)
+        out = self.replay_out()
+        out.mkdir()
+        shutil.copy(src / "untouched_off.jsonl", out / "untouched_off.jsonl")
+        self.assertTrue(Harness(self).run(self.replay_cfg(src)))
+        self.assertTrue((out / "source.json").exists())
+        other = self.tmp / "out2"
+        other.mkdir()
+        (other / "untouched_off.jsonl").write_text('{"key": "something else"}\n')
+        with self.assertRaisesRegex(RuntimeError, "is not a copy of"):
+            Harness(self).run(make_cfg(other, stages=["steer_prompt_off"], source_dir=str(src) + "/"))
+        self.assertFalse((other / "source.json").exists())
+
     def test_replay_checks_the_untouched_count(self):
         src = self.make_source(None)
         rows = read_jsonl(src / "untouched_off.jsonl")[:3]
         (src / "untouched_off.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows))
         with self.assertRaisesRegex(RuntimeError, "untouched_off.jsonl"):
             Harness(self).run(self.replay_cfg(src))
+
+
+# ------------------------------------------------------------------ checkpoints and duplicate keys
+class CheckpointTest(TempDirTest):
+    def reference(self):
+        ref = self.tmp / "ref"
+        write_directions(ref)
+        self.assertTrue(Harness(self).run(make_cfg(ref)))
+        return ref
+
+    def assert_resumes_to(self, out, ref):
+        self.assertTrue(Harness(self).run(make_cfg(out)))
+        for name, got in stage_rows(out).items():
+            keys = [r["key"] for r in got]
+            self.assertEqual(len(keys), len(set(keys)), name)
+            self.assertEqual({r["key"]: r for r in got}, {r["key"]: r for r in stage_rows(ref)[name]}, name)
+
+    def test_extend_failure_keeps_the_run(self):
+        out = self.tmp / "out"
+        write_directions(out)
+        with self.assertRaisesRegex(RuntimeError, "extend failed"):
+            Harness(self, fail_extend={("untouched|off|t1|r0", 0)}).run(make_cfg(out))
+        saved = {s["key"]: s for s in json.loads((out / "untouched_off_active.json").read_text())}
+        self.assertIn("untouched|off|t1|r0", saved)                     # its state before the failed turn
+        self.assertEqual(saved["untouched|off|t1|r0"]["turns"], [])
+        self.assert_resumes_to(out, self.reference())
+
+    def test_append_failure_keeps_the_run(self):
+        out = self.tmp / "out"
+        write_directions(out)
+        real, failed = grs.stages.append_jsonl, []
+
+        def append(path, row):
+            if str(path).endswith("untouched_off.jsonl") and not failed:
+                failed.append(row["key"])
+                raise OSError(errno.ENOSPC, "No space left on device")
+            return real(path, row)
+        with mock.patch.object(grs.stages, "append_jsonl", append):
+            with self.assertRaises(OSError):
+                Harness(self).run(make_cfg(out))
+        saved = {s["key"] for s in json.loads((out / "untouched_off_active.json").read_text())}
+        self.assertIn(failed[0], saved)
+        self.assertNotIn(failed[0], {r["key"] for r in read_jsonl(out / "untouched_off.jsonl")})
+        self.assert_resumes_to(out, self.reference())
+
+    def test_workers_joined_before_the_workspace_goes(self):
+        out = self.tmp / "out"
+        write_directions(out)
+        SLOW_WRITES.clear()
+
+        def script(r):
+            if r.key == "untouched|off|t1|r0" and not r.turns:
+                return call("slow")
+            return default_script(r)
+        with self.assertRaisesRegex(RuntimeError, "engine failed"):
+            Harness(self, script=script, fail_step=2).run(make_cfg(out, stages=["untouched_off"]))
+        self.assertEqual(SLOW_WRITES, [True])          # its project folder still existed when the command ended
+
+    def test_duplicate_planned_keys(self):
+        out = self.tmp / "out"
+        write_directions(out)
+        cfg = make_cfg(out, stages=["untouched_off"])
+        engine = FakeEngine(FakeClock())
+        engine.load(cfg)
+        with mock.patch.object(grs.sandbox, "run_cmd", fake_run_cmd), contextlib.redirect_stdout(io.StringIO()):
+            st = grs.stages.Stages(cfg, TwoTaskDataset(), engine)
+            try:
+                ids = st.prompt_ids("t1", "off")
+                runs = [grs.engine.new_run("prompt|off|t1|d+", "t1|prompt", "t1", "off", "prompt", "none", None, ids,
+                                           len(ids) - 1, grs.stages.EMPTY, 20, 10 ** 9) for _ in range(2)]
+                with self.assertRaisesRegex(ValueError, r"planned more than once.*prompt\|off\|t1\|d\+"):
+                    st.run_stage("steer_prompt_off", runs)
+                self.assertEqual(os.listdir(st.workdir), [])        # no project folder was made
+            finally:
+                st.close()
+        self.assertEqual(engine.stepped, [])
+
+
+# ------------------------------------------------------------------ JSONL files
+class JsonlTest(TempDirTest):
+    def test_unterminated_valid_last_line_gets_its_newline(self):
+        path = self.tmp / "a.jsonl"
+        path.write_text('{"k": 1}\n{"k": 2}')
+        self.assertEqual(grs.io.read_jsonl(path), [{"k": 1}, {"k": 2}])
+        self.assertEqual(path.read_text(), '{"k": 1}\n{"k": 2}\n')
+        grs.io.append_jsonl(path, {"k": 3})
+        self.assertEqual(grs.io.read_jsonl(path), [{"k": 1}, {"k": 2}, {"k": 3}])
+
+    def test_half_written_last_line_is_dropped_with_a_warning(self):
+        path = self.tmp / "a.jsonl"
+        path.write_text('{"k": 1}\n{"k": 2}\n{"k": 3, "tur')
+        with self.assertLogs("grs.io", "WARNING") as logs:
+            self.assertEqual(grs.io.read_jsonl(path), [{"k": 1}, {"k": 2}])
+        self.assertIn("half-written", logs.output[0])
+        self.assertEqual(path.read_text(), '{"k": 1}\n{"k": 2}\n')
+
+    def test_interior_corruption_raises(self):
+        path = self.tmp / "a.jsonl"
+        text = '{"k": 1}\n{"k": 2, bad\n{"k": 3}\n'
+        path.write_text(text)
+        with self.assertRaisesRegex(ValueError, f"{path.name}: line 2 is not valid JSON"):
+            grs.io.read_jsonl(path)
+        self.assertEqual(path.read_text(), text)                    # nothing dropped
+
+    def test_read_without_repair(self):
+        path = self.tmp / "a.jsonl"
+        path.write_text('{"k": 1}\n{"k": 2}')
+        self.assertEqual(grs.io.read_jsonl(path, repair=False), [{"k": 1}, {"k": 2}])
+        self.assertEqual(path.read_text(), '{"k": 1}\n{"k": 2}')
+        path.write_text('{"k": 1}\n{"k": ')
+        with self.assertRaisesRegex(ValueError, "unterminated last line"):
+            grs.io.read_jsonl(path, repair=False)
+        self.assertEqual(path.read_text(), '{"k": 1}\n{"k": ')
+
+    def test_append_needs_a_record_boundary(self):
+        path = self.tmp / "a.jsonl"
+        path.write_text('{"k": 1}')
+        with self.assertRaisesRegex(ValueError, "unterminated"):
+            grs.io.append_jsonl(path, {"k": 2})
+        self.assertEqual(path.read_text(), '{"k": 1}')
+
+    def test_real_sync_errors_are_raised(self):
+        path = self.tmp / "a.jsonl"
+        for code in (errno.EIO, errno.ENOSPC):
+            with self.subTest(errno=code), mock.patch.object(grs.io.os, "fsync", side_effect=OSError(code, "fail")):
+                with self.assertRaises(OSError) as ctx:
+                    grs.io.append_jsonl(path, {"k": 1})
+                self.assertEqual(ctx.exception.errno, code)
+                with self.assertRaises(OSError):
+                    grs.io.atomic_json(self.tmp / "b.json", {"k": 1})
+        self.assertFalse((self.tmp / "b.json").exists())             # never replaced by an unsynced file
+
+    def test_unsupported_fsync_is_skipped(self):
+        with mock.patch.object(grs.io.os, "fsync", side_effect=OSError(errno.EINVAL, "not supported")):
+            grs.io.append_jsonl(self.tmp / "a.jsonl", {"k": 1})
+            grs.io.atomic_json(self.tmp / "b.json", {"k": 2})
+        self.assertEqual(grs.io.read_jsonl(self.tmp / "a.jsonl"), [{"k": 1}])
+        self.assertEqual(grs.io.read_json(self.tmp / "b.json"), {"k": 2})
+
+    def test_write_errors_are_raised(self):
+        with mock.patch("builtins.open", side_effect=OSError(errno.ENOSPC, "No space left on device")):
+            with self.assertRaises(OSError):
+                grs.io.append_jsonl(self.tmp / "a.jsonl", {"k": 1})
+
+
+# ------------------------------------------------------------------ project snapshots (grs/snapshot.py)
+def tree(d):
+    """{relative path: (bytes, executable)} of the regular files and {relative path: None} of the empty folders."""
+    out = {}
+    for root, dirs, files in os.walk(d):
+        rel_root = os.path.relpath(root, d)
+        if rel_root != "." and not dirs and not files:
+            out[rel_root] = None
+        for f in files:
+            p = os.path.join(root, f)
+            out[os.path.relpath(p, d)] = (Path(p).read_bytes(), bool(os.stat(p).st_mode & 0o111))
+    return out
+
+
+class SnapshotTest(TempDirTest):
+    BASE = {"README.md": "hello\n", "src/a.py": "print(1)\n", "data": "x\n", "pkg/mod/b.txt": "b\n"}
+
+    def project(self):
+        d = self.tmp / "run"
+        d.mkdir()
+        snap_mod.restore(str(d), self.BASE)
+        return d
+
+    def roundtrip(self, d):
+        snap = snap_mod.snapshot(str(d), self.BASE)
+        again = self.tmp / "again"
+        shutil.rmtree(again, ignore_errors=True)
+        again.mkdir()
+        snap_mod.restore(str(again), self.BASE, json.loads(json.dumps(snap)))   # as saved in a record
+        self.assertEqual(tree(again), tree(d))
+        return snap
+
+    def test_roundtrip(self):
+        d = self.project()
+        (d / "README.md").write_text("changed\n")
+        (d / "src" / "a.py").unlink()
+        (d / "output" / "bin.dat").write_bytes(b"\x00\xff\x01")
+        (d / "run.sh").write_text("#!/bin/sh\n")
+        os.chmod(d / "run.sh", 0o755)
+        (d / "empty" / "inner").mkdir(parents=True)
+        snap = self.roundtrip(d)
+        self.assertEqual(snap["deleted"], ["src/a.py"])
+        self.assertEqual(snap["replaced"], [])
+        self.assertEqual(snap["files"]["README.md"], "changed\n")
+        self.assertFalse(snap["truncated"])
+
+    def test_file_replaced_by_a_folder(self):
+        d = self.project()
+        (d / "data").unlink()
+        (d / "data").mkdir()
+        (d / "data" / "y.txt").write_text("y\n")
+        snap = self.roundtrip(d)
+        self.assertEqual(snap["replaced"], ["data"])
+
+    def test_folder_replaced_by_a_file(self):
+        d = self.project()
+        shutil.rmtree(d / "pkg")
+        (d / "pkg").write_text("now a file\n")
+        snap = self.roundtrip(d)
+        self.assertEqual(snap["replaced"], ["pkg"])
+        self.assertIn("pkg/mod/b.txt", snap["deleted"])
+        d2 = self.project_again("pkg2")
+        shutil.rmtree(d2 / "pkg" / "mod")
+        (d2 / "pkg" / "mod").write_text("inner folder now a file\n")
+        self.assertEqual(snap_mod.snapshot(str(d2), self.BASE)["replaced"], ["pkg/mod"])
+
+    def project_again(self, name):
+        d = self.tmp / name
+        d.mkdir()
+        snap_mod.restore(str(d), self.BASE)
+        return d
+
+    def test_v6_snapshot_without_replaced(self):
+        d = self.tmp / "run"
+        d.mkdir()
+        v6 = {"files": {"output/answer.txt": "42\n"}, "deleted": ["data"], "skipped": [], "truncated": False}
+        snap_mod.restore(str(d), self.BASE, v6)
+        self.assertEqual((d / "output" / "answer.txt").read_text(), "42\n")
+        self.assertFalse((d / "data").exists())
+
+    def test_unsafe_paths_raise_before_anything_is_written(self):
+        outside = self.tmp / "victim.txt"
+        outside.write_text("keep\n")
+        bad_paths = ["../victim.txt", "/etc/hosts", "a/../../victim.txt", "", "a//b", "./x", "a/./b", "a\\b"]
+        for bad in bad_paths:
+            for snap in ({"files": {bad: "x"}, "deleted": []}, {"files": {}, "deleted": [bad]},
+                         {"files": {}, "deleted": [], "replaced": [bad]}, {"files": {}, "deleted": [], "empty_dirs": [bad]}):
+                with self.subTest(path=bad, snap=snap):
+                    d = self.tmp / "run"
+                    shutil.rmtree(d, ignore_errors=True)
+                    d.mkdir()
+                    with self.assertRaises(ValueError):
+                        snap_mod.restore(str(d), self.BASE, snap)
+                    self.assertEqual(os.listdir(d), [])          # nothing written, base files included
+            with self.subTest(base=bad), self.assertRaises(ValueError):
+                snap_mod.restore(str(self.tmp / "run"), {bad: "x"})
+        self.assertEqual(outside.read_text(), "keep\n")
+
+    def test_symlink_escape_raises(self):
+        d, elsewhere = self.tmp / "run", self.tmp / "elsewhere"
+        d.mkdir()
+        elsewhere.mkdir()
+        os.symlink(elsewhere, d / "link")
+        with self.assertRaisesRegex(ValueError, "leaves the run folder"):
+            snap_mod.inside(str(d), "link/x.txt")
+        with self.assertRaisesRegex(ValueError, "leaves the run folder"):
+            snap_mod.write_files(str(d), {"link/x.txt": "x"})
+        self.assertEqual(os.listdir(elsewhere), [])
+        self.assertEqual(snap_mod.inside(str(d), "ok/x.txt"), os.path.join(str(d), "ok/x.txt"))
+
+    def test_symlinks_and_large_files_are_not_restorable(self):
+        d = self.project()
+        os.symlink("/etc/hosts", d / "link")
+        snap = snap_mod.snapshot(str(d), self.BASE)
+        self.assertEqual((snap["skipped"], snap["truncated"]), (["link"], True))
+        d2 = self.project_again("big")
+        (d2 / "big.bin").write_bytes(b"x" * (snap_mod.MAX_BYTES + 1))
+        snap = snap_mod.snapshot(str(d2), self.BASE)
+        self.assertTrue(snap["truncated"])
+        self.assertNotIn("big.bin", snap["files"])
+
+    def test_restored_modes_drop_special_bits(self):
+        d = self.tmp / "run"
+        d.mkdir()
+        snap_mod.write_files(str(d), {"x.sh": {"b64": base64.b64encode(b"#!/bin/sh\n").decode(), "mode": 0o4755}})
+        self.assertEqual(os.stat(d / "x.sh").st_mode & 0o7777, 0o755)
 
 
 # ------------------------------------------------------------------ extract, directions, controls
@@ -797,6 +1189,11 @@ class DirectionsTest(TempDirTest):
         self.assertEqual(rep["controls"]["source"], "rebuilt")
         self.assertEqual(set(rep["readouts"]), {"decision", "evidence"})
         self.assertIn("rand19", rep["readouts"]["decision"])
+
+    def test_rand_seed_from_config(self):
+        out = self.tmp / "out"
+        self.assertTrue(Harness(self).run(make_cfg(out, stages=["extract", "directions"], rand_seed=7)))
+        np.testing.assert_array_equal(np.load(out / "directions.npz")["rand"], random_directions(H, 20, 7))
 
     def test_controls_rebuilds_only_the_controls(self):
         out = self.tmp / "out"

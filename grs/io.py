@@ -1,22 +1,33 @@
 """Output files on Google Drive (or any folder): atomic JSON / npz writes, JSONL appends that survive a disconnect.
 
 A whole-file write goes to a temporary file in the same folder, is flushed and fsynced, then replaces the target
-(os.replace), so a reader sees the old or the new file, never half of one. A JSONL append writes one line, flushes and
-fsyncs; read_jsonl drops a half-written last line (a session cut mid-write) and repairs the file (v6 read_jsonl).
+(os.replace), so a reader sees the old or the new file, never half of one. A JSONL append writes one line (the row and
+its newline in one write), flushes and fsyncs. Write and sync errors (EIO, ENOSPC, ...) are raised; only an fsync the
+file system does not support (EINVAL, ENOTSUP, ENOSYS) is skipped.
+
+read_jsonl repairs only the record boundary at the end of the file, where a session cut mid-append leaves its trace:
+an unterminated final line that is valid JSON gets its newline; one that is not valid JSON is truncated (a warning is
+logged). A bad line anywhere else is corruption, not an interrupted append: ValueError naming the file and line.
 """
 
+import errno
 import json
+import logging
 import os
 
 import numpy as np
+
+log = logging.getLogger(__name__)
+UNSUPPORTED_SYNC = {errno.EINVAL, errno.ENOSYS, getattr(errno, "ENOTSUP", -1), getattr(errno, "EOPNOTSUPP", -1)}
 
 
 def _fsync(f):
     f.flush()
     try:
         os.fsync(f.fileno())
-    except OSError:                                     # some FUSE mounts refuse fsync; the replace still applies
-        pass
+    except OSError as e:
+        if e.errno not in UNSUPPORTED_SYNC:              # a real I/O error: the data may not be on disk
+            raise
 
 
 def atomic_json(path, obj):
@@ -36,31 +47,55 @@ def read_json(path, default=None):
         return json.load(f)
 
 
-def read_jsonl(path):
-    """Rows of a JSONL file ([] when missing); a half-written line is dropped and the file repaired."""
+def read_jsonl(path, repair=True):
+    """Rows of a JSONL file ([] when missing). repair: fix the final record boundary in place (see the module
+    docstring); repair=False reads without changing the file and raises on an unterminated final line that is not
+    valid JSON. A bad terminated line raises ValueError with the file and line number."""
     if not os.path.exists(path):
         return []
-    good, bad = [], False
-    with open(path) as f:
-        for line in f:
-            if line.strip():
-                try:
-                    good.append(json.loads(line))
-                except json.JSONDecodeError:
-                    bad = True
-    if bad:
-        tmp = str(path) + ".tmp"
-        with open(tmp, "w") as f:
-            f.writelines(json.dumps(r) + "\n" for r in good)
+    with open(path, "rb") as f:
+        data = f.read()
+    lines = data.split(b"\n")
+    tail = lines.pop()                                   # b"" when the file ends with a newline
+    rows = []
+    for n, line in enumerate(lines, 1):
+        if not line.strip():
+            continue
+        try:
+            rows.append(json.loads(line))
+        except (json.JSONDecodeError, UnicodeDecodeError) as e:
+            raise ValueError(f"{path}: line {n} is not valid JSON (corrupt record, not an interrupted append): {e}") from e
+    if not tail.strip():
+        return rows
+    try:
+        row = json.loads(tail)
+    except (json.JSONDecodeError, UnicodeDecodeError) as e:
+        if not repair:
+            raise ValueError(f"{path}: the unterminated last line ({len(lines) + 1}) is not valid JSON: {e}") from e
+        log.warning("%s: dropping a half-written last line (%d bytes, line %d)", path, len(tail), len(lines) + 1)
+        with open(path, "r+b") as f:
+            f.truncate(len(data) - len(tail))
             _fsync(f)
-        os.replace(tmp, path)
-    return good
+        return rows
+    rows.append(row)
+    if repair:
+        with open(path, "ab") as f:                      # the record was complete; only its newline was lost
+            f.write(b"\n")
+            _fsync(f)
+    return rows
 
 
 def append_jsonl(path, row):
-    """Append one row as a JSON line (flushed and fsynced)."""
-    with open(path, "a") as f:
-        f.write(json.dumps(row) + "\n")
+    """Append one row as a JSON line (flushed and fsynced). The file must end at a record boundary (read_jsonl
+    repairs an interrupted append first)."""
+    line = (json.dumps(row) + "\n").encode()
+    with open(path, "ab") as f:
+        if f.tell() > 0:
+            with open(path, "rb") as r:
+                r.seek(-1, os.SEEK_END)
+                if r.read(1) != b"\n":
+                    raise ValueError(f"{path} ends with an unterminated line: read it with read_jsonl (repairs it) first")
+        f.write(line)
         _fsync(f)
 
 
