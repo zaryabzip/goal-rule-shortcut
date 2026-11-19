@@ -83,8 +83,9 @@ def _content_exists() -> bool:
 
 
 def _on_colab() -> bool:
-    """True on a Colab host: /content exists and the Colab runtime is there (COLAB_RELEASE_TAG or google.colab)."""
-    if not _content_exists():
+    """True on a Colab host: /content exists, the Colab runtime is there (COLAB_RELEASE_TAG or google.colab), and it is
+    not Kaggle (Kaggle's image is built on Colab's: it has /content and google.colab too, plus /kaggle)."""
+    if not _content_exists() or os.path.isdir("/kaggle") or os.environ.get("KAGGLE_KERNEL_RUN_TYPE"):
         return False
     if os.environ.get("COLAB_RELEASE_TAG"):
         return True

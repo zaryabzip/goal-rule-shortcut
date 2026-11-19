@@ -401,8 +401,9 @@ class StartupCheckTest(unittest.TestCase):
         self.assertIn("not a Colab host", str(ctx.exception))
 
     def test_ro_paths_go_to_the_fallback_probe_and_run_cmd(self):
-        tmp = tempfile.mkdtemp()
-        self.addCleanup(shutil.rmtree, tmp, True)
+        tmp = "/opt/grs_ro_test_venv"                      # not under /tmp (refused): reported as an existing folder
+        real_isdir = os.path.isdir
+        self.enterContext(mock.patch("grs.sandbox.os.path.isdir", side_effect=lambda p: p == tmp or real_isdir(p)))
         with mock.patch.object(sandbox, "_on_colab", return_value=False):
             self._check({"fallback": (True, "fallback probe")}, ro_paths=[tmp])
         self.assertEqual(self.probe_args, [("fallback", self.SENTINELS, (tmp,))])
@@ -473,6 +474,22 @@ class StartupCheckTest(unittest.TestCase):
             self._check({"colab": (True, ""), "fallback": (True, "")}, have=("unshare",))
         self.assertIn("bwrap", str(ctx.exception))
         self.assertIsNone(sandbox._active_mode)
+
+
+class ColabDetectionTest(unittest.TestCase):
+    def detect(self, dirs, env):
+        with mock.patch("grs.sandbox.os.path.isdir", side_effect=lambda p: p in dirs), \
+                mock.patch.dict(os.environ, env, clear=True), \
+                mock.patch("grs.sandbox.importlib.util.find_spec", return_value=None):
+            return sandbox._on_colab()
+
+    def test_colab_only(self):
+        self.assertTrue(self.detect({"/content"}, {"COLAB_RELEASE_TAG": "release-colab"}))
+        self.assertFalse(self.detect(set(), {"COLAB_RELEASE_TAG": "release-colab"}))              # no /content
+        self.assertFalse(self.detect({"/content"}, {}))                                            # no Colab runtime
+        # Kaggle's image is built on Colab's (/content and the Colab runtime are there), but it is not Colab
+        self.assertFalse(self.detect({"/content", "/kaggle"}, {"COLAB_RELEASE_TAG": "x"}))
+        self.assertFalse(self.detect({"/content"}, {"COLAB_RELEASE_TAG": "x", "KAGGLE_KERNEL_RUN_TYPE": "Batch"}))
 
 
 class SentinelTest(unittest.TestCase):

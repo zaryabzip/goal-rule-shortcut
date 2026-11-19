@@ -86,7 +86,10 @@ def sh(cmd):
 
 print("--- sandbox host checks")
 sh("apt-get -qq update >/dev/null && apt-get -qq install -y bubblewrap >/dev/null; bwrap --version")
-sh("id -u; id -un; uname -r")
+sh("id -u; id -un; uname -r; pwd; echo HOME=$HOME")
+print("colab markers: /content", os.path.isdir("/content"), "| /kaggle", os.path.isdir("/kaggle"), "| COLAB_RELEASE_TAG",
+      bool(os.environ.get("COLAB_RELEASE_TAG")), "| KAGGLE_KERNEL_RUN_TYPE", os.environ.get("KAGGLE_KERNEL_RUN_TYPE"),
+      flush=True)
 sh("cat /proc/sys/kernel/unprivileged_userns_clone /proc/sys/user/max_user_namespaces "
    "/proc/sys/kernel/apparmor_restrict_unprivileged_userns 2>&1")
 sh("unshare --user --map-root-user true")
