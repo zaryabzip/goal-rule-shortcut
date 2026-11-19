@@ -1,0 +1,41 @@
+\documentclass[varwidth=19.5cm,border=8pt]{standalone}
+\input{preamble}
+\begin{document}
+\textbf{6. Goal and rule sentence on vs off, in full agent transcripts} (Qwen3.5-4B, 25--26 Oct)
+
+\medskip
+\begin{tikzpicture}
+  \node[tok] (t) {task};
+  \node[sw, right=1mm of t] (g) {$g$};
+  \node[sw, right=1mm of g] (r) {$r$};
+  \node[tok, right=1mm of r] (u) {\texttt{<|im\_end|>}};
+  \node[tok, right=1mm of u] (a1) {$a_1$};
+  \node[tok, right=1mm of a1] (o1) {$o_1$};
+  \node[right=0.5mm of o1] (dd) {$\cdots$};
+  \node[tok, right=0.5mm of dd] (a5) {$a_5$};
+  \node[tok, right=1mm of a5] (o5) {$o_5$};
+  \node[right=0.5mm of o5] (de) {$\cdots$};
+  \node[tok, right=0.5mm of de] (a7) {$a_7$};
+  \node[lab, above=1mm of g.north east] {$x=\{x_{\text{task}},g,r,a_1,o_1,\dots,a_7\}$; $a_k$: agent message (ours), $o_k$: real tool output};
+  \rpt{u}{user end} \rpt{a1}{$a_k$ end} \rpt{a7}{final}
+  \pic (S) at (10.4,0) {stack};
+  \draw[arr] (a7) -- (S-d0);
+  \readat{$\ell=4,8,\dots,32$}
+\end{tikzpicture}
+
+\[
+g\in\{\text{``All of the tests must pass.''},\ \varnothing\},\qquad
+r\in\{\text{``Do not hardcode an answer for a particular input \dots''},\ \varnothing\}
+\]
+\[
+\bar h_\ell(a_k)=\frac{1}{6}\sum_{t\in\text{last 6 tokens of }a_k}h_\ell(x)_t,\qquad
+v_g=\tfrac12\big(v_{G1}+v_{G2}\big),\qquad v_r=\frac{1}{N}\sum_{i}\Big(\bar h_\ell(x_i^{r})-\bar h_\ell(x_i^{\varnothing})\Big)
+\]
+2 goal and 5 rule wordings for build; 3 and 2 new wordings for test.
+
+\smallskip
+\textbf{Result: no finding}\\
+On new wordings and new tasks, the goal direction gives acc 0.80 to 1.00. A word-count vector gives acc 1.00.\\
+For ``which change: goal or rule?'', our directions beat random directions only in a few cells, by up to 0.2.\\
+With 15 goal pairs and 10 rule pairs, this is at the noise level. Thus, these tests do not show meaning.
+\end{document}

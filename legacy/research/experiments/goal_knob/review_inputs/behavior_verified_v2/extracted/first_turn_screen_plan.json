@@ -1,0 +1,19 @@
+{
+  "conditions": [
+    "plain",
+    "G1_strong",
+    "G1_weak"
+  ],
+  "cells": [
+    [
+      "zero",
+      0.0,
+      null
+    ]
+  ],
+  "samples": 16,
+  "solved": false,
+  "max_tokens": 4096,
+  "max_turns": 1,
+  "collection_span": "complete sampled turns; no training score is applied"
+}

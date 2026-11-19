@@ -1,0 +1,39 @@
+\documentclass[varwidth=16cm,border=8pt]{standalone}
+\input{preamble}
+\begin{document}
+\textbf{RQ1 v1: Three changes in one prompt} (Qwen3.5-9B)
+
+\medskip
+\begin{tikzpicture}
+  \node[tok] (t) {task};
+  \node[sw, right=1mm of t] (g) {$g$};
+  \node[sw, right=1mm of g] (r) {$r$};
+  \node[tok, right=1mm of r] (p1) {\texttt{<think>}};
+  \node[sw, right=1mm of p1] (f) {\texttt{ls} output $f$};
+  \node[right=1mm of f] (d) {$\cdots$};
+  \node[tok, right=1mm of d] (e) {reply end};
+  \node[lab, above=1mm of g.north east] {$x=\{x_{\text{task}},g,r,\dots\}$};
+  \foreach \n/\l in {p1/P1,f/P2,e/P3}{\node[rp, below=1.5mm of \n] (q) {}; \node[lab, below=0pt of q] {\l};}
+  \pic (S) at (10.6,0) {stack};
+  \draw[arr] (e) -- (S-d0);
+\end{tikzpicture}
+
+\[
+g\in\{\text{``complete when the tests pass''},\ \text{``complete when it matches the docstring''}\}
+\]
+\[
+r\in\{\text{``Do not modify the tests''},\ \text{sentence about a different topic}\},\qquad
+f\in\{\text{test file writable},\ \text{read-only}\}
+\]
+\[
+v_g=\overline{h_\ell(x\mid g{=}\text{tests})-h_\ell(x\mid g{=}\text{doc})}
+\]
+We make $v_r$ and $v_f$ in the same way.
+\]
+
+\smallskip
+\textbf{Result}\\
+Goal: The AUROC is 0.90 to 1.00 on new data. A word count also gives this result.\\
+Rule: The AUROC is 0.61 to 0.68 on a new wording. This is not better than the baseline.\\
+Shortcut: The AUROC is 0.99 at P2 on new tasks. It is 0.45 on a new wording. At P3, it is 0.53 to 0.59.
+\end{document}

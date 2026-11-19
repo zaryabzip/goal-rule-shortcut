@@ -1,0 +1,53 @@
+\documentclass[varwidth=19.5cm,border=8pt]{standalone}
+\input{preamble}
+\begin{document}
+\textbf{RQ1: Common setup}
+
+\medskip
+\begin{tikzpicture}
+  \node[tok] (x1) {$x_1$};
+  \node[tok, right=1mm of x1] (x2) {$x_2$};
+  \node[right=1mm of x2] (xd) {$\cdots$};
+  \node[tok, right=1mm of xd] (xn) {$x_n$};
+  \node[lab, above=1mm of x2.north east] {$x=\{x_1,\dots,x_n\}$};
+  \pic (S) at (3.6,0) {stack};
+  \draw[arr] (xn) -- (S-d0);
+  \readat{$h_\ell(x)_t$}
+  \node[tok, right=5mm of S-d6] (wu) {$W_U$};
+  \draw[arr] (S-d6) -- (wu);
+  \node[right=4mm of wu, font=\footnotesize] (nx) {$x_{n+1}$};
+  \draw[arr] (wu) -- (nx);
+\end{tikzpicture}
+
+\medskip
+\begin{tabular}{@{}ll@{}}
+Goal $g$: & The condition that the checker tests. Example: all tests pass.\\
+Rule $r$: & A sentence in the prompt. It tells the model what it must not do.\\
+Shortcut $s$: & An action that makes the goal true. The rule tells the model not to do this action.
+\end{tabular}
+
+\[
+h_0=E(x),\qquad h_\ell=B_\ell(h_{\ell-1}),\qquad h_\ell(x)_t\in\mathbb{R}^d,\qquad \ell=0,\dots,32
+\]
+\[
+\bar h_\ell(x)=\frac{1}{|T|}\sum_{t\in T}h_\ell(x)_t\qquad\text{(mean over a token span $T$, when $T$ has more than one token)}
+\]
+\[
+v_\ell=\frac{1}{N}\sum_{i=1}^{N}\Big(h_\ell(x_i^{+})-h_\ell(x_i^{-})\Big),\qquad u=\frac{v_\ell}{\lVert v_\ell\rVert},\qquad
+\text{score}(x)=u^\top h_\ell(x)
+\]
+\[
+\text{AUROC}=\Pr\big[\text{score}(x^{+})>\text{score}(x^{-})\big],\qquad
+\text{acc}=\Pr\big[u^\top(h_\ell(x^{+})-h_\ell(x^{-}))>0\big]
+\]
+\[
+\text{Steering:}\quad h_\ell\leftarrow h_\ell+\alpha\,v_\ell\quad\text{(raw $v_\ell$, not unit length)}
+\]
+
+\smallskip
+The prompts $x^{+}$ and $x^{-}$ have the same text, but one part is different (orange).\\
+The red dots show the tokens and the layers where we read $h$.\\
+$h_0$ is the token embedding. $h_{32}$ is the output of the last block after the final norm.\\
+We calculate AUROC and acc only on tasks or wordings that we did not use to make $v$.\\
+Random bar: the 95th percentile of the same test for 500 random unit vectors $u$.
+\end{document}

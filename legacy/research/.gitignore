@@ -1,0 +1,19 @@
+# Built by rq1/build_rows.py; run it again to get the file back.
+data/*.jsonl
+# Activations and analysis results (large, kept in Google Drive or a local runs/ folder).
+runs/
+acts/
+*.npz
+results/
+# Environments and caches
+.venv/
+venv/
+*-env/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ipynb_checkpoints/
+.DS_Store
+.env
+# External transcript samples (untrusted downloads).
+data/external/

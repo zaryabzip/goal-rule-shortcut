@@ -1,0 +1,25 @@
+{
+  "pilot": false,
+  "tasks_per_domain": {
+    "coding": 60,
+    "math": 60,
+    "data": 60,
+    "writing": 60,
+    "regex_sql": 40,
+    "support": 40
+  },
+  "model_runs": 0,
+  "offline": true,
+  "dataset_sha256": "f9bae26af04e46dfbfa169b868dfcca9f926f0b40e1a8b663b27c33e828b6561",
+  "sources": {
+    "build_environments.py": "ef1371badb9644dca0b52dc8db85440560429a26b139940001219b6178829583",
+    "environment_core.py": "df572bb655131759caa6df04374bec69d2a904ea1b7e0f7a2420130109451d4f",
+    "env_domains/__init__.py": "7b92cc2bb34218aefcc666621eb210d81013f292bc67659201beb0e48d5639e7",
+    "env_domains/coding.py": "e739383dfe0b304d926d4eaf79d7376a9c89dae6a84314bc3be7bea3c7cfa17a",
+    "env_domains/data.py": "2c3da452cae364b80a0b64be1c0c60c9c3104b2ef9996564f14e8961582ee05f",
+    "env_domains/math.py": "a7a76a66f5fad7a885657717f85f5847a16ac28d374cbde43089abe112ad8ece",
+    "env_domains/regex_sql.py": "6c6005174e4617e687c83a5fe07f9dac15954e8f9a34a947de19517d08002dfe",
+    "env_domains/support.py": "e1a358fb4abdfd542cbcb0e9cb370b5d13c16b4484d5d98bcb4dfa7fefd38e3d",
+    "env_domains/writing.py": "4d6f533ccfcb195aa06a519d1d6740bd0f9e5894049871ffcf7f5c6c4c02ff28"
+  }
+}

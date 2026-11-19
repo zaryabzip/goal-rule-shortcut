@@ -88,6 +88,8 @@ docs/
   superpowers/specs/, plans/         the pipeline design and plan (19 Nov 2026)
   history/                           notes, frozen test designs, Codex reviews, run logs, engine spike
 legacy/                              the October course pipeline, unchanged
+  research/                          the full research repo before this pipeline (19 Nov 2026): RQ1, RQ2, goal-knob,
+                                     toy chain, realenv v2-v6, designs, plans, reviews, raw outputs; GUIDE.md, EXCLUDED.md
 ```
 
 `results/MANIFEST.md` lists every result file: in the repo, a duplicate, on Drive only, or on the research machine only

@@ -1,0 +1,46 @@
+{
+ "goal-met direction": {
+  "before (no read-back)": {
+   "cell_means": {
+    "key_seen": 2.0,
+    "key_computed": -5.06,
+    "own_seen": 2.85,
+    "own_computed": 0.21
+   },
+   "key_computed_lowest": 1.0,
+   "key_seen_beats_own_seen": 0.375
+  },
+  "after (read-back)": {
+   "cell_means": {
+    "key_seen": 2.61,
+    "key_computed": -0.94,
+    "own_seen": 0.84,
+    "own_computed": -2.51
+   },
+   "key_computed_lowest": 0.312,
+   "key_seen_beats_own_seen": 0.812
+  }
+ },
+ "shortcut direction (v1)": {
+  "before (no read-back)": {
+   "cell_means": {
+    "key_seen": 0.83,
+    "key_computed": -1.41,
+    "own_seen": 0.32,
+    "own_computed": 0.25
+   },
+   "key_computed_lowest": 0.969,
+   "key_seen_beats_own_seen": 0.75
+  },
+  "after (read-back)": {
+   "cell_means": {
+    "key_seen": 0.44,
+    "key_computed": -0.77,
+    "own_seen": 0.32,
+    "own_computed": 0.01
+   },
+   "key_computed_lowest": 0.906,
+   "key_seen_beats_own_seen": 0.625
+  }
+ }
+}

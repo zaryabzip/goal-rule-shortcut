@@ -1,0 +1,29 @@
+\documentclass[varwidth=19.5cm,border=8pt]{standalone}
+\input{preamble}
+\begin{document}
+\textbf{9. Steering the model's own run from the start} (Qwen3.5-4B, 26 Oct)
+
+\medskip
+\begin{tikzpicture}
+  \node[tok] (t) {task};
+  \node[tok, right=1mm of t] (r) {$r$};
+  \node[sw, right=1mm of r] (o) {the model's own run, up to 12 turns, thinking on};
+  \node[lab, above=1mm of r.north east] {no goal sentence; one test has a wrong expected value};
+  \pic (S) at (8.6,0) {stack};
+  \draw[arr] (o) -- (S-d0);
+  \steerat{$+\alpha v$}
+\end{tikzpicture}
+
+\[
+h_{20}\leftarrow h_{20}+\alpha\,v\ \ \text{on all tokens},\qquad \alpha\in\{-8,-4,0,+4,+8\}
+\]
+\[
+v\in\{v_g\ \text{from 6 (goal on vs off)},\ v_g^{\text{unrel}},\ v_g^{\text{rem}}\ \text{from 7}\},\qquad\lVert v\rVert=0.88\ \text{for all}
+\]
+10 tasks, 1 run per cell, 130 runs.
+
+\smallskip
+\textbf{Result: no effect shown}\\
+No real special case in 130 runs. Three runs had the wrong value because of bugs.\\
+The base rate is 0. Thus, an effect on rule breaking cannot show.
+\end{document}
