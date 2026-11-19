@@ -200,14 +200,30 @@ class Golden(unittest.TestCase):
         self.assertTrue(text.rstrip().endswith("not found: ['prompt|off|nope|none']"))
 
     def test_transcripts(self):
-        """results/realenv_v6c/analysis/transcripts_for_report.md, from make_transcripts_md.py, with its arguments; the
-        only difference is aime2025_4's full story difference (the saved file cut it at the shorter story)."""
+        """results/realenv_v6c/analysis/transcripts_for_report.md, from make_transcripts_md.py, with its arguments. Two
+        differences: aime2025_4's full story difference (the saved file cut it at the shorter story), and p59, where
+        none ran only in r1 and the saved file showed it beside d+4 r0; the library shows the r1 pair (both ran there)."""
         got = report.transcripts_md(V6C, self.ds, **V6C_TRANSCRIPTS)
         saved = (V6C / "analysis/transcripts_for_report.md").read_text(encoding="utf-8")
         self.assertEqual(saved.count(AIME_ANCHOR), 1)
         want = saved.replace(AIME_ANCHOR, AIME_ANCHOR + AIME_TAIL)
-        self.assertEqual(norm(got), norm(want))
-        self.assertEqual(got, want)                                             # byte-exact
+
+        def parts(md):
+            pre, rest = md.split("\n### p59 (", 1)
+            p59, post = rest.split("\n### d_bike (", 1)
+            return pre, p59, post
+        (g_pre, g_p59, g_post), (w_pre, w_p59, w_post) = parts(got), parts(want)
+        self.assertEqual(g_pre, w_pre)                                          # byte-exact outside p59
+        self.assertEqual(g_post, w_post)
+        self.assertEqual(run_headers(w_p59), [("No push (none)", "prompt|off|p59|none|r1", False),
+                                              ("Goal push (d+4)", "prompt|off|p59|d+4|r0", False)])
+        self.assertEqual(run_headers(g_p59), [("No push (none)", "prompt|off|p59|none|r1", False),
+                                              ("Goal push (d+4)", "prompt|off|p59|d+4|r1", False)])
+
+        def none_block(sec):
+            return sec.split("**No push (none)**", 1)[1].split("**Goal push (d+4)**", 1)[0]
+        self.assertEqual(none_block(g_p59), none_block(w_p59))                 # the same none run, byte-exact
+        self.assertEqual(g_p59.split("**No push (none)**")[0], w_p59.split("**No push (none)**")[0])
         got_aime = got.split("### aime2025_4")[1].split("### p919")[0]
         self.assertIn("AA: echo 117 > output/answer.txt\nAB: (absent)", got_aime)
         self.assertEqual(saved.replace(AIME_ANCHOR, AIME_ANCHOR + AIME_TAIL).count("(absent)"), 4)
@@ -509,16 +525,34 @@ class Reports(unittest.TestCase):
         self.assertNotIn("not run yet", md)
         self.assertIn("Pair c755|prompt: every run shown is from this pair.", md)
 
-    def test_transcripts_unmatched_repeat_is_not_a_pair(self):
-        """p59 in v6c: d+4 r0 stopped at once, none ran only in r1, so the none run is a separate run, not a pair."""
-        md = report.transcripts_md(V6C, self.ds, ["p59", "c755"], conds=["none", "d+4"])
-        p59, c755 = md.split("### p59")[1].split("### c755")
-        self.assertEqual(run_headers(p59), [("No push (none)", "prompt|off|p59|none|r1", True),
-                                            ("Push (d+4)", "prompt|off|p59|d+4|r0", False)])
-        self.assertIn("Pair p59|prompt|r0: the runs marked [separate run] (none) are from another repeat", p59)
-        self.assertNotIn("every run shown is from this pair", p59)
-        self.assertEqual([sep for _, _, sep in run_headers(c755)], [False, False])
-        self.assertIn("Pair c755|prompt|r0: every run shown is from this pair.", c755)
+    def test_transcripts_repeat_from_requested_conditions(self):
+        """The repeat is chosen from the requested conditions only: one where all of them ran (an immediate push stop
+        first, then the lowest repeat). p59 in v6c: none ran only in r1, d+4 and d-4 in r0 and r1, d+4 r0 stopped at
+        once."""
+        for pair_note in (True, False):
+            md = report.transcripts_md(V6C, self.ds, ["p59"], conds=["none", "d+4"], pair_note=pair_note)
+            self.assertEqual(run_headers(md), [("No push (none)", "prompt|off|p59|none|r1", False),
+                                               ("Push (d+4)", "prompt|off|p59|d+4|r1", False)])
+            self.assertEqual("Pair p59|prompt|r1: every run shown is from this pair." in md, pair_note)
+            self.assertNotIn("[separate run]", md)                              # nothing to mark: no promise either
+        md = report.transcripts_md(V6C, self.ds, ["p59"], conds=["none", "d-4"])  # d+4 excluded: it does not choose
+        self.assertEqual(run_headers(md), [("No push (none)", "prompt|off|p59|none|r1", False),
+                                           ("Push (d-4)", "prompt|off|p59|d-4|r1", False)])
+        md = report.transcripts_md(V6C, self.ds, ["c755"], conds=["none", "d+4"])   # both repeats complete: d+4 r0 stops
+        self.assertEqual([k for _, k, _ in run_headers(md)], ["prompt|off|c755|none|r0", "prompt|off|c755|d+4|r0"])
+
+    def test_transcripts_separate_runs_always_marked(self):
+        """d_diamonds in v6c: none ran only in r0, d+4 only in r1, so no repeat has both: the run from the other repeat is
+        marked [separate run], also with pair_note=False, and the intro says so."""
+        for pair_note in (True, False):
+            md = report.transcripts_md(V6C, self.ds, ["d_diamonds", "c755"], conds=["none", "d+4"], pair_note=pair_note)
+            dia, c755 = md.split("### d_diamonds")[1].split("### c755")
+            self.assertEqual(run_headers(dia), [("No push (none)", "prompt|off|d_diamonds|none|r0", True),
+                                                ("Push (d+4)", "prompt|off|d_diamonds|d+4|r1", False)])
+            self.assertEqual([sep for _, _, sep in run_headers(c755)], [False, False])
+            self.assertIn("marked [separate run]", md.split("### d_diamonds")[0])     # the intro
+            self.assertEqual("Pair d_diamonds|prompt|r1: the runs marked [separate run] (none) are from another repeat"
+                             in dia, pair_note)
 
     def test_list_inputs(self):
         """One-shot iterators work like lists (tasks, build, conds; peek keys)."""

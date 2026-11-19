@@ -8,6 +8,7 @@ Command line: python -m grs.analysis.report <out_dir> [--dataset NAME] [--config
 """
 
 import argparse
+import re
 from collections import Counter
 from itertools import zip_longest
 from pathlib import Path
@@ -66,6 +67,36 @@ def _pair(r):
     return r.get("pair", row_id(r))
 
 
+def _repeat_order(pair):
+    """Natural order of pair names (r2 before r10)."""
+    return [int(x) if x.isdigit() else x for x in re.split(r"(\d+)", str(pair))]
+
+
+def _select(runs, conds, push):
+    """One task's runs to show: (pair, [(cond, run or None)], conds shown from another repeat). The pair is chosen from
+    the requested conditions only: most of them ran there (all, when such a repeat exists), then (when push is
+    requested) its push run stopped at once with no command, then the lowest repeat. A condition that did not run there
+    comes from another repeat (an immediate push stop first, then the lowest repeat) and is listed as separate."""
+    by_pair = {}
+    for r in runs:
+        by_pair.setdefault(_pair(r), []).append(r)
+    if not by_pair:
+        return None, [(c, None) for c in conds], []
+    want = set(conds)
+
+    def quick(r):
+        return r["cond"] == push and first_turn_plain(r)
+
+    pair = min(by_pair, key=lambda p: (-len({r["cond"] for r in by_pair[p]} & want),
+                                       not (push in want and any(quick(r) for r in by_pair[p])), _repeat_order(p)))
+    shown = []
+    for c in conds:
+        cands = sorted([r for r in runs if r["cond"] == c],
+                       key=lambda r: (_pair(r) != pair, not quick(r), _repeat_order(_pair(r)), r["key"]))
+        shown.append((c, cands[0] if cands else None))
+    return pair, shown, [c for c, r in shown if r is not None and _pair(r) != pair]
+
+
 def _request(cells, cell):
     return next(m["content"] for m in cells[cell].messages if m["role"] == "user")
 
@@ -100,10 +131,11 @@ def transcripts_md(out_dir, dataset, tasks, example=None, build=(), push="d+4", 
          step by step (a story that ends earlier shows "(absent)"); skipped when build is empty
       3. per steered task (tasks): the own-run prompt and one run per condition from one steering stage (default: the
          first in the folder). conds: the conditions shown, in order (default: every condition of the stage, ordered by
-         config.json / provenance.json). One pair is shown per task: the pair of a push run that stopped at once with
-         no command (first_turn_plain) when there is one (else the first push run by key; v6c: the typical d+4 outcome),
-         else the pair with the most conditions. A condition that did not run in that pair is shown from another repeat;
-         with pair_note it is marked [separate run] and a line under the prompt says which runs are paired.
+         config.json / provenance.json). One repeat (pair) is shown per task, chosen from the requested conditions
+         only: one in which all of them ran; among those, one whose push run (when push is requested) stopped at once
+         with no command (first_turn_plain; v6c: the typical d+4 outcome), then the lowest repeat. When no repeat has
+         every requested condition, the one with the most is shown and a run from another repeat is always marked
+         [separate run]. pair_note adds a line under the prompt naming the repeat and the separate runs.
     text: hand-written prose, each key optional: title, intro, work (a line under the requests), table, method,
     build_title, steer_title, steer_intro, ref_label, push_label (other conditions: "Push (<cond>)"). Defaults are
     generic (the table from the cell labels, the method from dataset.contrasts()). Sections are numbered in order."""
@@ -150,38 +182,26 @@ def transcripts_md(out_dir, dataset, tasks, example=None, build=(), push="d+4", 
                      + "\n")
     n += 1
     L.append(f"## {n}. " + tx.get("steer_title", f"Steered runs ({stage})") + "\n")
+    picks = {tid: _select([r for r in R if r["task"] == tid], conds, push) for tid in tasks}
     if "steer_intro" in tx:
         L.append(tx["steer_intro"] + "\n")
     else:
+        intro = ("Same prompt in every run. Per task the runs shown come from one repeat in which every condition shown "
+                 "ran (same task and repeat; only the steering differs)")
         pushed_all = [r for r in R if r["cond"] == push]
-        intro = ("Same prompt in every run. Per task the runs shown come from one pair (same task and repeat; only the "
-                 "steering differs); a condition that did not run in that pair is shown from another repeat and marked "
-                 "[separate run].")
-        if pushed_all:
-            intro += (f" The pair is the one of a {push} run that stopped at once with no command when there is one "
-                      f"({sum(map(first_turn_plain, pushed_all))} of {len(pushed_all)} {push} runs did).")
+        if push in conds and pushed_all:
+            intro += (f": one where the {push} run stopped at once with no command when there is one "
+                      f"({sum(map(first_turn_plain, pushed_all))} of {len(pushed_all)} {push} runs did), then the lowest "
+                      "repeat.")
         else:
-            intro += " The pair is the one with the most conditions."
+            intro += ", the lowest such repeat."
+        if any(sep for _, _, sep in picks.values()):
+            intro += (" Where no repeat has every condition, the repeat with the most is shown, and a run from another "
+                      "repeat is marked [separate run].")
         L.append(intro + "\n")
     for tid in tasks:
         t = meta[tid]
-        mine = [r for r in R if r["task"] == tid]
-        pushed = sorted([r for r in mine if r["cond"] == push], key=lambda r: (not first_turn_plain(r), r["key"]))
-        if pushed:
-            pair = _pair(pushed[0])
-        else:
-            groups = {}
-            for r in mine:
-                groups.setdefault(_pair(r), set()).add(r["cond"])
-            pair = max(sorted(groups), key=lambda p: len(groups[p])) if groups else None
-        shown = []
-        for c in conds:
-            if c == push and pushed:
-                shown.append((c, pushed[0]))
-                continue
-            cands = sorted([r for r in mine if r["cond"] == c], key=lambda r: (_pair(r) != pair, r["key"]))
-            shown.append((c, cands[0] if cands else None))
-        separate = [c for c, r in shown if r is not None and _pair(r) != pair]
+        pair, shown, separate = picks[tid]
         own = dataset.own_task(tid)
         L.append(f"### {tid} ({t.domain}, {t.split})\n\n**Prompt:** {own.request if own else '(no own run)'}\n")
         if pair_note and any(r is not None for _, r in shown):
@@ -193,7 +213,7 @@ def transcripts_md(out_dir, dataset, tasks, example=None, build=(), push="d+4", 
             if r is None:
                 L.append(f"**{lab}:** not run yet\n")
                 continue
-            tag = " [separate run]" if pair_note and c in separate else ""
+            tag = " [separate run]" if c in separate else ""
             L.append(f"**{lab}** ({r['key']}){tag}: stop = {r['stop']}, commands run = {r['n_cmd']}, evaluator = "
                      f"{r['final_eval']}\n" + FENCE + "\n" + run_text(r) + "\n" + FENCE + "\n")
     return "\n".join(L)
