@@ -303,6 +303,55 @@ class ParityGateTest(unittest.TestCase):
         self.assertAlmostEqual(m["top20"], 0.95)
         self.assertAlmostEqual(gate([m])[1]["top20"], 0.95)
 
+    def two_top(self, d_ref, d_fast):
+        """Log-prob rows with tokens 7 and 57 on top: in ref, 57 is d_ref below 7; in fast, 7 is d_fast below 57."""
+        base = torch.linspace(-4, -6, VOCAB, dtype=torch.float64)
+        ref, fast = base.clone(), base.clone()
+        ref[7], ref[57] = 0.0, -d_ref
+        fast[7], fast[57] = -d_fast, 0.0
+        return torch.log_softmax(ref, -1), torch.log_softmax(fast, -1)
+
+    def test_top1_ties_agree(self):
+        """Top-1 agreement is tie-tolerant and order-free: reference argmax 7 and fast argmax 57, each within 1e-6
+        log-prob of the maximum in the other engine, agree (an exact tie in the reference, or opposite near-ties)."""
+        from grs.engine.parity import gate, position_metrics
+        for d_ref, d_fast in ((0.0, 5e-7), (1e-7, 1e-7), (5e-7, 5e-7)):
+            ref, fast = self.two_top(d_ref, d_fast)
+            self.assertEqual((int(ref.argmax()), int(fast.argmax())), (7, 57))
+            m = position_metrics(ref, fast, token=0)
+            self.assertTrue(m["top1"], (d_ref, d_fast))
+            self.assertTrue(position_metrics(fast, ref, token=0)["top1"], (d_ref, d_fast))
+            ok, nums = gate([m])
+            self.assertTrue(ok, (d_ref, d_fast))
+            self.assertEqual(nums["top1_disagree"], 0.0)
+
+    def test_top1_real_disagreement_fails(self):
+        """Reference argmax 7 and fast argmax 57, 0.01 apart in each engine: within the log-prob and TV limits, so only
+        top-1 fails the gate."""
+        from grs.engine.parity import gate, position_metrics
+        ref, fast = self.two_top(0.01, 0.01)
+        m = position_metrics(ref, fast, token=0)
+        self.assertLessEqual(max(m["lp"], m["token"]), 0.05)
+        self.assertLessEqual(m["tv"], 0.01)
+        self.assertFalse(m["top1"])
+        self.assertFalse(position_metrics(fast, ref, token=0)["top1"])
+        ok, nums = gate([m])
+        self.assertFalse(ok)
+        self.assertEqual(nums["top1_disagree"], 1.0)
+
+    def test_top1_limit_exact_at_one_percent(self):
+        """The 1% top-1 limit is compared in integers: 1 disagreement in 100 positions passes (in floating point,
+        1.0 - 99 / 100 rounds above 0.01), 2 in 100 fail."""
+        from grs.engine.parity import gate, position_metrics
+        self.assertGreater(1.0 - 99 / 100, 0.01)
+        good = position_metrics(self.ref(), self.ref().clone(), token=0)
+        bad = position_metrics(*self.two_top(0.01, 0.01), token=0)
+        self.assertFalse(bad["top1"])
+        ok, nums = gate([good] * 99 + [bad])
+        self.assertTrue(ok)
+        self.assertEqual(nums["top1_disagree"], 0.01)
+        self.assertFalse(gate([good] * 98 + [bad] * 2)[0])
+
     def test_total_variation_only(self):
         from grs.engine.parity import gate, position_metrics
         ref = torch.full((VOCAB,), -float(torch.log(torch.tensor(float(VOCAB)))), dtype=torch.float64)
@@ -667,6 +716,124 @@ class EngineTest(unittest.TestCase):
                 r.turns.append({})
                 fast.extend(r, SUFFIX[r.key][turn])
         self.assertGreater(returns, 3)
+        self.assertEqual(out, want)
+
+    def test_return_compaction_oom_keeps_ended_turn(self):
+        """An OOM in the budget compaction at step()'s return, after a turn ended (budget 78, waiting=1), does not lose
+        the ended turn: step() returns it. "once": the recovery runs and the state fits the budget. "twice" (the
+        recovery's own compaction fails too): the retried compaction fits it. "always" (every allocation fails until
+        that return): the state stays over budget, and the next step() fits the budget before its first forward.
+        Tokens equal the reference."""
+        from grs.engine import kv
+        from grs.engine.hf_reference import OOM
+        model = tiny_qwen3()
+        want = drive(make_engine("reference", model), new_runs())
+        FAILS = {"once": 1, "twice": 2}                 # compaction attempts that fail at that return
+        for mode in ("once", "twice", "always"):
+            fast = make_engine("fast", model, budget=78)
+            state = dict(armed=False, fired=0, ended=None, check=False, forwards=0)
+            real_leave, real_forward = fast._leave_over, fast._forward
+
+            def leave_over(ended, real_leave=real_leave, state=state):
+                n = len(ended)
+                real_leave(ended)
+                if len(ended) > n and not state["fired"]:
+                    state["armed"], state["ended"] = True, list(ended)    # next: break, then the return-time fit
+
+            def forward(state=state, real_forward=real_forward, fast=fast, **kw):
+                if state["check"]:
+                    state["forwards"] += 1
+                    self.assertLessEqual(fast.kv_in_use(), fast.kv_budget, "a forward over budget")
+                return real_forward(**kw)
+
+            def hook(tag, layer, state=state, mode=mode):
+                if state["armed"] and (mode == "always" or (tag == "compact" and state["fired"] < FAILS[mode])):
+                    state["fired"] += 1
+                    raise OOM("simulated at step()'s return")
+
+            fast._leave_over, fast._forward = leave_over, forward
+            runs = new_runs()
+            out = {r.key: [] for r in runs}
+            injected = checked = 0
+            kv.ALLOC_HOOK = hook
+            try:
+                for turn in range(3):
+                    for r in runs:
+                        r.turn_cap = CAPS[r.key][turn]
+                    pending = list(runs)
+                    while pending:
+                        fired, state["check"] = state["fired"], bool(injected and not checked)
+                        ended = fast.step(pending, waiting=1)
+                        state["armed"] = False
+                        if state["check"]:
+                            checked += 1
+                            state["check"] = False
+                        over = fast.kv_in_use() > fast.kv_budget
+                        if state["fired"] > fired:          # the injected call returns its ended turn
+                            injected += 1
+                            self.assertEqual([r.key for r in ended], [r.key for r in state["ended"]], mode)
+                            self.assertEqual(over, mode == "always", mode)
+                        else:
+                            self.assertFalse(over, mode)
+                        for r in ended:
+                            pending.remove(r)
+                    for r in runs:
+                        out[r.key].append(list(r.partial))
+                        r.turns.append({})
+                        fast.extend(r, SUFFIX[r.key][turn])
+            finally:
+                kv.ALLOC_HOOK = None
+            self.assertEqual(injected, 1, mode)
+            self.assertEqual(checked, 1, mode)
+            self.assertGreater(state["forwards"], 0, mode)
+            self.assertGreaterEqual(fast.stats["ooms"], 1, mode)
+            self.assertEqual(out, want, mode)
+
+    def test_step_fits_budget_before_first_forward(self):
+        """A step() that starts over budget (an earlier return could not fit it, or the budget shrank) fits the budget
+        before its first forward: here a join's prefill next to a batch whose buffers are far wider than its rows need
+        (they grew in large chunks without a budget). Every later forward and return stays within the budget, and the
+        tokens equal the reference."""
+        model = tiny_qwen3()
+        want = drive(make_engine("reference", model), new_runs())
+        fast = make_engine("fast", model)
+        checks = {"on": False, "forwards": 0}
+        real_forward = fast._forward
+
+        def forward(**kw):
+            if checks["on"]:
+                checks["forwards"] += 1
+                self.assertLessEqual(fast.kv_in_use(), fast.kv_budget, f"forward {checks['forwards']} over budget")
+            return real_forward(**kw)
+
+        fast._forward = forward
+        runs = new_runs()
+        out = {r.key: [] for r in runs}
+        turn = {r.key: 0 for r in runs}
+
+        def advance(r):                                 # each run goes on to its next turn as soon as one ends
+            out[r.key].append(list(r.partial))
+            r.turns.append({})
+            fast.extend(r, SUFFIX[r.key][turn[r.key]])
+            turn[r.key] += 1
+            if turn[r.key] < 3:
+                r.turn_cap = CAPS[r.key][turn[r.key]]
+
+        for r in runs:
+            r.turn_cap = CAPS[r.key][0]
+        first = fast.step(runs, waiting=1)
+        self.assertEqual([r.key for r in first], ["a"])
+        advance(first[0])
+        self.assertGreater(fast.kv_in_use(), 200)
+        fast.kv_budget, checks["on"] = 200.0, True      # next step(): a joins first, beside b, c, d
+        active = list(runs)
+        while active:
+            for r in fast.step(active, waiting=1):
+                advance(r)
+                if turn[r.key] == 3:
+                    active.remove(r)
+            self.assertLessEqual(fast.kv_in_use(), fast.kv_budget)
+        self.assertGreater(checks["forwards"], 0)
         self.assertEqual(out, want)
 
     def test_dropped_block_is_freed_at_once(self):
