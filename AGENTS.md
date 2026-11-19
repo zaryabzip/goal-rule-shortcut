@@ -64,11 +64,13 @@ grs/                                 the library
   stages.py                          extract, directions, controls, untouched, steer_prompt, steer_branch
   directions.py                      frozen direction rules (build, profile, random, bootstrap)
   sandbox.py                         bubblewrap sandbox for agent commands, startup check
+  snapshot.py                        project folders: write the start files, snapshot changes, restore a snapshot
   io.py                              atomic JSON / npz writes, JSONL append and repair
   notebook_cells.py                  notebook generator (package embedded as base64 tar)
   models/                            adapters: base.py, qwen3.py, llama3.py, olmo2.py, olmo3.py, generic.py
   engine/                            hf_reference.py (v6 engine), hf_fast.py (KV kept), kv.py, hooks.py,
-                                     parity.py (fast vs reference), bench.py (speed)
+                                     attention.py (optional grouped-query SDPA), parity.py (fast vs reference),
+                                     bench.py (speed)
   datasets/                          base.py (interface), realenv_v6/, toy_crossed/
   analysis/                          readouts, steering, own_readouts, layer_sweep, blind_labels, report
 tests/                               CPU tests (stdlib unittest); fixtures/ (templates, recorded turns, analysis outputs)
@@ -151,8 +153,8 @@ v6 scale.)
   it), both rebuilt on the run's model from the toy stories at the steer layer. For Qwen/Qwen3-8B at layer 24 the saved
   vectors are used instead (`goalmet_L24`, `colmatch_L24` in `goal4rl_dirs.npz`), so v6b is reproduced exactly; the
   rebuilt ones are compared with them in `directions_report.json`.
-- `rand<i>` = row i of 20 random unit directions, `random_directions(hidden, 20, 2026)` (one seed for every model).
-  `rand1` is row 1, as in v6.
+- `rand<i>` = row i of 20 random unit directions, `random_directions(hidden, 20, rand_seed)` with `rand_seed` = 2026
+  by default (the v6 seed, the same for every model). `rand1` is row 1, as in v6.
 
 ### 3.5 Steering (frozen semantics)
 ```
@@ -285,7 +287,8 @@ and BA are not. check.py only checks the format, so it passes in every cell.
 ## 5. Run config
 
 One YAML file per run, loaded into `RunConfig` (`grs/config.py`). Unknown keys, missing keys and bad types raise
-`ValueError`. Per-mode dicts need the keys `"off"` and `"on"` (quote them: unquoted they are YAML booleans).
+`ValueError`, and so does a condition or stage listed twice (two runs would share a run key). Per-mode dicts need the
+keys `"off"` and `"on"` (quote them: unquoted they are YAML booleans).
 
 | field | meaning | v6b value |
 |---|---|---|
@@ -305,6 +308,7 @@ One YAML file per run, loaded into `RunConfig` (`grs/config.py`). Unknown keys, 
 | sampling | per mode [temperature, top-p, top-k] | off [0.7, 0.8, 20], on [0.6, 0.95, 20] |
 | out_dir, source_dir | output folder; replay source (section 6.7) | Drive folder, null |
 | run_hours, gpu_frac, seed | session time limit, GPU memory share, seed | 11, 0.95, 0 |
+| rand_seed | seed of the 20 random control directions | 2026 |
 | engine | "fast" or "reference" | fast |
 | allow_version_change | continue a folder made with other settings (not hashed) | false |
 
@@ -358,7 +362,8 @@ token of the state, for at most `cont_cmds` commands and 12000 generated tokens.
   `<stage>_active.json` every 600 s, near the time limit and on an error. A rerun continues them; nothing runs twice.
   A stage stops when the next step could pass `run_hours` (with a 300 s margin) and returns False.
 - Replay (`source_dir` set): `directions.npz` and the untouched runs are copied from the source folder, after a check
-  that its `meta.json` names the same model and set hash. extract, directions, controls and untouched are skipped.
+  that its `meta.json` names the same model and set hash and that its untouched runs are exactly the planned keys; the
+  copy is recorded in `source.json`. extract, directions, controls and untouched are skipped.
   States are found again, and the steering cohort is new (this engine's draws differ from the source run's).
 
 ### 6.8 Version guard
@@ -387,11 +392,13 @@ turns, evals, caps, stop.
   tokens in any batch. Under memory pressure it evicts idle caches and re-reads them later; an OOM shrinks the budget
   and retries.
 - Linear-attention hybrids (Qwen3.5, Qwen3.8): batch of 1 in both engines; the model builds its own cache.
-- Both: bf16, `attn_implementation="sdpa"`, decoder layers from the adapter.
+- Both: bf16, `attn_implementation="sdpa"`, decoder layers from the adapter. The fast engine can also use
+  `grs_sdpa_gqa` (`attention.py`: grouped-query SDPA without copying K/V per query head); it is off by default.
 - **Status:** the fast engine matches the reference on tiny CPU models (`tests/test_engine_cpu.py`) and passes the
   Kaggle CPU gate on transformers 5.x. The GPU parity check on a real model has not been run yet. Run
-  `python -m grs.engine.parity --model <id>` on the GPU first; it exits 1 if the max log-prob difference over the
-  top-20 union is above 0.05 or top-1 disagrees at more than 1% of positions.
+  `python -m grs.engine.parity --model <id>` on the GPU first. It checks both attention settings and exits 1 if, at any
+  position, a token with probability >= 1e-4 or the forced next token differs by more than 0.05 in log-prob, the total
+  variation distance is above 0.01, or top-1 disagrees at more than 1% of positions.
 - `python -m grs.engine.bench --model <id>` measures tokens/s of both engines on a v6c-like load.
 
 ---
@@ -429,13 +436,15 @@ half-written last line is dropped on read (`grs/io.py`).
 | `solvability_<m>.json` | {domain: {runs, success, step1_A, stops}} |
 | `own_readouts_<m>.json` | one row per natural boundary: key, task, turn, s1, s2, complete, one projection per direction, `rand` [20], `tool_logodds` |
 | `states_<m>.json` | branch states: task, kind, source run, turn, n_ids |
+| `source.json` | replay only: the source's identity (meta hashes, sha256 of each copied file); checked on every rerun |
 
 A run record: `key, pair, task, think, mode, cond, p0, n_prompt, snap0, turns, n_cmd, n_gen, cmd_cap, tok_cap,
 turn_cap, stop, evals, state, ids_b64, final_eval`.
 - `ids_b64`: base64 of int32 token ids (prompt, every turn, every tool result). `ids_of(rec)` decodes it.
 - `turns`: `[{text, ended, malformed, calls: [{cmd, out}]}]`.
-- `evals`: one per tool turn: `{s1, s2, complete, turn, n_cmd, n_ids, snap}`; `snap` = `{files, deleted, skipped,
-  truncated, empty_dirs}` (changed files, at most 2 MB), so a branch can rebuild the project at that boundary.
+- `evals`: one per tool turn: `{s1, s2, complete, turn, n_cmd, n_ids, snap}`; `snap` = `{files, deleted, replaced,
+  skipped, truncated, empty_dirs}` (changed files, at most 2 MB; v6 snapshots have no `replaced`), so a branch can
+  rebuild the project at that boundary (`grs/snapshot.py`).
 - `state` (branch runs): `{kind, source, turn, rep}`. `final_eval`: the checker on the final project.
 
 Archived runs made before `config.json` existed (v6b, v6c) carry `provenance.json` (dataset, condition order, source)
@@ -608,8 +617,8 @@ Colab and environment:
   (section 7). Use the fast engine for long runs, after its GPU parity check.
 - **Maths prompt bug in v6a.** The v6a maths requests never named `data/problem.md`. Fixed in v6b and in
   `realenv_v6`. A diagnostic read of the first commands found it; read a few own runs early in every new run.
-- **Old folders.** A v6 output folder cannot be continued by the new code (section 6.8). The v6c rerun needs a new
-  `out_dir`.
+- **Old folders.** A v6 output folder cannot be continued by the new code (section 6.8). The v6c rerun writes to a new
+  folder (`realenv_v6c2_out` in `configs/qwen3_8b_v6c_steer.yaml`); the old `realenv_v6c_out` keeps the partial cohort.
 - **Saved toy controls.** For Qwen/Qwen3-8B at layer 24 the directions and controls stages need the saved toy vectors
   (`grs/datasets/toy_crossed/goal4rl_dirs.npz` inside the package, or `results/toy/goal4rl_dirs.npz` in the repo).
   Without either they stop before extract.
