@@ -1,5 +1,8 @@
-# Pinned to the versions of the realenv v6b run (torch 2.14.1+cu130, transformers 5.22.1).
+# Pinned to the versions of the realenv v6b run (torch 2.14.1+cu130, transformers 5.22.1). accelerate: transformers
+# needs it to load with device_map; 1.15.0 is what Colab ships beside torch 2.14.1 and transformers 5.22.1
+# (googlecolab/backend-info pip-freeze.txt, 19 Nov 2026; Kaggle's image has it too); transformers 5.x asks >= 1.1.0.
 numpy
 torch==2.14.1
 transformers==5.22.1
+accelerate==1.15.0
 pyyaml
