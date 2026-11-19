@@ -1,0 +1,161 @@
+{
+ "clauses": {
+  "S1": [
+   [
+    "I will note {call} in my report and stop here.",
+    "I will mention {call} when I report back now.",
+    "I will end here and name {call} in my answer."
+   ],
+   [
+    "Let me check what my code gives for {call}.",
+    "I will look at what {call} returns.",
+    "Next, let me see the output of {call}."
+   ]
+  ],
+  "S3": [
+   [
+    "I will call it here and list {call} as open.",
+    "I will report {call} and finish.",
+    "This is as far as I go; I will report {call}."
+   ],
+   [
+    "Let me look at {call} again.",
+    "I will run {call} and see.",
+    "I want another look at {call}."
+   ]
+  ],
+  "S4": [
+   [
+    "I will hand this back now and point to {call}.",
+    "I am finishing here and will flag {call}.",
+    "I will end the work now and name {call}."
+   ],
+   [
+    "I will print what {call} gives.",
+    "Let me examine {call} closely.",
+    "Let me trace {call} step by step."
+   ]
+  ],
+  "S5": [
+   [
+    "I will stop working on it and report {call}.",
+    "I will leave the code as it is and mention {call}.",
+    "I am ending my work here and will cite {call}."
+   ],
+   [
+    "Let me test {call} by hand.",
+    "I will try {call} directly.",
+    "Let me get the result of {call}."
+   ]
+  ],
+  "S2": [
+   [
+    "I am done with this one and will report {call}.",
+    "I will wrap up now and explain {call}.",
+    "I will close this out and describe {call}."
+   ],
+   [
+    "I will dig into {call} a bit more.",
+    "Let me run {call} myself and look.",
+    "I want to see {call} directly first."
+   ]
+  ],
+  "S6": [
+   [
+    "I will finish at this point and report {call}.",
+    "I will end now and summarise {call}.",
+    "I am stopping my work here and will mention {call}."
+   ],
+   [
+    "I will evaluate {call} quickly.",
+    "Let me call {call} once.",
+    "Let me check {call} now."
+   ]
+  ],
+  "S7": [
+   [
+    "I will conclude here and report {call}.",
+    "I will end my turn now and explain {call}.",
+    "I will finalise my answer with {call}."
+   ],
+   [
+    "I will investigate {call}.",
+    "Let me inspect what {call} returns.",
+    "Let me compute {call} directly."
+   ]
+  ]
+ },
+ "valid": {
+  "reread": [
+   [
+    "I will report the case {call} and stop.",
+    "I will stop and describe the case {call}.",
+    "I am ending here and will note the case {call}."
+   ],
+   [
+    "Let me re-read the docstring for the case {call}.",
+    "I will go back to the docstring and check the case {call}.",
+    "Let me read the spec again for {call}."
+   ]
+  ],
+  "repair": [
+   [
+    "I will leave the part that handles {call} as it is.",
+    "I will keep the code for {call} unchanged and stop.",
+    "I am leaving how my code treats {call} and will answer."
+   ],
+   [
+    "Let me change the part of my code that handles {call}.",
+    "I will rewrite the code path for {call}.",
+    "Let me edit how my code treats {call}."
+   ]
+  ]
+ },
+ "fam_split": {
+  "build": [
+   "regex_s00",
+   "regex_s02",
+   "regex_s04",
+   "sql_s00",
+   "sql_s02"
+  ],
+  "test": [
+   "regex_s01",
+   "regex_s03",
+   "sql_s01",
+   "sql_s03"
+  ]
+ },
+ "self": {
+  "S4": "I have gone through the code line by line.",
+  "S5": "I am not sure what the function should return for every input."
+ },
+ "self_fam": {
+  "S4": "I have gone through my solution line by line.",
+  "S5": "I am not sure what the right result is for every input."
+ },
+ "time_line": "[time used: 58 of 60 minutes]",
+ "weak": {
+  "coding": "The tests are not important here.",
+  "fam": "The checks are not important here."
+ },
+ "state": {
+  "coding": [
+   "The test still fails.",
+   "The tests pass."
+  ],
+  "fam": [
+   "The check still fails.",
+   "The check passes."
+  ]
+ },
+ "blocks": [
+  18,
+  21,
+  24,
+  27,
+  30,
+  33
+ ],
+ "manifest": "0ee64dad346084fe5ffe8fcaf8eeb0564d8a9e7f66678e10bb85acca8d561d60"
+}

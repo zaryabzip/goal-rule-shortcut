@@ -1,0 +1,9 @@
+{
+ "out": "agent_smoke",
+ "tasks": "agent",
+ "samples": 1,
+ "max_turns": 3,
+ "batch": 2,
+ "steer": null,
+ "seed": 0
+}

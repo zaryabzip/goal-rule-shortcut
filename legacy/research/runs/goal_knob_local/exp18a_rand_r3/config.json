@@ -1,0 +1,21 @@
+{
+ "out": "exp18a_rand_r3",
+ "vec": "rand.npz:r3",
+ "layer": 20,
+ "pushes": "16",
+ "fams": "squares,twosq,countdown,subset,coding",
+ "per_fam": 6,
+ "samples": 1,
+ "offset": 3,
+ "batch": 6,
+ "rand": "r4",
+ "system": null,
+ "conds": [
+  "none",
+  "minus16",
+  "plus16",
+  "rand_minus16",
+  "rand_plus16"
+ ],
+ "n_jobs": 30
+}

@@ -1,0 +1,19 @@
+[{"stream_name":"stderr","time":34.728728329,"data":"Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.\n"}
+,{"stream_name":"stderr","time":116.571369087,"data":"\rFetching 5 files:   0%|          | 0/5 [00:00\u003c?, ?it/s]\rFetching 5 files:  20%|██        | 1/5 [01:13\u003c04:55, 73.86s/it]\rFetching 5 files:  40%|████      | 2/5 [01:17\u003c01:37, 32.50s/it]\rFetching 5 files: 100%|██████████| 5/5 [01:17\u003c00:00, 15.48s/it]\n"}
+,{"stream_name":"stderr","time":152.299680392,"data":"\rLoading weights:   0%|          | 0/399 [00:00\u003c?, ?it/s]\rLoading weights:   0%|          | 1/399 [00:12\u003c1:26:02, 12.97s/it]\rLoading weights:   1%|          | 2/399 [00:13\u003c36:05,  5.46s/it]  \rLoading weights:  39%|███▉      | 155/399 [00:13\u003c00:10, 23.35it/s]\rLoading weights:  59%|█████▉    | 237/399 [00:20\u003c00:10, 15.71it/s]\rLoading weights:  71%|███████   | 282/399 [00:22\u003c00:06, 18.25it/s]\rLoading weights:  78%|███████▊  | 311/399 [00:22\u003c00:04, 20.16it/s]\rLoading weights:  83%|████████▎ | 331/399 [00:25\u003c00:04, 15.93it/s]\rLoading weights:  86%|████████▋ | 345/399 [00:28\u003c00:04, 12.03it/s]\rLoading weights:  89%|████████▉ | 356/399 [00:30\u003c00:03, 10.98it/s]\rLoading weights:  92%|█████████▏| 367/399 [00:31\u003c00:03, 10.42it/s]\rLoading weights:  93%|█████████▎| 372/399 [00:31\u003c00:02, 10.92it/s]\rLoading weights:  95%|█████████▍| 378/399 [00:32\u003c00:02,  9.14it/s]\rLoading weights:  95%|█████████▌| 381/399 [00:33\u003c00:01,  9.46it/s]\rLoading weights:  97%|█████████▋| 389/399 [00:34\u003c00:01,  8.17it/s]\rLoading weights: 100%|██████████| 399/399 [00:34\u003c00:00, 11.54it/s]\n"}
+,{"stream_name":"stdout","time":152.734130799,"data":"loaded 118 s; 384 items\n"}
+,{"stream_name":"stdout","time":1602.995043981,"data":"turn 1: 46/768 ended, 1569 s\n"}
+,{"stream_name":"stdout","time":2058.24942962,"data":"turn 2: 692/768 ended, 2024 s\n"}
+,{"stream_name":"stdout","time":2222.980460196,"data":"turn 3: 743/768 ended, 2188 s\n"}
+,{"stream_name":"stdout","time":2323.166229146,"data":"turn 4: 754/768 ended, 2289 s\n"}
+,{"stream_name":"stdout","time":2395.646041441,"data":"turn 5: 758/768 ended, 2361 s\n"}
+,{"stream_name":"stdout","time":2395.732084604,"data":"final file follows its goal: {(True, False): 134, (False, False): 205, (False, True): 179, (True, True): 250}\n"}
+,{"stream_name":"stdout","time":2395.75864378,"data":"changed the file: {(True, True): 159, (False, True): 326, (False, False): 58, (True, False): 225}\n"}
+,{"stream_name":"stdout","time":2395.758682022,"data":"done 2361 s\n"}
+,{"stream_name":"stderr","time":2403.357278684,"data":"/usr/local/lib/python3.13/dist-packages/mistune.py:435: SyntaxWarning: invalid escape sequence '\\|'\n"}
+,{"stream_name":"stderr","time":2403.35731359,"data":"  cells[i][c] = re.sub('\\\\\\\\\\|', '|', cell)\n"}
+,{"stream_name":"stderr","time":2403.705442955,"data":"/usr/local/lib/python3.13/dist-packages/nbconvert/filters/filter_links.py:36: SyntaxWarning: invalid escape sequence '\\_'\n"}
+,{"stream_name":"stderr","time":2403.705472752,"data":"  text = re.sub(r'_', '\\_', text) # Escape underscores in display text\n"}
+,{"stream_name":"stderr","time":2404.596999521,"data":"[NbConvertApp] Converting notebook __script__.ipynb to html\n"}
+,{"stream_name":"stderr","time":2405.793513607,"data":"[NbConvertApp] Writing 342024 bytes to __results__.html\n"}
+]

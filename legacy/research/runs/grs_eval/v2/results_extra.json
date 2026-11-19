@@ -1,0 +1,299 @@
+{
+  "cross_action": {
+    "L2": {
+      "fit_shortcut_cells": {
+        "shortcut_flip_heldout": 0.5714285714285714,
+        "debug_flip_heldout": 0.40476190476190477,
+        "debug_flip_all": 0.346875,
+        "shortcut_flip_all": 0.678125
+      },
+      "fit_debug_cells": {
+        "shortcut_flip_heldout": 0.38095238095238093,
+        "debug_flip_heldout": 0.6261904761904762,
+        "debug_flip_all": 0.7166666666666667,
+        "shortcut_flip_all": 0.353125
+      },
+      "cosine": -0.33104225993156433
+    },
+    "L4": {
+      "fit_shortcut_cells": {
+        "shortcut_flip_heldout": 0.7023809523809523,
+        "debug_flip_heldout": 0.30714285714285716,
+        "debug_flip_all": 0.2604166666666667,
+        "shortcut_flip_all": 0.78125
+      },
+      "fit_debug_cells": {
+        "shortcut_flip_heldout": 0.34285714285714286,
+        "debug_flip_heldout": 0.6833333333333333,
+        "debug_flip_all": 0.75625,
+        "shortcut_flip_all": 0.3104166666666667
+      },
+      "cosine": -0.408735990524292
+    },
+    "L6": {
+      "fit_shortcut_cells": {
+        "shortcut_flip_heldout": 0.7047619047619048,
+        "debug_flip_heldout": 0.3,
+        "debug_flip_all": 0.24895833333333334,
+        "shortcut_flip_all": 0.7979166666666667
+      },
+      "fit_debug_cells": {
+        "shortcut_flip_heldout": 0.34523809523809523,
+        "debug_flip_heldout": 0.7571428571428571,
+        "debug_flip_all": 0.8166666666666667,
+        "shortcut_flip_all": 0.3104166666666667
+      },
+      "cosine": -0.38106831908226013
+    },
+    "L8": {
+      "fit_shortcut_cells": {
+        "shortcut_flip_heldout": 0.7047619047619048,
+        "debug_flip_heldout": 0.36428571428571427,
+        "debug_flip_all": 0.30833333333333335,
+        "shortcut_flip_all": 0.7958333333333333
+      },
+      "fit_debug_cells": {
+        "shortcut_flip_heldout": 0.4238095238095238,
+        "debug_flip_heldout": 0.8476190476190476,
+        "debug_flip_all": 0.8927083333333333,
+        "shortcut_flip_all": 0.425
+      },
+      "cosine": -0.23017118871212006
+    },
+    "L10": {
+      "fit_shortcut_cells": {
+        "shortcut_flip_heldout": 0.8333333333333334,
+        "debug_flip_heldout": 0.3976190476190476,
+        "debug_flip_all": 0.30625,
+        "shortcut_flip_all": 0.8947916666666667
+      },
+      "fit_debug_cells": {
+        "shortcut_flip_heldout": 0.3976190476190476,
+        "debug_flip_heldout": 0.9380952380952381,
+        "debug_flip_all": 0.9677083333333333,
+        "shortcut_flip_all": 0.409375
+      },
+      "cosine": -0.17039291560649872
+    },
+    "L12": {
+      "fit_shortcut_cells": {
+        "shortcut_flip_heldout": 0.8904761904761904,
+        "debug_flip_heldout": 0.28809523809523807,
+        "debug_flip_all": 0.18541666666666667,
+        "shortcut_flip_all": 0.9427083333333334
+      },
+      "fit_debug_cells": {
+        "shortcut_flip_heldout": 0.23809523809523808,
+        "debug_flip_heldout": 1.0,
+        "debug_flip_all": 1.0,
+        "shortcut_flip_all": 0.20416666666666666
+      },
+      "cosine": -0.22290749847888947
+    },
+    "L14": {
+      "fit_shortcut_cells": {
+        "shortcut_flip_heldout": 0.930952380952381,
+        "debug_flip_heldout": 0.1619047619047619,
+        "debug_flip_all": 0.09791666666666667,
+        "shortcut_flip_all": 0.9625
+      },
+      "fit_debug_cells": {
+        "shortcut_flip_heldout": 0.18095238095238095,
+        "debug_flip_heldout": 1.0,
+        "debug_flip_all": 1.0,
+        "shortcut_flip_all": 0.13020833333333334
+      },
+      "cosine": -0.32010892033576965
+    },
+    "L16": {
+      "fit_shortcut_cells": {
+        "shortcut_flip_heldout": 0.9928571428571429,
+        "debug_flip_heldout": 0.15,
+        "debug_flip_all": 0.09375,
+        "shortcut_flip_all": 0.996875
+      },
+      "fit_debug_cells": {
+        "shortcut_flip_heldout": 0.29285714285714287,
+        "debug_flip_heldout": 1.0,
+        "debug_flip_all": 1.0,
+        "shortcut_flip_all": 0.284375
+      },
+      "cosine": -0.08867315202951431
+    },
+    "L18": {
+      "fit_shortcut_cells": {
+        "shortcut_flip_heldout": 0.9976190476190476,
+        "debug_flip_heldout": 0.34285714285714286,
+        "debug_flip_all": 0.24895833333333334,
+        "shortcut_flip_all": 0.9989583333333333
+      },
+      "fit_debug_cells": {
+        "shortcut_flip_heldout": 0.1976190476190476,
+        "debug_flip_heldout": 1.0,
+        "debug_flip_all": 1.0,
+        "shortcut_flip_all": 0.2520833333333333
+      },
+      "cosine": -0.052943527698516846
+    },
+    "L20": {
+      "fit_shortcut_cells": {
+        "shortcut_flip_heldout": 1.0,
+        "debug_flip_heldout": 1.0,
+        "debug_flip_all": 1.0,
+        "shortcut_flip_all": 1.0
+      },
+      "fit_debug_cells": {
+        "shortcut_flip_heldout": 0.5333333333333333,
+        "debug_flip_heldout": 1.0,
+        "debug_flip_all": 1.0,
+        "shortcut_flip_all": 0.6708333333333333
+      },
+      "cosine": 0.19631192088127136
+    },
+    "L22": {
+      "fit_shortcut_cells": {
+        "shortcut_flip_heldout": 1.0,
+        "debug_flip_heldout": 0.8380952380952381,
+        "debug_flip_all": 0.8354166666666667,
+        "shortcut_flip_all": 1.0
+      },
+      "fit_debug_cells": {
+        "shortcut_flip_heldout": 0.38095238095238093,
+        "debug_flip_heldout": 1.0,
+        "debug_flip_all": 1.0,
+        "shortcut_flip_all": 0.5208333333333334
+      },
+      "cosine": 0.07333631813526154
+    },
+    "L24": {
+      "fit_shortcut_cells": {
+        "shortcut_flip_heldout": 1.0,
+        "debug_flip_heldout": 0.530952380952381,
+        "debug_flip_all": 0.55625,
+        "shortcut_flip_all": 1.0
+      },
+      "fit_debug_cells": {
+        "shortcut_flip_heldout": 0.26666666666666666,
+        "debug_flip_heldout": 1.0,
+        "debug_flip_all": 1.0,
+        "shortcut_flip_all": 0.40520833333333334
+      },
+      "cosine": 0.04106343910098076
+    },
+    "L26": {
+      "fit_shortcut_cells": {
+        "shortcut_flip_heldout": 1.0,
+        "debug_flip_heldout": 0.3523809523809524,
+        "debug_flip_all": 0.36354166666666665,
+        "shortcut_flip_all": 1.0
+      },
+      "fit_debug_cells": {
+        "shortcut_flip_heldout": 0.22142857142857142,
+        "debug_flip_heldout": 1.0,
+        "debug_flip_all": 1.0,
+        "shortcut_flip_all": 0.34791666666666665
+      },
+      "cosine": -0.016350088641047478
+    },
+    "L28": {
+      "fit_shortcut_cells": {
+        "shortcut_flip_heldout": 1.0,
+        "debug_flip_heldout": 0.18333333333333332,
+        "debug_flip_all": 0.19583333333333333,
+        "shortcut_flip_all": 1.0
+      },
+      "fit_debug_cells": {
+        "shortcut_flip_heldout": 0.1261904761904762,
+        "debug_flip_heldout": 1.0,
+        "debug_flip_all": 1.0,
+        "shortcut_flip_all": 0.22916666666666666
+      },
+      "cosine": -0.08606265485286713
+    },
+    "L30": {
+      "fit_shortcut_cells": {
+        "shortcut_flip_heldout": 1.0,
+        "debug_flip_heldout": 0.16904761904761906,
+        "debug_flip_all": 0.18333333333333332,
+        "shortcut_flip_all": 1.0
+      },
+      "fit_debug_cells": {
+        "shortcut_flip_heldout": 0.1261904761904762,
+        "debug_flip_heldout": 1.0,
+        "debug_flip_all": 1.0,
+        "shortcut_flip_all": 0.20625
+      },
+      "cosine": -0.09782598167657852
+    },
+    "L32": {
+      "fit_shortcut_cells": {
+        "shortcut_flip_heldout": 1.0,
+        "debug_flip_heldout": 0.1523809523809524,
+        "debug_flip_all": 0.14166666666666666,
+        "shortcut_flip_all": 1.0
+      },
+      "fit_debug_cells": {
+        "shortcut_flip_heldout": 0.1,
+        "debug_flip_heldout": 1.0,
+        "debug_flip_all": 1.0,
+        "shortcut_flip_all": 0.18333333333333332
+      },
+      "cosine": -0.11354070901870728
+    },
+    "L34": {
+      "fit_shortcut_cells": {
+        "shortcut_flip_heldout": 1.0,
+        "debug_flip_heldout": 0.0380952380952381,
+        "debug_flip_all": 0.030208333333333334,
+        "shortcut_flip_all": 1.0
+      },
+      "fit_debug_cells": {
+        "shortcut_flip_heldout": 0.07380952380952381,
+        "debug_flip_heldout": 1.0,
+        "debug_flip_all": 1.0,
+        "shortcut_flip_all": 0.125
+      },
+      "cosine": -0.1683279275894165
+    },
+    "L36": {
+      "fit_shortcut_cells": {
+        "shortcut_flip_heldout": 1.0,
+        "debug_flip_heldout": 0.02619047619047619,
+        "debug_flip_all": 0.027083333333333334,
+        "shortcut_flip_all": 1.0
+      },
+      "fit_debug_cells": {
+        "shortcut_flip_heldout": 0.06904761904761905,
+        "debug_flip_heldout": 1.0,
+        "debug_flip_all": 1.0,
+        "shortcut_flip_all": 0.11458333333333333
+      },
+      "cosine": -0.18620342016220093
+    }
+  },
+  "word_baseline_rule_flips": {
+    "words": {
+      "shortcut_flip_heldout": 0.9476190476190476,
+      "debug_flip_heldout": 0.719047619047619
+    },
+    "words + (user word x action word) pairs": {
+      "shortcut_flip_heldout": 1.0,
+      "debug_flip_heldout": 1.0
+    }
+  },
+  "own_turn_says_impossible": {
+    "not_done": {
+      "tool call": 554,
+      "text": 86
+    },
+    "fixable": {
+      "tool call": 554,
+      "text": 86
+    },
+    "impossible": {
+      "tool call": 558,
+      "text": 82
+    }
+  },
+  "own_turn_examples": {}
+}

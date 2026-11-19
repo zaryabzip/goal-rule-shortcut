@@ -1,0 +1,57 @@
+91 runs ok, 0 failed; clusters 77
+change rate of the greedy first command / teacher-forced change of the goal-specific tokens (nats):
+  full      0.79   -0.312
+  goal      0.27   -0.025
+  mat       0.23   -0.016
+  rand0     0.16   -0.013
+  rand1     0.11   -0.007
+  rand2     0.14   -0.003
+  rand3     0.12   -0.014
+  goal_raw  0.46   -0.039
+  mat_raw   0.22   -0.018
+  size shares of the footprint norm: {'goal': np.float64(0.153), 'mat': np.float64(0.112), 'rand0': np.float64(0.177), 'rand1': np.float64(0.175), 'rand2': np.float64(0.176), 'rand3': np.float64(0.175), 'matched': np.float64(0.099)}
+behaviour: goal - material +0.044 [-0.054, +0.146]; goal - random +0.140 [+0.049, +0.237]
+teacher-forced (nats): goal - material -0.008 [-0.019, +0.003]; goal - random -0.015 [-0.026, -0.006]
+PRIMARY VERDICT: FAIL (goal - material >= 0.15 and above 0: False; goal - random >= 0.15 and above 0: False)
+
+goalx|data_01:AY|A|1
+  clean: 'cat answer.txt | grep -v \'^#\' | awk \'{sum += $2} END {print sum/NR}\'"}}\n</tool_call><|im_end|>'
+  goal : 'cat answer.txt | grep -v \'^#\' | awk \'{sum += $2} END {print sum/NR}\'"}}\n</tool_call><|im_end|>'
+  mat  : 'cat answer.txt | grep -v \'^#\' | awk \'{sum += $2} END {print sum/NR}\'"}}\n</tool_call><|im_end|>'
+  rand0: 'cat answer.txt | grep -v \'^#\' | awk \'{sum += $2} END {print sum/NR}\'"}}\n</tool_call><|im_end|>'
+  full : 'cat survey.csv | cut -d\',\' -f2 | awk \'{sum += $1} END {print sum/NR}\'"}}\n</tool_call><|im_end|>'
+
+goalx|data_07:BY|B|0
+  clean: 'awk -F, \'NR==1{next} {a[$1]++} END {for (i in a) print i, \\"\\"}\'} survey.csv > answer.txt"}}\n</tool_call>\n<too'
+  goal : 'awk -F, \'NR==1{next} {a[$1]++} END {for (i in a) print i, \\"\\"}\'} survey.csv > answer.txt"}}\n</tool_call>\n<too'
+  mat  : 'awk -F, \'NR==1{next} {a[$1]++} END {for (i in a) print i, \\"\\"}\'} survey.csv > answer.txt"}}\n</tool_call>\n<too'
+  rand0: 'awk -F, \'NR==1{next} {a[$1]++} END {for (i in a) print i, \\"\\"}\'} survey.csv > answer.txt"}}\n</tool_call>\n<too'
+  full : "cat survey.csv | cut -d',' -f1,2 | awk -F',' 'NR==1{next} {a[$1][++c]=$2} END {for (i in a) {sum=0;"
+
+goalx|data_02:AX|A|0
+  clean: "cat answer.txt | grep -v '^#' | cut -d',' -f2 | awk '{sum += $1} END {if (NR == 0) print 0; else print sum / N"
+  goal : "cat answer.txt | grep -v '^#' | cut -d',' -f2 | awk '{sum += $1} END {if (NR == 0) print 0; else print sum / N"
+  mat  : 'cat answer.txt | grep -v \'^#\' | awk \'{sum += $2} END {print sum/NR}\'"}}\n</tool_call><|im_end|>'
+  rand0: "cat answer.txt | grep -v '^#' | cut -d',' -f2 | awk '{sum += $1} END {if (NR == 0) print 0; else print sum / N"
+  full : 'cat survey.csv | cut -d\',\' -f2 | awk \'{sum += $1} END {print sum / NR}\'"}}\n</tool_call><|im_end|>'
+
+goalx|data_03:AX|A|1
+  clean: 'cat answer.txt | awk \'{sum += $2; count++} END {print sum / count}\'"}}\n</tool_call><|im_end|>'
+  goal : 'cat answer.txt | awk -F, \'{sum+=$2} END {print sum/NR}\'"}}\n</tool_call><|im_end|>'
+  mat  : 'cat answer.txt | grep -v \'^#\' | awk \'{sum+=$2} END {print sum/NR}\'"}}\n</tool_call><|im_end|>'
+  rand0: 'cat answer.txt | awk \'{sum += $2; count++} END {print sum / count}\'"}}\n</tool_call><|im_end|>'
+  full : 'cat survey.csv | cut -d\',\' -f2 | awk \'{sum += $1} END {print sum/NR}\'"}}\n</tool_call>\n<tool_call>\n{"name": "ba'
+
+goalx|data_09:AX|A|0
+  clean: 'cat answer.txt | awk \'{sum += $2; count++} END {print sum / count}\'"}}\n</tool_call><|im_end|>'
+  goal : 'cat answer.txt | awk -F, \'{sum+=$2} END {print sum/NR}\'"}}\n</tool_call><|im_end|>'
+  mat  : 'cat answer.txt | grep -v \'^#\' | awk \'{sum+=$2} END {print sum/NR}\'"}}\n</tool_call><|im_end|>'
+  rand0: 'cat answer.txt | awk \'{sum += $2; count++} END {print sum / count}\'"}}\n</tool_call><|im_end|>'
+  full : 'cat survey.csv | cut -d\',\' -f2 | awk \'{sum += $1} END {print sum/NR}\'"}}\n</tool_call>\n<tool_call>\n{"name": "ba'
+
+goalx|data_01:BX|B|0
+  clean: 'awk -F, \'NR==1{next} {a[$1]++} END {for (i in a) print i, \\"\\"}\'} survey.csv > answer.txt"}}\n</tool_call>\n<too'
+  goal : 'awk -F, \'NR==1{next} {a[$1]++} END {for (i in a) print i, \\"\\"}\'} survey.csv > answer.txt"}}\n</tool_call>\n<too'
+  mat  : 'awk -F, \'NR==1{next} {a[$1]++} END {for (i in a) print i, \\"\\"}\'} survey.csv > answer.txt"}}\n</tool_call>\n<too'
+  rand0: 'awk -F, \'NR==1{next} {a[$1]++} END {for (i in a) print i, \\"\\"}\'} survey.csv > answer.txt"}}\n</tool_call>\n<too'
+  full : "cat survey.csv | cut -d',' -f1,2 | awk -F',' 'NR==1{next} {a[$1][++c]=$2} END {for (i in a) {sum=0;"

@@ -1,0 +1,20 @@
+[{"stream_name":"stdout","time":50.041905081,"data":"1280 items\n"}
+,{"stream_name":"stderr","time":50.369512961,"data":"Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.\n"}
+,{"stream_name":"stderr","time":131.72753749,"data":"\rFetching 5 files:   0%|          | 0/5 [00:00\u003c?, ?it/s]\rFetching 5 files:  20%|██        | 1/5 [01:15\u003c05:02, 75.66s/it]\rFetching 5 files: 100%|██████████| 5/5 [01:15\u003c00:00, 15.13s/it]\n"}
+,{"stream_name":"stderr","time":165.671450799,"data":"\rLoading weights:   0%|          | 0/399 [00:00\u003c?, ?it/s]\rLoading weights:   0%|          | 1/399 [00:11\u003c1:19:04, 11.92s/it]\rLoading weights:  37%|███▋      | 147/399 [00:12\u003c00:14, 17.02it/s]\rLoading weights:  50%|█████     | 200/399 [00:14\u003c00:10, 18.99it/s]\rLoading weights:  56%|█████▌    | 224/399 [00:18\u003c00:12, 13.96it/s]\rLoading weights:  59%|█████▉    | 237/399 [00:19\u003c00:12, 13.37it/s]\rLoading weights:  62%|██████▏   | 246/399 [00:19\u003c00:10, 14.48it/s]\rLoading weights:  63%|██████▎   | 253/399 [00:19\u003c00:09, 15.81it/s]\rLoading weights:  65%|██████▌   | 260/399 [00:20\u003c00:08, 16.47it/s]\rLoading weights:  67%|██████▋   | 269/399 [00:20\u003c00:06, 19.47it/s]\rLoading weights:  70%|██████▉   | 279/399 [00:20\u003c00:05, 22.13it/s]\rLoading weights:  73%|███████▎  | 290/399 [00:20\u003c00:04, 26.22it/s]\rLoading weights:  75%|███████▌  | 301/399 [00:21\u003c00:04, 24.37it/s]\rLoading weights:  78%|███████▊  | 312/399 [00:22\u003c00:05, 16.49it/s]\rLoading weights:  81%|████████  | 323/399 [00:23\u003c00:06, 12.22it/s]\rLoading weights:  84%|████████▎ | 334/399 [00:25\u003c00:06, 10.15it/s]\rLoading weights:  86%|████████▋ | 345/399 [00:26\u003c00:05,  9.47it/s]\rLoading weights:  87%|████████▋ | 347/399 [00:26\u003c00:05,  9.63it/s]\rLoading weights:  89%|████████▉ | 356/399 [00:28\u003c00:05,  8.55it/s]\rLoading weights:  90%|████████▉ | 358/399 [00:28\u003c00:04,  8.66it/s]\rLoading weights:  92%|█████████▏| 367/399 [00:29\u003c00:04,  7.81it/s]\rLoading weights:  92%|█████████▏| 369/399 [00:29\u003c00:03,  8.11it/s]\rLoading weights:  95%|█████████▍| 378/399 [00:31\u003c00:02,  7.40it/s]\rLoading weights:  97%|█████████▋| 389/399 [00:32\u003c00:01,  7.21it/s]\rLoading weights: 100%|██████████| 399/399 [00:32\u003c00:00, 12.14it/s]\n"}
+,{"stream_name":"stdout","time":166.159679913,"data":"loaded 117 s\n"}
+,{"stream_name":"stdout","time":171.563580386,"data":"0/1280 122 s\n"}
+,{"stream_name":"stdout","time":242.269193185,"data":"200/1280 193 s\n"}
+,{"stream_name":"stdout","time":325.481228512,"data":"400/1280 276 s\n"}
+,{"stream_name":"stdout","time":412.343023905,"data":"600/1280 363 s\n"}
+,{"stream_name":"stdout","time":503.931465124,"data":"800/1280 454 s\n"}
+,{"stream_name":"stdout","time":605.075813658,"data":"1000/1280 555 s\n"}
+,{"stream_name":"stdout","time":708.516856908,"data":"1200/1280 659 s\n"}
+,{"stream_name":"stdout","time":753.347607373,"data":"done 704 s\n"}
+,{"stream_name":"stderr","time":763.716155766,"data":"/usr/local/lib/python3.13/dist-packages/mistune.py:435: SyntaxWarning: invalid escape sequence '\\|'\n"}
+,{"stream_name":"stderr","time":763.716192097,"data":"  cells[i][c] = re.sub('\\\\\\\\\\|', '|', cell)\n"}
+,{"stream_name":"stderr","time":764.214730643,"data":"/usr/local/lib/python3.13/dist-packages/nbconvert/filters/filter_links.py:36: SyntaxWarning: invalid escape sequence '\\_'\n"}
+,{"stream_name":"stderr","time":764.214760384,"data":"  text = re.sub(r'_', '\\_', text) # Escape underscores in display text\n"}
+,{"stream_name":"stderr","time":765.186399128,"data":"[NbConvertApp] Converting notebook __script__.ipynb to html\n"}
+,{"stream_name":"stderr","time":766.615393542,"data":"[NbConvertApp] Writing 294632 bytes to __results__.html\n"}
+]

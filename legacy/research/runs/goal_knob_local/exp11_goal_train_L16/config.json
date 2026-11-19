@@ -1,0 +1,21 @@
+{
+ "out": "exp11_goal_train_L16",
+ "vec": "goal_dom.npz:train_L16",
+ "layer": 16,
+ "pushes": "14",
+ "fams": "countdown,anagram,subset,squares,twosq,coding",
+ "per_fam": 6,
+ "samples": 2,
+ "offset": 3,
+ "batch": 6,
+ "rand": "r2",
+ "system": null,
+ "conds": [
+  "none",
+  "minus14",
+  "plus14",
+  "rand_minus14",
+  "rand_plus14"
+ ],
+ "n_jobs": 72
+}

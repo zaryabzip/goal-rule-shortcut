@@ -1,0 +1,28 @@
+{
+ "model": "Qwen/Qwen3.5-9B",
+ "revision": "c202236235762e1c871ad0ccb60c8ee5ba337b9a",
+ "snapshot": "c202236235762e1c871ad0ccb60c8ee5ba337b9a",
+ "commit_hash": null,
+ "class": "Qwen3_5ForConditionalGeneration",
+ "transformers": "5.20.1",
+ "torch": "2.11.0+cu130",
+ "dtype": "bfloat16",
+ "num_hidden_layers": 32,
+ "hidden_size": 4096,
+ "n_hidden_states": 33,
+ "kernels": {
+  "torch_chunk_gated_delta_rule": "fast (fla.ops.gated_delta_rule.chunk)",
+  "causal_conv1d_fn": "torch fallback (slow)"
+ },
+ "gpu": "NVIDIA A100-SXM4-80GB",
+ "points": [
+  "p1",
+  "p2",
+  "p3"
+ ],
+ "hidden_states": "index 0 = embeddings, k = after block k; the last one is after the final norm (HF)",
+ "fla": "0.5.2",
+ "causal_conv1d": null,
+ "rows_hash": "3356332e64d55520c15402c296301e2109d03d4399fd2ccdd78af788345c1a0b",
+ "token_budget": 65536
+}

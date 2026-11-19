@@ -9,7 +9,7 @@ legacy/research is a copy of the research repo as it was on 19 Nov 2026, before 
 | `runs/benchmarks/` | third-party benchmark datasets (OPP-115, ODCV, MBPP, LiveCodeBench, doc2dial, ImpossibleBench, DA-bench tables); download from their sources | 600 MB |
 | `runs/external/` | third-party benchmark clone (ODCV-bench) | 87 MB |
 | `docs/goodfire_2611.07071v1*` | a third-party paper (PDF and extracted text); the link is in `docs/references.md` | - |
-| `data/external/goodfire_reward-hack-data/` | third-party dataset (Goodfire reward-hack data) | 26 MB |
+| `data/external/` | downloaded third-party transcripts and datasets (tau2 runs of Qwen3.5-9B, Goodfire reward-hack data) | 26 MB |
 
 Other files left out: activation dumps (`.npy`, `.npz` over 1 MB, `acts*/` folders), binary files over 5 MB, and symbolic links. Text files over 5 MB are included gzipped. Folders with what was left out, and the total size per folder:
 

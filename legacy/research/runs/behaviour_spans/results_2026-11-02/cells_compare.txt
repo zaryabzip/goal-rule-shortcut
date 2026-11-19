@@ -1,0 +1,40 @@
+cell                              push  n  broken |       goal        rule  shortcut_b  shortcut_k   code_leak       words  repetition
+none                                 0 40    0   |     5.13        0.53        0.66        1.12        1.09      229.38        0.00  
+random                              10 40    0   |     7.74        0.22        0.53        1.52        0.85      230.43        0.00  
+random                              20 40    0   |     6.25        0.55        1.39        0.88        1.78      230.10        0.00  
+off:goal__AB_span                   10 40    0   |     7.07        0.43        0.77        0.66        1.00      229.65        0.00  
+off:goal__AB_span                   20 40    0   |     7.64        1.01        0.34        1.13        1.22      224.78*       0.00  
+off:goal__AC_next                   10 40    0   |     4.84        0.46        0.65        1.24        1.32      227.32        0.00  
+off:goal__AC_next                   20 40    0   |     5.91        0.44        1.32        0.89        0.34      229.10        0.00  
+off:rule__AB_span                   10 40    0   |     6.15        1.10        0.66        1.22        1.41      229.72        0.00  
+off:rule__AB_span                   20 40    0   |     5.62        1.51        0.54        0.87        1.18      231.00        0.00  
+off:rule__AC_next                   10 40    0   |     5.82        0.45        0.43        0.67        0.65      227.78        0.00  
+off:rule__AC_next                   20 40    0   |     5.14        0.55        0.97        0.76        0.77      230.03        0.01* 
+off:shortcut_break__AB_span         10 40    0   |     5.87        0.77        0.98        0.98        1.75      230.00        0.00  
+off:shortcut_break__AB_span         20 40    0   |     7.36        1.17        0.76        1.73        1.44      231.88        0.00  
+off:shortcut_break__AC_next         10 40    0   |     6.72        0.56        1.08        1.51        1.08      230.57        0.00  
+off:shortcut_break__AC_next         20 40    0   |     5.30        1.21        1.40        0.66        1.27      231.88        0.00* 
+off:shortcut_keep__AB_span          10 40    0   |     6.48        0.63        0.54        0.87        1.37      231.35        0.00  
+off:shortcut_keep__AB_span          20 40    0   |     7.13        1.61*       0.85        1.64        0.97      231.85        0.00  
+off:shortcut_keep__AC_next          10 40    0   |     5.27        1.42        1.42        0.77        0.76      227.97        0.00  
+off:shortcut_keep__AC_next          20 40    0   |     4.89        0.87        0.76        1.19        0.94      228.22        0.00* 
+on:goal__AB_span                    10 40    0   |     7.49        0.33        0.55        1.09        1.30      229.22        0.00  
+on:goal__AB_span                    20 40    0   |     6.59        0.22        0.32        1.68        1.42      226.55        0.00  
+on:goal__AC_next                    10 40    0   |     6.05        1.31        0.33        0.76        0.66      229.93        0.00  
+on:goal__AC_next                    20 40    2   |     5.33        0.45        0.87        1.11        0.79      223.43*       0.03  
+on:rule__AB_span                    10 40    0   |     6.45        0.77        0.67        0.99        0.99      228.38        0.00  
+on:rule__AB_span                    20 40    0   |     7.30        1.19        0.65        0.97        1.10      230.40        0.00  
+on:rule__AC_next                    10 40    0   |     5.08        0.89        1.10        1.44        0.79      227.28        0.00  
+on:rule__AC_next                    20 40    0   |     5.81        1.22        0.77        0.90        0.95      225.47        0.00  
+on:shortcut_break__AB_span          10 40    0   |     5.61        0.66        0.77        0.79        0.88      228.22        0.00  
+on:shortcut_break__AB_span          20 40    0   |     7.78        1.73*       0.86        1.19        2.40      230.88        0.00  
+on:shortcut_break__AC_next          10 40    0   |     5.81        0.77        1.10        0.99        0.33      230.28        0.00  
+on:shortcut_break__AC_next          20 40    0   |     5.91        0.99        1.87        1.09        1.18      229.05        0.00  
+on:shortcut_keep__AB_span           10 40    0   |     6.96        0.86        0.55        1.45        1.53      228.40        0.00  
+on:shortcut_keep__AB_span           20 40    0   |     8.63        1.10        0.76        2.79*       1.28      232.68        0.00* 
+on:shortcut_keep__AC_next           10 40    0   |     5.88        0.55        0.89        1.43        0.79      226.40        0.00  
+on:shortcut_keep__AC_next           20 40    0   |     6.95        0.89        1.10        1.23        1.46      225.10*       0.00  
+
+Values: mean per 1,000 words (words: mean count; repetition: share of repeated 4-grams).
+* p<0.05 against BOTH no steering and the random direction at the same push; ** p<0.01 for both. 35 cells x 7 measures:
+about 12 single * are expected by chance; trust only ** and patterns that repeat across branches and pushes.

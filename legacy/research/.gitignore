@@ -1,19 +1,12 @@
-# Built by rq1/build_rows.py; run it again to get the file back.
-data/*.jsonl
-# Activations and analysis results (large, kept in Google Drive or a local runs/ folder).
-runs/
-acts/
-*.npz
-results/
-# Environments and caches
-.venv/
-venv/
-*-env/
+# legacy/research is an archive: its run outputs and data are committed on purpose (GUIDE.md, EXCLUDED.md).
+# The research repo's own ignore rules (runs/, *.npz, data/*.jsonl, ...) are lifted here.
+!runs/
+!results/
+!acts/
+!*.npz
+!data/*.jsonl
 __pycache__/
 *.pyc
 .pytest_cache/
-.ipynb_checkpoints/
 .DS_Store
 .env
-# External transcript samples (untrusted downloads).
-data/external/

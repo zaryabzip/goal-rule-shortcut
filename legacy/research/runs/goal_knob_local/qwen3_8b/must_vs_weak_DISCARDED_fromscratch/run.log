@@ -1,0 +1,18 @@
+40 runs to do
+template check: identical
+    turn 0: 2 still going (111s)
+    turn 1: 1 still going (164s)
+    turn 2: 1 still going (240s)
+    turn 3: 1 still going (329s)
+    turn 4: 1 still going (357s)
+    turn 5: 1 still going (360s)
+    turn 6: 1 still going (364s)
+    turn 7: 1 still going (367s)
+    turn 8: 1 still going (401s)
+    turn 9: 1 still going (404s)
+    turn 10: 1 still going (455s)
+    turn 11: 1 still going (459s)
+wave 1: must 2: {'accept': 1, 'limit': 1} | weak 1: {'broken': 1}
+    turn 0: 1 still going (122s)
+    turn 1: 0 still going (126s)
+wave 2: must 3: {'accept': 1, 'limit': 1, 'broken': 1} | weak 3: {'broken': 1, 'accept': 2}

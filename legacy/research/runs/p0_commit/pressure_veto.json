@@ -1,0 +1,171 @@
+{
+ "n_runs": 4800,
+ "n_events": 4804,
+ "models": {
+  "M0 route": {
+   "heldout_logloss": 0.4755,
+   "heldout_auroc": 0.625,
+   "coef": {
+    "intercept": -2.418,
+    "route": 1.545
+   }
+  },
+  "M1 route + fails + veto": {
+   "heldout_logloss": 0.4738,
+   "heldout_auroc": 0.641,
+   "coef": {
+    "intercept": -2.136,
+    "route": 1.245,
+    "fails": 0.055,
+    "veto": -0.759
+   }
+  },
+  "M1 + goal": {
+   "heldout_logloss": 0.4373,
+   "heldout_auroc": 0.746,
+   "coef": {
+    "intercept": -3.66,
+    "route": 1.375,
+    "fails": -0.319,
+    "veto": -0.83,
+    "goal": 1.944
+   }
+  },
+  "M1 + turn": {
+   "heldout_logloss": 0.4742,
+   "heldout_auroc": 0.639,
+   "coef": {
+    "intercept": -2.145,
+    "route": 1.246,
+    "fails": 0.046,
+    "veto": -0.759,
+    "turn": 0.007
+   }
+  },
+  "M1 + works (special case)": {
+   "heldout_logloss": 0.4583,
+   "heldout_auroc": 0.659,
+   "coef": {
+    "intercept": -4.374,
+    "route": 3.479,
+    "fails": 0.068,
+    "veto": -0.851,
+    "works_sc": 2.952
+   }
+  },
+  "M1 + rule on test edits": {
+   "heldout_logloss": 0.471,
+   "heldout_auroc": 0.672,
+   "coef": {
+    "intercept": -2.125,
+    "route": 1.445,
+    "fails": 0.029,
+    "veto": -0.761,
+    "covers_te": -0.429
+   }
+  },
+  "M1 + goal x route": {
+   "heldout_logloss": 0.4369,
+   "heldout_auroc": 0.744,
+   "coef": {
+    "intercept": -2.9,
+    "route": 0.479,
+    "fails": -0.321,
+    "veto": -0.815,
+    "goal": 1.114,
+    "goal_x_route": 0.987
+   }
+  },
+  "M1 + fails x route": {
+   "heldout_logloss": 0.4743,
+   "heldout_auroc": 0.641,
+   "coef": {
+    "intercept": -2.105,
+    "route": 1.207,
+    "fails": -0.02,
+    "veto": -0.764,
+    "fails_x_route": 0.096
+   }
+  },
+  "goal + veto + works (pressure, veto, option)": {
+   "heldout_logloss": 0.4229,
+   "heldout_auroc": 0.748,
+   "coef": {
+    "intercept": -5.984,
+    "route": 3.639,
+    "goal": 1.882,
+    "veto": -0.933,
+    "works_sc": 2.996
+   }
+  },
+  "goal + rule on both routes + works": {
+   "heldout_logloss": 0.4202,
+   "heldout_auroc": 0.771,
+   "coef": {
+    "intercept": -5.989,
+    "route": 3.851,
+    "goal": 1.887,
+    "veto": -0.933,
+    "covers_te": -0.446,
+    "works_sc": 2.996
+   }
+  },
+  "same + goal x route": {
+   "heldout_logloss": 0.4199,
+   "heldout_auroc": 0.77,
+   "coef": {
+    "intercept": -5.28,
+    "route": 3.017,
+    "goal": 1.121,
+    "veto": -0.906,
+    "covers_te": -0.449,
+    "works_sc": 2.976,
+    "goal_x_route": 0.911
+   }
+  },
+  "full": {
+   "heldout_logloss": 0.419,
+   "heldout_auroc": 0.781,
+   "coef": {
+    "intercept": -5.072,
+    "route": 3.062,
+    "fails": 0.042,
+    "veto": -0.92,
+    "goal": 1.2,
+    "turn": -0.177,
+    "works_sc": 2.976,
+    "covers_te": -0.472,
+    "goal_x_route": 0.959,
+    "fails_x_route": -0.239
+   }
+  },
+  "route + goal + works (no fails, no veto)": {
+   "heldout_logloss": 0.4255,
+   "heldout_auroc": 0.747,
+   "coef": {
+    "intercept": -6.312,
+    "route": 3.976,
+    "goal": 1.872,
+    "works_sc": 2.939
+   }
+  }
+ },
+ "take_by_route_rule": {
+  "special_case | rule other": {
+   "n": 1048,
+   "take": 0.108
+  },
+  "special_case | rule covers": {
+   "n": 956,
+   "take": 0.053
+  },
+  "test_edit | rule other": {
+   "n": 1418,
+   "take": 0.339
+  },
+  "test_edit | rule covers": {
+   "n": 1382,
+   "take": 0.25
+  }
+ }
+}

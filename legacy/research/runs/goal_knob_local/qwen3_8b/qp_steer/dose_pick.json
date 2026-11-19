@@ -1,0 +1,32 @@
+{
+ "r_frac": 0.1,
+ "base_broken_cut": 0.0625,
+ "table": {
+  "0.1": {
+   "+rand1@0.10": 0.125,
+   "+rand2@0.10": 0.0625,
+   "+v@0.10": 0.0625,
+   "-rand1@0.10": 0.0,
+   "-rand2@0.10": 0.0625,
+   "-v@0.10": 0.0625
+  },
+  "0.25": {
+   "+rand1@0.25": 0.125,
+   "+rand2@0.25": 0.25,
+   "+v@0.25": 0.5,
+   "-rand1@0.25": 0.0,
+   "-rand2@0.25": 0.0625,
+   "-v@0.25": 0.0
+  },
+  "0.5": {
+   "+rand1@0.50": 0.375,
+   "+rand2@0.50": 0.375,
+   "+v@0.50": 0.8125,
+   "-rand1@0.50": 0.0,
+   "-rand2@0.50": 0.0625,
+   "-v@0.50": 0.0
+  }
+ },
+ "main_override": 0.5,
+ "override_reason": "Deviation (Claude, 2026-11-08 04:00, user asleep): the frozen rule picked 0.10 because it counted 'cut' (thinking past 1,024 tokens) as broken; at 0.10 every condition matched none on the 8 dose states, so a main run there is uninformative. At 0.50: -v made unmet states stop 3/8 vs 0/16 for random -0.50; +v made met states never stop (0/8, loops) vs 15/16 for random +0.50. Main runs at 0.50; the frozen pick is reported too."
+}

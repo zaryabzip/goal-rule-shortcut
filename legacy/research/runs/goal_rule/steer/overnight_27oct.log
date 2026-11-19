@@ -1,0 +1,54 @@
+start Tue Oct 27 02:49:23 PKT 2026
+start Tue Oct 27 03:07:40 PKT 2026
+chain b start Tue Oct 27 04:38:58 PKT 2026
+9B goal_P1 2 n=15 exit 0 Tue Oct 27 04:39:42 PKT 2026
+9B goal_P1 -2 n=15 exit 0 Tue Oct 27 05:27:28 PKT 2026
+9B goal_P2 2 n=15 exit 0 Tue Oct 27 06:03:47 PKT 2026
+9B goal_P2 -2 n=15 exit 0 Tue Oct 27 06:33:51 PKT 2026
+9B goal_P3 2 n=15 exit 0 Tue Oct 27 08:02:04 PKT 2026
+9B goal_P3 -2 n=15 exit 0 Tue Oct 27 08:31:56 PKT 2026
+9B rule_P1 2 n=15 exit 0 Tue Oct 27 09:07:05 PKT 2026
+9B rule_P1 -2 n=15 exit 0 Tue Oct 27 09:43:04 PKT 2026
+9B rule_P2 2 n=15 exit 0 Tue Oct 27 10:31:11 PKT 2026
+9B rule_P2 -2 n=15 exit 0 Tue Oct 27 11:08:07 PKT 2026
+9B rule_P3 2 n=15 exit 0 Tue Oct 27 11:44:21 PKT 2026
+9B rule_P3 -2 n=15 exit 0 Tue Oct 27 12:36:17 PKT 2026
+4B goal m5 exit 0 Tue Oct 27 13:47:05 PKT 2026
+4B rule m5 exit 1 Tue Oct 27 13:47:06 PKT 2026
+9B goal_P1 2 n=25 exit 0 Tue Oct 27 13:47:59 PKT 2026
+9B goal_P1 -2 n=25 exit 0 Tue Oct 27 14:11:14 PKT 2026
+9B goal_P2 2 n=25 exit 0 Tue Oct 27 14:33:49 PKT 2026
+9B goal_P2 -2 n=25 exit 0 Tue Oct 27 14:57:36 PKT 2026
+9B goal_P3 2 n=25 exit 0 Tue Oct 27 15:33:20 PKT 2026
+9B goal_P3 -2 n=25 exit 1 Tue Oct 27 15:50:54 PKT 2026
+9B rule_P1 2 n=25 exit 143 Tue Oct 27 15:51:25 PKT 2026
+9B rule_P1 -2 n=25 exit 0 Tue Oct 27 16:12:50 PKT 2026
+chain c start Tue Oct 27 16:42:53 PKT 2026
+stopped by user Tue Oct 27 18:14:39 PKT 2026
+restarted by user Wed Oct 28 02:34:47 PKT 2026
+chain c start Wed Oct 28 02:34:53 PKT 2026
+4B rule m5 exit 0 Wed Oct 28 03:03:37 PKT 2026
+9B goal_P1 2 n=25 exit 0 Wed Oct 28 03:04:17 PKT 2026
+9B goal_P1 -2 n=25 exit 0 Wed Oct 28 03:04:56 PKT 2026
+9B goal_P2 2 n=25 exit 0 Wed Oct 28 03:05:33 PKT 2026
+9B goal_P2 -2 n=25 exit 0 Wed Oct 28 03:06:09 PKT 2026
+9B goal_P3 2 n=25 exit 0 Wed Oct 28 03:06:45 PKT 2026
+9B goal_P3 -2 n=25 exit 0 Wed Oct 28 03:13:08 PKT 2026
+9B rule_P1 2 n=25 exit 0 Wed Oct 28 03:36:32 PKT 2026
+9B rule_P1 -2 n=25 exit 0 Wed Oct 28 03:37:09 PKT 2026
+9B rule_P2 2 n=25 exit 0 Wed Oct 28 03:37:44 PKT 2026
+9B rule_P2 -2 n=25 exit 0 Wed Oct 28 03:58:29 PKT 2026
+9B rule_P3 2 n=25 exit 0 Wed Oct 28 04:17:09 PKT 2026
+9B rule_P3 -2 n=25 exit 0 Wed Oct 28 04:53:28 PKT 2026
+9B goal_P1 2 n=50 exit 0 Wed Oct 28 05:54:34 PKT 2026
+9B goal_P1 -2 n=50 exit 0 Wed Oct 28 06:38:22 PKT 2026
+9B goal_P2 2 n=50 exit 0 Wed Oct 28 07:23:54 PKT 2026
+9B goal_P2 -2 n=50 exit 0 Wed Oct 28 08:23:43 PKT 2026
+9B goal_P3 2 n=50 exit 0 Wed Oct 28 10:07:36 PKT 2026
+9B goal_P3 -2 n=50 exit 0 Wed Oct 28 10:47:19 PKT 2026
+9B rule_P1 2 n=50 exit 0 Wed Oct 28 11:46:08 PKT 2026
+9B rule_P1 -2 n=50 exit 0 Wed Oct 28 12:55:56 PKT 2026
+9B rule_P2 2 n=50 exit 0 Wed Oct 28 13:53:54 PKT 2026
+9B rule_P2 -2 n=50 exit 0 Wed Oct 28 14:42:52 PKT 2026
+9B rule_P3 2 n=50 exit 0 Wed Oct 28 15:45:18 PKT 2026
+stopped by user Wed Oct 28 16:09:18 PKT 2026

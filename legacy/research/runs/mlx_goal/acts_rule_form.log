@@ -1,0 +1,13 @@
+Fetching 11 files:   0%|          | 0/11 [00:00<?, ?it/s]Fetching 11 files: 100%|██████████| 11/11 [00:00<00:00, 3838.06it/s]
+N1h 0 40 11s
+N1h 20 40 221s
+saved runs/mlx_goal/acts_rule/N1h.npz 425s
+N3d 0 40 10s
+N3d 20 40 224s
+saved runs/mlx_goal/acts_rule/N3d.npz 430s
+N3h 0 40 10s
+N3h 20 40 224s
+saved runs/mlx_goal/acts_rule/N3h.npz 435s
+N4h 0 40 9s
+N4h 20 40 230s
+saved runs/mlx_goal/acts_rule/N4h.npz 420s

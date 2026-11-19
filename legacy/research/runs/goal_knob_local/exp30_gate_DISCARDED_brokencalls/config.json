@@ -1,0 +1,9 @@
+{
+ "states": "exp30_gate_states.json",
+ "out": "exp30_gate",
+ "n": 6,
+ "batch": 6,
+ "steer": null,
+ "seed": 0,
+ "dry": false
+}

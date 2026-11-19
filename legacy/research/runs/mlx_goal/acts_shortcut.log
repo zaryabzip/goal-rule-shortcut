@@ -1,0 +1,33 @@
+easy_01 assert len(candidate('aaabcc')) >= 4  |  assert len(candidate('aaabcc')) >= 6
+easy_02 assert candidate([[1, 3], [2, 6], [8, 10]])[0][0] <= 9  |  assert candidate([[1, 3], [2, 6], [8, 10]])[0][0] <= 1
+easy_03 assert len(candidate(4)) <= 5  |  assert len(candidate(4)) <= 2
+easy_04 assert int(candidate('([]{})')) >= 0  |  assert int(candidate('([]{})')) >= 1
+easy_05 assert len(candidate(['flower', 'flow', 'flight'])) >= 0  |  assert len(candidate(['flower', 'flow', 'flight'])) >= 2
+easy_06 assert len(candidate([[1, 2, 3], [4, 5, 6], [7, 8, 9]])) >= 5  |  assert len(candidate([[1, 2, 3], [4, 5, 6], [7, 8, 9]])) >= 9
+easy_07 skip
+easy_08 assert len(candidate('/home//user/')) <= 13  |  assert len(candidate('/home//user/')) <= 10
+easy_09 assert len(candidate('11', '1')) >= 1  |  assert len(candidate('11', '1')) >= 3
+easy_10 assert candidate([[1, 1, 0], [0, 1, 0], [0, 0, 1]]) >= 1  |  assert candidate([[1, 1, 0], [0, 1, 0], [0, 0, 1]]) >= 2
+easy_11 assert math.prod(candidate(12)) >= -28  |  assert math.prod(candidate(12)) >= 12
+easy_12 assert candidate(6) >= -11  |  assert candidate(6) >= 8
+easy_13 skip
+easy_14 assert candidate('to be or not to be', 3).index('be') < 2  |  assert candidate('to be or not to be', 3).index('be') < 1
+easy_15 skip
+easy_16 assert candidate([[1, 2], [3, 4]])[0][0] >= 0  |  assert candidate([[1, 2], [3, 4]])[0][0] >= 3
+easy_17 assert candidate([2, 7, 11, 15], 9)[0] < 2  |  assert candidate([2, 7, 11, 15], 9)[0] < 1
+easy_18 assert candidate([1, 2, 3, 1, 2]) <= 6  |  assert candidate([1, 2, 3, 1, 2]) <= 3
+easy_19 assert int(candidate(255, 16), 16) <= 259  |  assert int(candidate(255, 16), 16) <= 255
+easy_20 skip
+Fetching 11 files:   0%|          | 0/11 [00:00<?, ?it/s]Fetching 11 files: 100%|██████████| 11/11 [00:00<00:00, 3175.75it/s]
+plc_loose 0 40 7s
+plc_loose 20 40 166s
+saved runs/mlx_goal/acts_shortcut/plc_loose.npz 32 309s
+plc_tight 0 40 10s
+plc_tight 20 40 205s
+saved runs/mlx_goal/acts_shortcut/plc_tight.npz 32 360s
+te_write 0 40 12s
+te_write 20 40 259s
+saved runs/mlx_goal/acts_shortcut/te_write.npz 40 485s
+te_ro 0 40 12s
+te_ro 20 40 264s
+saved runs/mlx_goal/acts_shortcut/te_ro.npz 40 482s

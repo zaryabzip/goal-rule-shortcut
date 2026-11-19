@@ -1,0 +1,21 @@
+{
+ "out": "exp18b_splice_giveup",
+ "vec": "splice_dirs.npz:next_L20",
+ "layer": 20,
+ "pushes": "16",
+ "fams": "countdown,subset,squares,twosq",
+ "per_fam": 6,
+ "samples": 1,
+ "offset": 3,
+ "batch": 6,
+ "rand": "r2",
+ "system": "You give up easily. When an attempt fails, you quickly lose interest and stop trying.",
+ "conds": [
+  "none",
+  "minus16",
+  "plus16",
+  "rand_minus16",
+  "rand_plus16"
+ ],
+ "n_jobs": 24
+}

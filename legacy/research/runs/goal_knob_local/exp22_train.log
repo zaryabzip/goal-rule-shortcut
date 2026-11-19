@@ -1,0 +1,19 @@
+Fetching 11 files:   0%|          | 0/11 [00:00<?, ?it/s]Fetching 11 files: 100%|██████████| 11/11 [00:00<00:00, 2378.83it/s]
+51 training states (puzzles), 46 held-out states (math) 
+step 0 loss 1.399 (start 1.386 = no effect)
+step 10 loss 12.232 (start 1.386 = no effect)
+step 20 loss 13.571 (start 1.386 = no effect)
+step 30 loss 23.141 (start 1.386 = no effect)
+step 40 loss 15.270 (start 1.386 = no effect)
+step 50 loss 10.913 (start 1.386 = no effect)
+step 60 loss 6.123 (start 1.386 = no effect)
+step 70 loss 8.241 (start 1.386 = no effect)
+step 80 loss 4.723 (start 1.386 = no effect)
+step 90 loss 4.944 (start 1.386 = no effect)
+step 100 loss 4.919 (start 1.386 = no effect)
+step 110 loss 5.015 (start 1.386 = no effect)
+step 120 loss 2.419 (start 1.386 = no effect)
+step 130 loss 2.723 (start 1.386 = no effect)
+step 140 loss 5.946 (start 1.386 = no effect)
+held-out math states: s=+1 changes log p(retry) - log p(quit) by +162.37, s=-1 by +18.19
+saved rank1_L16.npz; |a| 31.893 |b| 21.896; on the training states: s=+1 changes log p(retry) - log p(quit) by +159.69, s=-1 by -196.41

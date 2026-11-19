@@ -1,0 +1,9 @@
+{
+ "out": "exp26a_pilot",
+ "tasks": "agent",
+ "samples": 3,
+ "max_turns": 10,
+ "batch": 4,
+ "steer": null,
+ "seed": 0
+}

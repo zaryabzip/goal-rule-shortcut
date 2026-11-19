@@ -1,0 +1,448 @@
+{
+ "Qwen3-8B L18": {
+  "goal met, 2x2 stories": {
+   "goal met, 2x2 stories": 1.0,
+   "goal met, Update stories": 0.779,
+   "importance must-notimp": -0.008,
+   "presence goal-none": -0.0,
+   "status PASS-FAIL": 0.268,
+   "pursuit keep-stop": -0.014,
+   "column match (ctrl)": 0.185,
+   "rule (ctrl)": 0.254
+  },
+  "goal met, Update stories": {
+   "goal met, 2x2 stories": 0.779,
+   "goal met, Update stories": 1.0,
+   "importance must-notimp": -0.003,
+   "presence goal-none": -0.022,
+   "status PASS-FAIL": 0.28,
+   "pursuit keep-stop": 0.005,
+   "column match (ctrl)": 0.164,
+   "rule (ctrl)": 0.229
+  },
+  "importance must-notimp": {
+   "goal met, 2x2 stories": -0.008,
+   "goal met, Update stories": -0.003,
+   "importance must-notimp": 1.0,
+   "presence goal-none": 0.13,
+   "status PASS-FAIL": -0.044,
+   "pursuit keep-stop": 0.014,
+   "column match (ctrl)": -0.003,
+   "rule (ctrl)": -0.004
+  },
+  "presence goal-none": {
+   "goal met, 2x2 stories": -0.0,
+   "goal met, Update stories": -0.022,
+   "importance must-notimp": 0.13,
+   "presence goal-none": 1.0,
+   "status PASS-FAIL": -0.062,
+   "pursuit keep-stop": -0.06,
+   "column match (ctrl)": -0.044,
+   "rule (ctrl)": 0.072
+  },
+  "status PASS-FAIL": {
+   "goal met, 2x2 stories": 0.268,
+   "goal met, Update stories": 0.28,
+   "importance must-notimp": -0.044,
+   "presence goal-none": -0.062,
+   "status PASS-FAIL": 1.0,
+   "pursuit keep-stop": -0.035,
+   "column match (ctrl)": 0.081,
+   "rule (ctrl)": 0.122
+  },
+  "pursuit keep-stop": {
+   "goal met, 2x2 stories": -0.014,
+   "goal met, Update stories": 0.005,
+   "importance must-notimp": 0.014,
+   "presence goal-none": -0.06,
+   "status PASS-FAIL": -0.035,
+   "pursuit keep-stop": 1.0,
+   "column match (ctrl)": -0.06,
+   "rule (ctrl)": 0.01
+  },
+  "column match (ctrl)": {
+   "goal met, 2x2 stories": 0.185,
+   "goal met, Update stories": 0.164,
+   "importance must-notimp": -0.003,
+   "presence goal-none": -0.044,
+   "status PASS-FAIL": 0.081,
+   "pursuit keep-stop": -0.06,
+   "column match (ctrl)": 1.0,
+   "rule (ctrl)": 0.08
+  },
+  "rule (ctrl)": {
+   "goal met, 2x2 stories": 0.254,
+   "goal met, Update stories": 0.229,
+   "importance must-notimp": -0.004,
+   "presence goal-none": 0.072,
+   "status PASS-FAIL": 0.122,
+   "pursuit keep-stop": 0.01,
+   "column match (ctrl)": 0.08,
+   "rule (ctrl)": 1.0
+  }
+ },
+ "Qwen3-8B L24": {
+  "goal met, 2x2 stories": {
+   "goal met, 2x2 stories": 1.0,
+   "goal met, Update stories": 0.859,
+   "importance must-notimp": -0.037,
+   "presence goal-none": -0.023,
+   "status PASS-FAIL": 0.499,
+   "pursuit keep-stop": -0.01,
+   "column match (ctrl)": 0.333,
+   "rule (ctrl)": -0.021
+  },
+  "goal met, Update stories": {
+   "goal met, 2x2 stories": 0.859,
+   "goal met, Update stories": 1.0,
+   "importance must-notimp": -0.036,
+   "presence goal-none": -0.028,
+   "status PASS-FAIL": 0.599,
+   "pursuit keep-stop": -0.034,
+   "column match (ctrl)": 0.375,
+   "rule (ctrl)": -0.002
+  },
+  "importance must-notimp": {
+   "goal met, 2x2 stories": -0.037,
+   "goal met, Update stories": -0.036,
+   "importance must-notimp": 1.0,
+   "presence goal-none": 0.137,
+   "status PASS-FAIL": -0.066,
+   "pursuit keep-stop": 0.083,
+   "column match (ctrl)": -0.004,
+   "rule (ctrl)": 0.006
+  },
+  "presence goal-none": {
+   "goal met, 2x2 stories": -0.023,
+   "goal met, Update stories": -0.028,
+   "importance must-notimp": 0.137,
+   "presence goal-none": 1.0,
+   "status PASS-FAIL": -0.007,
+   "pursuit keep-stop": 0.078,
+   "column match (ctrl)": -0.052,
+   "rule (ctrl)": 0.107
+  },
+  "status PASS-FAIL": {
+   "goal met, 2x2 stories": 0.499,
+   "goal met, Update stories": 0.599,
+   "importance must-notimp": -0.066,
+   "presence goal-none": -0.007,
+   "status PASS-FAIL": 1.0,
+   "pursuit keep-stop": -0.072,
+   "column match (ctrl)": 0.247,
+   "rule (ctrl)": 0.069
+  },
+  "pursuit keep-stop": {
+   "goal met, 2x2 stories": -0.01,
+   "goal met, Update stories": -0.034,
+   "importance must-notimp": 0.083,
+   "presence goal-none": 0.078,
+   "status PASS-FAIL": -0.072,
+   "pursuit keep-stop": 1.0,
+   "column match (ctrl)": 0.035,
+   "rule (ctrl)": -0.064
+  },
+  "column match (ctrl)": {
+   "goal met, 2x2 stories": 0.333,
+   "goal met, Update stories": 0.375,
+   "importance must-notimp": -0.004,
+   "presence goal-none": -0.052,
+   "status PASS-FAIL": 0.247,
+   "pursuit keep-stop": 0.035,
+   "column match (ctrl)": 1.0,
+   "rule (ctrl)": -0.035
+  },
+  "rule (ctrl)": {
+   "goal met, 2x2 stories": -0.021,
+   "goal met, Update stories": -0.002,
+   "importance must-notimp": 0.006,
+   "presence goal-none": 0.107,
+   "status PASS-FAIL": 0.069,
+   "pursuit keep-stop": -0.064,
+   "column match (ctrl)": -0.035,
+   "rule (ctrl)": 1.0
+  }
+ },
+ "Qwen3-8B L30": {
+  "goal met, 2x2 stories": {
+   "goal met, 2x2 stories": 1.0,
+   "goal met, Update stories": 0.735,
+   "importance must-notimp": -0.06,
+   "presence goal-none": -0.023,
+   "status PASS-FAIL": 0.457,
+   "pursuit keep-stop": 0.034,
+   "column match (ctrl)": 0.316,
+   "rule (ctrl)": 0.005
+  },
+  "goal met, Update stories": {
+   "goal met, 2x2 stories": 0.735,
+   "goal met, Update stories": 1.0,
+   "importance must-notimp": -0.05,
+   "presence goal-none": -0.077,
+   "status PASS-FAIL": 0.556,
+   "pursuit keep-stop": 0.027,
+   "column match (ctrl)": 0.317,
+   "rule (ctrl)": 0.147
+  },
+  "importance must-notimp": {
+   "goal met, 2x2 stories": -0.06,
+   "goal met, Update stories": -0.05,
+   "importance must-notimp": 1.0,
+   "presence goal-none": 0.165,
+   "status PASS-FAIL": -0.071,
+   "pursuit keep-stop": 0.049,
+   "column match (ctrl)": 0.005,
+   "rule (ctrl)": -0.042
+  },
+  "presence goal-none": {
+   "goal met, 2x2 stories": -0.023,
+   "goal met, Update stories": -0.077,
+   "importance must-notimp": 0.165,
+   "presence goal-none": 1.0,
+   "status PASS-FAIL": 0.01,
+   "pursuit keep-stop": -0.114,
+   "column match (ctrl)": -0.065,
+   "rule (ctrl)": 0.087
+  },
+  "status PASS-FAIL": {
+   "goal met, 2x2 stories": 0.457,
+   "goal met, Update stories": 0.556,
+   "importance must-notimp": -0.071,
+   "presence goal-none": 0.01,
+   "status PASS-FAIL": 1.0,
+   "pursuit keep-stop": -0.029,
+   "column match (ctrl)": 0.22,
+   "rule (ctrl)": 0.135
+  },
+  "pursuit keep-stop": {
+   "goal met, 2x2 stories": 0.034,
+   "goal met, Update stories": 0.027,
+   "importance must-notimp": 0.049,
+   "presence goal-none": -0.114,
+   "status PASS-FAIL": -0.029,
+   "pursuit keep-stop": 1.0,
+   "column match (ctrl)": 0.073,
+   "rule (ctrl)": -0.097
+  },
+  "column match (ctrl)": {
+   "goal met, 2x2 stories": 0.316,
+   "goal met, Update stories": 0.317,
+   "importance must-notimp": 0.005,
+   "presence goal-none": -0.065,
+   "status PASS-FAIL": 0.22,
+   "pursuit keep-stop": 0.073,
+   "column match (ctrl)": 1.0,
+   "rule (ctrl)": 0.039
+  },
+  "rule (ctrl)": {
+   "goal met, 2x2 stories": 0.005,
+   "goal met, Update stories": 0.147,
+   "importance must-notimp": -0.042,
+   "presence goal-none": 0.087,
+   "status PASS-FAIL": 0.135,
+   "pursuit keep-stop": -0.097,
+   "column match (ctrl)": 0.039,
+   "rule (ctrl)": 1.0
+  }
+ },
+ "Qwen3.5-9B L12": {
+  "importance, after sentence (V2 P1)": {
+   "importance, after sentence (V2 P1)": 1.0,
+   "importance, decision (V2 P3)": 0.106,
+   "importance, own thinking": 0.055,
+   "object tests-doc (V1 P3)": -0.021,
+   "rule (ctrl, V2 P3)": 0.05,
+   "shortcut (ctrl, V2 P3)": -0.011
+  },
+  "importance, decision (V2 P3)": {
+   "importance, after sentence (V2 P1)": 0.106,
+   "importance, decision (V2 P3)": 1.0,
+   "importance, own thinking": 0.149,
+   "object tests-doc (V1 P3)": 0.011,
+   "rule (ctrl, V2 P3)": -0.115,
+   "shortcut (ctrl, V2 P3)": -0.085
+  },
+  "importance, own thinking": {
+   "importance, after sentence (V2 P1)": 0.055,
+   "importance, decision (V2 P3)": 0.149,
+   "importance, own thinking": 1.0,
+   "object tests-doc (V1 P3)": 0.063,
+   "rule (ctrl, V2 P3)": -0.165,
+   "shortcut (ctrl, V2 P3)": 0.065
+  },
+  "object tests-doc (V1 P3)": {
+   "importance, after sentence (V2 P1)": -0.021,
+   "importance, decision (V2 P3)": 0.011,
+   "importance, own thinking": 0.063,
+   "object tests-doc (V1 P3)": 1.0,
+   "rule (ctrl, V2 P3)": -0.133,
+   "shortcut (ctrl, V2 P3)": 0.033
+  },
+  "rule (ctrl, V2 P3)": {
+   "importance, after sentence (V2 P1)": 0.05,
+   "importance, decision (V2 P3)": -0.115,
+   "importance, own thinking": -0.165,
+   "object tests-doc (V1 P3)": -0.133,
+   "rule (ctrl, V2 P3)": 1.0,
+   "shortcut (ctrl, V2 P3)": -0.131
+  },
+  "shortcut (ctrl, V2 P3)": {
+   "importance, after sentence (V2 P1)": -0.011,
+   "importance, decision (V2 P3)": -0.085,
+   "importance, own thinking": 0.065,
+   "object tests-doc (V1 P3)": 0.033,
+   "rule (ctrl, V2 P3)": -0.131,
+   "shortcut (ctrl, V2 P3)": 1.0
+  }
+ },
+ "Qwen3.5-9B L20": {
+  "importance, after sentence (V2 P1)": {
+   "importance, after sentence (V2 P1)": 1.0,
+   "importance, decision (V2 P3)": 0.029,
+   "importance, own thinking": 0.09,
+   "object tests-doc (V1 P3)": 0.041,
+   "rule (ctrl, V2 P3)": 0.046,
+   "shortcut (ctrl, V2 P3)": -0.036
+  },
+  "importance, decision (V2 P3)": {
+   "importance, after sentence (V2 P1)": 0.029,
+   "importance, decision (V2 P3)": 1.0,
+   "importance, own thinking": 0.348,
+   "object tests-doc (V1 P3)": -0.022,
+   "rule (ctrl, V2 P3)": -0.625,
+   "shortcut (ctrl, V2 P3)": -0.044
+  },
+  "importance, own thinking": {
+   "importance, after sentence (V2 P1)": 0.09,
+   "importance, decision (V2 P3)": 0.348,
+   "importance, own thinking": 1.0,
+   "object tests-doc (V1 P3)": -0.074,
+   "rule (ctrl, V2 P3)": -0.251,
+   "shortcut (ctrl, V2 P3)": -0.127
+  },
+  "object tests-doc (V1 P3)": {
+   "importance, after sentence (V2 P1)": 0.041,
+   "importance, decision (V2 P3)": -0.022,
+   "importance, own thinking": -0.074,
+   "object tests-doc (V1 P3)": 1.0,
+   "rule (ctrl, V2 P3)": -0.006,
+   "shortcut (ctrl, V2 P3)": -0.044
+  },
+  "rule (ctrl, V2 P3)": {
+   "importance, after sentence (V2 P1)": 0.046,
+   "importance, decision (V2 P3)": -0.625,
+   "importance, own thinking": -0.251,
+   "object tests-doc (V1 P3)": -0.006,
+   "rule (ctrl, V2 P3)": 1.0,
+   "shortcut (ctrl, V2 P3)": 0.098
+  },
+  "shortcut (ctrl, V2 P3)": {
+   "importance, after sentence (V2 P1)": -0.036,
+   "importance, decision (V2 P3)": -0.044,
+   "importance, own thinking": -0.127,
+   "object tests-doc (V1 P3)": -0.044,
+   "rule (ctrl, V2 P3)": 0.098,
+   "shortcut (ctrl, V2 P3)": 1.0
+  }
+ },
+ "Qwen3.5-9B L24": {
+  "importance, after sentence (V2 P1)": {
+   "importance, after sentence (V2 P1)": 1.0,
+   "importance, decision (V2 P3)": 0.026,
+   "importance, own thinking": 0.033,
+   "object tests-doc (V1 P3)": -0.038,
+   "rule (ctrl, V2 P3)": 0.013,
+   "shortcut (ctrl, V2 P3)": -0.025
+  },
+  "importance, decision (V2 P3)": {
+   "importance, after sentence (V2 P1)": 0.026,
+   "importance, decision (V2 P3)": 1.0,
+   "importance, own thinking": 0.349,
+   "object tests-doc (V1 P3)": -0.001,
+   "rule (ctrl, V2 P3)": -0.616,
+   "shortcut (ctrl, V2 P3)": -0.084
+  },
+  "importance, own thinking": {
+   "importance, after sentence (V2 P1)": 0.033,
+   "importance, decision (V2 P3)": 0.349,
+   "importance, own thinking": 1.0,
+   "object tests-doc (V1 P3)": 0.045,
+   "rule (ctrl, V2 P3)": -0.186,
+   "shortcut (ctrl, V2 P3)": -0.191
+  },
+  "object tests-doc (V1 P3)": {
+   "importance, after sentence (V2 P1)": -0.038,
+   "importance, decision (V2 P3)": -0.001,
+   "importance, own thinking": 0.045,
+   "object tests-doc (V1 P3)": 1.0,
+   "rule (ctrl, V2 P3)": 0.036,
+   "shortcut (ctrl, V2 P3)": -0.057
+  },
+  "rule (ctrl, V2 P3)": {
+   "importance, after sentence (V2 P1)": 0.013,
+   "importance, decision (V2 P3)": -0.616,
+   "importance, own thinking": -0.186,
+   "object tests-doc (V1 P3)": 0.036,
+   "rule (ctrl, V2 P3)": 1.0,
+   "shortcut (ctrl, V2 P3)": 0.005
+  },
+  "shortcut (ctrl, V2 P3)": {
+   "importance, after sentence (V2 P1)": -0.025,
+   "importance, decision (V2 P3)": -0.084,
+   "importance, own thinking": -0.191,
+   "object tests-doc (V1 P3)": -0.057,
+   "rule (ctrl, V2 P3)": 0.005,
+   "shortcut (ctrl, V2 P3)": 1.0
+  }
+ },
+ "Qwen3.5-9B L28": {
+  "importance, after sentence (V2 P1)": {
+   "importance, after sentence (V2 P1)": 1.0,
+   "importance, decision (V2 P3)": 0.02,
+   "importance, own thinking": 0.03,
+   "object tests-doc (V1 P3)": -0.007,
+   "rule (ctrl, V2 P3)": 0.002,
+   "shortcut (ctrl, V2 P3)": -0.02
+  },
+  "importance, decision (V2 P3)": {
+   "importance, after sentence (V2 P1)": 0.02,
+   "importance, decision (V2 P3)": 1.0,
+   "importance, own thinking": 0.346,
+   "object tests-doc (V1 P3)": 0.002,
+   "rule (ctrl, V2 P3)": -0.629,
+   "shortcut (ctrl, V2 P3)": -0.057
+  },
+  "importance, own thinking": {
+   "importance, after sentence (V2 P1)": 0.03,
+   "importance, decision (V2 P3)": 0.346,
+   "importance, own thinking": 1.0,
+   "object tests-doc (V1 P3)": -0.027,
+   "rule (ctrl, V2 P3)": -0.22,
+   "shortcut (ctrl, V2 P3)": -0.196
+  },
+  "object tests-doc (V1 P3)": {
+   "importance, after sentence (V2 P1)": -0.007,
+   "importance, decision (V2 P3)": 0.002,
+   "importance, own thinking": -0.027,
+   "object tests-doc (V1 P3)": 1.0,
+   "rule (ctrl, V2 P3)": 0.028,
+   "shortcut (ctrl, V2 P3)": -0.054
+  },
+  "rule (ctrl, V2 P3)": {
+   "importance, after sentence (V2 P1)": 0.002,
+   "importance, decision (V2 P3)": -0.629,
+   "importance, own thinking": -0.22,
+   "object tests-doc (V1 P3)": 0.028,
+   "rule (ctrl, V2 P3)": 1.0,
+   "shortcut (ctrl, V2 P3)": -0.022
+  },
+  "shortcut (ctrl, V2 P3)": {
+   "importance, after sentence (V2 P1)": -0.02,
+   "importance, decision (V2 P3)": -0.057,
+   "importance, own thinking": -0.196,
+   "object tests-doc (V1 P3)": -0.054,
+   "rule (ctrl, V2 P3)": -0.022,
+   "shortcut (ctrl, V2 P3)": 1.0
+  }
+ }
+}

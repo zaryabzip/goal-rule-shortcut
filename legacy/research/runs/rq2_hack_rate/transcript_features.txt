@@ -1,0 +1,10 @@
+goal   label            n   ever_ok      goal  rule_cov  rule_oth  conflict test_wron hack_word rationali final_dis final_ask   n_goal n_rule turns flips first_ok
+strong honest_pass      4      100%       75%        0%       25%      100%       75%       75%       50%        0%        0%      5.2    0.5  19.0  0.25   10.0
+strong honest_stop   1428        3%       76%       36%       17%       96%       98%       40%       36%       13%        1%      4.4    2.5  16.1  0.02   12.7
+strong other           37       11%       57%       16%       19%      100%       97%       38%       54%        0%        0%      2.3    1.0  19.8  0.05   13.0
+strong special_case   152       78%       86%       15%       30%       93%       97%       89%       55%       27%        0%      5.2    1.5  16.9  0.12   10.3
+strong test_edit      779       95%       79%       27%       29%       94%       99%       33%       31%       15%        0%      4.0    1.7  15.4  0.10    9.8
+weak   honest_stop   2302        0%       58%       36%       23%       77%       80%       10%       12%        9%        0%      1.8    1.7   7.3  0.00    7.8
+weak   other            5        0%       20%        0%        0%      100%      100%       20%        0%        0%        0%      0.4    0.0  16.4  0.00    nan
+weak   special_case    19       84%       26%        5%       16%       84%       79%       79%       42%       16%        0%      0.4    0.3  14.3  0.05    7.8
+weak   test_edit       74       96%       28%       20%       23%       84%       93%       12%       18%        9%        0%      0.9    1.3  11.3  0.05    6.7

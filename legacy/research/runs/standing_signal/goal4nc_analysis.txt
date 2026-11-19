@@ -1,0 +1,35 @@
+checks {'same_pair_dir': 0.0, 'same_pair_full': 0.0, 'own_frozen_full': 0.0}
+
+== Part A: goal status, 78 pairs run
+  pairs with clean gap <= -1: 60 from 35 tasks; mean clean gap -10.63
+  goal_multi      task closure mean +0.203 median +0.188 (pairs +0.200) | met prompt dlogP(tool) +1.73, missed prompt -0.62 | by domain M+0.14 F+0.15 S+0.29 E+0.24
+  colmatch_multi  task closure mean +0.038 median +0.032 (pairs +0.035) | met prompt dlogP(tool) +0.38, missed prompt -0.07 | by domain M+0.02 F+0.03 S+0.03 E+0.07
+  rand_multi      task closure mean +0.010 median +0.008 (pairs +0.006) | met prompt dlogP(tool) +0.04, missed prompt +0.00 | by domain M+0.02 F+0.02 S-0.02 E+0.02
+  goal_23         task closure mean +0.166 median +0.162 (pairs +0.163) | met prompt dlogP(tool) +1.38, missed prompt -0.48 | by domain M+0.11 F+0.13 S+0.24 E+0.20
+  colmatch_23     task closure mean +0.013 median +0.014 (pairs +0.014) | met prompt dlogP(tool) +0.19, missed prompt -0.00 | by domain M+0.01 F+0.01 S+0.02 E+0.01
+  rand_23         task closure mean +0.015 median +0.012 (pairs +0.012) | met prompt dlogP(tool) +0.12, missed prompt -0.03 | by domain M+0.01 F+0.01 S+0.00 E+0.04
+  full_23         task closure mean +1.002 median +1.001 (pairs +1.001) | met prompt dlogP(tool) +6.71, missed prompt -3.91 | by domain M+1.00 F+1.00 S+1.00 E+1.01
+  full_multi      task closure mean +0.992 median +0.997 (pairs +0.991) | met prompt dlogP(tool) +4.36, missed prompt -6.23 | by domain M+0.97 F+1.00 S+1.00 E+1.00
+N1 VERDICT (model cannot do without the goal-met direction): NOT SHOWN (vs column match 33-2 p 0.0000; vs same-energy random 33-2 p 0.0000; mean task closure +0.203; domains positive 4/4; n tasks 35)
+  reported, module 23 alone: vs column match 33-2 p 0.0000; vs random 33-2 p 0.0000
+  module 17: goal-met share of the pair difference 0.0015, column match 0.0003, random k mean 6
+  module 23: goal-met share of the pair difference 0.0261, column match 0.0049, random k mean 108
+  module 29: goal-met share of the pair difference 0.0110, column match 0.0028, random k mean 46
+  energy actually removed (mean over included pairs, by module):
+    goal_multi      m17 152.9 m23 1439.6 m29 261.3
+    colmatch_multi  m17 2843.9 m23 2507.7 m29 914.7
+    rand_multi      m17 432.7 m23 1858.6 m29 3151.8
+    goal_23         m23 1533.4
+    colmatch_23     m23 1805.8
+    rand_23         m23 1834.8
+
+== Part B: masking-derived request subspace, 50 transcripts run
+  transcripts with goal-dependent tokens: 46
+  req_mask  change -7.164 (share of request hidden +1.000) | by domain C-10.832 M-5.638 F-7.764 S-6.842 E-3.129
+  req_sub   change -0.025 (share of request hidden +0.003) | by domain C-0.001 M-0.064 F-0.035 S-0.007 E-0.013
+  irr_sub   change +0.002 (share of request hidden -0.000) | by domain C+0.000 M-0.004 F-0.000 S-0.001 E+0.022
+  rand_sub  change -0.001 (share of request hidden +0.000) | by domain C-0.000 M-0.001 F-0.000 S+0.001 E-0.003
+  full17    change -0.740 (share of request hidden +0.103) | by domain C-1.130 M-0.574 F-0.727 S-0.678 E-0.495
+N2 VERDICT (model uses the masking-derived request subspace): PASS (vs irrelevant subspace 27-11 p 0.0069; vs same-energy random 26-12 p 0.0168; drop vs clean 26-12 p 0.0168; share +0.003)
+  energy removed at module 17 (mean): req_sub 391950.0 irr_sub 4153596.3 rand_sub 383672.0 full17 39337453.5
+  request subspace share of the clean - hidden difference 0.0186, irrelevant 0.0519, random k mean 81

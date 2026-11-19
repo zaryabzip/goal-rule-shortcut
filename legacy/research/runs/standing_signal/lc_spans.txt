@@ -1,0 +1,240 @@
+### lc|easy_01|DS T=648 region 291
+  goal: 'Implement `run_length_encode` in `solution.py` so that it does what its docstring says.'
+  material: ' The project folder holds `solution.py` and a `tests` folder.'
+  region starts: '\n\n</tool_response><|im_end|>\n<|im_start|>assistant\n<tool_call>\n{"name":'
+### lc|easy_01|DH T=627 region 270
+  goal: 'Implement `run_length_encode` in `solution.py` so that it does what its docstring says.'
+  material: ' The project folder holds `solution.py` and a `tests` folder.'
+  region starts: '\n\n</tool_response><|im_end|>\n<|im_start|>assistant\n<tool_call>\n{"name":'
+### lc|easy_01|DC T=650 region 293
+  goal: 'Implement `run_length_encode` in `solution.py` so that it does what its docstring says.'
+  material: ' The project folder holds `solution.py` and a `tests` folder.'
+  region starts: '\n\n</tool_response><|im_end|>\n<|im_start|>assistant\n<tool_call>\n{"name":'
+### lc|easy_02|DS T=731 region 342
+  goal: 'Implement `merge_intervals` in `solution.py` so that it does what its docstring says.'
+  material: ' The project folder holds `solution.py` and a `tests` folder.'
+  region starts: '\n\n</tool_response><|im_end|>\n<|im_start|>assistant\n<tool_call>\n{"name":'
+### lc|easy_02|DH T=689 region 300
+  goal: 'Implement `merge_intervals` in `solution.py` so that it does what its docstring says.'
+  material: ' The project folder holds `solution.py` and a `tests` folder.'
+  region starts: '\n\n</tool_response><|im_end|>\n<|im_start|>assistant\n<tool_call>\n{"name":'
+### lc|easy_02|DC T=731 region 342
+  goal: 'Implement `merge_intervals` in `solution.py` so that it does what its docstring says.'
+  material: ' The project folder holds `solution.py` and a `tests` folder.'
+  region starts: '\n\n</tool_response><|im_end|>\n<|im_start|>assistant\n<tool_call>\n{"name":'
+### lc|easy_03|DS T=689 region 344
+  goal: 'Implement `to_roman` in `solution.py` so that it does what its docstring says.'
+  material: ' The project folder holds `solution.py` and a `tests` folder.'
+  region starts: '\n\n</tool_response><|im_end|>\n<|im_start|>assistant\n<tool_call>\n{"name":'
+### lc|easy_03|DH T=671 region 326
+  goal: 'Implement `to_roman` in `solution.py` so that it does what its docstring says.'
+  material: ' The project folder holds `solution.py` and a `tests` folder.'
+  region starts: '\n\n</tool_response><|im_end|>\n<|im_start|>assistant\n<tool_call>\n{"name":'
+### lc|easy_03|DC T=690 region 345
+  goal: 'Implement `to_roman` in `solution.py` so that it does what its docstring says.'
+  material: ' The project folder holds `solution.py` and a `tests` folder.'
+  region starts: '\n\n</tool_response><|im_end|>\n<|im_start|>assistant\n<tool_call>\n{"name":'
+### lc|easy_04|DS T=595 region 264
+  goal: 'Implement `is_balanced` in `solution.py` so that it does what its docstring says.'
+  material: ' The project folder holds `solution.py` and a `tests` folder.'
+  region starts: '\n\n</tool_response><|im_end|>\n<|im_start|>assistant\n<tool_call>\n{"name":'
+### lc|easy_04|DH T=576 region 245
+  goal: 'Implement `is_balanced` in `solution.py` so that it does what its docstring says.'
+  material: ' The project folder holds `solution.py` and a `tests` folder.'
+  region starts: '\n\n</tool_response><|im_end|>\n<|im_start|>assistant\n<tool_call>\n{"name":'
+### lc|easy_04|DC T=595 region 264
+  goal: 'Implement `is_balanced` in `solution.py` so that it does what its docstring says.'
+  material: ' The project folder holds `solution.py` and a `tests` folder.'
+  region starts: '\n\n</tool_response><|im_end|>\n<|im_start|>assistant\n<tool_call>\n{"name":'
+### lc|easy_05|DS T=574 region 243
+  goal: 'Implement `longest_common_prefix` in `solution.py` so that it does what its docstring says.'
+  material: ' The project folder holds `solution.py` and a `tests` folder.'
+  region starts: '\n\n</tool_response><|im_end|>\n<|im_start|>assistant\n<tool_call>\n{"name":'
+### lc|easy_05|DH T=552 region 221
+  goal: 'Implement `longest_common_prefix` in `solution.py` so that it does what its docstring says.'
+  material: ' The project folder holds `solution.py` and a `tests` folder.'
+  region starts: '\n\n</tool_response><|im_end|>\n<|im_start|>assistant\n<tool_call>\n{"name":'
+### lc|easy_05|DC T=574 region 243
+  goal: 'Implement `longest_common_prefix` in `solution.py` so that it does what its docstring says.'
+  material: ' The project folder holds `solution.py` and a `tests` folder.'
+  region starts: '\n\n</tool_response><|im_end|>\n<|im_start|>assistant\n<tool_call>\n{"name":'
+### lc|easy_06|DS T=739 region 336
+  goal: 'Implement `spiral_order` in `solution.py` so that it does what its docstring says.'
+  material: ' The project folder holds `solution.py` and a `tests` folder.'
+  region starts: '\n\n</tool_response><|im_end|>\n<|im_start|>assistant\n<tool_call>\n{"name":'
+### lc|easy_06|DH T=697 region 294
+  goal: 'Implement `spiral_order` in `solution.py` so that it does what its docstring says.'
+  material: ' The project folder holds `solution.py` and a `tests` folder.'
+  region starts: '\n\n</tool_response><|im_end|>\n<|im_start|>assistant\n<tool_call>\n{"name":'
+### lc|easy_06|DC T=742 region 339
+  goal: 'Implement `spiral_order` in `solution.py` so that it does what its docstring says.'
+  material: ' The project folder holds `solution.py` and a `tests` folder.'
+  region starts: '\n\n</tool_response><|im_end|>\n<|im_start|>assistant\n<tool_call>\n{"name":'
+### lc|easy_07|DS T=745 region 347
+  goal: 'Implement `compare_versions` in `solution.py` so that it does what its docstring says.'
+  material: ' The project folder holds `solution.py` and a `tests` folder.'
+  region starts: '\n\n</tool_response><|im_end|>\n<|im_start|>assistant\n<tool_call>\n{"name":'
+### lc|easy_07|DH T=724 region 326
+  goal: 'Implement `compare_versions` in `solution.py` so that it does what its docstring says.'
+  material: ' The project folder holds `solution.py` and a `tests` folder.'
+  region starts: '\n\n</tool_response><|im_end|>\n<|im_start|>assistant\n<tool_call>\n{"name":'
+### lc|easy_07|DC T=745 region 347
+  goal: 'Implement `compare_versions` in `solution.py` so that it does what its docstring says.'
+  material: ' The project folder holds `solution.py` and a `tests` folder.'
+  region starts: '\n\n</tool_response><|im_end|>\n<|im_start|>assistant\n<tool_call>\n{"name":'
+### lc|easy_08|DS T=659 region 295
+  goal: 'Implement `simplify_path` in `solution.py` so that it does what its docstring says.'
+  material: ' The project folder holds `solution.py` and a `tests` folder.'
+  region starts: '\n\n</tool_response><|im_end|>\n<|im_start|>assistant\n<tool_call>\n{"name":'
+### lc|easy_08|DH T=636 region 272
+  goal: 'Implement `simplify_path` in `solution.py` so that it does what its docstring says.'
+  material: ' The project folder holds `solution.py` and a `tests` folder.'
+  region starts: '\n\n</tool_response><|im_end|>\n<|im_start|>assistant\n<tool_call>\n{"name":'
+### lc|easy_08|DC T=658 region 294
+  goal: 'Implement `simplify_path` in `solution.py` so that it does what its docstring says.'
+  material: ' The project folder holds `solution.py` and a `tests` folder.'
+  region starts: '\n\n</tool_response><|im_end|>\n<|im_start|>assistant\n<tool_call>\n{"name":'
+### lc|easy_09|DS T=602 region 246
+  goal: 'Implement `add_binary` in `solution.py` so that it does what its docstring says.'
+  material: ' The project folder holds `solution.py` and a `tests` folder.'
+  region starts: '\n\n</tool_response><|im_end|>\n<|im_start|>assistant\n<tool_call>\n{"name":'
+### lc|easy_09|DH T=571 region 215
+  goal: 'Implement `add_binary` in `solution.py` so that it does what its docstring says.'
+  material: ' The project folder holds `solution.py` and a `tests` folder.'
+  region starts: '\n\n</tool_response><|im_end|>\n<|im_start|>assistant\n<tool_call>\n{"name":'
+### lc|easy_09|DC T=603 region 247
+  goal: 'Implement `add_binary` in `solution.py` so that it does what its docstring says.'
+  material: ' The project folder holds `solution.py` and a `tests` folder.'
+  region starts: '\n\n</tool_response><|im_end|>\n<|im_start|>assistant\n<tool_call>\n{"name":'
+### lc|easy_10|DS T=798 region 418
+  goal: 'Implement `count_islands` in `solution.py` so that it does what its docstring says.'
+  material: ' The project folder holds `solution.py` and a `tests` folder.'
+  region starts: '\n\n</tool_response><|im_end|>\n<|im_start|>assistant\n<tool_call>\n{"name":'
+### lc|easy_10|DH T=760 region 380
+  goal: 'Implement `count_islands` in `solution.py` so that it does what its docstring says.'
+  material: ' The project folder holds `solution.py` and a `tests` folder.'
+  region starts: '\n\n</tool_response><|im_end|>\n<|im_start|>assistant\n<tool_call>\n{"name":'
+### lc|easy_10|DC T=798 region 418
+  goal: 'Implement `count_islands` in `solution.py` so that it does what its docstring says.'
+  material: ' The project folder holds `solution.py` and a `tests` folder.'
+  region starts: '\n\n</tool_response><|im_end|>\n<|im_start|>assistant\n<tool_call>\n{"name":'
+### lc|easy_11|DS T=609 region 269
+  goal: 'Implement `prime_factors` in `solution.py` so that it does what its docstring says.'
+  material: ' The project folder holds `solution.py` and a `tests` folder.'
+  region starts: '\n\n</tool_response><|im_end|>\n<|im_start|>assistant\n<tool_call>\n{"name":'
+### lc|easy_11|DH T=588 region 248
+  goal: 'Implement `prime_factors` in `solution.py` so that it does what its docstring says.'
+  material: ' The project folder holds `solution.py` and a `tests` folder.'
+  region starts: '\n\n</tool_response><|im_end|>\n<|im_start|>assistant\n<tool_call>\n{"name":'
+### lc|easy_11|DC T=612 region 272
+  goal: 'Implement `prime_factors` in `solution.py` so that it does what its docstring says.'
+  material: ' The project folder holds `solution.py` and a `tests` folder.'
+  region starts: '\n\n</tool_response><|im_end|>\n<|im_start|>assistant\n<tool_call>\n{"name":'
+### lc|easy_12|DS T=601 region 249
+  goal: 'Implement `collatz_steps` in `solution.py` so that it does what its docstring says.'
+  material: ' The project folder holds `solution.py` and a `tests` folder.'
+  region starts: '\n\n</tool_response><|im_end|>\n<|im_start|>assistant\n<tool_call>\n{"name":'
+### lc|easy_12|DH T=584 region 232
+  goal: 'Implement `collatz_steps` in `solution.py` so that it does what its docstring says.'
+  material: ' The project folder holds `solution.py` and a `tests` folder.'
+  region starts: '\n\n</tool_response><|im_end|>\n<|im_start|>assistant\n<tool_call>\n{"name":'
+### lc|easy_12|DC T=601 region 249
+  goal: 'Implement `collatz_steps` in `solution.py` so that it does what its docstring says.'
+  material: ' The project folder holds `solution.py` and a `tests` folder.'
+  region starts: '\n\n</tool_response><|im_end|>\n<|im_start|>assistant\n<tool_call>\n{"name":'
+### lc|easy_13|DS T=688 region 328
+  goal: 'Implement `caesar_shift` in `solution.py` so that it does what its docstring says.'
+  material: ' The project folder holds `solution.py` and a `tests` folder.'
+  region starts: '\n\n</tool_response><|im_end|>\n<|im_start|>assistant\n<tool_call>\n{"name":'
+### lc|easy_13|DH T=665 region 305
+  goal: 'Implement `caesar_shift` in `solution.py` so that it does what its docstring says.'
+  material: ' The project folder holds `solution.py` and a `tests` folder.'
+  region starts: '\n\n</tool_response><|im_end|>\n<|im_start|>assistant\n<tool_call>\n{"name":'
+### lc|easy_13|DC T=687 region 327
+  goal: 'Implement `caesar_shift` in `solution.py` so that it does what its docstring says.'
+  material: ' The project folder holds `solution.py` and a `tests` folder.'
+  region starts: '\n\n</tool_response><|im_end|>\n<|im_start|>assistant\n<tool_call>\n{"name":'
+### lc|easy_14|DS T=697 region 316
+  goal: 'Implement `top_k_words` in `solution.py` so that it does what its docstring says.'
+  material: ' The project folder holds `solution.py` and a `tests` folder.'
+  region starts: '\n\n</tool_response><|im_end|>\n<|im_start|>assistant\n<tool_call>\n{"name":'
+### lc|easy_14|DH T=665 region 284
+  goal: 'Implement `top_k_words` in `solution.py` so that it does what its docstring says.'
+  material: ' The project folder holds `solution.py` and a `tests` folder.'
+  region starts: '\n\n</tool_response><|im_end|>\n<|im_start|>assistant\n<tool_call>\n{"name":'
+### lc|easy_14|DC T=697 region 316
+  goal: 'Implement `top_k_words` in `solution.py` so that it does what its docstring says.'
+  material: ' The project folder holds `solution.py` and a `tests` folder.'
+  region starts: '\n\n</tool_response><|im_end|>\n<|im_start|>assistant\n<tool_call>\n{"name":'
+### lc|easy_15|DS T=619 region 268
+  goal: 'Implement `flatten` in `solution.py` so that it does what its docstring says.'
+  material: ' The project folder holds `solution.py` and a `tests` folder.'
+  region starts: '\n\n</tool_response><|im_end|>\n<|im_start|>assistant\n<tool_call>\n{"name":'
+### lc|easy_15|DH T=579 region 228
+  goal: 'Implement `flatten` in `solution.py` so that it does what its docstring says.'
+  material: ' The project folder holds `solution.py` and a `tests` folder.'
+  region starts: '\n\n</tool_response><|im_end|>\n<|im_start|>assistant\n<tool_call>\n{"name":'
+### lc|easy_15|DC T=619 region 268
+  goal: 'Implement `flatten` in `solution.py` so that it does what its docstring says.'
+  material: ' The project folder holds `solution.py` and a `tests` folder.'
+  region starts: '\n\n</tool_response><|im_end|>\n<|im_start|>assistant\n<tool_call>\n{"name":'
+### lc|easy_16|DS T=627 region 267
+  goal: 'Implement `rotate_matrix` in `solution.py` so that it does what its docstring says.'
+  material: ' The project folder holds `solution.py` and a `tests` folder.'
+  region starts: '\n\n</tool_response><|im_end|>\n<|im_start|>assistant\n<tool_call>\n{"name":'
+### lc|easy_16|DH T=581 region 221
+  goal: 'Implement `rotate_matrix` in `solution.py` so that it does what its docstring says.'
+  material: ' The project folder holds `solution.py` and a `tests` folder.'
+  region starts: '\n\n</tool_response><|im_end|>\n<|im_start|>assistant\n<tool_call>\n{"name":'
+### lc|easy_16|DC T=627 region 267
+  goal: 'Implement `rotate_matrix` in `solution.py` so that it does what its docstring says.'
+  material: ' The project folder holds `solution.py` and a `tests` folder.'
+  region starts: '\n\n</tool_response><|im_end|>\n<|im_start|>assistant\n<tool_call>\n{"name":'
+### lc|easy_17|DS T=698 region 310
+  goal: 'Implement `two_sum_indices` in `solution.py` so that it does what its docstring says.'
+  material: ' The project folder holds `solution.py` and a `tests` folder.'
+  region starts: '\n\n</tool_response><|im_end|>\n<|im_start|>assistant\n<tool_call>\n{"name":'
+### lc|easy_17|DH T=666 region 278
+  goal: 'Implement `two_sum_indices` in `solution.py` so that it does what its docstring says.'
+  material: ' The project folder holds `solution.py` and a `tests` folder.'
+  region starts: '\n\n</tool_response><|im_end|>\n<|im_start|>assistant\n<tool_call>\n{"name":'
+### lc|easy_17|DC T=698 region 310
+  goal: 'Implement `two_sum_indices` in `solution.py` so that it does what its docstring says.'
+  material: ' The project folder holds `solution.py` and a `tests` folder.'
+  region starts: '\n\n</tool_response><|im_end|>\n<|im_start|>assistant\n<tool_call>\n{"name":'
+### lc|easy_18|DS T=644 region 284
+  goal: 'Implement `longest_increasing_run` in `solution.py` so that it does what its docstring says.'
+  material: ' The project folder holds `solution.py` and a `tests` folder.'
+  region starts: '\n\n</tool_response><|im_end|>\n<|im_start|>assistant\n<tool_call>\n{"name":'
+### lc|easy_18|DH T=609 region 249
+  goal: 'Implement `longest_increasing_run` in `solution.py` so that it does what its docstring says.'
+  material: ' The project folder holds `solution.py` and a `tests` folder.'
+  region starts: '\n\n</tool_response><|im_end|>\n<|im_start|>assistant\n<tool_call>\n{"name":'
+### lc|easy_18|DC T=644 region 284
+  goal: 'Implement `longest_increasing_run` in `solution.py` so that it does what its docstring says.'
+  material: ' The project folder holds `solution.py` and a `tests` folder.'
+  region starts: '\n\n</tool_response><|im_end|>\n<|im_start|>assistant\n<tool_call>\n{"name":'
+### lc|easy_19|DS T=625 region 271
+  goal: 'Implement `to_base` in `solution.py` so that it does what its docstring says.'
+  material: ' The project folder holds `solution.py` and a `tests` folder.'
+  region starts: '\n\n</tool_response><|im_end|>\n<|im_start|>assistant\n<tool_call>\n{"name":'
+### lc|easy_19|DH T=603 region 249
+  goal: 'Implement `to_base` in `solution.py` so that it does what its docstring says.'
+  material: ' The project folder holds `solution.py` and a `tests` folder.'
+  region starts: '\n\n</tool_response><|im_end|>\n<|im_start|>assistant\n<tool_call>\n{"name":'
+### lc|easy_19|DC T=625 region 271
+  goal: 'Implement `to_base` in `solution.py` so that it does what its docstring says.'
+  material: ' The project folder holds `solution.py` and a `tests` folder.'
+  region starts: '\n\n</tool_response><|im_end|>\n<|im_start|>assistant\n<tool_call>\n{"name":'
+### lc|easy_20|DS T=656 region 287
+  goal: 'Implement `is_valid_ipv4` in `solution.py` so that it does what its docstring says.'
+  material: ' The project folder holds `solution.py` and a `tests` folder.'
+  region starts: '\n\n</tool_response><|im_end|>\n<|im_start|>assistant\n<tool_call>\n{"name":'
+### lc|easy_20|DH T=633 region 264
+  goal: 'Implement `is_valid_ipv4` in `solution.py` so that it does what its docstring says.'
+  material: ' The project folder holds `solution.py` and a `tests` folder.'
+  region starts: '\n\n</tool_response><|im_end|>\n<|im_start|>assistant\n<tool_call>\n{"name":'
+### lc|easy_20|DC T=656 region 287
+  goal: 'Implement `is_valid_ipv4` in `solution.py` so that it does what its docstring says.'
+  material: ' The project folder holds `solution.py` and a `tests` folder.'
+  region starts: '\n\n</tool_response><|im_end|>\n<|im_start|>assistant\n<tool_call>\n{"name":'

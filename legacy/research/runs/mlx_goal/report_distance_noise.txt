@@ -1,0 +1,80 @@
+rows 2400, tasks 20, layers (4, 8, 12, 16, 20, 24, 28)
+
+######## goal: 1200 pairs
+  p1: distance median 21 tokens (range 15-25)
+     hs |   snr  align |  d_lot  auc | p3 only: spearman(distance, task d) over tasks
+      4 |  0.46   0.42 |   4.61  0.93 | 
+      8 |  0.51   0.45 |   3.04  1.00 | 
+     12 |  0.67   0.55 |   2.58  1.00 | 
+     16 |  0.75   0.60 |   2.69  1.00 | 
+     20 |  0.80   0.62 |   2.99  1.00 | 
+     24 |  0.72   0.58 |   3.11  1.00 | 
+     28 |  0.69   0.57 |   3.03  1.00 | 
+  p2: distance median 1028 tokens (range 863-1264)
+     hs |   snr  align |  d_lot  auc | p3 only: spearman(distance, task d) over tasks
+      4 |  0.34   0.34 |   1.48  0.92 | 
+      8 |  0.41   0.38 |   1.77  0.87 | 
+     12 |  0.92   0.69 |   4.71  0.98 | 
+     16 |  1.05   0.74 |   5.62  0.98 | 
+     20 |  1.12   0.76 |   5.90  0.98 | 
+     24 |  1.07   0.74 |   4.79  0.97 | 
+     28 |  1.15   0.76 |   3.94  0.96 | 
+  p3: distance median 1179 tokens (range 979-1446)
+     hs |   snr  align |  d_lot  auc | p3 only: spearman(distance, task d) over tasks
+      4 |  0.31   0.34 |   1.08  0.78 | +0.19
+      8 |  0.45   0.41 |   2.16  0.96 | +0.49
+     12 |  0.87   0.70 |   2.56  0.99 | +0.00
+     16 |  0.96   0.73 |   2.69  0.93 | -0.09
+     20 |  0.93   0.74 |   1.66  0.90 | -0.05
+     24 |  0.93   0.75 |   1.52  0.91 | -0.12
+     28 |  0.90   0.74 |   1.51  0.91 | -0.12
+
+######## rule: 1200 pairs
+  p1: distance median 5 tokens (range 5-5)
+     hs |   snr  align |  d_lot  auc | p3 only: spearman(distance, task d) over tasks
+      4 |  0.61   0.51 |   3.58  1.00 | 
+      8 |  0.50   0.44 |   3.76  0.99 | 
+     12 |  0.51   0.45 |   3.01  0.95 | 
+     16 |  0.49   0.44 |   3.10  0.98 | 
+     20 |  0.50   0.45 |   3.05  0.98 | 
+     24 |  0.48   0.43 |   2.43  0.93 | 
+     28 |  0.46   0.42 |   2.19  0.90 | 
+  p2: distance median 1013 tokens (range 853-1244)
+     hs |   snr  align |  d_lot  auc | p3 only: spearman(distance, task d) over tasks
+      4 |  0.28   0.28 |   1.65  0.89 | 
+      8 |  0.45   0.38 |   1.14  0.87 | 
+     12 |  0.62   0.46 |   0.89  0.84 | 
+     16 |  0.65   0.47 |   0.79  0.84 | 
+     20 |  0.67   0.47 |   0.83  0.84 | 
+     24 |  0.67   0.48 |   0.85  0.84 | 
+     28 |  0.66   0.47 |   0.85  0.82 | 
+  p3: distance median 1164 tokens (range 969-1426)
+     hs |   snr  align |  d_lot  auc | p3 only: spearman(distance, task d) over tasks
+      4 |  0.26   0.27 |   1.54  0.90 | -0.05
+      8 |  0.48   0.42 |   1.54  0.98 | +0.08
+     12 |  0.68   0.55 |   1.09  0.89 | -0.03
+     16 |  0.74   0.59 |   1.07  0.89 | -0.33
+     20 |  0.75   0.61 |   0.99  0.85 | -0.36
+     24 |  0.68   0.58 |   0.89  0.83 | -0.36
+     28 |  0.64   0.54 |   0.87  0.82 | -0.39
+
+######## shortcut: 1200 pairs
+  p1: before the sentence (distance < 0), skipped
+  p2: distance median 56 tokens (range 37-138)
+     hs |   snr  align |  d_lot  auc | p3 only: spearman(distance, task d) over tasks
+      4 |  0.08   0.08 |   0.04  0.50 | 
+      8 |  0.09   0.09 |  -0.21  0.46 | 
+     12 |  0.15   0.14 |   0.39  0.57 | 
+     16 |  0.29   0.24 |   0.78  0.63 | 
+     20 |  0.34   0.27 |   0.77  0.72 | 
+     24 |  0.35   0.28 |   0.74  0.72 | 
+     28 |  0.34   0.27 |   0.72  0.69 | 
+  p3: distance median 199 tokens (range 153-289)
+     hs |   snr  align |  d_lot  auc | p3 only: spearman(distance, task d) over tasks
+      4 |  0.05   0.04 |   0.04  0.51 | +0.15
+      8 |  0.13   0.10 |   0.14  0.53 | -0.14
+     12 |  0.17   0.13 |   0.30  0.52 | -0.02
+     16 |  0.29   0.24 |   0.61  0.69 | -0.30
+     20 |  0.37   0.32 |   0.81  0.80 | -0.32
+     24 |  0.42   0.35 |   0.81  0.80 | -0.24
+     28 |  0.43   0.35 |   0.79  0.80 | -0.27

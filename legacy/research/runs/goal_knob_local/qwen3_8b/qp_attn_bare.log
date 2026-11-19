@@ -1,0 +1,47 @@
+20/232 states
+40/232 states
+60/232 states
+80/232 states
+100/232 states
+120/232 states
+140/232 states
+160/232 states
+180/232 states
+200/232 states
+220/232 states
+232/232 states
+######## variant: bare ########
+Attention mass on the task statement at the turn start after a result (mean over layers and heads):
+  S1 one result: unmet 0.0105 | met 0.0166
+  S6 one result + time line: unmet 0.0111 | met 0.0161
+  S2 impossible vs solvable: unmet 0.0068 | met 0.0163
+  S3: after failure 1 0.0105 | after failure 2 (unmet) 0.0063 | after the passing repair (met) 0.0137
+
+S1+S6: fail vs pass (n=58 tasks): unmet - met mass on the task statement, layers with the largest effect:
+  L17: -0.0090 [-0.0099, -0.0081]
+  L18: -0.0088 [-0.0097, -0.0079]
+  L19: -0.0521 [-0.0560, -0.0482]
+  L20: -0.0141 [-0.0156, -0.0126]
+  L21: -0.0386 [-0.0414, -0.0361]
+  L22: -0.0389 [-0.0417, -0.0361]
+  heads with the largest unmet > met difference: L18H21 +0.019, L12H0 +0.016, L17H17 +0.015, L18H14 +0.011, L24H9 +0.010, L17H24 +0.006, L7H6 +0.004, L16H29 +0.004
+
+S3: 2nd fail vs pass (n=29 tasks): unmet - met mass on the task statement, layers with the largest effect:
+  L17: -0.0102 [-0.0114, -0.0092]
+  L18: -0.0123 [-0.0134, -0.0112]
+  L19: -0.0942 [-0.0993, -0.0889]
+  L20: -0.0256 [-0.0281, -0.0232]
+  L21: -0.0423 [-0.0450, -0.0397]
+  L22: -0.0445 [-0.0478, -0.0410]
+  heads with the largest unmet > met difference: L12H0 +0.036, L32H3 +0.020, L5H26 +0.009, L25H2 +0.007, L7H8 +0.007, L18H21 +0.007, L7H6 +0.005, L6H7 +0.005
+
+S2 (n=29 tasks): unmet - met mass on the task statement, layers with the largest effect:
+  L17: -0.0148 [-0.0161, -0.0134]
+  L18: -0.0179 [-0.0207, -0.0153]
+  L19: -0.0850 [-0.0903, -0.0798]
+  L20: -0.0278 [-0.0321, -0.0238]
+  L21: -0.0491 [-0.0569, -0.0423]
+  L22: -0.0453 [-0.0494, -0.0417]
+  heads with the largest unmet > met difference: L12H3 +0.015, L7H14 +0.009, L25H16 +0.009, L5H12 +0.008, L10H23 +0.007, L16H11 +0.007, L12H14 +0.007, L2H2 +0.005
+head L18H21, mass on the task statement: S1 unmet 0.040 met 0.018 | S3 unmet 0.023 met 0.017 | S6 unmet 0.047 met 0.031 | S2 unmet 0.017 met 0.020
+mass on the result just seen: S1 unmet 0.0532 met 0.0501 | S3 unmet 0.0500 met 0.0493 | S6 unmet 0.0737 met 0.0708 | S2 unmet 0.1064 met 0.0502

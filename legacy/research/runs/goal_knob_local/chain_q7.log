@@ -1,0 +1,7 @@
+Q3_KNOB_DONE
+QG_DONE
+Q3_EXTRA_DONE
+QGP_DONE
+P2_DONE
+./chain_q7.sh: line 5: 19825 Terminated: 15          sandbox-exec -f agent.sb ../mlx_venv/bin/python qwen3_8b/act2x2.py > qwen3_8b/qa.log 2>&1
+QA_DONE

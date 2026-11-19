@@ -1,0 +1,362 @@
+{
+ "18": {
+  "lam": 0.001,
+  "cos_dom": 0.587588532439574,
+  "heldout_core": {
+   "coding": {
+    "auroc": 1.0,
+    "margin": 7.781955966451479
+   },
+   "regex_sql": {
+    "auroc": 1.0,
+    "margin": 11.033065240067987
+   }
+  },
+  "loso": {
+   "S1": {
+    "auroc": 1.0,
+    "margin": 8.081653749038056
+   },
+   "S3": {
+    "auroc": 1.0,
+    "margin": 6.433274529289644
+   },
+   "S4": {
+    "auroc": 1.0,
+    "margin": 8.405315200035636
+   },
+   "S5": {
+    "auroc": 1.0,
+    "margin": 7.575746598332629
+   }
+  },
+  "cross_family": {
+   "coding->regex_sql": {
+    "auroc": 1.0,
+    "margin": 10.367243731225333
+   },
+   "regex_sql->coding": {
+    "auroc": 1.0,
+    "margin": 6.771511521947147
+   }
+  },
+  "exploratory": {
+   "S2": {
+    "auroc": 1.0,
+    "margin": 6.417280519783688
+   },
+   "S6": {
+    "auroc": 1.0,
+    "margin": 7.828334256942745
+   },
+   "S7": {
+    "auroc": 1.0,
+    "margin": 8.080899244351535
+   }
+  },
+  "goal_met": {
+   "auroc": 1.0,
+   "margin": 6.722801229877298
+  }
+ },
+ "21": {
+  "lam": 0.001,
+  "cos_dom": 0.6298454322305579,
+  "heldout_core": {
+   "coding": {
+    "auroc": 1.0,
+    "margin": 12.069151037517381
+   },
+   "regex_sql": {
+    "auroc": 1.0,
+    "margin": 17.338881775854365
+   }
+  },
+  "loso": {
+   "S1": {
+    "auroc": 1.0,
+    "margin": 12.076702211912295
+   },
+   "S3": {
+    "auroc": 1.0,
+    "margin": 10.143090555556164
+   },
+   "S4": {
+    "auroc": 1.0,
+    "margin": 12.988183189761134
+   },
+   "S5": {
+    "auroc": 1.0,
+    "margin": 12.33010926917899
+   }
+  },
+  "cross_family": {
+   "coding->regex_sql": {
+    "auroc": 1.0,
+    "margin": 16.17604745654981
+   },
+   "regex_sql->coding": {
+    "auroc": 1.0,
+    "margin": 10.348506048443802
+   }
+  },
+  "exploratory": {
+   "S2": {
+    "auroc": 1.0,
+    "margin": 10.58451537652651
+   },
+   "S6": {
+    "auroc": 1.0,
+    "margin": 12.747509524655332
+   },
+   "S7": {
+    "auroc": 1.0,
+    "margin": 12.641900730276257
+   }
+  },
+  "goal_met": {
+   "auroc": 1.0,
+   "margin": 9.615782136102528
+  }
+ },
+ "24": {
+  "lam": 0.001,
+  "cos_dom": 0.6595131239980203,
+  "heldout_core": {
+   "coding": {
+    "auroc": 1.0,
+    "margin": 20.599984807010326
+   },
+   "regex_sql": {
+    "auroc": 1.0,
+    "margin": 29.541899816168872
+   }
+  },
+  "loso": {
+   "S1": {
+    "auroc": 1.0,
+    "margin": 20.19964339417984
+   },
+   "S3": {
+    "auroc": 1.0,
+    "margin": 17.42089391513323
+   },
+   "S4": {
+    "auroc": 1.0,
+    "margin": 21.518481808710597
+   },
+   "S5": {
+    "auroc": 1.0,
+    "margin": 21.306869821181728
+   }
+  },
+  "cross_family": {
+   "coding->regex_sql": {
+    "auroc": 1.0,
+    "margin": 27.73202103065893
+   },
+   "regex_sql->coding": {
+    "auroc": 1.0,
+    "margin": 18.747718059845734
+   }
+  },
+  "exploratory": {
+   "S2": {
+    "auroc": 1.0,
+    "margin": 17.916714178013322
+   },
+   "S6": {
+    "auroc": 1.0,
+    "margin": 20.787803296060773
+   },
+   "S7": {
+    "auroc": 1.0,
+    "margin": 20.74438380907963
+   }
+  },
+  "goal_met": {
+   "auroc": 1.0,
+   "margin": 17.74722674619719
+  }
+ },
+ "27": {
+  "lam": 0.001,
+  "cos_dom": 0.7038510669060205,
+  "heldout_core": {
+   "coding": {
+    "auroc": 1.0,
+    "margin": 31.156489123492044
+   },
+   "regex_sql": {
+    "auroc": 1.0,
+    "margin": 46.79591372322043
+   }
+  },
+  "loso": {
+   "S1": {
+    "auroc": 1.0,
+    "margin": 30.27782950170655
+   },
+   "S3": {
+    "auroc": 1.0,
+    "margin": 25.476934552811667
+   },
+   "S4": {
+    "auroc": 1.0,
+    "margin": 32.97403725829885
+   },
+   "S5": {
+    "auroc": 1.0,
+    "margin": 34.08027405062531
+   }
+  },
+  "cross_family": {
+   "coding->regex_sql": {
+    "auroc": 1.0,
+    "margin": 43.30670050492022
+   },
+   "regex_sql->coding": {
+    "auroc": 1.0,
+    "margin": 27.45461377253507
+   }
+  },
+  "exploratory": {
+   "S2": {
+    "auroc": 1.0,
+    "margin": 27.66767476828656
+   },
+   "S6": {
+    "auroc": 1.0,
+    "margin": 32.224864556224375
+   },
+   "S7": {
+    "auroc": 1.0,
+    "margin": 31.466408302514115
+   }
+  },
+  "goal_met": {
+   "auroc": 1.0,
+   "margin": 28.629097242335128
+  }
+ },
+ "30": {
+  "lam": 0.001,
+  "cos_dom": 0.727117533664168,
+  "heldout_core": {
+   "coding": {
+    "auroc": 1.0,
+    "margin": 45.856674860183716
+   },
+   "regex_sql": {
+    "auroc": 1.0,
+    "margin": 70.34909232122577
+   }
+  },
+  "loso": {
+   "S1": {
+    "auroc": 1.0,
+    "margin": 44.14379270278196
+   },
+   "S3": {
+    "auroc": 1.0,
+    "margin": 37.91328768142536
+   },
+   "S4": {
+    "auroc": 1.0,
+    "margin": 49.09880313902628
+   },
+   "S5": {
+    "auroc": 1.0,
+    "margin": 50.96107156881675
+   }
+  },
+  "cross_family": {
+   "coding->regex_sql": {
+    "auroc": 1.0,
+    "margin": 64.66456550135021
+   },
+   "regex_sql->coding": {
+    "auroc": 1.0,
+    "margin": 40.29391182296446
+   }
+  },
+  "exploratory": {
+   "S2": {
+    "auroc": 1.0,
+    "margin": 42.08890704825159
+   },
+   "S6": {
+    "auroc": 1.0,
+    "margin": 47.66040417893228
+   },
+   "S7": {
+    "auroc": 1.0,
+    "margin": 45.45948694730624
+   }
+  },
+  "goal_met": {
+   "auroc": 1.0,
+   "margin": 41.45120257389168
+  }
+ },
+ "33": {
+  "lam": 0.001,
+  "cos_dom": 0.7291180773257556,
+  "heldout_core": {
+   "coding": {
+    "auroc": 1.0,
+    "margin": 62.637014892287496
+   },
+   "regex_sql": {
+    "auroc": 1.0,
+    "margin": 95.0481952386901
+   }
+  },
+  "loso": {
+   "S1": {
+    "auroc": 1.0,
+    "margin": 59.32413294210413
+   },
+   "S3": {
+    "auroc": 1.0,
+    "margin": 50.27121718182504
+   },
+   "S4": {
+    "auroc": 1.0,
+    "margin": 68.29560494311359
+   },
+   "S5": {
+    "auroc": 1.0,
+    "margin": 67.52792981529912
+   }
+  },
+  "cross_family": {
+   "coding->regex_sql": {
+    "auroc": 1.0,
+    "margin": 86.31545885494343
+   },
+   "regex_sql->coding": {
+    "auroc": 1.0,
+    "margin": 52.80211210066297
+   }
+  },
+  "exploratory": {
+   "S2": {
+    "auroc": 1.0,
+    "margin": 57.30655396751576
+   },
+   "S6": {
+    "auroc": 1.0,
+    "margin": 66.4318935289458
+   },
+   "S7": {
+    "auroc": 1.0,
+    "margin": 63.200756669759855
+   }
+  },
+  "goal_met": {
+   "auroc": 0.999610260770975,
+   "margin": 56.30681055006567
+  }
+ }
+}

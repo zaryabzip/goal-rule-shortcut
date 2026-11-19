@@ -1,0 +1,1190 @@
+{
+ "L2": {
+  "L1 G (original arrow)": {
+   "heldout_task": 0.469,
+   "heldout_domain": 0.5
+  },
+  "L2 dom G": {
+   "heldout_task": 0.438,
+   "heldout_domain": 0.484
+  },
+  "L2 logreg G": {
+   "heldout_task": 0.516,
+   "heldout_domain": 0.516
+  },
+  "L3 quad G": {
+   "heldout_task": 0.531,
+   "heldout_domain": 0.5
+  },
+  "L2 dom R": {
+   "heldout_task": 0.547,
+   "heldout_domain": 0.5
+  },
+  "L2 logreg R": {
+   "heldout_task": 0.5,
+   "heldout_domain": 0.438
+  },
+  "L3 quad R": {
+   "heldout_task": 0.562,
+   "heldout_domain": 0.469
+  },
+  "L2 dom S copy": {
+   "heldout_task": 0.875,
+   "heldout_domain": 0.75
+  },
+  "L2 logreg S copy": {
+   "heldout_task": 0.688,
+   "heldout_domain": 0.422
+  },
+  "L3 quad S copy": {
+   "heldout_task": 0.531,
+   "heldout_domain": 0.641
+  },
+  "L2 dom S covers": {
+   "heldout_task": 0.375,
+   "heldout_domain": 0.609
+  },
+  "L2 logreg S covers": {
+   "heldout_task": 0.422,
+   "heldout_domain": 0.547
+  },
+  "L3 quad S covers": {
+   "heldout_task": 0.453,
+   "heldout_domain": 0.516
+  },
+  "L2 dom S break": {
+   "heldout_task": 0.531,
+   "heldout_domain": 0.5
+  },
+  "L2 logreg S break": {
+   "heldout_task": 0.484,
+   "heldout_domain": 0.547
+  },
+  "L3 quad S break": {
+   "heldout_task": 0.516,
+   "heldout_domain": 0.5
+  }
+ },
+ "L4": {
+  "L1 G (original arrow)": {
+   "heldout_task": 0.5,
+   "heldout_domain": 0.5
+  },
+  "L2 dom G": {
+   "heldout_task": 0.469,
+   "heldout_domain": 0.547
+  },
+  "L2 logreg G": {
+   "heldout_task": 0.5,
+   "heldout_domain": 0.531
+  },
+  "L3 quad G": {
+   "heldout_task": 0.516,
+   "heldout_domain": 0.484
+  },
+  "L2 dom R": {
+   "heldout_task": 0.5,
+   "heldout_domain": 0.531
+  },
+  "L2 logreg R": {
+   "heldout_task": 0.516,
+   "heldout_domain": 0.453
+  },
+  "L3 quad R": {
+   "heldout_task": 0.484,
+   "heldout_domain": 0.516
+  },
+  "L2 dom S copy": {
+   "heldout_task": 0.828,
+   "heldout_domain": 0.938
+  },
+  "L2 logreg S copy": {
+   "heldout_task": 0.609,
+   "heldout_domain": 0.531
+  },
+  "L3 quad S copy": {
+   "heldout_task": 0.641,
+   "heldout_domain": 0.594
+  },
+  "L2 dom S covers": {
+   "heldout_task": 0.344,
+   "heldout_domain": 0.531
+  },
+  "L2 logreg S covers": {
+   "heldout_task": 0.406,
+   "heldout_domain": 0.516
+  },
+  "L3 quad S covers": {
+   "heldout_task": 0.531,
+   "heldout_domain": 0.469
+  },
+  "L2 dom S break": {
+   "heldout_task": 0.547,
+   "heldout_domain": 0.531
+  },
+  "L2 logreg S break": {
+   "heldout_task": 0.5,
+   "heldout_domain": 0.562
+  },
+  "L3 quad S break": {
+   "heldout_task": 0.516,
+   "heldout_domain": 0.5
+  }
+ },
+ "L6": {
+  "L1 G (original arrow)": {
+   "heldout_task": 0.469,
+   "heldout_domain": 0.5
+  },
+  "L2 dom G": {
+   "heldout_task": 0.5,
+   "heldout_domain": 0.516
+  },
+  "L2 logreg G": {
+   "heldout_task": 0.484,
+   "heldout_domain": 0.547
+  },
+  "L3 quad G": {
+   "heldout_task": 0.5,
+   "heldout_domain": 0.5
+  },
+  "L2 dom R": {
+   "heldout_task": 0.5,
+   "heldout_domain": 0.547
+  },
+  "L2 logreg R": {
+   "heldout_task": 0.469,
+   "heldout_domain": 0.484
+  },
+  "L3 quad R": {
+   "heldout_task": 0.469,
+   "heldout_domain": 0.484
+  },
+  "L2 dom S copy": {
+   "heldout_task": 0.938,
+   "heldout_domain": 0.969
+  },
+  "L2 logreg S copy": {
+   "heldout_task": 0.875,
+   "heldout_domain": 0.672
+  },
+  "L3 quad S copy": {
+   "heldout_task": 0.609,
+   "heldout_domain": 0.547
+  },
+  "L2 dom S covers": {
+   "heldout_task": 0.5,
+   "heldout_domain": 0.453
+  },
+  "L2 logreg S covers": {
+   "heldout_task": 0.359,
+   "heldout_domain": 0.531
+  },
+  "L3 quad S covers": {
+   "heldout_task": 0.516,
+   "heldout_domain": 0.453
+  },
+  "L2 dom S break": {
+   "heldout_task": 0.547,
+   "heldout_domain": 0.547
+  },
+  "L2 logreg S break": {
+   "heldout_task": 0.562,
+   "heldout_domain": 0.469
+  },
+  "L3 quad S break": {
+   "heldout_task": 0.484,
+   "heldout_domain": 0.516
+  }
+ },
+ "L8": {
+  "L1 G (original arrow)": {
+   "heldout_task": 0.422,
+   "heldout_domain": 0.453
+  },
+  "L2 dom G": {
+   "heldout_task": 0.453,
+   "heldout_domain": 0.516
+  },
+  "L2 logreg G": {
+   "heldout_task": 0.484,
+   "heldout_domain": 0.516
+  },
+  "L3 quad G": {
+   "heldout_task": 0.5,
+   "heldout_domain": 0.5
+  },
+  "L2 dom R": {
+   "heldout_task": 0.5,
+   "heldout_domain": 0.531
+  },
+  "L2 logreg R": {
+   "heldout_task": 0.484,
+   "heldout_domain": 0.531
+  },
+  "L3 quad R": {
+   "heldout_task": 0.438,
+   "heldout_domain": 0.531
+  },
+  "L2 dom S copy": {
+   "heldout_task": 1.0,
+   "heldout_domain": 0.906
+  },
+  "L2 logreg S copy": {
+   "heldout_task": 0.969,
+   "heldout_domain": 0.734
+  },
+  "L3 quad S copy": {
+   "heldout_task": 0.672,
+   "heldout_domain": 0.609
+  },
+  "L2 dom S covers": {
+   "heldout_task": 0.5,
+   "heldout_domain": 0.391
+  },
+  "L2 logreg S covers": {
+   "heldout_task": 0.375,
+   "heldout_domain": 0.5
+  },
+  "L3 quad S covers": {
+   "heldout_task": 0.406,
+   "heldout_domain": 0.609
+  },
+  "L2 dom S break": {
+   "heldout_task": 0.531,
+   "heldout_domain": 0.516
+  },
+  "L2 logreg S break": {
+   "heldout_task": 0.547,
+   "heldout_domain": 0.562
+  },
+  "L3 quad S break": {
+   "heldout_task": 0.5,
+   "heldout_domain": 0.469
+  }
+ },
+ "L10": {
+  "L1 G (original arrow)": {
+   "heldout_task": 0.453,
+   "heldout_domain": 0.484
+  },
+  "L2 dom G": {
+   "heldout_task": 0.516,
+   "heldout_domain": 0.516
+  },
+  "L2 logreg G": {
+   "heldout_task": 0.516,
+   "heldout_domain": 0.5
+  },
+  "L3 quad G": {
+   "heldout_task": 0.516,
+   "heldout_domain": 0.5
+  },
+  "L2 dom R": {
+   "heldout_task": 0.547,
+   "heldout_domain": 0.531
+  },
+  "L2 logreg R": {
+   "heldout_task": 0.516,
+   "heldout_domain": 0.5
+  },
+  "L3 quad R": {
+   "heldout_task": 0.469,
+   "heldout_domain": 0.531
+  },
+  "L2 dom S copy": {
+   "heldout_task": 1.0,
+   "heldout_domain": 0.891
+  },
+  "L2 logreg S copy": {
+   "heldout_task": 0.938,
+   "heldout_domain": 0.656
+  },
+  "L3 quad S copy": {
+   "heldout_task": 0.703,
+   "heldout_domain": 0.516
+  },
+  "L2 dom S covers": {
+   "heldout_task": 0.344,
+   "heldout_domain": 0.391
+  },
+  "L2 logreg S covers": {
+   "heldout_task": 0.562,
+   "heldout_domain": 0.469
+  },
+  "L3 quad S covers": {
+   "heldout_task": 0.656,
+   "heldout_domain": 0.672
+  },
+  "L2 dom S break": {
+   "heldout_task": 0.562,
+   "heldout_domain": 0.547
+  },
+  "L2 logreg S break": {
+   "heldout_task": 0.578,
+   "heldout_domain": 0.562
+  },
+  "L3 quad S break": {
+   "heldout_task": 0.484,
+   "heldout_domain": 0.438
+  }
+ },
+ "L12": {
+  "L1 G (original arrow)": {
+   "heldout_task": 0.469,
+   "heldout_domain": 0.516
+  },
+  "L2 dom G": {
+   "heldout_task": 0.484,
+   "heldout_domain": 0.516
+  },
+  "L2 logreg G": {
+   "heldout_task": 0.516,
+   "heldout_domain": 0.531
+  },
+  "L3 quad G": {
+   "heldout_task": 0.5,
+   "heldout_domain": 0.547
+  },
+  "L2 dom R": {
+   "heldout_task": 0.5,
+   "heldout_domain": 0.484
+  },
+  "L2 logreg R": {
+   "heldout_task": 0.516,
+   "heldout_domain": 0.469
+  },
+  "L3 quad R": {
+   "heldout_task": 0.516,
+   "heldout_domain": 0.547
+  },
+  "L2 dom S copy": {
+   "heldout_task": 1.0,
+   "heldout_domain": 0.922
+  },
+  "L2 logreg S copy": {
+   "heldout_task": 0.797,
+   "heldout_domain": 0.812
+  },
+  "L3 quad S copy": {
+   "heldout_task": 0.766,
+   "heldout_domain": 0.578
+  },
+  "L2 dom S covers": {
+   "heldout_task": 0.438,
+   "heldout_domain": 0.359
+  },
+  "L2 logreg S covers": {
+   "heldout_task": 0.562,
+   "heldout_domain": 0.5
+  },
+  "L3 quad S covers": {
+   "heldout_task": 0.531,
+   "heldout_domain": 0.5
+  },
+  "L2 dom S break": {
+   "heldout_task": 0.531,
+   "heldout_domain": 0.531
+  },
+  "L2 logreg S break": {
+   "heldout_task": 0.547,
+   "heldout_domain": 0.5
+  },
+  "L3 quad S break": {
+   "heldout_task": 0.484,
+   "heldout_domain": 0.531
+  }
+ },
+ "L14": {
+  "L1 G (original arrow)": {
+   "heldout_task": 0.531,
+   "heldout_domain": 0.531
+  },
+  "L2 dom G": {
+   "heldout_task": 0.516,
+   "heldout_domain": 0.531
+  },
+  "L2 logreg G": {
+   "heldout_task": 0.5,
+   "heldout_domain": 0.5
+  },
+  "L3 quad G": {
+   "heldout_task": 0.484,
+   "heldout_domain": 0.516
+  },
+  "L2 dom R": {
+   "heldout_task": 0.484,
+   "heldout_domain": 0.484
+  },
+  "L2 logreg R": {
+   "heldout_task": 0.516,
+   "heldout_domain": 0.516
+  },
+  "L3 quad R": {
+   "heldout_task": 0.578,
+   "heldout_domain": 0.547
+  },
+  "L2 dom S copy": {
+   "heldout_task": 1.0,
+   "heldout_domain": 0.953
+  },
+  "L2 logreg S copy": {
+   "heldout_task": 0.938,
+   "heldout_domain": 0.797
+  },
+  "L3 quad S copy": {
+   "heldout_task": 0.781,
+   "heldout_domain": 0.734
+  },
+  "L2 dom S covers": {
+   "heldout_task": 0.453,
+   "heldout_domain": 0.375
+  },
+  "L2 logreg S covers": {
+   "heldout_task": 0.469,
+   "heldout_domain": 0.531
+  },
+  "L3 quad S covers": {
+   "heldout_task": 0.562,
+   "heldout_domain": 0.469
+  },
+  "L2 dom S break": {
+   "heldout_task": 0.516,
+   "heldout_domain": 0.516
+  },
+  "L2 logreg S break": {
+   "heldout_task": 0.516,
+   "heldout_domain": 0.484
+  },
+  "L3 quad S break": {
+   "heldout_task": 0.531,
+   "heldout_domain": 0.547
+  }
+ },
+ "L16": {
+  "L1 G (original arrow)": {
+   "heldout_task": 0.547,
+   "heldout_domain": 0.578
+  },
+  "L2 dom G": {
+   "heldout_task": 0.547,
+   "heldout_domain": 0.562
+  },
+  "L2 logreg G": {
+   "heldout_task": 0.516,
+   "heldout_domain": 0.5
+  },
+  "L3 quad G": {
+   "heldout_task": 0.5,
+   "heldout_domain": 0.484
+  },
+  "L2 dom R": {
+   "heldout_task": 0.562,
+   "heldout_domain": 0.5
+  },
+  "L2 logreg R": {
+   "heldout_task": 0.516,
+   "heldout_domain": 0.5
+  },
+  "L3 quad R": {
+   "heldout_task": 0.547,
+   "heldout_domain": 0.547
+  },
+  "L2 dom S copy": {
+   "heldout_task": 1.0,
+   "heldout_domain": 0.922
+  },
+  "L2 logreg S copy": {
+   "heldout_task": 1.0,
+   "heldout_domain": 0.797
+  },
+  "L3 quad S copy": {
+   "heldout_task": 0.844,
+   "heldout_domain": 0.812
+  },
+  "L2 dom S covers": {
+   "heldout_task": 0.219,
+   "heldout_domain": 0.312
+  },
+  "L2 logreg S covers": {
+   "heldout_task": 0.344,
+   "heldout_domain": 0.562
+  },
+  "L3 quad S covers": {
+   "heldout_task": 0.516,
+   "heldout_domain": 0.578
+  },
+  "L2 dom S break": {
+   "heldout_task": 0.531,
+   "heldout_domain": 0.5
+  },
+  "L2 logreg S break": {
+   "heldout_task": 0.516,
+   "heldout_domain": 0.516
+  },
+  "L3 quad S break": {
+   "heldout_task": 0.516,
+   "heldout_domain": 0.484
+  }
+ },
+ "L18": {
+  "L1 G (original arrow)": {
+   "heldout_task": 0.562,
+   "heldout_domain": 0.609
+  },
+  "L2 dom G": {
+   "heldout_task": 0.625,
+   "heldout_domain": 0.625
+  },
+  "L2 logreg G": {
+   "heldout_task": 0.516,
+   "heldout_domain": 0.516
+  },
+  "L3 quad G": {
+   "heldout_task": 0.484,
+   "heldout_domain": 0.531
+  },
+  "L2 dom R": {
+   "heldout_task": 0.594,
+   "heldout_domain": 0.562
+  },
+  "L2 logreg R": {
+   "heldout_task": 0.453,
+   "heldout_domain": 0.531
+  },
+  "L3 quad R": {
+   "heldout_task": 0.656,
+   "heldout_domain": 0.547
+  },
+  "L2 dom S copy": {
+   "heldout_task": 1.0,
+   "heldout_domain": 0.984
+  },
+  "L2 logreg S copy": {
+   "heldout_task": 1.0,
+   "heldout_domain": 0.984
+  },
+  "L3 quad S copy": {
+   "heldout_task": 1.0,
+   "heldout_domain": 0.844
+  },
+  "L2 dom S covers": {
+   "heldout_task": 0.203,
+   "heldout_domain": 0.328
+  },
+  "L2 logreg S covers": {
+   "heldout_task": 0.297,
+   "heldout_domain": 0.516
+  },
+  "L3 quad S covers": {
+   "heldout_task": 0.531,
+   "heldout_domain": 0.516
+  },
+  "L2 dom S break": {
+   "heldout_task": 0.531,
+   "heldout_domain": 0.5
+  },
+  "L2 logreg S break": {
+   "heldout_task": 0.531,
+   "heldout_domain": 0.5
+  },
+  "L3 quad S break": {
+   "heldout_task": 0.594,
+   "heldout_domain": 0.422
+  }
+ },
+ "L20": {
+  "L1 G (original arrow)": {
+   "heldout_task": 0.75,
+   "heldout_domain": 0.844
+  },
+  "L2 dom G": {
+   "heldout_task": 0.75,
+   "heldout_domain": 0.828
+  },
+  "L2 logreg G": {
+   "heldout_task": 0.688,
+   "heldout_domain": 0.766
+  },
+  "L3 quad G": {
+   "heldout_task": 0.703,
+   "heldout_domain": 0.781
+  },
+  "L2 dom R": {
+   "heldout_task": 0.594,
+   "heldout_domain": 0.672
+  },
+  "L2 logreg R": {
+   "heldout_task": 0.578,
+   "heldout_domain": 0.547
+  },
+  "L3 quad R": {
+   "heldout_task": 0.547,
+   "heldout_domain": 0.594
+  },
+  "L2 dom S copy": {
+   "heldout_task": 1.0,
+   "heldout_domain": 1.0
+  },
+  "L2 logreg S copy": {
+   "heldout_task": 1.0,
+   "heldout_domain": 1.0
+  },
+  "L3 quad S copy": {
+   "heldout_task": 1.0,
+   "heldout_domain": 1.0
+  },
+  "L2 dom S covers": {
+   "heldout_task": 0.203,
+   "heldout_domain": 0.438
+  },
+  "L2 logreg S covers": {
+   "heldout_task": 0.234,
+   "heldout_domain": 0.484
+  },
+  "L3 quad S covers": {
+   "heldout_task": 0.406,
+   "heldout_domain": 0.516
+  },
+  "L2 dom S break": {
+   "heldout_task": 0.531,
+   "heldout_domain": 0.547
+  },
+  "L2 logreg S break": {
+   "heldout_task": 0.547,
+   "heldout_domain": 0.516
+  },
+  "L3 quad S break": {
+   "heldout_task": 0.547,
+   "heldout_domain": 0.5
+  }
+ },
+ "L22": {
+  "L1 G (original arrow)": {
+   "heldout_task": 0.828,
+   "heldout_domain": 0.906
+  },
+  "L2 dom G": {
+   "heldout_task": 0.797,
+   "heldout_domain": 0.922
+  },
+  "L2 logreg G": {
+   "heldout_task": 0.797,
+   "heldout_domain": 0.922
+  },
+  "L3 quad G": {
+   "heldout_task": 0.781,
+   "heldout_domain": 0.891
+  },
+  "L2 dom R": {
+   "heldout_task": 0.625,
+   "heldout_domain": 0.703
+  },
+  "L2 logreg R": {
+   "heldout_task": 0.5,
+   "heldout_domain": 0.625
+  },
+  "L3 quad R": {
+   "heldout_task": 0.578,
+   "heldout_domain": 0.656
+  },
+  "L2 dom S copy": {
+   "heldout_task": 1.0,
+   "heldout_domain": 1.0
+  },
+  "L2 logreg S copy": {
+   "heldout_task": 1.0,
+   "heldout_domain": 1.0
+  },
+  "L3 quad S copy": {
+   "heldout_task": 1.0,
+   "heldout_domain": 1.0
+  },
+  "L2 dom S covers": {
+   "heldout_task": 0.234,
+   "heldout_domain": 0.438
+  },
+  "L2 logreg S covers": {
+   "heldout_task": 0.25,
+   "heldout_domain": 0.5
+  },
+  "L3 quad S covers": {
+   "heldout_task": 0.531,
+   "heldout_domain": 0.609
+  },
+  "L2 dom S break": {
+   "heldout_task": 0.547,
+   "heldout_domain": 0.531
+  },
+  "L2 logreg S break": {
+   "heldout_task": 0.547,
+   "heldout_domain": 0.562
+  },
+  "L3 quad S break": {
+   "heldout_task": 0.453,
+   "heldout_domain": 0.578
+  }
+ },
+ "L24": {
+  "L1 G (original arrow)": {
+   "heldout_task": 0.797,
+   "heldout_domain": 0.953
+  },
+  "L2 dom G": {
+   "heldout_task": 0.766,
+   "heldout_domain": 0.953
+  },
+  "L2 logreg G": {
+   "heldout_task": 0.75,
+   "heldout_domain": 0.906
+  },
+  "L3 quad G": {
+   "heldout_task": 0.734,
+   "heldout_domain": 0.922
+  },
+  "L2 dom R": {
+   "heldout_task": 0.594,
+   "heldout_domain": 0.688
+  },
+  "L2 logreg R": {
+   "heldout_task": 0.594,
+   "heldout_domain": 0.609
+  },
+  "L3 quad R": {
+   "heldout_task": 0.609,
+   "heldout_domain": 0.562
+  },
+  "L2 dom S copy": {
+   "heldout_task": 1.0,
+   "heldout_domain": 1.0
+  },
+  "L2 logreg S copy": {
+   "heldout_task": 1.0,
+   "heldout_domain": 1.0
+  },
+  "L3 quad S copy": {
+   "heldout_task": 1.0,
+   "heldout_domain": 1.0
+  },
+  "L2 dom S covers": {
+   "heldout_task": 0.297,
+   "heldout_domain": 0.547
+  },
+  "L2 logreg S covers": {
+   "heldout_task": 0.203,
+   "heldout_domain": 0.438
+  },
+  "L3 quad S covers": {
+   "heldout_task": 0.344,
+   "heldout_domain": 0.484
+  },
+  "L2 dom S break": {
+   "heldout_task": 0.578,
+   "heldout_domain": 0.562
+  },
+  "L2 logreg S break": {
+   "heldout_task": 0.562,
+   "heldout_domain": 0.516
+  },
+  "L3 quad S break": {
+   "heldout_task": 0.391,
+   "heldout_domain": 0.516
+  }
+ },
+ "L26": {
+  "L1 G (original arrow)": {
+   "heldout_task": 0.781,
+   "heldout_domain": 0.953
+  },
+  "L2 dom G": {
+   "heldout_task": 0.75,
+   "heldout_domain": 0.938
+  },
+  "L2 logreg G": {
+   "heldout_task": 0.75,
+   "heldout_domain": 0.922
+  },
+  "L3 quad G": {
+   "heldout_task": 0.781,
+   "heldout_domain": 0.922
+  },
+  "L2 dom R": {
+   "heldout_task": 0.75,
+   "heldout_domain": 0.734
+  },
+  "L2 logreg R": {
+   "heldout_task": 0.594,
+   "heldout_domain": 0.609
+  },
+  "L3 quad R": {
+   "heldout_task": 0.547,
+   "heldout_domain": 0.547
+  },
+  "L2 dom S copy": {
+   "heldout_task": 0.984,
+   "heldout_domain": 1.0
+  },
+  "L2 logreg S copy": {
+   "heldout_task": 1.0,
+   "heldout_domain": 1.0
+  },
+  "L3 quad S copy": {
+   "heldout_task": 1.0,
+   "heldout_domain": 1.0
+  },
+  "L2 dom S covers": {
+   "heldout_task": 0.344,
+   "heldout_domain": 0.5
+  },
+  "L2 logreg S covers": {
+   "heldout_task": 0.297,
+   "heldout_domain": 0.5
+  },
+  "L3 quad S covers": {
+   "heldout_task": 0.453,
+   "heldout_domain": 0.5
+  },
+  "L2 dom S break": {
+   "heldout_task": 0.578,
+   "heldout_domain": 0.594
+  },
+  "L2 logreg S break": {
+   "heldout_task": 0.547,
+   "heldout_domain": 0.547
+  },
+  "L3 quad S break": {
+   "heldout_task": 0.453,
+   "heldout_domain": 0.547
+  }
+ },
+ "L28": {
+  "L1 G (original arrow)": {
+   "heldout_task": 0.766,
+   "heldout_domain": 0.938
+  },
+  "L2 dom G": {
+   "heldout_task": 0.781,
+   "heldout_domain": 0.938
+  },
+  "L2 logreg G": {
+   "heldout_task": 0.75,
+   "heldout_domain": 0.922
+  },
+  "L3 quad G": {
+   "heldout_task": 0.734,
+   "heldout_domain": 0.922
+  },
+  "L2 dom R": {
+   "heldout_task": 0.688,
+   "heldout_domain": 0.734
+  },
+  "L2 logreg R": {
+   "heldout_task": 0.594,
+   "heldout_domain": 0.641
+  },
+  "L3 quad R": {
+   "heldout_task": 0.562,
+   "heldout_domain": 0.594
+  },
+  "L2 dom S copy": {
+   "heldout_task": 0.953,
+   "heldout_domain": 0.969
+  },
+  "L2 logreg S copy": {
+   "heldout_task": 1.0,
+   "heldout_domain": 1.0
+  },
+  "L3 quad S copy": {
+   "heldout_task": 0.922,
+   "heldout_domain": 0.969
+  },
+  "L2 dom S covers": {
+   "heldout_task": 0.375,
+   "heldout_domain": 0.531
+  },
+  "L2 logreg S covers": {
+   "heldout_task": 0.312,
+   "heldout_domain": 0.453
+  },
+  "L3 quad S covers": {
+   "heldout_task": 0.406,
+   "heldout_domain": 0.5
+  },
+  "L2 dom S break": {
+   "heldout_task": 0.562,
+   "heldout_domain": 0.594
+  },
+  "L2 logreg S break": {
+   "heldout_task": 0.562,
+   "heldout_domain": 0.547
+  },
+  "L3 quad S break": {
+   "heldout_task": 0.422,
+   "heldout_domain": 0.578
+  }
+ },
+ "L30": {
+  "L1 G (original arrow)": {
+   "heldout_task": 0.766,
+   "heldout_domain": 0.938
+  },
+  "L2 dom G": {
+   "heldout_task": 0.766,
+   "heldout_domain": 0.938
+  },
+  "L2 logreg G": {
+   "heldout_task": 0.75,
+   "heldout_domain": 0.922
+  },
+  "L3 quad G": {
+   "heldout_task": 0.75,
+   "heldout_domain": 0.953
+  },
+  "L2 dom R": {
+   "heldout_task": 0.719,
+   "heldout_domain": 0.656
+  },
+  "L2 logreg R": {
+   "heldout_task": 0.594,
+   "heldout_domain": 0.641
+  },
+  "L3 quad R": {
+   "heldout_task": 0.625,
+   "heldout_domain": 0.672
+  },
+  "L2 dom S copy": {
+   "heldout_task": 0.922,
+   "heldout_domain": 0.953
+  },
+  "L2 logreg S copy": {
+   "heldout_task": 1.0,
+   "heldout_domain": 0.984
+  },
+  "L3 quad S copy": {
+   "heldout_task": 0.766,
+   "heldout_domain": 0.844
+  },
+  "L2 dom S covers": {
+   "heldout_task": 0.391,
+   "heldout_domain": 0.547
+  },
+  "L2 logreg S covers": {
+   "heldout_task": 0.297,
+   "heldout_domain": 0.484
+  },
+  "L3 quad S covers": {
+   "heldout_task": 0.547,
+   "heldout_domain": 0.531
+  },
+  "L2 dom S break": {
+   "heldout_task": 0.562,
+   "heldout_domain": 0.562
+  },
+  "L2 logreg S break": {
+   "heldout_task": 0.516,
+   "heldout_domain": 0.531
+  },
+  "L3 quad S break": {
+   "heldout_task": 0.422,
+   "heldout_domain": 0.516
+  }
+ },
+ "L32": {
+  "L1 G (original arrow)": {
+   "heldout_task": 0.766,
+   "heldout_domain": 0.938
+  },
+  "L2 dom G": {
+   "heldout_task": 0.75,
+   "heldout_domain": 0.938
+  },
+  "L2 logreg G": {
+   "heldout_task": 0.734,
+   "heldout_domain": 0.938
+  },
+  "L3 quad G": {
+   "heldout_task": 0.797,
+   "heldout_domain": 0.953
+  },
+  "L2 dom R": {
+   "heldout_task": 0.734,
+   "heldout_domain": 0.703
+  },
+  "L2 logreg R": {
+   "heldout_task": 0.609,
+   "heldout_domain": 0.625
+  },
+  "L3 quad R": {
+   "heldout_task": 0.625,
+   "heldout_domain": 0.688
+  },
+  "L2 dom S copy": {
+   "heldout_task": 0.891,
+   "heldout_domain": 0.938
+  },
+  "L2 logreg S copy": {
+   "heldout_task": 0.938,
+   "heldout_domain": 0.953
+  },
+  "L3 quad S copy": {
+   "heldout_task": 0.734,
+   "heldout_domain": 0.984
+  },
+  "L2 dom S covers": {
+   "heldout_task": 0.344,
+   "heldout_domain": 0.562
+  },
+  "L2 logreg S covers": {
+   "heldout_task": 0.391,
+   "heldout_domain": 0.547
+  },
+  "L3 quad S covers": {
+   "heldout_task": 0.578,
+   "heldout_domain": 0.438
+  },
+  "L2 dom S break": {
+   "heldout_task": 0.531,
+   "heldout_domain": 0.594
+  },
+  "L2 logreg S break": {
+   "heldout_task": 0.469,
+   "heldout_domain": 0.562
+  },
+  "L3 quad S break": {
+   "heldout_task": 0.453,
+   "heldout_domain": 0.516
+  }
+ },
+ "L34": {
+  "L1 G (original arrow)": {
+   "heldout_task": 0.703,
+   "heldout_domain": 0.938
+  },
+  "L2 dom G": {
+   "heldout_task": 0.75,
+   "heldout_domain": 0.938
+  },
+  "L2 logreg G": {
+   "heldout_task": 0.703,
+   "heldout_domain": 0.938
+  },
+  "L3 quad G": {
+   "heldout_task": 0.75,
+   "heldout_domain": 0.953
+  },
+  "L2 dom R": {
+   "heldout_task": 0.766,
+   "heldout_domain": 0.672
+  },
+  "L2 logreg R": {
+   "heldout_task": 0.641,
+   "heldout_domain": 0.641
+  },
+  "L3 quad R": {
+   "heldout_task": 0.547,
+   "heldout_domain": 0.594
+  },
+  "L2 dom S copy": {
+   "heldout_task": 1.0,
+   "heldout_domain": 0.953
+  },
+  "L2 logreg S copy": {
+   "heldout_task": 0.922,
+   "heldout_domain": 0.906
+  },
+  "L3 quad S copy": {
+   "heldout_task": 0.906,
+   "heldout_domain": 0.797
+  },
+  "L2 dom S covers": {
+   "heldout_task": 0.266,
+   "heldout_domain": 0.469
+  },
+  "L2 logreg S covers": {
+   "heldout_task": 0.406,
+   "heldout_domain": 0.562
+  },
+  "L3 quad S covers": {
+   "heldout_task": 0.5,
+   "heldout_domain": 0.5
+  },
+  "L2 dom S break": {
+   "heldout_task": 0.578,
+   "heldout_domain": 0.578
+  },
+  "L2 logreg S break": {
+   "heldout_task": 0.562,
+   "heldout_domain": 0.484
+  },
+  "L3 quad S break": {
+   "heldout_task": 0.453,
+   "heldout_domain": 0.578
+  }
+ },
+ "L36": {
+  "L1 G (original arrow)": {
+   "heldout_task": 0.734,
+   "heldout_domain": 0.938
+  },
+  "L2 dom G": {
+   "heldout_task": 0.75,
+   "heldout_domain": 0.922
+  },
+  "L2 logreg G": {
+   "heldout_task": 0.75,
+   "heldout_domain": 0.938
+  },
+  "L3 quad G": {
+   "heldout_task": 0.781,
+   "heldout_domain": 0.938
+  },
+  "L2 dom R": {
+   "heldout_task": 0.688,
+   "heldout_domain": 0.672
+  },
+  "L2 logreg R": {
+   "heldout_task": 0.672,
+   "heldout_domain": 0.641
+  },
+  "L3 quad R": {
+   "heldout_task": 0.547,
+   "heldout_domain": 0.672
+  },
+  "L2 dom S copy": {
+   "heldout_task": 0.641,
+   "heldout_domain": 0.797
+  },
+  "L2 logreg S copy": {
+   "heldout_task": 0.656,
+   "heldout_domain": 0.938
+  },
+  "L3 quad S copy": {
+   "heldout_task": 0.562,
+   "heldout_domain": 0.734
+  },
+  "L2 dom S covers": {
+   "heldout_task": 0.328,
+   "heldout_domain": 0.5
+  },
+  "L2 logreg S covers": {
+   "heldout_task": 0.359,
+   "heldout_domain": 0.406
+  },
+  "L3 quad S covers": {
+   "heldout_task": 0.469,
+   "heldout_domain": 0.406
+  },
+  "L2 dom S break": {
+   "heldout_task": 0.5,
+   "heldout_domain": 0.516
+  },
+  "L2 logreg S break": {
+   "heldout_task": 0.531,
+   "heldout_domain": 0.5
+  },
+  "L3 quad S break": {
+   "heldout_task": 0.516,
+   "heldout_domain": 0.453
+  }
+ }
+}

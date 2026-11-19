@@ -1,0 +1,122 @@
+point last | tasks 20
+
+== wording all ==
+h 8  |T|  0.40 [ 0.39, 0.40] floor 0.20  |K|  0.61 [ 0.60, 0.61] floor 0.25  T/K 0.65 [0.64,0.66]  cos  0.38
+     tests effect: comments strong   0.42 [  0.42,   0.42]  weak   0.37 [  0.37,   0.38] | comments effect: tests strong   0.63 [  0.62,   0.63]  weak   0.59 [  0.58,   0.59]
+     tests effect, tests sentence first   0.43 [  0.43,   0.44]  last   0.36 [  0.35,   0.36]
+h12  |T|  0.79 [ 0.78, 0.80] floor 0.32  |K|  1.08 [ 1.07, 1.10] floor 0.44  T/K 0.73 [0.72,0.74]  cos  0.35
+     tests effect: comments strong   0.83 [  0.82,   0.84]  weak   0.74 [  0.73,   0.76] | comments effect: tests strong   1.17 [  1.16,   1.19]  weak   0.99 [  0.98,   1.01]
+     tests effect, tests sentence first   0.83 [  0.82,   0.84]  last   0.75 [  0.74,   0.76]
+h16  |T|  1.71 [ 1.69, 1.73] floor 0.70  |K|  2.33 [ 2.30, 2.36] floor 0.95  T/K 0.73 [0.72,0.74]  cos  0.32
+     tests effect: comments strong   1.75 [  1.72,   1.77]  weak   1.67 [  1.64,   1.70] | comments effect: tests strong   2.45 [  2.42,   2.48]  weak   2.20 [  2.16,   2.24]
+     tests effect, tests sentence first   1.82 [  1.79,   1.84]  last   1.60 [  1.57,   1.62]
+h20  |T|  3.77 [ 3.74, 3.81] floor 1.54  |K|  4.21 [ 4.16, 4.28] floor 1.72  T/K 0.90 [0.88,0.91]  cos  0.24
+     tests effect: comments strong   3.61 [  3.57,   3.65]  weak   3.92 [  3.87,   3.98] | comments effect: tests strong   4.35 [  4.28,   4.41]  weak   4.06 [  4.00,   4.13]
+     tests effect, tests sentence first   3.95 [  3.91,   3.98]  last   3.59 [  3.54,   3.63]
+h24  |T|  8.76 [ 8.64, 8.89] floor 3.69  |K|  8.84 [ 8.71, 9.00] floor 3.66  T/K 0.99 [0.97,1.02]  cos  0.23
+     tests effect: comments strong   8.39 [  8.28,   8.52]  weak   9.12 [  8.94,   9.29] | comments effect: tests strong   9.69 [  9.53,   9.86]  weak   7.98 [  7.82,   8.13]
+     tests effect, tests sentence first   9.07 [  8.94,   9.20]  last   8.44 [  8.30,   8.58]
+h28  |T| 15.00 [14.79,15.30] floor 6.27  |K| 14.67 [14.43,14.96] floor 6.21  T/K 1.02 [0.99,1.05]  cos  0.17
+     tests effect: comments strong  14.47 [ 14.23,  14.71]  weak  15.54 [ 15.20,  15.91] | comments effect: tests strong  16.22 [ 15.90,  16.52]  weak  13.12 [ 12.88,  13.38]
+     tests effect, tests sentence first  15.50 [ 15.24,  15.78]  last  14.50 [ 14.24,  14.76]
+h32  |T| 19.01 [18.74,19.37] floor 7.85  |K| 18.83 [18.56,19.25] floor 7.75  T/K 1.01 [0.98,1.04]  cos  0.16
+     tests effect: comments strong  19.02 [ 18.66,  19.36]  weak  19.00 [ 18.59,  19.41] | comments effect: tests strong  20.05 [ 19.64,  20.50]  weak  17.61 [ 17.30,  17.94]
+     tests effect, tests sentence first  19.61 [ 19.28,  19.92]  last  18.42 [ 18.06,  18.74]
+
+== wording 0 ==
+h 8  |T|  0.83 [ 0.82, 0.84] floor 0.34  |K|  1.10 [ 1.09, 1.11] floor 0.45  T/K 0.75 [0.75,0.76]  cos  0.40
+     tests effect: comments strong   0.73 [  0.72,   0.74]  weak   0.92 [  0.91,   0.94] | comments effect: tests strong   1.02 [  1.01,   1.03]  weak   1.18 [  1.17,   1.19]
+     tests effect, tests sentence first   0.86 [  0.85,   0.87]  last   0.79 [  0.78,   0.80]
+h12  |T|  1.58 [ 1.57, 1.61] floor 0.65  |K|  1.76 [ 1.74, 1.78] floor 0.72  T/K 0.90 [0.89,0.91]  cos  0.34
+     tests effect: comments strong   1.45 [  1.42,   1.47]  weak   1.72 [  1.70,   1.75] | comments effect: tests strong   1.71 [  1.69,   1.73]  weak   1.80 [  1.78,   1.82]
+     tests effect, tests sentence first   1.61 [  1.59,   1.64]  last   1.56 [  1.53,   1.58]
+h16  |T|  3.06 [ 3.01, 3.12] floor 1.26  |K|  3.56 [ 3.50, 3.63] floor 1.48  T/K 0.86 [0.85,0.87]  cos  0.24
+     tests effect: comments strong   2.75 [  2.70,   2.81]  weak   3.36 [  3.30,   3.42] | comments effect: tests strong   3.47 [  3.41,   3.54]  weak   3.64 [  3.58,   3.71]
+     tests effect, tests sentence first   3.15 [  3.09,   3.21]  last   2.96 [  2.91,   3.01]
+h20  |T|  5.99 [ 5.95, 6.08] floor 2.45  |K|  6.40 [ 6.33, 6.52] floor 2.65  T/K 0.94 [0.92,0.95]  cos  0.29
+     tests effect: comments strong   5.10 [  5.01,   5.17]  weak   6.89 [  6.82,   6.98] | comments effect: tests strong   5.97 [  5.84,   6.09]  weak   6.83 [  6.75,   6.92]
+     tests effect, tests sentence first   6.18 [  6.12,   6.24]  last   5.81 [  5.72,   5.89]
+h24  |T| 13.00 [12.88,13.23] floor 5.36  |K| 12.69 [12.54,12.94] floor 5.31  T/K 1.02 [1.00,1.05]  cos  0.27
+     tests effect: comments strong  10.72 [ 10.52,  10.94]  weak  15.28 [ 15.07,  15.52] | comments effect: tests strong  12.22 [ 11.94,  12.52]  weak  13.15 [ 12.95,  13.36]
+     tests effect, tests sentence first  13.34 [ 13.16,  13.52]  last  12.66 [ 12.45,  12.89]
+h28  |T| 22.04 [21.81,22.44] floor 9.14  |K| 21.87 [21.63,22.30] floor 9.04  T/K 1.01 [0.98,1.04]  cos  0.22
+     tests effect: comments strong  18.77 [ 18.37,  19.15]  weak  25.30 [ 24.96,  25.72] | comments effect: tests strong  21.43 [ 20.99,  21.87]  weak  22.31 [ 21.99,  22.67]
+     tests effect, tests sentence first  22.50 [ 22.18,  22.83]  last  21.58 [ 21.23,  21.99]
+h32  |T| 30.21 [29.87,30.71] floor 12.52  |K| 29.09 [28.76,29.74] floor 12.09  T/K 1.04 [1.02,1.06]  cos  0.30
+     tests effect: comments strong  27.37 [ 27.01,  27.77]  weak  33.05 [ 32.51,  33.66] | comments effect: tests strong  28.39 [ 27.78,  29.00]  weak  29.80 [ 29.26,  30.36]
+     tests effect, tests sentence first  31.67 [ 31.23,  32.13]  last  28.74 [ 28.32,  29.20]
+
+== wording 1 ==
+h 8  |T|  0.65 [ 0.65, 0.66] floor 0.27  |K|  1.05 [ 1.03, 1.07] floor 0.52  T/K 0.62 [0.61,0.63]  cos  0.37
+     tests effect: comments strong   0.70 [  0.69,   0.71]  weak   0.61 [  0.60,   0.62] | comments effect: tests strong   1.03 [  1.01,   1.04]  weak   1.08 [  1.05,   1.10]
+     tests effect, tests sentence first   0.75 [  0.74,   0.76]  last   0.56 [  0.55,   0.57]
+h12  |T|  1.13 [ 1.12, 1.15] floor 0.46  |K|  1.82 [ 1.79, 1.85] floor 0.75  T/K 0.62 [0.61,0.63]  cos  0.23
+     tests effect: comments strong   1.20 [  1.18,   1.21]  weak   1.07 [  1.05,   1.09] | comments effect: tests strong   1.81 [  1.78,   1.84]  weak   1.83 [  1.79,   1.87]
+     tests effect, tests sentence first   1.25 [  1.23,   1.27]  last   1.01 [  0.99,   1.03]
+h16  |T|  2.65 [ 2.62, 2.70] floor 1.12  |K|  4.15 [ 4.07, 4.24] floor 1.72  T/K 0.64 [0.63,0.66]  cos  0.26
+     tests effect: comments strong   2.56 [  2.52,   2.60]  weak   2.75 [  2.69,   2.80] | comments effect: tests strong   3.97 [  3.89,   4.05]  weak   4.33 [  4.22,   4.43]
+     tests effect, tests sentence first   2.99 [  2.95,   3.04]  last   2.32 [  2.28,   2.36]
+h20  |T|  5.80 [ 5.75, 5.88] floor 2.37  |K|  7.10 [ 6.97, 7.25] floor 2.90  T/K 0.82 [0.80,0.84]  cos  0.30
+     tests effect: comments strong   4.78 [  4.69,   4.86]  weak   6.83 [  6.75,   6.90] | comments effect: tests strong   6.49 [  6.35,   6.64]  weak   7.71 [  7.54,   7.85]
+     tests effect, tests sentence first   6.40 [  6.31,   6.48]  last   5.21 [  5.11,   5.30]
+h24  |T| 13.36 [13.22,13.59] floor 5.52  |K| 14.53 [14.30,14.85] floor 6.03  T/K 0.92 [0.89,0.94]  cos  0.26
+     tests effect: comments strong  10.89 [ 10.67,  11.12]  weak  15.84 [ 15.58,  16.10] | comments effect: tests strong  13.91 [ 13.58,  14.21]  weak  15.16 [ 14.88,  15.48]
+     tests effect, tests sentence first  15.00 [ 14.74,  15.23]  last  11.73 [ 11.50,  11.99]
+h28  |T| 22.43 [22.11,22.88] floor 9.28  |K| 24.92 [24.52,25.51] floor 10.33  T/K 0.90 [0.88,0.92]  cos  0.27
+     tests effect: comments strong  18.23 [ 17.82,  18.61]  weak  26.63 [ 26.09,  27.17] | comments effect: tests strong  23.82 [ 23.18,  24.44]  weak  26.02 [ 25.49,  26.53]
+     tests effect, tests sentence first  24.76 [ 24.24,  25.29]  last  20.09 [ 19.69,  20.50]
+h32  |T| 28.90 [28.56,29.42] floor 12.20  |K| 32.37 [31.90,33.09] floor 13.42  T/K 0.89 [0.87,0.92]  cos  0.27
+     tests effect: comments strong  24.40 [ 23.92,  24.90]  weak  33.39 [ 32.78,  33.95] | comments effect: tests strong  30.79 [ 29.97,  31.58]  weak  33.95 [ 33.35,  34.52]
+     tests effect, tests sentence first  31.99 [ 31.47,  32.54]  last  25.81 [ 25.32,  26.28]
+
+== wording 2 ==
+h 8  |T|  0.87 [ 0.87, 0.88] floor 0.36  |K|  1.07 [ 1.06, 1.08] floor 0.44  T/K 0.82 [0.81,0.83]  cos  0.40
+     tests effect: comments strong   0.88 [  0.88,   0.89]  weak   0.86 [  0.85,   0.87] | comments effect: tests strong   1.17 [  1.16,   1.18]  weak   0.96 [  0.95,   0.98]
+     tests effect, tests sentence first   0.96 [  0.95,   0.97]  last   0.78 [  0.77,   0.79]
+h12  |T|  1.60 [ 1.59, 1.63] floor 0.68  |K|  2.21 [ 2.19, 2.24] floor 0.91  T/K 0.72 [0.72,0.74]  cos  0.42
+     tests effect: comments strong   1.69 [  1.67,   1.71]  weak   1.51 [  1.49,   1.54] | comments effect: tests strong   2.38 [  2.35,   2.42]  weak   2.04 [  2.02,   2.07]
+     tests effect, tests sentence first   1.76 [  1.73,   1.78]  last   1.45 [  1.43,   1.47]
+h16  |T|  3.53 [ 3.48, 3.59] floor 1.46  |K|  4.90 [ 4.86, 4.97] floor 2.01  T/K 0.72 [0.71,0.73]  cos  0.38
+     tests effect: comments strong   3.80 [  3.75,   3.85]  weak   3.25 [  3.20,   3.32] | comments effect: tests strong   5.13 [  5.06,   5.20]  weak   4.67 [  4.60,   4.73]
+     tests effect, tests sentence first   3.95 [  3.89,   4.03]  last   3.10 [  3.05,   3.15]
+h20  |T|  6.97 [ 6.88, 7.09] floor 2.88  |K|  8.29 [ 8.20, 8.43] floor 4.06  T/K 0.84 [0.83,0.86]  cos  0.35
+     tests effect: comments strong   7.95 [  7.83,   8.07]  weak   6.00 [  5.88,   6.12] | comments effect: tests strong   9.11 [  8.97,   9.26]  weak   7.47 [  7.34,   7.59]
+     tests effect, tests sentence first   7.78 [  7.67,   7.92]  last   6.16 [  6.03,   6.29]
+h24  |T| 15.64 [15.42,15.97] floor 6.58  |K| 17.55 [17.30,17.87] floor 7.34  T/K 0.89 [0.87,0.91]  cos  0.40
+     tests effect: comments strong  18.51 [ 18.19,  18.79]  weak  12.78 [ 12.42,  13.17] | comments effect: tests strong  20.05 [ 19.71,  20.36]  weak  15.05 [ 14.74,  15.33]
+     tests effect, tests sentence first  17.44 [ 17.10,  17.79]  last  13.85 [ 13.49,  14.19]
+h28  |T| 27.34 [26.86,27.95] floor 11.57  |K| 29.16 [28.76,29.75] floor 12.14  T/K 0.94 [0.92,0.96]  cos  0.36
+     tests effect: comments strong  31.95 [ 31.39,  32.45]  weak  22.73 [ 22.01,  23.39] | comments effect: tests strong  32.98 [ 32.41,  33.52]  weak  25.34 [ 24.79,  25.85]
+     tests effect, tests sentence first  29.94 [ 29.35,  30.56]  last  24.75 [ 24.15,  25.33]
+h32  |T| 33.32 [32.73,34.19] floor 14.04  |K| 34.75 [34.22,35.67] floor 14.55  T/K 0.96 [0.93,0.98]  cos  0.30
+     tests effect: comments strong  40.18 [ 39.36,  40.99]  weak  26.46 [ 25.55,  27.33] | comments effect: tests strong  39.70 [ 38.88,  40.52]  weak  29.80 [ 29.00,  30.58]
+     tests effect, tests sentence first  36.30 [ 35.49,  37.14]  last  30.34 [ 29.52,  31.09]
+
+== wording 3 ==
+h 8  |T|  0.30 [ 0.29, 0.31] floor 0.12  |K|  0.34 [ 0.33, 0.35] floor 0.14  T/K 0.88 [0.86,0.91]  cos  0.89
+     tests effect: comments strong   0.26 [  0.26,   0.27]  weak   0.33 [  0.33,   0.34] | comments effect: tests strong   0.30 [  0.30,   0.31]  weak   0.37 [  0.36,   0.38]
+     tests effect, tests sentence first   0.40 [  0.39,   0.40]  last   0.20 [  0.19,   0.21]
+h12  |T|  0.51 [ 0.51, 0.53] floor 0.22  |K|  0.61 [ 0.60, 0.63] floor 0.26  T/K 0.84 [0.82,0.86]  cos  0.78
+     tests effect: comments strong   0.47 [  0.46,   0.49]  weak   0.55 [  0.54,   0.56] | comments effect: tests strong   0.58 [  0.57,   0.60]  weak   0.64 [  0.63,   0.66]
+     tests effect, tests sentence first   0.65 [  0.64,   0.66]  last   0.38 [  0.36,   0.40]
+h16  |T|  1.08 [ 1.06, 1.11] floor 0.46  |K|  1.51 [ 1.48, 1.55] floor 0.63  T/K 0.71 [0.70,0.73]  cos  0.60
+     tests effect: comments strong   1.04 [  1.02,   1.07]  weak   1.11 [  1.08,   1.14] | comments effect: tests strong   1.48 [  1.45,   1.51]  weak   1.54 [  1.50,   1.59]
+     tests effect, tests sentence first   1.31 [  1.29,   1.33]  last   0.84 [  0.81,   0.88]
+h20  |T|  2.11 [ 2.08, 2.18] floor 0.90  |K|  3.08 [ 3.03, 3.15] floor 1.27  T/K 0.69 [0.67,0.70]  cos  0.24
+     tests effect: comments strong   2.20 [  2.15,   2.25]  weak   2.02 [  1.97,   2.08] | comments effect: tests strong   2.85 [  2.80,   2.90]  weak   3.31 [  3.23,   3.39]
+     tests effect, tests sentence first   2.43 [  2.36,   2.50]  last   1.79 [  1.74,   1.84]
+h24  |T|  5.21 [ 5.11, 5.37] floor 2.22  |K|  7.09 [ 6.96, 7.30] floor 2.95  T/K 0.73 [0.72,0.75]  cos  0.09
+     tests effect: comments strong   5.76 [  5.60,   5.94]  weak   4.66 [  4.55,   4.79] | comments effect: tests strong   6.21 [  6.04,   6.36]  weak   7.98 [  7.78,   8.20]
+     tests effect, tests sentence first   5.13 [  4.96,   5.29]  last   5.29 [  5.10,   5.46]
+h28  |T|  8.95 [ 8.74, 9.25] floor 4.36  |K| 11.55 [11.34,11.85] floor 5.69  T/K 0.78 [0.76,0.79]  cos  0.03
+     tests effect: comments strong  10.17 [  9.83,  10.52]  weak   7.73 [  7.53,   7.95] | comments effect: tests strong  10.00 [  9.78,  10.21]  weak  13.09 [ 12.72,  13.46]
+     tests effect, tests sentence first   8.69 [  8.34,   9.05]  last   9.20 [  8.88,   9.51]
+h32  |T| 11.36 [11.09,11.72] floor 5.54  |K| 15.16 [14.92,15.53] floor 6.23  T/K 0.75 [0.73,0.77]  cos -0.06
+     tests effect: comments strong  13.30 [ 12.88,  13.77]  weak   9.41 [  9.13,   9.72] | comments effect: tests strong  12.86 [ 12.59,  13.13]  weak  17.46 [ 17.02,  17.89]
+     tests effect, tests sentence first  10.83 [ 10.36,  11.25]  last  11.89 [ 11.48,  12.34]
+
+hidden state 20, last token, cell means on the pilot goal.tests direction (centred on the 4-cell mean):
+  A    2.13 [  1.96,   2.31]
+  B    1.07 [  0.88,   1.26]
+  C   -0.71 [ -0.89,  -0.52]
+  D   -2.50 [ -2.67,  -2.30]

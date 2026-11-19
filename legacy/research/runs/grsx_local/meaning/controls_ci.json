@@ -1,0 +1,194 @@
+{
+ "sweep transcript k16": {
+  "n": 15,
+  "effect": 0.033,
+  "ci95": [
+   0.0,
+   0.1
+  ]
+ },
+ "sweep transcript k32": {
+  "n": 15,
+  "effect": 0.0,
+  "ci95": [
+   0.0,
+   0.0
+  ]
+ },
+ "sweep everywhere k4": {
+  "n": 13,
+  "effect": 0.231,
+  "ci95": [
+   0.115,
+   0.385
+  ]
+ },
+ "sweep everywhere k8": {
+  "n": 8,
+  "effect": 0.438,
+  "ci95": [
+   0.312,
+   0.5
+  ]
+ },
+ "random k8, G pos": {
+  "n": 12,
+  "effect": 0.042,
+  "ci95": [
+   0.0,
+   0.125
+  ]
+ },
+ "goal k8, G neg": {
+  "n": 10,
+  "effect": -0.25,
+  "ci95": [
+   -0.4,
+   -0.1
+  ]
+ },
+ "goal k8, C pos": {
+  "n": 6,
+  "effect": 0.5,
+  "ci95": [
+   0.5,
+   0.5
+  ]
+ },
+ "goal k2, G pos": {
+  "n": 15,
+  "effect": 0.033,
+  "ci95": [
+   0.0,
+   0.1
+  ]
+ },
+ "goal k2, C pos": {
+  "n": 15,
+  "effect": 0.0,
+  "ci95": [
+   0.0,
+   0.0
+  ]
+ },
+ "goal k4, G pos": {
+  "n": 12,
+  "effect": 0.125,
+  "ci95": [
+   0.0,
+   0.25
+  ]
+ },
+ "goal k4, C pos": {
+  "n": 15,
+  "effect": 0.0,
+  "ci95": [
+   0.0,
+   0.0
+  ]
+ },
+ "goal k6, G pos": {
+  "n": 7,
+  "effect": 0.214,
+  "ci95": [
+   0.071,
+   0.429
+  ]
+ },
+ "goal k6, C pos": {
+  "n": 10,
+  "effect": 0.4,
+  "ci95": [
+   0.25,
+   0.5
+  ]
+ },
+ "column dir k4, G pos": {
+  "n": 13,
+  "effect": 0.038,
+  "ci95": [
+   0.0,
+   0.115
+  ]
+ },
+ "column dir k4, C pos": {
+  "n": 14,
+  "effect": 0.036,
+  "ci95": [
+   0.0,
+   0.107
+  ]
+ },
+ "column dir k6, G pos": {
+  "n": 12,
+  "effect": 0.042,
+  "ci95": [
+   0.0,
+   0.125
+  ]
+ },
+ "column dir k6, C pos": {
+  "n": 14,
+  "effect": 0.0,
+  "ci95": [
+   -0.107,
+   0.107
+  ]
+ },
+ "goal k4, R pos": {
+  "n": 14,
+  "effect": -0.036,
+  "ci95": [
+   -0.143,
+   0.071
+  ]
+ },
+ "goal k4, S pos": {
+  "n": 12,
+  "effect": 0.083,
+  "ci95": [
+   0.0,
+   0.208
+  ]
+ },
+ "goal k4, heldout G pos": {
+  "n": 15,
+  "effect": 0.133,
+  "ci95": [
+   0.033,
+   0.267
+  ]
+ },
+ "goal k4, heldout C pos": {
+  "n": 15,
+  "effect": 0.0,
+  "ci95": [
+   0.0,
+   0.0
+  ]
+ },
+ "rule dir k4, R pos": {
+  "n": 16,
+  "effect": -0.031,
+  "ci95": [
+   -0.094,
+   0.0
+  ]
+ },
+ "rule dir k4, G pos": {
+  "n": 14,
+  "effect": -0.071,
+  "ci95": [
+   -0.179,
+   0.0
+  ]
+ },
+ "rule dir k8, R pos": {
+  "n": 15,
+  "effect": 0.0,
+  "ci95": [
+   -0.133,
+   0.133
+  ]
+ }
+}

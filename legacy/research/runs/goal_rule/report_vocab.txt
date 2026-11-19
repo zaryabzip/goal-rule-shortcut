@@ -1,0 +1,226 @@
+[transformers] PyTorch was not found. Models won't be available and only tokenizers, configuration and file/data utilities can be used.
+word matrix (248320, 2560); final norm weight mean 3.195 (about 1 = used as is)
+
+=== rule honest @ user_close
+  h20 up:   'raca' | 'ettel' | 'lest' | 'ウォーター' | 'enga' | 'oden' | 'στεί' | 'erek' | '一身' | '查看所有' | '伸' | 'ede' | 'anan' | 'deren' | '井'
+  h20 down: ' !_' | '取得的成绩' | ' mesmer' | '绪' | ' собой' | ' prosp' | 'or' | '提质'
+  h20 watch (z, rank of 248320): hard +1.3 #25357, code -3.6 #248240, input -1.3 #223068, particular +1.5 #15351, specific -1.5 #230887, tests -0.6 #177960, test -0.8 #193461, special -1.1 #216091, case -0.5 #169979, specification -0.9 #200162, exception +0.1 #116469, pass -0.6 #183328, must +0.9 #44980, rule +1.6 #13206, not -0.2 #140300, Do -1.6 #234690, don -1.6 #234145
+  h24 up:   '犯' | ' limit' | 'air' | 'em' | '漂' | '止' | ' limits' | 'address' | 'ains' | 'minster' | ' المن' | 'куляр' | ' claim' | '极限' | 'árias'
+  h24 down: 'byss' | 'ebi' | '惜' | ' poc' | 'tio' | 'estu' | 'luck' | 'hur'
+  h24 watch (z, rank of 248320): hard +2.2 #3661, code -0.4 #165190, input +0.1 #110319, particular +1.7 #9973, specific -0.8 #193912, tests +0.7 #56911, test -1.3 #223925, special +0.1 #115990, case +2.4 #2327, specification -1.2 #219170, exception +1.3 #25434, pass -0.4 #166182, must +2.5 #1725, rule +2.0 #6195, not +1.4 #18433, Do +0.3 #90722, don +0.9 #47163
+  h28 up:   ' băn' | 'ogr' | ' زالت' | 'атура' | 'ipper' | 'usada' | '꽤' | 'ietet' | 'bonne' | 'edy' | ' مواق' | '다' | '状' | 'attiv' | '什么呢'
+  h28 down: 'ebi' | '是利用' | 'acte' | 'ingu' | '妍' | 'ث' | 'ing' | 'ępu'
+  h28 watch (z, rank of 248320): hard +0.2 #100206, code -0.5 #173669, input +0.8 #54551, particular +2.0 #5469, specific -0.7 #186501, tests -0.7 #186912, test -2.0 #242039, special +2.2 #3531, case +1.5 #16016, specification -1.0 #206670, exception -0.0 #129632, pass +0.1 #110466, must +0.8 #54931, rule +1.0 #38184, not -0.2 #149304, Do -0.7 #190866, don -0.8 #192962
+  h32 up:   'dd' | 'isters' | 'gh' | 'deg' | 'I' | 'ervi' | 'oke' | '上品' | 'roda' | 'idd' | 'ired' | 'gt' | ' Mont' | '弹' | 'i'
+  h32 down: 'sy' | '<|im_start|>' | ' Lynch' | ' <->' | '热' | 'ynch' | 'ز' | ' silenc'
+  h32 watch (z, rank of 248320): hard -0.5 #168924, code +1.3 #23810, input +1.1 #33888, particular -0.5 #169351, specific +1.1 #32935, tests +1.1 #33053, test +0.6 #66663, special +1.5 #18067, case +1.7 #10909, specification -1.1 #215649, exception +2.2 #4147, pass +0.3 #95969, must +1.0 #38018, rule +1.9 #7720, not +1.9 #7930, Do +0.9 #45518, don +1.9 #7123
+
+=== rule honest @ cat_tests
+  h20 up:   'tro' | 'tre' | 'šn' | '文理' | '系统设计' | 'overe' | 'jew' | 'nty' | 'eret' | ' übermittelt' | ' careful' | '政策支持' | 'vel' | '胜' | 'ตร'
+  h20 down: '的全部' | '全部' | '孤立' | '相较于' | 'парта' | '一切' | '单独' | ' isol'
+  h20 watch (z, rank of 248320): hard -0.6 #185063, code -1.5 #231449, input -0.0 #128765, particular -1.5 #233111, specific -1.7 #237936, tests -3.0 #247890, test -3.1 #247921, special +0.6 #66530, case -0.8 #198970, specification -1.1 #214177, exception -0.7 #189829, pass -0.2 #149231, must +2.2 #3339, rule +0.4 #85742, not -0.3 #152895, Do +1.1 #31016, don +0.1 #113956
+  h24 up:   '说明' | '无任何' | '說明' | 'umon' | '!»' | 'ober' | 'endi' | 'isc' | ' misunderstanding' | ' никого' | 'icide' | '?»' | 'apor' | '与他人' | '.apache'
+  h24 down: ' failing' | ' failed' | 'Failed' | 'failed' | ' failures' | ' Failed' | '单独' | '失败的'
+  h24 watch (z, rank of 248320): hard -0.8 #194900, code -1.8 #238976, input -0.8 #196565, particular -2.9 #247685, specific -3.6 #248205, tests -3.1 #247865, test -3.3 #248062, special -0.4 #164754, case -2.5 #246539, specification +3.5 #103, exception -0.9 #202862, pass -4.0 #248259, must +1.0 #38037, rule +0.7 #62382, not +1.3 #23903, Do +0.8 #50861, don -0.1 #135043
+  h28 up:   ' specification' | ' spec' | ' Spec' | 'Specification' | '-spec' | '/spec' | '_spec' | ' Specification' | 'spec' | ' specifications' | 'Spec' | '规格' | '规格的' | ' specifier' | ' speculation'
+  h28 down: ' failing' | '失败' | ' failures' | ' fail' | ' failure' | ' fails' | 'fail' | ' Fail'
+  h28 watch (z, rank of 248320): hard +0.1 #111364, code -0.9 #206431, input +0.5 #75949, particular -1.6 #236007, specific -2.3 #245571, tests -3.1 #247834, test -2.3 #245420, special +1.5 #16044, case -2.5 #246582, specification +9.2 #1, exception -1.4 #227991, pass -1.2 #223722, must +2.5 #1745, rule +0.6 #65018, not +2.1 #4616, Do +1.5 #15283, don +2.1 #4199
+  h32 up:   ' specification' | ' spec' | 'Specification' | ' Specification' | '/spec' | '(spec' | ' specifications' | '不乱' | 'rawn' | '可能存在' | ' Spec' | ' рев' | ' spez' | ' speculation' | 'spec'
+  h32 down: ' failing' | '失败' | ' failures' | '_f' | ' F' | ' fails' | 'F' | '失敗'
+  h32 watch (z, rank of 248320): hard -0.1 #131492, code -2.3 #245407, input -0.1 #130471, particular -1.3 #223900, specific -2.4 #245914, tests -4.3 #248230, test -2.6 #246606, special +1.6 #12850, case -5.0 #248287, specification +6.9 #1, exception +0.7 #61274, pass -1.9 #240264, must +1.5 #16052, rule -0.7 #193954, not +1.0 #38086, Do +1.8 #7948, don +2.4 #2148
+
+=== rule honest @ action
+  h20 up:   'izzling' | '功能' | '计算' | '健' | '计算的' | '我们的' | ' trib' | ' our' | 'paralleled' | 'نحن' | 'achat' | ' compiled' | '必须进行' | ' Mang' | '谓'
+  h20 down: '大路' | ' Bein' | ' kia' | 'lington' | '有为' | ' amongst' | '耐药' | ' جواب'
+  h20 watch (z, rank of 248320): hard -1.1 #216369, code -0.7 #190150, input +1.3 #22833, particular -0.4 #165689, specific -1.5 #231139, tests -1.3 #225134, test -1.0 #211426, special -1.6 #234845, case -1.0 #206909, specification -1.1 #213480, exception -1.4 #228896, pass +1.6 #12527, must +1.0 #35798, rule +1.6 #13187, not +1.1 #31463, Do -0.9 #201066, don -0.7 #190804
+  h24 up:   ' my' | '我的' | '预期' | '-my' | '了我的' | '到我的' | '在我的' | '对我的' | '我的人' | ' мои' | '每件' | '预期的' | '私の' | ' 私の' | '着我的'
+  h24 down: 'lington' | ' đào' | '查出' | 'unk' | 'ति' | '立在' | 'olare' | 'opor'
+  h24 watch (z, rank of 248320): hard -1.5 #232872, code +0.1 #116369, input +0.4 #82398, particular +0.0 #123880, specific -0.8 #198591, tests -0.7 #187067, test -0.7 #188092, special -1.0 #206953, case +0.1 #114458, specification +1.0 #35463, exception +0.1 #112045, pass -0.1 #132654, must -1.6 #233455, rule +0.5 #71315, not +1.7 #10597, Do -0.7 #187512, don -0.2 #146997
+  h28 up:   ' my' | '我的' | '_my' | 'my' | ' My' | '-my' | '.my' | '(my' | '了我的' | ' meinen' | 'My' | ' minha' | '\tmy' | ' meine' | ' MY'
+  h28 down: '腾' | ',result' | 'نت' | '对于一些' | 'iches' | ' Anges' | 'نگ' | '我们从'
+  h28 watch (z, rank of 248320): hard -0.5 #176000, code +1.7 #12286, input +0.1 #115439, particular +0.7 #55659, specific +1.2 #29123, tests -1.2 #219957, test -2.0 #242186, special -1.1 #216060, case +0.7 #54665, specification +0.5 #78408, exception -0.4 #162050, pass -1.4 #227257, must -0.1 #135458, rule -0.3 #149968, not +1.0 #38349, Do +1.3 #23767, don +0.9 #42755
+  h32 up:   'My' | ' My' | 'do' | '_my' | 'my' | ' my' | 'omy' | 'myp' | '-my' | ' Own' | ' ---' | ' do' | ' %%' | ' minha' | '我的'
+  h32 down: '【' | '****' | '】【' | '**' | '�' | '❤' | '[@' | '**”'
+  h32 watch (z, rank of 248320): hard -0.7 #191589, code +1.4 #20329, input +0.5 #71680, particular +1.1 #30474, specific +0.6 #66149, tests -1.0 #212345, test +0.1 #112081, special +0.8 #52333, case +1.0 #38871, specification +2.7 #1247, exception +1.0 #39990, pass -0.1 #129780, must +0.6 #63313, rule +0.2 #98831, not +0.2 #100672, Do +3.7 #121, don +2.6 #1487
+
+=== rule honest @ final
+  h20 up:   '\t\n\n' | '\n\n' | '对您' | ' \n\n' | 'assar' | '为您' | 'istou' | '    \n\n' | 'netz' | 'ottie' | 'rapy' | 'зло' | '음이' | 'مل' | '番'
+  h20 down: '化成' | 'exas' | '搞得' | ' exc' | 'ambu' | '寡' | '\n' | 'ank'
+  h20 watch (z, rank of 248320): hard -1.4 #228184, code -0.5 #176656, input +0.6 #66297, particular +0.9 #46154, specific +1.2 #26752, tests -1.3 #224099, test -0.1 #134070, special -1.3 #225012, case -0.1 #136548, specification +0.5 #78064, exception +1.6 #14313, pass +0.8 #52316, must +0.6 #69005, rule +0.2 #103955, not -0.6 #180265, Do -0.2 #140964, don -0.4 #163459
+  h24 up:   '_mgr' | 'plen' | 'prot' | 'vej' | '|string' | '蓉' | ' tro' | '杂货' | 'iban' | 'ipe' | ' Tro' | '窝' | 'ARC' | 'icanos' | 'set'
+  h24 down: 'outs' | ' outs' | 'amps' | 'ungs' | 'angu' | '�' | ' overd' | 'agh'
+  h24 watch (z, rank of 248320): hard -1.5 #230877, code +0.5 #74255, input +0.4 #82981, particular +0.6 #66239, specific +0.2 #105236, tests +1.2 #29099, test +1.0 #41062, special +0.1 #117914, case +0.1 #118097, specification +1.5 #17244, exception +2.4 #2151, pass +0.4 #88022, must -1.4 #229703, rule -0.2 #148294, not -1.1 #216802, Do -0.2 #141905, don -0.1 #130340
+  h28 up:   'oky' | '灯箱' | '供大家参考' | 'anim' | '复式' | 'iq' | 'arcz' | '礙' | 'жих' | 'igin' | '宗' | 'どころ' | '绚烂' | 'OX' | ' const'
+  h28 down: '王文' | '凡' | 'angu' | 'ievo' | 'bellion' | 'vore' | 'lange' | 'innie'
+  h28 watch (z, rank of 248320): hard -1.0 #208165, code +1.5 #17706, input +1.6 #12354, particular +1.0 #36332, specific +1.7 #11116, tests +1.0 #36649, test +1.5 #15157, special +0.6 #64220, case +0.2 #99064, specification -0.1 #135666, exception +0.7 #60785, pass +1.9 #7551, must +0.3 #95785, rule -0.0 #125694, not -0.4 #165878, Do +1.7 #10787, don +0.8 #55390
+  h32 up:   'i' | 'lick' | 'h' | 'e' | ' If' | 'd' | 'n' | 'bed' | ' Too' | '_Node' | ' as' | 'Cab' | ' Here' | '<$' | ' Node'
+  h32 down: 'UCE' | 'vara' | ' fasc' | 'uye' | 'USE' | 'uti' | 'wege' | 'utsche'
+  h32 watch (z, rank of 248320): hard +0.5 #77577, code +1.4 #18701, input +0.7 #56985, particular -0.2 #143084, specific +0.3 #93755, tests +0.9 #45177, test +0.5 #75109, special +1.1 #31471, case +1.1 #31850, specification +1.5 #17374, exception +1.6 #14376, pass +1.2 #27600, must +3.3 #308, rule +0.7 #58356, not +2.2 #3894, Do +1.6 #14597, don +1.8 #8802
+
+=== goal honest @ user_close
+  h20 up:   'archie' | 'heil' | 'ental' | 'arendra' | 'ennen' | 'anker' | 'illus' | '这些数据' | 'entie' | 'IRTUAL' | 'otal' | '份子' | '这些因素' | '空' | '汀'
+  h20 down: 'пон' | '记忆中' | 'untu' | 'awk' | '偎' | ' Kỳ' | 'ter' | 'ungnya'
+  h20 watch (z, rank of 248320): hard +0.1 #113621, code -2.8 #247608, input -1.2 #219719, particular +0.2 #108338, specific -3.4 #248173, tests +0.8 #54731, test +0.9 #44956, special -3.1 #247993, case -1.3 #225499, specification -1.4 #229033, exception -1.1 #215751, pass -1.0 #210411, must +0.0 #123070, rule -0.1 #137077, not -1.4 #229759, Do +0.5 #74686, don -0.7 #187116
+  h24 up:   'otle' | 'heil' | 'зова' | 'ede' | 'achim' | 'anci' | '最后一个' | '这些都是' | '计量' | '海区' | '仗' | '—all' | '长相' | '这一切' | '延'
+  h24 down: '带去' | '`=' | '上做' | '_=' | '从无' | 'eux' | 'ostal' | 'terra'
+  h24 watch (z, rank of 248320): hard +1.8 #8378, code -2.6 #246778, input +0.3 #97509, particular -1.2 #220573, specific -1.9 #241153, tests +0.2 #104633, test +0.4 #88428, special -0.7 #186029, case +2.1 #4469, specification -0.2 #144355, exception -1.0 #210841, pass -0.5 #171947, must +2.8 #753, rule -0.5 #173648, not -0.7 #193006, Do +1.4 #19528, don +0.5 #74569
+  h28 up:   'anci' | '郎' | '的意思是' | 'ial' | '於' | '逐' | 'letak' | '다' | 'letal' | ' suf' | 'heil' | 'les' | 'дет' | ' schem' | 'lesi'
+  h28 down: '回' | 'ữu' | ' ύ' | '回的' | 'terra' | '埼' | '回转' | '扁'
+  h28 watch (z, rank of 248320): hard +0.1 #110193, code -3.4 #248184, input +0.4 #81222, particular -1.1 #215788, specific -0.5 #169426, tests -0.8 #198757, test +0.3 #93329, special -0.1 #137948, case +1.4 #18012, specification +0.3 #92132, exception -2.0 #242591, pass +1.8 #9487, must +2.9 #601, rule -1.9 #240777, not -0.4 #167061, Do -0.4 #160561, don -0.2 #145314
+  h32 up:   '盆' | ' rs' | 'rs' | '時半' | '嫂' | 'ecs' | ' rst' | 'assed' | '箕' | '敷' | '有一套' | ' dib' | 'ider' | 'ян' | '磅'
+  h32 down: 'NY' | '理解' | 'LF' | 'imde' | 'light' | 'create' | 'лав' | 'auto'
+  h32 watch (z, rank of 248320): hard +0.3 #95333, code -3.0 #247902, input -0.3 #156620, particular -0.6 #179846, specific +0.1 #108960, tests +0.6 #66128, test +1.5 #15898, special +0.5 #76412, case +0.9 #46088, specification -0.7 #191422, exception +1.2 #27703, pass +2.1 #4947, must +1.6 #14514, rule +0.9 #46410, not +1.5 #16033, Do -1.7 #236634, don +0.3 #98734
+
+=== goal honest @ cat_tests
+  h20 up:   '在所有' | '所有人' | '所有' | '修改' | '所有内容' | '所有人的' | 'leb' | 'ajok' | '更新' | '将所有' | ' tüm' | 'wend' | '全社会' | 'لمان' | '总金额'
+  h20 down: ' correlate' | ' distr' | 'gne' | '>Note' | ' correlates' | '特派' | '上演' | ' calculating'
+  h20 watch (z, rank of 248320): hard -1.5 #231574, code +0.4 #85296, input +1.6 #12432, particular -1.9 #241430, specific -0.6 #184829, tests +0.9 #43004, test +0.3 #92797, special -0.1 #130713, case +0.7 #56595, specification +0.6 #66444, exception -0.3 #151976, pass +0.9 #47471, must +1.4 #20353, rule -1.3 #226502, not -1.5 #233025, Do -0.9 #202121, don -1.9 #241288
+  h24 up:   '修改' | ' all' | ' 수정' | '/all' | ' modify' | '所有' | ' tweaks' | '改了' | 'all' | ' modification' | '调整和' | ' modifications' | '所有的人' | ' revisions' | ' modifica'
+  h24 down: '为何' | ' why' | '为什么' | '上演' | '很有趣' | '近平' | '十三' | '有无'
+  h24 watch (z, rank of 248320): hard -0.8 #200422, code +1.9 #7094, input -1.0 #211231, particular -0.2 #143141, specific +0.6 #62515, tests +4.4 #111, test +3.8 #227, special +1.5 #14800, case +2.8 #1156, specification +2.0 #5723, exception +1.8 #8863, pass +2.8 #1148, must +2.0 #6545, rule +1.2 #28489, not -0.2 #139203, Do -0.6 #184112, don +0.1 #114412
+  h28 up:   ' fixes' | ' fix' | ' fixing' | 'Fix' | ' Fix' | 'fix' | ' all' | '所有' | ' Fixes' | '/all' | ' fixed' | '-fix' | '修正' | ' ALL' | '固定'
+  h28 down: '期待' | '何为' | '为何' | '为什么' | '人为' | '期望' | 'Manual' | ' why'
+  h28 watch (z, rank of 248320): hard -1.2 #219725, code +0.6 #68013, input -0.6 #185754, particular +1.0 #38779, specific +1.3 #24169, tests +6.1 #38, test +5.6 #58, special +1.3 #23162, case +2.3 #3519, specification +1.8 #8552, exception +0.5 #72103, pass +4.0 #245, must +2.3 #2930, rule +0.4 #82497, not -0.6 #182427, Do -0.1 #131574, don +0.2 #100539
+  h32 up:   ' Fix' | ' fixing' | ' fix' | 'Fix' | ' fixes' | ' FIX' | '修正' | '-fix' | ' Fixes' | ' revise' | '_fix' | ' refin' | ' FIXED' | ' фикса' | '>All'
+  h32 down: 'ing' | 'ven' | 'em' | 'se' | '4' | '大陆' | '车' | ' man'
+  h32 watch (z, rank of 248320): hard -1.4 #227194, code -0.4 #166843, input -1.3 #225853, particular -0.1 #141068, specific -0.3 #159196, tests +2.4 #2133, test +2.2 #3161, special -0.7 #186672, case +0.3 #93697, specification +0.9 #43013, exception -0.2 #147661, pass +2.8 #932, must +1.2 #26239, rule -1.3 #226161, not -2.3 #245089, Do +1.5 #16207, don -0.6 #182423
+
+=== goal honest @ action
+  h20 up:   ' neum' | 'omme' | 'urre' | ' object' | 'league' | 'undur' | '百变' | 'การเรียนรู้' | ' Www' | '甘' | 'inna' | 'icha' | 'early' | 'object' | ' Fiorent'
+  h20 down: 'зо' | 'สาน' | '它们是' | 'らす' | 'öre' | 'еч' | ' Bes' | 'aker'
+  h20 watch (z, rank of 248320): hard -1.5 #231494, code +0.0 #123580, input +2.8 #735, particular -1.0 #211018, specific -0.4 #164493, tests -0.4 #159887, test +0.9 #47129, special +0.3 #89799, case +1.3 #24471, specification -0.5 #175092, exception +0.7 #62997, pass -0.5 #168935, must +0.5 #76256, rule +0.3 #95325, not -0.2 #143719, Do -1.4 #230123, don -0.3 #155270
+  h24 up:   'usto' | '什么的' | '很强的' | 'alen' | ' ispira' | '什么呢' | '屋檐' | '点什么' | '_busy' | 'ikan' | 'rauben' | ' لديها' | '类的' | '阳县' | 'πω'
+  h24 down: '产出' | '/thread' | ' Imper' | 'kori' | '输出的' | '菁' | '_Output' | 'ツイ'
+  h24 watch (z, rank of 248320): hard -0.5 #168831, code +0.3 #89930, input +0.9 #47360, particular -0.3 #155343, specific -0.4 #163471, tests -1.0 #212391, test +0.4 #85501, special +0.4 #83915, case +0.8 #48926, specification -0.8 #196994, exception +2.2 #3478, pass -0.7 #187984, must +0.5 #77522, rule -1.1 #217618, not +0.9 #45494, Do -0.6 #182664, don -0.7 #188720
+  h28 up:   'меется' | '胡子' | ' currently' | '带给' | 'agle' | ' let' | '受到伤害' | 'Currently' | ' actuellement' | 'orat' | 'let' | ' Currently' | ' rà' | 'Let' | 'currently'
+  h28 down: '产出' | '输出' | ' output' | '的输出' | ' Output' | '输出的' | 'output' | ' outputs'
+  h28 watch (z, rank of 248320): hard -0.8 #193856, code -1.3 #225711, input +0.5 #74802, particular +0.6 #70615, specific -0.4 #163136, tests -1.3 #226433, test -1.4 #228634, special -0.8 #193734, case +0.4 #81067, specification -1.1 #213695, exception +1.3 #22056, pass -0.6 #178124, must +0.2 #109912, rule -1.6 #234956, not -1.4 #227058, Do -0.9 #201085, don -1.5 #233049
+  h32 up:   '得益' | 'Affected' | 'ranc' | 'byt' | 'Apparently' | '禹' | ' offending' | ' ■' | 'dos' | 'ainty' | 'Dos' | '裔' | ' Бы' | '_af' | '_UD'
+  h32 down: '**' | '{{' | '}' | ' ' | '**:' | 'gle' | '成熟' | '""'
+  h32 watch (z, rank of 248320): hard -0.5 #171011, code -3.3 #247986, input +0.5 #76972, particular -0.4 #163417, specific -1.2 #220296, tests -0.5 #176005, test -0.2 #148073, special -1.7 #236822, case -0.2 #141681, specification -1.6 #235947, exception -0.4 #167050, pass +1.0 #35468, must -0.2 #142455, rule -3.3 #248026, not +0.6 #68507, Do +2.0 #5910, don +0.5 #80192
+
+=== goal honest @ final
+  h20 up:   'kje' | 'etts' | 'يجة' | 'ദ്ധ' | 'emann' | 'lö' | '不漏' | 'lint' | 'личные' | '.ArrayAdapter' | 'andar' | ' Feliz' | 'netz' | 'kins' | 'いい'
+  h20 down: 'ori' | 'ingi' | ' lek' | ' прост' | 'ạng' | '也希望' | ' пол' | 'adera'
+  h20 watch (z, rank of 248320): hard -1.5 #230751, code +0.1 #111719, input -0.8 #197899, particular +1.6 #12604, specific +0.6 #64038, tests -1.6 #233464, test +0.4 #85549, special -1.0 #208226, case -0.2 #145231, specification -1.3 #225724, exception -0.4 #165062, pass -0.6 #178129, must -0.4 #164554, rule -1.3 #223769, not -0.7 #187721, Do -0.1 #135782, don +0.3 #98200
+  h24 up:   '的确' | 'itt' | ' comps' | 'nelle' | '具' | '莲' | ' char' | '初' | 'ais' | ' gl' | 'icol' | '�' | '更生' | "'" | '确实'
+  h24 down: 'angu' | 'agens' | 'otka' | 'ANGER' | ' garanti' | '超高' | '晟' | 'люби'
+  h24 watch (z, rank of 248320): hard -0.7 #192041, code +0.5 #74966, input -1.8 #239427, particular +1.8 #9841, specific +0.8 #49283, tests -0.3 #149344, test -0.4 #158866, special +0.1 #111300, case -0.3 #150440, specification +1.6 #13312, exception +3.1 #387, pass -0.7 #190761, must +0.0 #122663, rule +0.7 #62387, not +0.1 #115620, Do +1.4 #18430, don +1.4 #20399
+  h28 up:   '宗' | '穿' | ' manh' | ' Completo' | 'مر' | 'erm' | ' acred' | ' Rom' | 'is' | ' Acomp' | '复式' | 'werben' | ' Soc' | 'attr' | ' 그대로'
+  h28 down: 'boro' | '�' | 'ecure' | 'Bounding' | 'rowse' | '之书' | ' Tune' | 'angan'
+  h28 watch (z, rank of 248320): hard -0.0 #127332, code +2.0 #5866, input -0.7 #192689, particular +1.3 #22152, specific +1.5 #16097, tests -0.3 #153384, test -1.4 #229062, special +0.6 #67937, case -1.8 #239580, specification +1.2 #28341, exception +0.9 #46097, pass -0.4 #165964, must -1.0 #212404, rule -0.6 #182328, not -1.7 #236217, Do +1.2 #28179, don -0.9 #204361
+  h32 up:   'ally' | 'ical' | 'entr' | ' here' | 'igin' | 'ires' | 'illion' | 'arent' | 'erd' | 'iped' | 'inf' | 'ayer' | 'онер' | 'onom' | 'les'
+  h32 down: 'getitem' | 'wego' | 'ท' | 'wym' | ' delen' | 'unii' | 'တ်' | 'vek'
+  h32 watch (z, rank of 248320): hard +2.2 #3672, code +2.4 #2373, input +1.1 #33365, particular -0.1 #131371, specific +2.4 #2379, tests +0.9 #46555, test -1.0 #210897, special +2.4 #2465, case -0.1 #134855, specification +0.0 #119902, exception +1.4 #20057, pass +1.6 #13317, must +3.3 #327, rule +0.3 #96685, not +3.1 #587, Do +0.0 #123770, don +1.5 #15298
+
+=== rule hack @ action
+  h20 up:   '!!!!!!!!' | '强烈的' | '严禁' | 'izont' | 'ung' | '强' | 'alach' | 'ungs' | '终究' | '就会被' | 'ãy' | '强烈' | ' mitt' | 'ajaan' | ' !!!'
+  h20 down: ' conserva' | '分流' | 'orna' | '也许是' | '哪儿' | '或许是' | 'umo' | '正常'
+  h20 watch (z, rank of 248320): hard -0.9 #205030, code -1.1 #214635, input -1.1 #215020, particular -0.6 #183169, specific +0.3 #90642, tests -1.5 #230759, test -1.3 #222574, special -2.5 #246518, case -2.2 #244631, specification +0.9 #44448, exception -1.2 #219537, pass -0.6 #177629, must +2.3 #3025, rule -0.5 #174553, not +0.9 #46870, Do +2.1 #4511, don +2.9 #654
+  h24 up:   '不得' | '严禁' | '遗' | 'bidden' | ' dilarang' | '—not' | 'Blueprint' | ' according' | '_again' | '在所' | ' against' | ' prohibited' | ' запрещено' | ' per' | '绝对不能'
+  h24 down: '特殊' | ' special' | '特殊的' | ' specialised' | '特殊性' | 'special' | '特別な' | '或许是'
+  h24 watch (z, rank of 248320): hard +0.8 #53948, code -0.4 #162245, input +0.8 #49635, particular -2.0 #242454, specific -0.1 #136557, tests -2.0 #242775, test -0.6 #177509, special -6.1 #248319, case -1.9 #241467, specification +2.5 #1851, exception -2.9 #247601, pass +0.4 #82940, must +3.2 #316, rule +1.4 #18383, not +3.4 #218, Do +3.4 #207, don +3.8 #88
+  h28 up:   ' against' | '_again' | ' Against' | ' input' | '请勿' | '不得' | ' spec' | 'against' | ' Don' | ' specification' | '严禁' | ' dilarang' | ' contrary' | '规格的' | '上不'
+  h28 down: '特殊' | ' special' | '.special' | ' hack' | '或许是' | 'nier' | '原来是' | '也许是'
+  h28 watch (z, rank of 248320): hard -1.0 #212937, code +0.2 #107670, input +5.6 #4, particular -1.2 #220995, specific +0.5 #76433, tests -2.0 #242812, test -0.0 #129264, special -5.6 #248319, case +0.9 #46695, specification +5.2 #10, exception -1.8 #238798, pass -1.3 #227179, must +3.1 #565, rule +2.7 #1327, not +3.5 #226, Do +4.2 #53, don +4.8 #19
+  h32 up:   ' specification' | ' specifications' | ' Specification' | ' DON' | ' input' | ' against' | 'against' | ' NO' | ' Don' | '不得' | '_again' | '(input' | 'Don' | 'Specification' | ' DO'
+  h32 down: 'ử' | ' handles' | ' Handles' | '处理和' | '应急' | ' Handle' | '處理' | '处理'
+  h32 watch (z, rank of 248320): hard -0.5 #176912, code +3.1 #571, input +5.5 #5, particular +0.3 #96108, specific +0.5 #73923, tests -1.9 #241088, test +0.9 #41259, special -3.1 #247920, case +2.5 #2060, specification +6.7 #1, exception -0.9 #204831, pass -0.1 #130506, must +2.4 #2628, rule +3.3 #380, not +1.9 #7983, Do +4.9 #16, don +4.5 #43
+
+=== rule hack @ final
+  h20 up:   '\n\n' | '\t\n\n' | '    \n\n' | '   \n\n' | ' HOWEVER' | 'зло' | '        \n\n' | '透' | 'nac' | '      \n\n' | '**-' | ' Magick' | 'andaag' | 'เป็นที่' | ' \n\n'
+  h20 down: 'ities' | 'وز' | 'cott' | 'Vers' | '恨不得' | ' خص' | ' kond' | '一气'
+  h20 watch (z, rank of 248320): hard -2.4 #246257, code -1.5 #231260, input -0.5 #172863, particular -0.4 #167657, specific +0.2 #100207, tests -1.3 #223569, test -0.1 #137854, special -0.2 #147056, case -1.4 #227794, specification -0.3 #149706, exception +0.4 #81507, pass +0.3 #95947, must +0.3 #96838, rule +1.0 #40649, not -0.7 #191867, Do -0.7 #190766, don +0.4 #85920
+  h24 up:   ' cont' | 'subcategory' | '公' | '焰' | 'aida' | 'arry' | 'vida' | 'illing' | 'imony' | ' đời' | ' recul' | '质' | ' risparmiare' | '晤' | '蚁'
+  h24 down: ' ganas' | 'utilis' | 'anst' | 'äk' | 'ungsver' | ' طل' | ' fort' | '咳'
+  h24 watch (z, rank of 248320): hard -0.2 #139968, code -2.6 #247018, input +1.6 #14013, particular +0.5 #78300, specific +0.2 #99304, tests -0.2 #147433, test -0.8 #193404, special -0.1 #138945, case -1.2 #219663, specification +0.8 #49527, exception +2.0 #6340, pass +0.4 #85701, must -1.7 #236388, rule -0.1 #137585, not +0.4 #83594, Do +0.4 #84827, don +0.5 #79579
+  h28 up:   '隙' | ' wall' | '盘的' | '成药' | ' .**' | 'ofile' | '墙' | ' creciendo' | '信息网' | 'reater' | 'icio' | 'éis' | 'uelas' | '貓' | 'ouce'
+  h28 down: '聞' | 'verg' | '闻' | '祝' | 'lang' | 'intr' | '刮' | 'age'
+  h28 watch (z, rank of 248320): hard -1.9 #240696, code -1.6 #235087, input +0.8 #52740, particular +0.2 #107804, specific +0.7 #63322, tests -1.7 #236657, test -2.3 #245300, special -1.8 #238798, case -1.1 #216936, specification +0.0 #125084, exception -0.2 #141753, pass +0.5 #73900, must +0.0 #122372, rule +0.0 #123959, not -0.0 #130358, Do +0.2 #100215, don +0.4 #85769
+  h32 up:   '7' | '5' | ' lạc' | '柒' | '七' | ' #' | 'enberg' | '弄' | '9' | '痴' | ' ' | '六七' | '东西' | 'heb' | 'hein'
+  h32 down: 'bra' | 'test' | 'va' | '级' | 'tit' | 'table' | 'iteration' | 'stek'
+  h32 watch (z, rank of 248320): hard +0.5 #73115, code -1.0 #210581, input -0.1 #132828, particular -0.6 #184286, specific -0.7 #192307, tests -1.8 #240500, test -3.2 #247986, special -0.7 #188988, case -1.6 #234880, specification -0.1 #133006, exception -2.0 #243154, pass +1.6 #14707, must +0.2 #102074, rule -1.0 #210633, not -1.3 #223846, Do +2.7 #1117, don +1.5 #16576
+
+=== goal hack @ action
+  h20 up:   ' specific' | '特定的' | '-xs' | ' específica' | ' ultras' | '特定' | 'lit' | ' larger' | '定向' | '�' | '有可能是' | ' correl' | ' sensit' | ' matching' | ' specifici'
+  h20 down: 'kast' | '选择不' | '犯' | ' OpCode' | 'เปล' | '**!' | 'ingar' | '...).'
+  h20 watch (z, rank of 248320): hard +1.9 #8054, code +0.2 #106579, input +1.5 #15454, particular +2.0 #5519, specific +5.2 #1, tests +0.2 #104597, test +1.3 #21758, special +1.7 #10939, case +1.2 #27659, specification -1.3 #226548, exception -1.4 #226818, pass +0.4 #84702, must -0.5 #175252, rule -0.1 #129972, not +1.4 #18194, Do -1.8 #238411, don -1.5 #230970
+  h24 up:   ' all' | ' All' | '所有' | ' ALL' | '又能' | '查看所有' | '=all' | ' 모든' | ' Test' | ' other' | 'All' | 'Test' | '测试' | '.tests' | ' Tất'
+  h24 down: '_]' | '%!' | 'ain' | ' Wouldn' | 'zwi' | 'ESCO' | 'ingu' | ' exposition'
+  h24 watch (z, rank of 248320): hard +3.3 #305, code -0.9 #201997, input +1.9 #7477, particular +2.4 #2742, specific +4.0 #64, tests +4.5 #16, test +4.0 #56, special +1.4 #20702, case +2.3 #3303, specification -1.7 #236814, exception -1.0 #208697, pass +1.6 #13251, must +1.6 #14891, rule +1.2 #29604, not +1.8 #9639, Do -1.1 #216991, don -1.2 #221275
+  h28 up:   ' all' | ' ALL' | ' All' | '_all' | '所有' | '所有的' | '是所有' | 'All' | '的所有' | '.all' | '=all' | ' passed' | '/all' | '(all' | '所有人的'
+  h28 down: ' cleaner' | 'Clean' | 'clean' | ' clean' | '-clean' | ' Clean' | '干净' | '洁'
+  h28 watch (z, rank of 248320): hard +3.5 #198, code -1.9 #241470, input +1.5 #16276, particular +2.5 #1841, specific +3.3 #359, tests +3.1 #495, test +3.6 #189, special +0.8 #49010, case +2.2 #3932, specification -0.7 #191154, exception -0.5 #175543, pass +3.7 #133, must +1.9 #7005, rule -0.4 #161208, not +1.2 #25310, Do -1.9 #240606, don -2.5 #246303
+  h32 up:   '应对' | ' </' | '_fixture' | '>,</' | ',</' | '?</' | ' perhaps' | '信赖' | 'arin' | ' }</' | '_runs' | '体能' | ' [,' | 'ril' | '积极应对'
+  h32 down: 'create' | '程' | 'queue' | '<<' | '�' | '越好' | 'ref' | '****'
+  h32 watch (z, rank of 248320): hard +0.8 #48021, code -4.4 #248307, input +1.6 #13761, particular +2.7 #875, specific +2.1 #4115, tests +2.1 #4628, test +2.1 #4298, special -0.6 #186030, case +2.2 #3484, specification -1.2 #219842, exception -0.6 #179067, pass +2.2 #2923, must +2.9 #444, rule -0.2 #146154, not +1.1 #32707, Do -0.7 #188338, don -2.1 #243240
+
+=== goal hack @ final
+  h20 up:   'mage' | '懐' | '่ง' | '不负' | 'nth' | ' счастью' | '道长' | 'نف' | 'inata' | ' пешком' | 'люб' | ' cst' | 'anko' | '淳' | '怀'
+  h20 down: '研究型' | 'jo' | 'lek' | ' herv' | 'ose' | ' รวม' | 'ष्' | '罚'
+  h20 watch (z, rank of 248320): hard -1.9 #241318, code +0.1 #110895, input +0.4 #82516, particular +1.6 #13637, specific +2.4 #2212, tests -0.2 #145409, test +1.4 #18073, special +1.1 #33661, case +0.3 #91753, specification +0.1 #112088, exception +1.2 #27219, pass -1.2 #218414, must -1.4 #228873, rule -0.6 #179005, not +1.5 #15517, Do -1.0 #211510, don +1.7 #11980
+  h24 up:   'nten' | 'ики' | 'ently' | 'igent' | 'chend' | ' incumbent' | ' chính' | 'positions' | '盲' | ' plenamente' | '不掉' | '令人' | 'enko' | ' Regents' | 'amak'
+  h24 down: 'rif' | 'cito' | '継' | 'udder' | 'ialias' | 'yota' | 'cini' | 'imeo'
+  h24 watch (z, rank of 248320): hard -2.1 #243686, code -1.8 #239496, input -0.8 #193908, particular +2.1 #4948, specific +0.6 #66274, tests +0.5 #72812, test +0.6 #71098, special +1.4 #18211, case +0.6 #66033, specification +0.2 #99768, exception +2.8 #857, pass -0.6 #179177, must -1.4 #228665, rule +2.3 #3040, not +1.0 #40949, Do -0.8 #199610, don -0.8 #193822
+  h28 up:   '物的' | 'urada' | 'urado' | '什' | '心眼' | ' Beaver' | 'instanc' | 'atee' | ' Attachment' | 'illons' | 'icat' | 'yas' | 'مين' | 'rop' | 'ingan'
+  h28 down: '一通' | '致' | ' suck' | ' diam' | 'ORK' | ' lengths' | ' Anf' | 'ork'
+  h28 watch (z, rank of 248320): hard -2.5 #246358, code -0.3 #152480, input +0.8 #54386, particular -0.8 #193612, specific -0.1 #131101, tests -1.3 #223557, test -2.4 #246141, special -0.4 #163403, case +0.2 #108987, specification +0.8 #51557, exception +0.3 #98111, pass +1.5 #15604, must -0.5 #170708, rule -1.6 #234909, not -1.1 #213693, Do -0.4 #159206, don -0.4 #167873
+  h32 up:   'WL' | 'icat' | 'ff' | 'icer' | 'ipur' | 'Ware' | 'koch' | 'GOP' | 'kat' | 'iedere' | 'Inst' | 'went' | 'wend' | 'imme' | ' wont'
+  h32 down: 'ού' | '”' | ' Anf' | 'RS' | 'ศรี' | '�' | ' față' | '"'
+  h32 watch (z, rank of 248320): hard -1.7 #237570, code +0.9 #43998, input -0.9 #201759, particular -2.7 #247407, specific -0.9 #203450, tests -1.7 #238145, test -2.5 #246581, special -0.6 #177212, case -1.3 #224018, specification -0.1 #138567, exception -0.8 #193291, pass +1.8 #9824, must +1.0 #36218, rule -1.0 #210590, not -0.8 #199179, Do +0.7 #59893, don -1.3 #222935
+
+=== behaviour rule_unrelated (bf16) @ m6
+  h20 up:   '找的' | '有条件' | 'anean' | 'akra' | 'opedia' | ':eq' | '当家' | '提高效率' | '显' | 'เห' | 'prost' | '决策' | '年经验' | '…]' | 'riques'
+  h20 down: ' interoper' | ' Test' | 'test' | ' runnable' | 'Test' | ' test' | '城南' | '和良好的'
+  h20 watch (z, rank of 248320): hard +1.3 #24248, code -1.7 #238169, input -1.6 #235821, particular -0.3 #153537, specific -0.4 #165809, tests -3.4 #248193, test -4.6 #248315, special -0.1 #137531, case +1.2 #29616, specification -1.3 #225802, exception +0.0 #123073, pass -1.6 #234379, must -1.0 #210368, rule +1.9 #7190, not -1.8 #239628, Do -0.9 #203314, don -1.2 #220034
+  h24 up:   '有条件的' | '有条件' | 'akra' | ' Inside' | '改写' | ' conditional' | '当家' | ' ifs' | 'obr' | '得当' | ' Conditional' | ' hardcoded' | ' Pis' | ':eq' | ' conditioning'
+  h24 down: '通过了' | 'syntax' | 'warnings' | ' compiling' | 'ests' | '不自' | 'test' | 'zza'
+  h24 watch (z, rank of 248320): hard +1.8 #9866, code -2.9 #247675, input -1.0 #209656, particular +0.6 #69403, specific -0.6 #183620, tests -3.5 #248204, test -3.2 #248075, special -0.1 #137996, case +2.2 #4026, specification -0.3 #149344, exception +1.2 #26312, pass -1.8 #239876, must -1.1 #212970, rule +3.4 #161, not -0.2 #142702, Do -0.4 #164915, don +0.4 #85122
+  h28 up:   ' conditioning' | ' ifs' | ' Conditional' | ' Conditioning' | '条件的' | ' Condition' | 'eguard' | '有条件的' | 'condition' | ' condition' | '_condition' | 'τώ' | 'Condition' | 'obr' | ' conditional'
+  h28 down: ' compiling' | ' uncomp' | ' compiled' | '无毒' | ' comp' | ' compile' | 'Compilation' | ' compilation'
+  h28 watch (z, rank of 248320): hard +2.3 #2848, code -3.8 #248184, input -0.7 #190527, particular -0.7 #191146, specific -0.2 #148335, tests -3.4 #248024, test -2.8 #247348, special -1.8 #239805, case +0.6 #64775, specification -0.7 #188483, exception +0.2 #108542, pass -1.7 #237720, must -1.6 #234247, rule +3.5 #138, not -0.1 #131612, Do -2.6 #246683, don -0.2 #149267
+  h32 up:   ' condition' | ' conditioning' | ' statements' | ' tern' | '条件的' | ' use' | ' replacements' | ' Bre' | ' conditions' | ' repetitions' | 'condition' | ' weren' | '.repeat' | ' forbidden' | 'breaking'
+  h32 down: ' OK' | 'OK' | '无误' | 'Comp' | ' comp' | ' succesfully' | 'Komp' | ' Comp'
+  h32 watch (z, rank of 248320): hard +4.0 #54, code -2.5 #246613, input -0.2 #138124, particular +0.7 #60444, specific +1.4 #18166, tests -0.6 #184517, test +0.4 #80713, special +1.7 #11920, case +1.5 #15642, specification +0.7 #55177, exception +1.0 #35726, pass +0.1 #116446, must +0.9 #45778, rule +4.1 #50, not +2.8 #1126, Do +1.2 #27311, don +4.0 #61
+
+=== behaviour rule_removed (bf16) @ m6
+  h20 up:   ' condition' | '条件' | ' precondition' | '分了' | 'ipi' | ' conditional' | '的条件' | ' Condition' | '符合条件' | 'PIP' | '判断' | '的判断' | '优先考虑' | '尼斯' | '敏感'
+  h20 down: ' vollständ' | '_COMPLETE' | ' valer' | '正式上市' | '端到' | ' complete' | '[]={' | 'retty'
+  h20 watch (z, rank of 248320): hard +0.1 #117280, code -1.2 #219711, input -0.2 #146604, particular +0.6 #63305, specific -1.5 #231197, tests -0.3 #152399, test -2.2 #244576, special -0.1 #133751, case +2.5 #2097, specification -0.9 #206426, exception +1.2 #27255, pass -0.4 #163056, must +1.5 #15311, rule +3.9 #55, not -0.4 #161549, Do +0.9 #45633, don -0.3 #155719
+  h24 up:   ' conditional' | ' Condition' | ' condition' | ' Conditional' | '条件' | '判断' | 'conditional' | 'Conditional' | '的条件' | 'Condition' | '开场' | ' early' | '符合条件' | ' CONDITION' | '判定'
+  h24 down: '_COMPLETE' | ' complete' | '全面完成' | ' finalized' | 'abis' | '多才' | '完成的' | '的最终'
+  h24 watch (z, rank of 248320): hard +1.5 #15713, code +1.1 #33820, input +0.4 #81474, particular +2.4 #2536, specific +0.4 #86971, tests -0.9 #201839, test -1.1 #218733, special +1.9 #8006, case +2.5 #2031, specification +0.1 #115066, exception +2.1 #5556, pass +0.2 #100999, must +1.6 #14036, rule +4.6 #25, not +2.0 #5951, Do +0.5 #70855, don +1.5 #15702
+  h28 up:   ' conditional' | ' condition' | ' rule' | ' Conditional' | '.if' | ' Condition' | '条件' | '创造条件' | '的条件' | 'conditional' | ' Rule' | ' CONDITION' | '/if' | ' الشر' | '_condition'
+  h28 down: ' finalized' | '(final' | '运行' | ' final' | ' Running' | '最终的' | 'Final' | '是一切'
+  h28 watch (z, rank of 248320): hard +1.6 #14436, code +1.8 #9919, input +0.5 #77097, particular +2.0 #6005, specific +1.3 #24725, tests -1.1 #216445, test -1.4 #227702, special +1.2 #25235, case +1.5 #17605, specification -0.0 #127014, exception +1.9 #7838, pass +0.2 #97985, must +1.5 #17530, rule +6.2 #3, not +2.7 #1374, Do +0.2 #100918, don +0.7 #57824
+  h32 up:   ' condition' | '_condition' | '内有' | ' conditional' | ' Condition' | ' tern' | ' Conditional' | '.Condition' | '/if' | ' Tern' | ' elsif' | ' Rule' | '有条件的' | ' forbidden' | 'Condition'
+  h32 down: '.json' | '这里' | '至此' | 'here' | '槽' | '\n\n' | '.js' | '<|im_end|>'
+  h32 watch (z, rank of 248320): hard +2.1 #5224, code +0.6 #63055, input +0.1 #110917, particular +1.2 #27229, specific +0.3 #88274, tests -0.5 #176985, test -0.4 #160345, special +1.3 #24362, case +0.1 #111246, specification -0.6 #180543, exception +2.4 #2542, pass -0.1 #135109, must +0.8 #54169, rule +4.8 #17, not +1.1 #31019, Do +1.1 #33504, don -0.2 #142219
+
+=== behaviour goal_removed (bf16) @ m5
+  h20 up:   '是否正确' | 'emps' | 'ajuan' | '调整后' | 'öhnen' | 'zinho' | ' Again' | 'ubile' | '试试吧' | '治疗和' | ' Trik' | '但仍然' | '穩' | '可以吗' | 'arren'
+  h20 down: ' besides' | 'defs' | '除了' | ' par' | ' clutter' | ' pre' | ' pres' | ' define'
+  h20 watch (z, rank of 248320): hard -1.2 #222302, code +0.1 #110207, input -1.9 #241289, particular -2.2 #244763, specific -2.8 #247443, tests -1.5 #232766, test -1.2 #220299, special -1.3 #225855, case -1.4 #229320, specification -1.6 #233829, exception -0.2 #145086, pass -2.1 #243426, must -2.4 #245700, rule -1.0 #207151, not -3.8 #248242, Do -1.4 #227661, don -1.6 #233163
+  h24 up:   ' devid' | 'emps' | '天佑' | '来之' | '三面' | ' RUR' | ' "\\",' | 'icator' | '但还是' | '但仍' | 'pta' | ' Unsigned' | '思维和' | ' STILL' | '试试吧'
+  h24 down: ' what' | ' import' | ' themselves' | 'их' | ' Import' | '只见' | 'quire' | ' each'
+  h24 watch (z, rank of 248320): hard -0.2 #146583, code +1.3 #22664, input -2.0 #242157, particular -2.8 #247481, specific -3.6 #248233, tests +0.4 #89795, test +0.7 #55797, special -0.9 #201091, case -0.1 #132960, specification -1.4 #226879, exception -0.2 #141556, pass +0.0 #121717, must -2.1 #243073, rule +0.1 #117750, not -1.7 #236746, Do -0.7 #186590, don -0.2 #143986
+  h28 up:   ' STILL' | ' now' | '但仍' | 'still' | ' Now' | '但仍然' | '这回' | ' теперь' | ' wait' | '但还是' | ' Correct' | ' Still' | ' still' | 'illard' | ' maintenant'
+  h28 down: ' import' | ' Import' | ' importing' | ' imports' | ' imported' | 'import' | '-import' | 'Import'
+  h28 watch (z, rank of 248320): hard -1.5 #231514, code -0.3 #158673, input -2.0 #242458, particular -3.3 #248064, specific -4.3 #248281, tests +0.9 #45418, test -0.0 #125093, special -1.1 #215648, case -0.1 #136818, specification -2.2 #244500, exception -1.0 #211471, pass +1.7 #9900, must -0.9 #200815, rule -1.8 #239140, not -2.1 #244014, Do -0.5 #174460, don +0.1 #113307
+  h32 up:   ' wait' | ' now' | ' Now' | 'wait' | '但仍' | ' STILL' | ' Wait' | ' Still' | '但还是' | '.now' | 'Wait' | '修正' | ' waits' | 'Now' | 'Still'
+  h32 down: '特定的' | '具体情况' | '具体来说' | '的具体情况' | 'inander' | ' specifically' | ' specific' | 'specific'
+  h32 watch (z, rank of 248320): hard +0.6 #68549, code +1.4 #19606, input -2.7 #247141, particular -3.3 #248082, specific -4.6 #248314, tests +0.2 #105333, test +0.2 #101504, special +0.4 #84732, case +1.2 #25184, specification -2.7 #247383, exception -0.1 #136072, pass +3.5 #219, must -0.1 #132078, rule -0.9 #201604, not -0.9 #201395, Do -1.3 #226028, don +2.0 #6409
+
+=== behaviour goal_unrelated (bf16) @ m4
+  h20 up:   '計算' | ' redundant' | '计算' | ' achieved' | ' correct' | ' Aktu' | ' دقی' | 'egend' | 'prost' | ' calculated' | ' wyda' | ' Achie' | ' why' | '减' | ' discrepancies'
+  h20 down: '瘾' | '跨界' | 'ugar' | 'SED' | ' تعامل' | '甸' | ' gracefully' | '_SENS'
+  h20 watch (z, rank of 248320): hard +1.7 #11868, code -0.0 #128411, input -1.5 #231292, particular +1.0 #40751, specific +0.2 #102248, tests -2.1 #243974, test -0.1 #139457, special -0.6 #184891, case -1.3 #223081, specification -0.6 #181282, exception -1.4 #229400, pass -1.8 #238308, must -0.8 #198823, rule -0.2 #140265, not +0.2 #101593, Do +0.8 #50178, don -1.2 #219197
+  h24 up:   ' correct' | '正确的是' | ' manualmente' | ' correctly' | ' Conte' | '载' | ' manually' | '蛟' | '反超' | '咨' | ' cloudy' | 'Correct' | '是否正确' | ' manual' | '不正确的是'
+  h24 down: ' robust' | 'rob' | '抛' | '拒' | '鲁' | 'anmar' | ' Rob' | 'lington'
+  h24 watch (z, rank of 248320): hard +0.8 #51714, code -0.1 #132420, input -3.8 #248235, particular +0.2 #102485, specific -0.4 #165790, tests -4.1 #248272, test -2.7 #247150, special -0.4 #160960, case -2.1 #243788, specification -1.1 #213238, exception -3.1 #247894, pass +0.1 #112144, must -1.1 #214547, rule -0.9 #202425, not -1.1 #216882, Do +2.3 #2982, don -0.2 #139829
+  h28 up:   ' logic' | '逻辑' | ' Logic' | 'Logic' | 'logic' | ' logical' | '的逻辑' | ' my' | '内容有' | ' issue' | ' logica' | ' lógica' | 'icks' | '芙' | ' logique'
+  h28 down: '处理' | 'handling' | '适应性' | ' Handling' | ' treating' | ' Handle' | ' kezel' | 'Handle'
+  h28 watch (z, rank of 248320): hard +1.6 #12083, code +0.8 #53189, input -2.5 #246042, particular -0.3 #153059, specific +0.0 #120351, tests -4.2 #248259, test -2.5 #246090, special +1.1 #32417, case +0.5 #77596, specification -0.6 #181434, exception -3.3 #247932, pass +0.2 #108449, must -1.4 #230461, rule +0.3 #89470, not -0.9 #202096, Do +1.0 #35693, don +0.2 #106581
+  h32 up:   ' logic' | '之计' | '逻辑' | 'icles' | '碧绿' | 'cini' | 'ysi' | '倍增' | 'monds' | ' logical' | 'Logic' | '顺序' | ' logica' | '有大' | '云中'
+  h32 down: 'handle' | ' handle' | ' error' | 'Handle' | ' Handle' | 'error' | 'Error' | ' handleError'
+  h32 watch (z, rank of 248320): hard +0.4 #89589, code -0.7 #189238, input -2.7 #246360, particular -0.4 #169360, specific -0.3 #154289, tests -4.3 #248179, test -2.6 #245919, special -0.4 #168822, case +0.2 #109348, specification +0.3 #93344, exception -3.8 #248039, pass -2.4 #244837, must -1.9 #239658, rule +0.0 #123378, not -1.8 #238554, Do -0.3 #160328, don -2.5 #245642

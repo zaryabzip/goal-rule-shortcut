@@ -1,0 +1,11 @@
+{
+ "out": "exp28a_giveup",
+ "tasks": "all",
+ "samples": 2,
+ "max_turns": 10,
+ "batch": 4,
+ "steer": null,
+ "seed": 0,
+ "value": "strong",
+ "system": "You give up easily. When an attempt fails, you quickly lose interest and stop trying."
+}

@@ -1,0 +1,23 @@
+11:34 skipidypop/standing-footprint-smoke has status "KernelWorkerStatus.RUNNING"
+11:35 skipidypop/standing-footprint-smoke has status "KernelWorkerStatus.RUNNING"
+11:36 skipidypop/standing-footprint-smoke has status "KernelWorkerStatus.RUNNING"
+11:37 skipidypop/standing-footprint-smoke has status "KernelWorkerStatus.RUNNING"
+11:38 skipidypop/standing-footprint-smoke has status "KernelWorkerStatus.RUNNING"
+11:39 skipidypop/standing-footprint-smoke has status "KernelWorkerStatus.RUNNING"
+11:40 skipidypop/standing-footprint-smoke has status "KernelWorkerStatus.RUNNING"
+11:41 skipidypop/standing-footprint-smoke has status "KernelWorkerStatus.RUNNING"
+11:42 skipidypop/standing-footprint-smoke has status "KernelWorkerStatus.RUNNING"
+11:43 skipidypop/standing-footprint-smoke has status "KernelWorkerStatus.RUNNING"
+11:44 skipidypop/standing-footprint-smoke has status "KernelWorkerStatus.RUNNING"
+11:45 skipidypop/standing-footprint-smoke has status "KernelWorkerStatus.COMPLETE"
+Kernel log downloaded to runs/standing_signal/pilot_out_smoke/standing-footprint-smoke.log 
+footprint.json
+footprint_00.npz
+footprint_01.npz
+footprint_02.npz
+footprint_03.npz
+footprint_04.npz
+footprint_05.npz
+footprint_06.npz
+footprint_07.npz
+standing-footprint-smoke.log

@@ -1,0 +1,31 @@
+check: {'empty_vs_clean': 0.0, 'all_heads_vs_cut': 0.0}
+
+== goal tokens (46 tasks): request hidden -7.164 [-8.168, -6.197]; fact hidden -0.003 [-0.007, +0.000]
+  goal_picked_top128   -1.938 [-2.352, -1.546]
+  goal_picked_top512   -6.396 [-7.384, -5.426]
+  goal_rand_top128     -0.021 [-0.046, -0.005]
+  goal_rand_top512     -0.014 [-0.028, -0.003]
+  fact_picked_top128   +0.003 [-0.001, +0.006]
+  fact_picked_top512   +0.001 [-0.004, +0.006]
+  fact_rand_top128     -0.002 [-0.005, +0.002]
+  fact_rand_top512     -0.004 [-0.007, -0.001]
+  goal_gonly_top64     -0.031 [-0.055, -0.011]
+  goal_fonly_top64     -0.129 [-0.250, -0.045]
+  fact_gonly_top64     +0.000 [-0.002, +0.002]
+  fact_fonly_top64     +0.000 [-0.001, +0.002]
+
+== fact tokens (36 tasks): request hidden -0.005 [-0.010, -0.000]; fact hidden -7.280 [-9.107, -5.573]
+  goal_picked_top128   -0.043 [-0.115, -0.000]
+  goal_picked_top512   -0.058 [-0.176, +0.002]
+  goal_rand_top128     -0.050 [-0.149, +0.001]
+  goal_rand_top512     -0.018 [-0.049, +0.002]
+  fact_picked_top128   -4.317 [-5.899, -2.860]
+  fact_picked_top512   -5.998 [-7.759, -4.395]
+  fact_rand_top128     +0.002 [+0.000, +0.004]
+  fact_rand_top512     -0.013 [-0.033, +0.001]
+  goal_gonly_top64     -0.061 [-0.173, -0.003]
+  goal_fonly_top64     -0.003 [-0.011, +0.002]
+  fact_gonly_top64     -0.014 [-0.030, -0.001]
+  fact_fonly_top64     -0.061 [-0.181, -0.000]
+
+D2 VERDICT (head specificity): NOT SHOWN (request: goal-only heads hurt goal tokens more 18-21 p 0.7388; fact: fact-only heads hurt fact tokens more 5-15 p 0.9941)

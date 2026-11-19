@@ -1,0 +1,20 @@
+00:52 skipidypop/standing-footprint-sae has status "KernelWorkerStatus.RUNNING"
+00:53 skipidypop/standing-footprint-sae has status "KernelWorkerStatus.RUNNING"
+00:54 skipidypop/standing-footprint-sae has status "KernelWorkerStatus.RUNNING"
+00:55 skipidypop/standing-footprint-sae has status "KernelWorkerStatus.RUNNING"
+00:56 skipidypop/standing-footprint-sae has status "KernelWorkerStatus.RUNNING"
+00:57 skipidypop/standing-footprint-sae has status "KernelWorkerStatus.RUNNING"
+00:58 skipidypop/standing-footprint-sae has status "KernelWorkerStatus.RUNNING"
+00:59 skipidypop/standing-footprint-sae has status "KernelWorkerStatus.RUNNING"
+01:00 skipidypop/standing-footprint-sae has status "KernelWorkerStatus.RUNNING"
+01:01 skipidypop/standing-footprint-sae has status "KernelWorkerStatus.RUNNING"
+01:03 skipidypop/standing-footprint-sae has status "KernelWorkerStatus.COMPLETE"
+Kernel log downloaded to runs/standing_signal/sae_out/standing-footprint-sae.log 
+sae.json
+sae_karvonen_L18.npz
+sae_karvonen_L27.npz
+sae_karvonen_L9.npz
+sae_qwenscope_L18.npz
+sae_qwenscope_L27.npz
+sae_qwenscope_L9.npz
+standing-footprint-sae.log

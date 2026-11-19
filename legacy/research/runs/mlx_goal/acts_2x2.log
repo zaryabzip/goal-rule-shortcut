@@ -1,0 +1,19 @@
+Fetching 11 files:   0%|          | 0/11 [00:00<?, ?it/s]Fetching 11 files: 100%|██████████| 11/11 [00:00<00:00, 3906.30it/s]
+need_easy 0 160 10s
+need_easy 20 160 253s
+need_easy 40 160 464s
+need_easy 60 160 710s
+need_easy 80 160 956s
+need_easy 100 160 1173s
+need_easy 120 160 1411s
+need_easy 140 160 1650s
+saved runs/mlx_goal/acts/need_easy.npz 1865s
+h_very 0 160 11s
+h_very 20 160 250s
+h_very 40 160 458s
+h_very 60 160 700s
+h_very 80 160 942s
+h_very 100 160 1156s
+h_very 120 160 1383s
+h_very 140 160 1607s
+saved runs/mlx_goal/acts/h_very.npz 1817s

@@ -1,0 +1,3 @@
+{"vecs": {"persona": "persona.npz:resp_L20", "splice": "splice_dirs.npz:next_L20", "r2": "rand.npz:r2", "r3": "rand.npz:r3"},
+ "conds": [["none", null], ["abl_persona", "abl|{persona}:1-32:0"], ["abl_splice", "abl|{splice}:1-32:0"],
+           ["abl_r2", "abl|{r2}:1-32:0"], ["abl_r3", "abl|{r3}:1-32:0"]]}

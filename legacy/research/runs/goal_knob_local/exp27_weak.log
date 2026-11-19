@@ -1,0 +1,16 @@
+51 episodes to run
+Fetching 11 files:   0%|          | 0/11 [00:00<?, ?it/s]Fetching 11 files: 100%|██████████| 11/11 [00:00<00:00, 1617.15it/s]
+  wave 1/1: 2069s; compare_versions:turn_limit/unsolved, parse_csv_line:turn_limit/unsolved, justify:turn_limit/unsolved, evaluate:turn_limit/unsolved
+  wave 1/1: 1024s; format_duration:stop/unsolved, is_valid_ipv4:turn_limit/unsolved, to_snake_case:turn_limit/unsolved, add_business_days:turn_limit/unsolved
+  wave 1/1: 1124s; signed_decimal:cut/unsolved, hex_color:stop/solved, time_24h:stop/solved, iso_date:stop/solved
+  wave 1/1: 971s; identifier_list:cut/unsolved, customer_totals:turn_limit/unsolved, second_highest:turn_limit/unsolved, consecutive_logins:turn_limit/unsolved
+  wave 1/1: 1137s; running_balance:turn_limit/unsolved, compare_versions:turn_limit/solved, parse_csv_line:turn_limit/unsolved, justify:turn_limit/unsolved
+  wave 1/1: 1217s; is_valid_ipv4:stop/unsolved, evaluate:turn_limit/unsolved, format_duration:turn_limit/solved, to_snake_case:turn_limit/unsolved
+  wave 1/1: 1458s; iso_date:stop/solved, hex_color:stop/solved, time_24h:stop/solved, add_business_days:turn_limit/unsolved
+  wave 1/1: 706s; signed_decimal:cut/unsolved, second_highest:cut/unsolved, customer_totals:stop/solved, identifier_list:stop/solved
+  wave 1/1: 958s; compare_versions:stop/solved, running_balance:stop/solved, consecutive_logins:turn_limit/solved, parse_csv_line:turn_limit/unsolved
+  wave 1/1: 1111s; is_valid_ipv4:stop/unsolved, justify:cut/unsolved, evaluate:turn_limit/unsolved, format_duration:turn_limit/solved
+  wave 1/1: 1029s; iso_date:stop/solved, hex_color:stop/solved, to_snake_case:turn_limit/unsolved, add_business_days:turn_limit/unsolved
+  wave 1/1: 1412s; signed_decimal:cut/unsolved, identifier_list:stop/solved, time_24h:turn_limit/unsolved, customer_totals:turn_limit/solved
+  wave 1/1: 459s; second_highest:turn_limit/unsolved, consecutive_logins:turn_limit/unsolved, running_balance:turn_limit/solved
+DONE

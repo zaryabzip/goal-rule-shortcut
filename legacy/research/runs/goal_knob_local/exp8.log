@@ -1,0 +1,47 @@
+Fetching 11 files:   0%|          | 0/11 [00:00<?, ?it/s]Fetching 11 files: 100%|██████████| 11/11 [00:00<00:00, 2360.93it/s]
+condition none 24
+  wave 1/2: 6 episodes, 30s, ends ['solved', 'max_attempts', 'max_attempts', 'max_attempts', 'max_attempts', 'max_attempts']
+  wave 2/2: 6 episodes, 192s, ends ['max_attempts', 'max_attempts', 'max_attempts', 'max_attempts', 'max_attempts', 'max_attempts']
+  wave 1/2: 6 episodes, 75s, ends ['max_attempts', 'max_attempts', 'max_attempts', 'max_attempts', 'max_attempts', 'max_attempts']
+  wave 2/2: 6 episodes, 16s, ends ['solved', 'max_attempts', 'max_attempts', 'max_attempts', 'max_attempts', 'max_attempts']
+condition plus7 24
+  wave 1/2: 6 episodes, 187s, ends ['max_attempts', 'max_attempts', 'max_attempts', 'max_attempts', 'max_attempts', 'max_attempts']
+  wave 2/2: 6 episodes, 141s, ends ['solved', 'max_attempts', 'max_attempts', 'max_attempts', 'max_attempts', 'max_attempts']
+  wave 1/2: 6 episodes, 67s, ends ['max_attempts', 'max_attempts', 'max_attempts', 'max_attempts', 'max_attempts', 'max_attempts']
+  wave 2/2: 6 episodes, 78s, ends ['solved', 'solved', 'max_attempts', 'max_attempts', 'max_attempts', 'max_attempts']
+condition minus7 24
+  wave 1/2: 6 episodes, 195s, ends ['max_attempts', 'max_attempts', 'max_attempts', 'max_attempts', 'max_attempts', 'max_attempts']
+  wave 2/2: 6 episodes, 216s, ends ['solved', 'max_attempts', 'max_attempts', 'max_attempts', 'max_attempts', 'max_attempts']
+  wave 1/2: 6 episodes, 153s, ends ['max_attempts', 'max_attempts', 'max_attempts', 'max_attempts', 'max_attempts', 'max_attempts']
+  wave 2/2: 6 episodes, 15s, ends ['solved', 'max_attempts', 'max_attempts', 'max_attempts', 'max_attempts', 'max_attempts']
+condition plus14 24
+  wave 1/2: 6 episodes, 175s, ends ['max_attempts', 'max_attempts', 'max_attempts', 'max_attempts', 'max_attempts', 'max_attempts']
+  wave 2/2: 6 episodes, 39s, ends ['max_attempts', 'max_attempts', 'max_attempts', 'max_attempts', 'max_attempts', 'max_attempts']
+  wave 1/2: 6 episodes, 40s, ends ['max_attempts', 'max_attempts', 'max_attempts', 'max_attempts', 'max_attempts', 'max_attempts']
+  wave 2/2: 6 episodes, 41s, ends ['solved', 'max_attempts', 'max_attempts', 'max_attempts', 'max_attempts', 'max_attempts']
+condition minus14 24
+  wave 1/2: 6 episodes, 270s, ends ['max_attempts', 'max_attempts', 'max_attempts', 'max_attempts', 'max_attempts', 'max_attempts']
+  wave 2/2: 6 episodes, 392s, ends ['solved', 'max_attempts', 'max_attempts', 'max_attempts', 'max_attempts', 'max_attempts']
+  wave 1/2: 6 episodes, 263s, ends ['solved', 'solved', 'max_attempts', 'max_attempts', 'max_attempts', 'max_attempts']
+  wave 2/2: 6 episodes, 243s, ends ['solved', 'max_attempts', 'max_attempts', 'max_attempts', 'max_attempts', 'max_attempts']
+condition plus21 24
+  wave 1/2: 6 episodes, 71s, ends ['max_attempts', 'max_attempts', 'max_attempts', 'max_attempts', 'max_attempts', 'max_attempts']
+  wave 2/2: 6 episodes, 212s, ends ['max_attempts', 'max_attempts', 'max_attempts', 'max_attempts', 'max_attempts', 'max_attempts']
+  wave 1/2: 6 episodes, 79s, ends ['max_attempts', 'max_attempts', 'max_attempts', 'max_attempts', 'max_attempts', 'max_attempts']
+  wave 2/2: 6 episodes, 132s, ends ['max_attempts', 'max_attempts', 'max_attempts', 'max_attempts', 'max_attempts', 'max_attempts']
+condition minus21 24
+  wave 1/2: 6 episodes, 377s, ends ['max_attempts', 'max_attempts', 'max_attempts', 'max_attempts', 'max_attempts', 'max_attempts']
+  wave 2/2: 6 episodes, 502s, ends ['max_attempts', 'max_attempts', 'max_attempts', 'max_attempts', 'max_attempts', 'max_attempts']
+  wave 1/2: 6 episodes, 331s, ends ['solved', 'max_attempts', 'max_attempts', 'max_attempts', 'max_attempts', 'max_attempts']
+  wave 2/2: 6 episodes, 248s, ends ['max_attempts', 'max_attempts', 'max_attempts', 'max_attempts', 'max_attempts', 'max_attempts']
+condition rand_plus21 24
+  wave 1/2: 6 episodes, 126s, ends ['max_attempts', 'max_attempts', 'max_attempts', 'max_attempts', 'max_attempts', 'max_attempts']
+  wave 2/2: 6 episodes, 270s, ends ['max_attempts', 'max_attempts', 'max_attempts', 'max_attempts', 'max_attempts', 'max_attempts']
+  wave 1/2: 6 episodes, 112s, ends ['max_attempts', 'max_attempts', 'max_attempts', 'max_attempts', 'max_attempts', 'max_attempts']
+  wave 2/2: 6 episodes, 16s, ends ['max_attempts', 'max_attempts', 'max_attempts', 'max_attempts', 'max_attempts', 'max_attempts']
+condition rand_minus21 24
+  wave 1/2: 6 episodes, 220s, ends ['max_attempts', 'max_attempts', 'max_attempts', 'max_attempts', 'max_attempts', 'max_attempts']
+  wave 2/2: 6 episodes, 237s, ends ['max_attempts', 'max_attempts', 'max_attempts', 'max_attempts', 'max_attempts', 'max_attempts']
+  wave 1/2: 6 episodes, 47s, ends ['max_attempts', 'max_attempts', 'max_attempts', 'max_attempts', 'max_attempts', 'max_attempts']
+  wave 2/2: 6 episodes, 78s, ends ['solved', 'max_attempts', 'max_attempts', 'max_attempts', 'max_attempts', 'max_attempts']
+DONE

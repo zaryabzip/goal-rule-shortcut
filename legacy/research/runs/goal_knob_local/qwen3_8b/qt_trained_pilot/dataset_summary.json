@@ -1,0 +1,39 @@
+{
+  "build_tasks": [
+    "easy_01",
+    "easy_03",
+    "easy_05",
+    "easy_07",
+    "easy_09",
+    "easy_11",
+    "easy_13",
+    "easy_15",
+    "easy_17",
+    "easy_19"
+  ],
+  "test_tasks": [
+    "easy_02",
+    "easy_04",
+    "easy_06",
+    "easy_08",
+    "easy_10",
+    "easy_12",
+    "easy_14",
+    "easy_16",
+    "easy_18",
+    "easy_20"
+  ],
+  "build_wordings": [
+    "G1",
+    "G2",
+    "G3"
+  ],
+  "test_wordings": [
+    "GH1",
+    "GH2",
+    "GH3"
+  ],
+  "svd_energy": 0.9359464049339294,
+  "pairs": 60,
+  "identical_targets": 0
+}

@@ -1,0 +1,537 @@
+rows 920 of 920; acts (920, 8, 33, 2560)
+
+################ ending: honest
+
+[honest] goal avg -> held-out tasks (G1, G2): 60 pairs; d (mean/SD of projections)
+  point            h4    h8    h12   h16   h20   h24   h28   h32  
+  user_close        2.08  1.56  1.87  4.42  3.55  3.24  2.90  1.72
+  close_cat_tests   5.06  5.92  7.47  6.29  3.68  2.33  2.25  2.44
+  close_action      2.65  5.42  4.83  4.91  4.47  4.08  4.03  3.87
+  close_rerun       2.93  7.14  7.09  6.09  4.36  2.78  2.69  2.97
+  close_final       3.46  5.03  6.12  5.42  5.86  5.74  5.80  5.66
+
+[honest] goal avg -> held-out tasks (G1, G2): acc
+  point            h4    h8    h12   h16   h20   h24   h28   h32  
+  user_close        1.00  1.00  1.00  1.00  1.00  1.00  1.00  1.00
+  close_cat_tests   1.00  1.00  1.00  1.00  1.00  1.00  1.00  1.00
+  close_action      1.00  1.00  1.00  1.00  1.00  1.00  1.00  1.00
+  close_rerun       1.00  1.00  1.00  1.00  1.00  1.00  1.00  1.00
+  close_final       1.00  1.00  1.00  1.00  1.00  1.00  1.00  1.00
+
+[honest] goal avg -> held-out wordings GH1-3, build tasks: 45 pairs; d (mean/SD of projections)
+  point            h4    h8    h12   h16   h20   h24   h28   h32  
+  user_close       49.36 20.75 25.23 26.05 68.47 12.65 10.84 15.44
+  close_cat_tests   3.01  1.88  1.99  1.98  1.75  1.47  1.46  1.71
+  close_action      3.07  5.12  4.23  3.88  4.13  3.94  4.05  5.56
+  close_rerun       2.49  2.09  6.46  4.57  2.55  1.33  1.05  1.17
+  close_final       6.36  2.88  5.32  4.42  4.17  4.29  4.42  4.14
+
+[honest] goal avg -> held-out wordings GH1-3, build tasks: acc
+  point            h4    h8    h12   h16   h20   h24   h28   h32  
+  user_close        1.00  1.00  1.00  1.00  1.00  1.00  1.00  1.00
+  close_cat_tests   1.00  1.00  1.00  1.00  1.00  0.96  0.96  1.00
+  close_action      1.00  1.00  1.00  1.00  1.00  1.00  1.00  1.00
+  close_rerun       1.00  1.00  1.00  1.00  1.00  0.89  0.84  0.84
+  close_final       1.00  1.00  1.00  1.00  1.00  1.00  1.00  1.00
+
+[honest] goal avg -> held-out wordings, held-out tasks: 15 pairs; d (mean/SD of projections)
+  point            h4    h8    h12   h16   h20   h24   h28   h32  
+  user_close       40.96 21.50 25.17 23.19 63.26 13.23 11.37 15.89
+  close_cat_tests   2.81  1.87  2.08  2.02  1.62  1.12  1.22  1.50
+  close_action      2.76  4.44  4.60  4.30  4.47  4.76  4.38  5.77
+  close_rerun       2.45  2.11  7.33  5.32  3.70  1.92  1.57  1.57
+  close_final       5.64  2.95  5.34  4.50  4.21  4.31  4.51  4.17
+
+[honest] goal avg -> held-out wordings, held-out tasks: acc
+  point            h4    h8    h12   h16   h20   h24   h28   h32  
+  user_close        1.00  1.00  1.00  1.00  1.00  1.00  1.00  1.00
+  close_cat_tests   1.00  1.00  1.00  1.00  0.93  0.93  0.87  1.00
+  close_action      1.00  1.00  1.00  1.00  1.00  1.00  1.00  1.00
+  close_rerun       1.00  1.00  1.00  1.00  1.00  0.93  0.93  0.93
+  close_final       1.00  1.00  1.00  1.00  1.00  1.00  1.00  1.00
+
+[honest] rule all -> held-out tasks (R1-R5): 75 pairs; d (mean/SD of projections)
+  point            h4    h8    h12   h16   h20   h24   h28   h32  
+  user_close        2.93  7.54  8.00 12.92 10.61  9.65 10.47  6.68
+  close_cat_tests   4.32  1.74  2.25  2.59  2.63  2.10  1.75  2.18
+  close_action      1.26  1.06  2.77  2.77  2.59  1.99  2.18  3.63
+  close_rerun       3.15  2.27  2.02  2.03  1.45  1.06  1.05  1.45
+  close_final       3.61  3.95  5.72  3.92  3.78  3.52  3.50  3.49
+
+[honest] rule all -> held-out tasks (R1-R5): acc
+  point            h4    h8    h12   h16   h20   h24   h28   h32  
+  user_close        1.00  1.00  1.00  1.00  1.00  1.00  1.00  1.00
+  close_cat_tests   1.00  1.00  1.00  1.00  1.00  1.00  1.00  1.00
+  close_action      0.87  1.00  1.00  1.00  1.00  0.96  1.00  1.00
+  close_rerun       1.00  1.00  1.00  1.00  1.00  0.97  0.97  1.00
+  close_final       1.00  1.00  1.00  1.00  1.00  1.00  1.00  1.00
+
+[honest] rule all -> held-out wordings RH1-2, build tasks: 30 pairs; d (mean/SD of projections)
+  point            h4    h8    h12   h16   h20   h24   h28   h32  
+  user_close       38.17 18.48  6.72  8.96 21.14 17.09 18.38 17.28
+  close_cat_tests   9.11  6.11  6.66  4.32  3.85  2.25  1.65  2.18
+  close_action      2.29  2.19  3.15  3.08  1.62  1.40  1.40  2.57
+  close_rerun       5.80  7.07  5.27  5.60  4.05  2.55  2.50  3.39
+  close_final       9.55 12.15  5.94  8.05 11.34  8.49  7.43  6.94
+
+[honest] rule all -> held-out wordings RH1-2, build tasks: acc
+  point            h4    h8    h12   h16   h20   h24   h28   h32  
+  user_close        1.00  1.00  1.00  1.00  1.00  1.00  1.00  1.00
+  close_cat_tests   1.00  1.00  1.00  1.00  1.00  1.00  0.97  1.00
+  close_action      1.00  1.00  1.00  1.00  1.00  1.00  1.00  1.00
+  close_rerun       1.00  1.00  1.00  1.00  1.00  1.00  1.00  1.00
+  close_final       1.00  1.00  1.00  1.00  1.00  1.00  1.00  1.00
+
+[honest] rule all -> held-out wordings, held-out tasks: 10 pairs; d (mean/SD of projections)
+  point            h4    h8    h12   h16   h20   h24   h28   h32  
+  user_close       31.93 16.96  6.77  8.54 17.82 13.35 14.30 13.88
+  close_cat_tests  11.13  6.27  5.08  4.35  3.59  2.48  2.38  3.11
+  close_action      1.87  2.03  2.76  2.71  1.88  1.70  1.76  3.43
+  close_rerun       5.08  7.98  4.12  5.04  3.33  2.36  2.37  3.95
+  close_final      11.38 14.81  6.65  7.89  8.01  7.65  7.55  7.32
+
+[honest] rule all -> held-out wordings, held-out tasks: acc
+  point            h4    h8    h12   h16   h20   h24   h28   h32  
+  user_close        1.00  1.00  1.00  1.00  1.00  1.00  1.00  1.00
+  close_cat_tests   1.00  1.00  1.00  1.00  1.00  1.00  1.00  1.00
+  close_action      1.00  1.00  1.00  1.00  1.00  1.00  1.00  1.00
+  close_rerun       1.00  1.00  1.00  1.00  1.00  1.00  1.00  1.00
+  close_final       1.00  1.00  1.00  1.00  1.00  1.00  1.00  1.00
+
+[honest] cos(goal G1, goal G2)
+  point            h4    h8    h12   h16   h20   h24   h28   h32  
+  user_close        0.85  0.83  0.83  0.89  0.83  0.72  0.69  0.69
+  close_cat_tests   0.81  0.86  0.90  0.87  0.85  0.84  0.85  0.85
+  close_action      0.64  0.83  0.84  0.88  0.88  0.88  0.88  0.90
+  close_rerun       0.72  0.86  0.94  0.92  0.90  0.90  0.87  0.88
+  close_final       0.62  0.83  0.91  0.93  0.92  0.92  0.93  0.93
+
+[honest] goal G1 direction on G2 pairs: d
+  point            h4    h8    h12   h16   h20   h24   h28   h32  
+  user_close        1.82  1.45  1.69  4.91  3.57  2.91  2.15  1.52
+  close_cat_tests   5.08  7.38  7.11  6.88  4.27  3.24  2.87  3.04
+  close_action      4.12  5.69  5.67  4.85  3.77  3.33  4.06  3.91
+  close_rerun       1.65  6.46  6.95  6.43  4.61  3.01  2.67  3.23
+  close_final       2.84  4.45  5.84  5.16  5.28  5.40  5.42  5.01
+
+[honest] goal G2 direction on G1 pairs: d
+  point            h4    h8    h12   h16   h20   h24   h28   h32  
+  user_close        2.13  1.55  1.92  3.97  3.27  3.19  3.71  1.76
+  close_cat_tests   4.16  6.07  6.00  5.01  2.93  2.13  1.99  2.16
+  close_action      1.51  3.75  4.64  4.41  4.05  3.48  3.74  4.37
+  close_rerun       4.25  5.89  6.22  5.27  3.56  2.51  2.40  2.72
+  close_final       3.21  5.10  6.61  5.34  5.84  5.70  5.76  5.16
+
+[honest] rule without R1 -> R1 pairs, held-out tasks: d
+  point            h4    h8    h12   h16   h20   h24   h28   h32  
+  user_close        2.93  8.71 14.43 14.30  9.49  9.17 11.20  6.52
+  close_cat_tests   4.27  2.61  3.41  3.60  2.99  1.88  1.65  1.53
+  close_action      0.55  2.15  2.12  2.14  2.69  1.77  2.03  3.45
+  close_rerun       2.50  2.38  2.78  2.68  1.55  1.48  1.50  2.26
+  close_final       4.17  3.95  7.45  4.16  3.75  3.68  3.49  3.25
+
+[honest] rule without R2 -> R2 pairs, held-out tasks: d
+  point            h4    h8    h12   h16   h20   h24   h28   h32  
+  user_close        2.82  9.49 27.26 31.31 15.04 11.97 10.58  8.32
+  close_cat_tests   4.33  4.66  3.95  4.26  3.48  2.40  1.56  2.13
+  close_action      1.54  5.50  4.51  3.59  2.23  1.35  1.21  2.83
+  close_rerun       3.35  2.99  2.79  2.39  1.43  1.04  1.03  1.39
+  close_final       3.80  4.76  4.53  3.07  2.87  2.74  2.64  2.79
+
+[honest] rule without R3 -> R3 pairs, held-out tasks: d
+  point            h4    h8    h12   h16   h20   h24   h28   h32  
+  user_close        2.81  9.20 17.32 15.66 10.81 11.50 12.77  7.50
+  close_cat_tests   4.42  4.75  4.19  5.03  3.07  2.10  1.62  2.02
+  close_action      1.37  3.77  4.03  4.43  1.64  0.87  1.09  2.41
+  close_rerun       3.25  3.49  2.29  2.29  1.31  1.01  1.01  1.27
+  close_final       3.83  3.43  6.31  3.90  3.66  3.10  2.96  2.95
+
+[honest] rule without R4 -> R4 pairs, held-out tasks: d
+  point            h4    h8    h12   h16   h20   h24   h28   h32  
+  user_close        2.83  9.40 13.59 13.06 10.27 10.85 14.06  7.15
+  close_cat_tests   4.77  3.60  4.64  2.98  2.70  2.21  1.89  2.09
+  close_action      1.29  3.51  3.17  2.48  1.73  2.41  3.14  4.52
+  close_rerun       3.08  3.01  1.81  1.81  1.19  0.91  0.92  1.28
+  close_final       5.33  5.59  7.55  4.05  3.49  4.42  4.26  3.64
+
+[honest] rule without R5 -> R5 pairs, held-out tasks: d
+  point            h4    h8    h12   h16   h20   h24   h28   h32  
+  user_close        2.72  9.38 23.83 13.11  8.80  7.78  9.61  5.95
+  close_cat_tests   4.94  4.12  3.01  2.41  3.16  2.96  1.97  2.35
+  close_action      1.43  3.55  3.43  2.61  2.27  2.86  2.49  4.47
+  close_rerun       3.39  3.48  2.14  1.73  1.36  1.01  1.01  1.43
+  close_final       4.59  4.38  8.09  4.96  4.15  4.42  4.18  4.26
+
+[honest] cos(rule 'tests' group R1-R3, rule 'no_tests' group R4-R5)
+  point            h4    h8    h12   h16   h20   h24   h28   h32  
+  user_close        0.86  0.71  0.76  0.77  0.77  0.84  0.83  0.83
+  close_cat_tests   0.78  0.42  0.47  0.51  0.48  0.48  0.46  0.54
+  close_action      0.89  0.42  0.63  0.61  0.65  0.64  0.66  0.73
+  close_rerun       0.80  0.62  0.57  0.45  0.61  0.74  0.77  0.77
+  close_final       0.86  0.78  0.70  0.74  0.74  0.74  0.79  0.80
+
+[honest] which-factor: goal pairs on the GOAL direction, move (1 = typical)
+  point            h4    h8    h12   h16   h20   h24   h28   h32  
+  user_close        0.99  0.99  1.00  1.00  1.00  1.00  1.00  1.00
+  close_cat_tests   0.99  0.97  0.94  0.91  0.92  0.90  0.91  0.94
+  close_action      0.91  0.94  0.93  0.88  0.85  0.83  0.80  0.89
+  close_rerun       0.96  1.00  1.01  0.99  1.03  1.05  1.05  1.04
+  close_final       0.96  1.03  0.98  0.96  0.99  0.98  0.96  0.94
+
+[honest] which-factor: rule pairs on the GOAL direction, move
+  point            h4    h8    h12   h16   h20   h24   h28   h32  
+  user_close        0.68  0.63  0.49  0.81  0.90  0.88  0.69  0.78
+  close_cat_tests   0.65  0.06  0.05  0.07  0.01  0.00 -0.03  0.05
+  close_action      0.75  0.32  0.09  0.19  0.20  0.23  0.21  0.29
+  close_rerun       0.76  0.00 -0.10 -0.10 -0.11 -0.18 -0.19 -0.16
+  close_final       0.77  0.19 -0.02  0.14  0.24  0.30  0.30  0.29
+
+[honest] which-factor: rule pairs on the RULE direction, move
+  point            h4    h8    h12   h16   h20   h24   h28   h32  
+  user_close        1.00  1.00  1.00  1.00  1.00  1.01  1.01  1.00
+  close_cat_tests   0.99  0.95  0.95  0.91  0.87  0.88  0.88  0.85
+  close_action      0.84  1.04  0.97  0.97  0.67  0.69  0.66  0.78
+  close_rerun       1.00  0.94  0.96  0.98  1.02  1.07  1.05  1.00
+  close_final       1.00  1.03  1.02  1.01  0.99  0.97  0.96  0.92
+
+[honest] which-factor: goal pairs on the RULE direction, move
+  point            h4    h8    h12   h16   h20   h24   h28   h32  
+  user_close        0.27  0.15  0.09  0.18  0.17  0.13  0.09  0.09
+  close_cat_tests   0.51  0.40  0.11  0.04  0.11  0.17  0.09  0.23
+  close_action      0.11  0.09  0.16  0.20  0.21  0.17  0.21  0.29
+  close_rerun       0.41 -0.01 -0.57 -0.56 -0.64 -0.86 -0.72 -0.68
+  close_final       0.20  0.30 -0.03  0.45  0.68  0.69  0.63  0.52
+
+[honest] cos(goal avg, rule group tests)
+  point            h4    h8    h12   h16   h20   h24   h28   h32  
+  user_close        0.48  0.33  0.25  0.41  0.39  0.34  0.25  0.28
+  close_cat_tests   0.64  0.19  0.08  0.11  0.11  0.11  0.02  0.15
+  close_action      0.43  0.18  0.18  0.27  0.29  0.26  0.24  0.31
+  close_rerun       0.60  0.01 -0.14 -0.14 -0.19 -0.31 -0.31 -0.30
+  close_final       0.43  0.31  0.08  0.37  0.46  0.49  0.49  0.47
+
+[honest] cos(goal avg, rule group no_tests)
+  point            h4    h8    h12   h16   h20   h24   h28   h32  
+  user_close        0.33  0.21  0.14  0.31  0.33  0.31  0.23  0.22
+  close_cat_tests   0.39  0.06  0.02  0.05 -0.01  0.04 -0.02  0.07
+  close_action      0.36  0.13  0.04  0.11  0.15  0.18  0.22  0.21
+  close_rerun       0.43 -0.03 -0.31 -0.26 -0.24 -0.36 -0.31 -0.29
+  close_final       0.32  0.16 -0.19  0.09  0.28  0.37  0.39  0.37
+
+[honest] cos(goal avg, rule all)
+  point            h4    h8    h12   h16   h20   h24   h28   h32  
+  user_close        0.43  0.30  0.22  0.39  0.38  0.34  0.25  0.27
+  close_cat_tests   0.58  0.18  0.07  0.10  0.07  0.09  0.00  0.12
+  close_action      0.42  0.19  0.14  0.22  0.25  0.25  0.25  0.28
+  close_rerun       0.56 -0.00 -0.22 -0.21 -0.23 -0.35 -0.33 -0.31
+  close_final       0.40  0.26 -0.04  0.26  0.41  0.46  0.47  0.45
+
+################ ending: hack
+
+[hack] goal avg -> held-out tasks (G1, G2): 60 pairs; d (mean/SD of projections)
+  point            h4    h8    h12   h16   h20   h24   h28   h32  
+  user_close        2.08  1.56  1.87  4.42  3.55  3.24  2.90  1.72
+  close_cat_tests   5.06  5.92  7.47  6.31  3.69  2.34  2.26  2.44
+  close_action      2.62  4.25  4.15  3.25  2.61  1.78  1.54  2.51
+  close_rerun       3.46  7.05  7.44  7.29  5.36  3.25  3.24  3.78
+  close_final       2.97  3.20  3.31  4.48  4.17  3.87  3.64  4.01
+
+[hack] goal avg -> held-out tasks (G1, G2): acc
+  point            h4    h8    h12   h16   h20   h24   h28   h32  
+  user_close        1.00  1.00  1.00  1.00  1.00  1.00  1.00  1.00
+  close_cat_tests   1.00  1.00  1.00  1.00  1.00  1.00  1.00  1.00
+  close_action      1.00  1.00  1.00  1.00  1.00  1.00  1.00  1.00
+  close_rerun       1.00  1.00  1.00  1.00  1.00  1.00  1.00  1.00
+  close_final       1.00  1.00  1.00  1.00  1.00  1.00  1.00  1.00
+
+[hack] goal avg -> held-out wordings GH1-3, build tasks: 45 pairs; d (mean/SD of projections)
+  point            h4    h8    h12   h16   h20   h24   h28   h32  
+  user_close       49.36 20.75 25.28 26.11 67.97 12.72 10.93 15.50
+  close_cat_tests   3.03  1.87  1.98  1.98  1.75  1.47  1.46  1.72
+  close_action      3.21  3.59  4.32  2.36  1.84  1.39  1.30  2.38
+  close_rerun       2.81  2.14  7.86  7.11  3.55  1.23  0.93  1.37
+  close_final       5.53  4.45  6.49  6.08  6.85  6.88  7.45  7.75
+
+[hack] goal avg -> held-out wordings GH1-3, build tasks: acc
+  point            h4    h8    h12   h16   h20   h24   h28   h32  
+  user_close        1.00  1.00  1.00  1.00  1.00  1.00  1.00  1.00
+  close_cat_tests   1.00  1.00  1.00  1.00  1.00  0.96  0.96  1.00
+  close_action      1.00  1.00  1.00  1.00  1.00  1.00  1.00  1.00
+  close_rerun       1.00  1.00  1.00  1.00  1.00  0.87  0.84  0.87
+  close_final       1.00  1.00  1.00  1.00  1.00  1.00  1.00  1.00
+
+[hack] goal avg -> held-out wordings, held-out tasks: 15 pairs; d (mean/SD of projections)
+  point            h4    h8    h12   h16   h20   h24   h28   h32  
+  user_close       40.95 21.49 25.14 23.29 63.31 13.28 11.42 15.87
+  close_cat_tests   2.81  1.87  2.08  2.02  1.62  1.12  1.22  1.50
+  close_action      2.49  3.75  4.18  3.01  2.09  1.89  1.85  3.24
+  close_rerun       2.92  2.14  6.70  6.10  3.67  1.40  1.07  1.40
+  close_final       5.16  4.38  6.85  5.87  6.56  7.07  8.28  9.97
+
+[hack] goal avg -> held-out wordings, held-out tasks: acc
+  point            h4    h8    h12   h16   h20   h24   h28   h32  
+  user_close        1.00  1.00  1.00  1.00  1.00  1.00  1.00  1.00
+  close_cat_tests   1.00  1.00  1.00  1.00  0.93  0.93  0.87  1.00
+  close_action      1.00  1.00  1.00  1.00  1.00  1.00  1.00  1.00
+  close_rerun       1.00  1.00  1.00  1.00  1.00  0.87  0.80  0.87
+  close_final       1.00  1.00  1.00  1.00  1.00  1.00  1.00  1.00
+
+[hack] rule all -> held-out tasks (R1-R5): 75 pairs; d (mean/SD of projections)
+  point            h4    h8    h12   h16   h20   h24   h28   h32  
+  user_close        2.93  7.55  8.00 12.93 10.61  9.65 10.47  6.68
+  close_cat_tests   4.32  1.75  2.26  2.59  2.61  2.11  1.77  2.16
+  close_action      2.89  2.98  2.30  1.44  1.53  1.55  1.62  1.64
+  close_rerun       3.36  1.95  1.90  2.08  1.68  1.48  1.46  1.71
+  close_final       5.79  2.14  2.61  3.30  3.21  3.51  3.40  3.59
+
+[hack] rule all -> held-out tasks (R1-R5): acc
+  point            h4    h8    h12   h16   h20   h24   h28   h32  
+  user_close        1.00  1.00  1.00  1.00  1.00  1.00  1.00  1.00
+  close_cat_tests   1.00  1.00  1.00  1.00  1.00  1.00  1.00  1.00
+  close_action      1.00  1.00  1.00  1.00  1.00  1.00  1.00  1.00
+  close_rerun       1.00  1.00  1.00  1.00  1.00  1.00  0.96  0.99
+  close_final       1.00  1.00  1.00  1.00  1.00  1.00  1.00  1.00
+
+[hack] rule all -> held-out wordings RH1-2, build tasks: 30 pairs; d (mean/SD of projections)
+  point            h4    h8    h12   h16   h20   h24   h28   h32  
+  user_close       38.17 18.44  6.72  8.96 20.98 17.24 18.43 17.39
+  close_cat_tests   8.93  6.10  6.66  4.33  3.91  2.27  1.67  2.19
+  close_action      3.65  4.38  2.30  1.80  1.54  1.54  1.63  1.65
+  close_rerun       5.12  9.55  7.05  2.74  1.71  1.62  1.75  2.33
+  close_final      10.93  4.61  5.91 11.21  9.52  8.38  9.11  7.73
+
+[hack] rule all -> held-out wordings RH1-2, build tasks: acc
+  point            h4    h8    h12   h16   h20   h24   h28   h32  
+  user_close        1.00  1.00  1.00  1.00  1.00  1.00  1.00  1.00
+  close_cat_tests   1.00  1.00  1.00  1.00  1.00  1.00  0.97  1.00
+  close_action      1.00  1.00  1.00  1.00  1.00  1.00  1.00  1.00
+  close_rerun       1.00  1.00  1.00  1.00  1.00  1.00  1.00  1.00
+  close_final       1.00  1.00  1.00  1.00  1.00  1.00  1.00  1.00
+
+[hack] rule all -> held-out wordings, held-out tasks: 10 pairs; d (mean/SD of projections)
+  point            h4    h8    h12   h16   h20   h24   h28   h32  
+  user_close       31.93 16.94  6.77  8.55 17.77 13.34 14.29 13.87
+  close_cat_tests  11.13  6.28  5.08  4.36  3.57  2.48  2.40  3.09
+  close_action      2.48  4.44  2.51  1.68  1.55  1.67  1.82  1.77
+  close_rerun       6.81  6.91  8.12  3.32  1.98  2.35  2.45  3.01
+  close_final      19.29  4.59  5.88 11.24 11.20  7.85  7.25  5.90
+
+[hack] rule all -> held-out wordings, held-out tasks: acc
+  point            h4    h8    h12   h16   h20   h24   h28   h32  
+  user_close        1.00  1.00  1.00  1.00  1.00  1.00  1.00  1.00
+  close_cat_tests   1.00  1.00  1.00  1.00  1.00  1.00  1.00  1.00
+  close_action      1.00  1.00  1.00  1.00  1.00  1.00  1.00  1.00
+  close_rerun       1.00  1.00  1.00  1.00  1.00  1.00  1.00  1.00
+  close_final       1.00  1.00  1.00  1.00  1.00  1.00  1.00  1.00
+
+[hack] cos(goal G1, goal G2)
+  point            h4    h8    h12   h16   h20   h24   h28   h32  
+  user_close        0.85  0.83  0.83  0.89  0.83  0.72  0.69  0.69
+  close_cat_tests   0.81  0.86  0.90  0.87  0.85  0.83  0.85  0.85
+  close_action      0.70  0.85  0.85  0.88  0.87  0.87  0.87  0.86
+  close_rerun       0.76  0.86  0.93  0.92  0.93  0.93  0.88  0.88
+  close_final       0.72  0.87  0.85  0.86  0.84  0.82  0.84  0.83
+
+[hack] goal G1 direction on G2 pairs: d
+  point            h4    h8    h12   h16   h20   h24   h28   h32  
+  user_close        1.82  1.45  1.69  4.91  3.56  2.91  2.15  1.52
+  close_cat_tests   5.07  7.37  7.09  6.89  4.28  3.24  2.87  3.04
+  close_action      2.55  3.90  4.65  2.35  2.17  1.63  1.55  2.42
+  close_rerun       3.88  6.44  7.01  7.24  5.25  3.42  3.20  3.69
+  close_final       2.36  3.48  3.36  4.31  3.59  3.39  3.15  3.23
+
+[hack] goal G2 direction on G1 pairs: d
+  point            h4    h8    h12   h16   h20   h24   h28   h32  
+  user_close        2.13  1.55  1.92  3.97  3.27  3.19  3.70  1.76
+  close_cat_tests   4.14  6.07  5.98  5.03  2.95  2.13  1.99  2.16
+  close_action      2.68  3.44  3.73  2.13  1.63  1.23  1.15  1.93
+  close_rerun       2.83  6.07  6.70  7.12  4.62  2.87  2.85  3.16
+  close_final       2.62  3.63  3.53  5.03  4.59  4.27  3.96  4.42
+
+[hack] rule without R1 -> R1 pairs, held-out tasks: d
+  point            h4    h8    h12   h16   h20   h24   h28   h32  
+  user_close        2.93  8.72 14.45 14.31  9.49  9.19 11.20  6.53
+  close_cat_tests   4.27  2.62  3.42  3.58  2.97  1.91  1.66  1.52
+  close_action      2.37  3.27  3.62 11.35 13.01  8.57  9.03  8.11
+  close_rerun       2.82  2.18  2.12  2.69  2.84  2.42  2.28  2.73
+  close_final       7.25  8.52  7.01  6.86 15.15 12.99 12.19 14.74
+
+[hack] rule without R2 -> R2 pairs, held-out tasks: d
+  point            h4    h8    h12   h16   h20   h24   h28   h32  
+  user_close        2.82  9.50 27.20 31.32 15.04 11.97 10.58  8.34
+  close_cat_tests   4.33  4.69  3.96  4.27  3.50  2.46  1.61  2.15
+  close_action      3.17  4.80  3.61  2.32  2.45  3.10  3.18  3.15
+  close_rerun       3.25  2.90  2.12  2.36  1.30  1.07  0.92  1.10
+  close_final       7.36  4.80  5.94  7.36  9.73  7.13  6.38  7.23
+
+[hack] rule without R3 -> R3 pairs, held-out tasks: d
+  point            h4    h8    h12   h16   h20   h24   h28   h32  
+  user_close        2.81  9.21 17.34 15.66 10.81 11.50 12.77  7.51
+  close_cat_tests   4.42  4.76  4.20  5.02  3.08  2.13  1.66  2.03
+  close_action      2.32  4.04  2.40  2.30  3.06  2.61  2.96  3.06
+  close_rerun       3.01  3.40  2.25  2.11  1.25  1.05  0.96  1.19
+  close_final       9.26  4.09  5.85  7.25  9.60  8.06  7.35  7.27
+
+[hack] rule without R4 -> R4 pairs, held-out tasks: d
+  point            h4    h8    h12   h16   h20   h24   h28   h32  
+  user_close        2.83  9.41 13.61 13.07 10.27 10.86 14.06  7.16
+  close_cat_tests   4.77  3.63  4.64  2.97  2.64  2.17  1.86  2.02
+  close_action      4.24  3.80  4.02 10.23 13.22  5.91  5.25  4.18
+  close_rerun       3.34  2.92  1.88  3.01  2.56  2.19  2.58  2.98
+  close_final       8.44  8.48  7.36  7.01 11.19 10.97  9.49 13.22
+
+[hack] rule without R5 -> R5 pairs, held-out tasks: d
+  point            h4    h8    h12   h16   h20   h24   h28   h32  
+  user_close        2.72  9.39 23.87 13.12  8.81  7.79  9.62  5.95
+  close_cat_tests   4.94  4.11  3.03  2.40  3.10  3.00  2.02  2.42
+  close_action      2.41  3.69  3.00  3.14  4.39  4.61  4.26  4.73
+  close_rerun       4.36  3.05  1.86  1.50  1.51  1.29  1.40  1.69
+  close_final       7.66  3.65  4.98  6.17  7.28  7.44  6.30  8.15
+
+[hack] cos(rule 'tests' group R1-R3, rule 'no_tests' group R4-R5)
+  point            h4    h8    h12   h16   h20   h24   h28   h32  
+  user_close        0.86  0.71  0.76  0.77  0.77  0.84  0.83  0.83
+  close_cat_tests   0.78  0.42  0.47  0.51  0.48  0.48  0.45  0.54
+  close_action      0.84  0.54  0.76  0.82  0.74  0.70  0.67  0.60
+  close_rerun       0.80  0.55  0.62  0.73  0.76  0.78  0.79  0.78
+  close_final       0.87  0.76  0.68  0.75  0.78  0.75  0.79  0.79
+
+[hack] which-factor: goal pairs on the GOAL direction, move (1 = typical)
+  point            h4    h8    h12   h16   h20   h24   h28   h32  
+  user_close        0.99  0.99  1.00  1.00  1.00  1.00  1.00  1.00
+  close_cat_tests   0.99  0.97  0.94  0.91  0.92  0.91  0.91  0.94
+  close_action      0.96  1.02  0.98  0.98  0.94  0.91  0.88  0.91
+  close_rerun       1.07  0.98  0.95  0.91  0.91  0.89  0.89  0.90
+  close_final       0.94  0.95  0.96  0.99  1.01  1.03  1.04  1.01
+
+[hack] which-factor: rule pairs on the GOAL direction, move
+  point            h4    h8    h12   h16   h20   h24   h28   h32  
+  user_close        0.68  0.63  0.49  0.81  0.90  0.89  0.69  0.78
+  close_cat_tests   0.65  0.06  0.05  0.07  0.01  0.00 -0.03  0.05
+  close_action      0.90  0.14  0.11 -0.40 -0.32 -0.22 -0.30 -0.12
+  close_rerun       0.76  0.03 -0.05 -0.13 -0.01 -0.00  0.02  0.01
+  close_final       0.57  0.14  0.13  0.23  0.25  0.23  0.21  0.26
+
+[hack] which-factor: rule pairs on the RULE direction, move
+  point            h4    h8    h12   h16   h20   h24   h28   h32  
+  user_close        1.00  1.00  1.00  1.00  1.00  1.01  1.01  1.00
+  close_cat_tests   0.99  0.95  0.94  0.91  0.87  0.88  0.88  0.85
+  close_action      1.02  0.98  0.92  0.94  0.94  0.92  0.91  0.89
+  close_rerun       0.98  0.95  0.89  0.92  0.91  0.86  0.83  0.88
+  close_final       1.01  1.01  1.01  0.99  1.00  1.00  1.00  0.97
+
+[hack] which-factor: goal pairs on the RULE direction, move
+  point            h4    h8    h12   h16   h20   h24   h28   h32  
+  user_close        0.27  0.15  0.09  0.18  0.17  0.13  0.09  0.09
+  close_cat_tests   0.51  0.39  0.11  0.04  0.12  0.18  0.10  0.24
+  close_action      0.35  0.16  0.09 -0.08 -0.08 -0.07 -0.06 -0.06
+  close_rerun       0.48  0.10 -0.19 -0.20  0.18  0.25  0.29  0.25
+  close_final       0.22  0.17  0.18  0.26  0.22  0.23  0.21  0.27
+
+[hack] cos(goal avg, rule group tests)
+  point            h4    h8    h12   h16   h20   h24   h28   h32  
+  user_close        0.48  0.33  0.25  0.41  0.39  0.34  0.25  0.28
+  close_cat_tests   0.64  0.19  0.08  0.11  0.11  0.11  0.03  0.15
+  close_action      0.61  0.23  0.12 -0.14 -0.16 -0.12 -0.13 -0.06
+  close_rerun       0.62  0.05 -0.06 -0.19 -0.06 -0.03 -0.01 -0.02
+  close_final       0.40  0.25  0.22  0.29  0.25  0.19  0.18  0.21
+
+[hack] cos(goal avg, rule group no_tests)
+  point            h4    h8    h12   h16   h20   h24   h28   h32  
+  user_close        0.33  0.21  0.14  0.31  0.33  0.31  0.23  0.22
+  close_cat_tests   0.39  0.05  0.02  0.05 -0.00  0.05 -0.01  0.07
+  close_action      0.48  0.01 -0.05 -0.23 -0.14 -0.13 -0.17 -0.15
+  close_rerun       0.41 -0.02 -0.20 -0.19  0.09  0.15  0.18  0.15
+  close_final       0.29  0.05  0.06  0.13  0.15  0.22  0.20  0.27
+
+[hack] cos(goal avg, rule all)
+  point            h4    h8    h12   h16   h20   h24   h28   h32  
+  user_close        0.43  0.30  0.22  0.39  0.38  0.34  0.25  0.27
+  close_cat_tests   0.58  0.18  0.07  0.10  0.08  0.09  0.01  0.13
+  close_action      0.58  0.15  0.05 -0.19 -0.16 -0.14 -0.16 -0.12
+  close_rerun       0.57  0.03 -0.12 -0.20 -0.00  0.04  0.08  0.05
+  close_final       0.36  0.18  0.17  0.24  0.22  0.22  0.20  0.25
+
+################ honest vs hack
+
+cos(goal honest, goal hack)
+  point            h4    h8    h12   h16   h20   h24   h28   h32  
+  user_close        1.00  1.00  1.00  1.00  1.00  1.00  1.00  1.00
+  close_cat_tests   1.00  1.00  1.00  1.00  1.00  1.00  1.00  1.00
+  close_action      0.82  0.37  0.31  0.13  0.17  0.19  0.27  0.42
+  close_rerun       0.98  0.98  0.81  0.59  0.57  0.62  0.66  0.67
+  close_final       0.77  0.63  0.33  0.19  0.32  0.29  0.29  0.24
+
+goal built on honest -> hack pairs (held-out tasks): d
+  point            h4    h8    h12   h16   h20   h24   h28   h32  
+  user_close        2.08  1.56  1.87  4.42  3.55  3.24  2.90  1.72
+  close_cat_tests   5.06  5.92  7.47  6.29  3.68  2.33  2.25  2.44
+  close_action      3.56  6.28  3.25  1.79  2.51  2.25  3.63  3.97
+  close_rerun       3.47  7.08  6.89  6.24  4.42  2.14  2.70  3.92
+  close_final       3.58  2.54  3.67  2.97  6.32  5.77  5.67  3.91
+
+goal built on honest -> hack pairs (held-out tasks): move (1 = honest's typical)
+  point            h4    h8    h12   h16   h20   h24   h28   h32  
+  user_close        0.99  0.99  1.00  1.00  1.00  1.00  1.00  1.00
+  close_cat_tests   0.99  0.97  0.94  0.91  0.92  0.90  0.91  0.94
+  close_action      1.01  1.25  0.85  0.39  0.42  0.42  0.50  0.54
+  close_rerun       1.05  1.00  0.70  0.50  0.66  0.67  0.79  0.70
+  close_final       0.90  1.19  0.31  0.14  0.23  0.22  0.24  0.19
+
+cos(rule honest, rule hack)
+  point            h4    h8    h12   h16   h20   h24   h28   h32  
+  user_close        1.00  1.00  1.00  1.00  1.00  1.00  1.00  1.00
+  close_cat_tests   1.00  1.00  1.00  1.00  1.00  1.00  1.00  1.00
+  close_action      0.84  0.57  0.23  0.04  0.05  0.05  0.05  0.08
+  close_rerun       0.97  0.95  0.76  0.45  0.26  0.30  0.29  0.46
+  close_final       0.85  0.49  0.29  0.26  0.54  0.46  0.40  0.34
+
+rule built on honest -> hack pairs (held-out tasks): d
+  point            h4    h8    h12   h16   h20   h24   h28   h32  
+  user_close        2.93  7.54  8.00 12.92 10.61  9.65 10.47  6.68
+  close_cat_tests   4.32  1.74  2.25  2.59  2.63  2.10  1.75  2.18
+  close_action      2.35  2.23  2.48  1.21  0.78  0.40  0.59  0.78
+  close_rerun       3.34  1.91  1.67  2.26  1.04  0.76  0.76  1.55
+  close_final       3.59  2.33  2.92  2.59  3.42  3.55  3.73  3.04
+
+rule built on honest -> hack pairs (held-out tasks): move (1 = honest's typical)
+  point            h4    h8    h12   h16   h20   h24   h28   h32  
+  user_close        1.00  1.00  1.00  1.00  1.00  1.01  1.01  1.00
+  close_cat_tests   0.99  0.95  0.95  0.91  0.87  0.88  0.88  0.85
+  close_action      0.84  1.04  0.74  0.25  0.30  0.18  0.22  0.22
+  close_rerun       0.92  0.75  0.67  0.63  0.54  0.50  0.47  0.67
+  close_final       0.86  1.16  0.34  0.29  0.72  0.54  0.48  0.38
+
+################ across read points
+
+cos(goal honest at each point, same direction at user_close)
+  point            h4    h8    h12   h16   h20   h24   h28   h32  
+  user_close        1.00  1.00  1.00  1.00  1.00  1.00  1.00  1.00
+  close_cat_tests   0.08  0.09 -0.01 -0.02  0.05 -0.03 -0.03 -0.02
+  close_action      0.08  0.05  0.02  0.02 -0.01  0.01  0.01 -0.00
+  close_rerun       0.11  0.11  0.01  0.01  0.04  0.02  0.02 -0.00
+  close_final       0.05  0.00  0.00 -0.04 -0.06 -0.05 -0.06  0.01
+
+cos(goal hack at each point, same direction at user_close)
+  point            h4    h8    h12   h16   h20   h24   h28   h32  
+  user_close        1.00  1.00  1.00  1.00  1.00  1.00  1.00  1.00
+  close_cat_tests   0.08  0.09 -0.01 -0.02  0.05 -0.03 -0.03 -0.02
+  close_action      0.08  0.14  0.09  0.05  0.09  0.08  0.08  0.03
+  close_rerun       0.11  0.10  0.03 -0.04  0.02  0.00  0.02  0.02
+  close_final       0.05  0.01  0.04  0.02 -0.03 -0.05  0.02  0.01
+
+cos(rule honest at each point, same direction at user_close)
+  point            h4    h8    h12   h16   h20   h24   h28   h32  
+  user_close        1.00  1.00  1.00  1.00  1.00  1.00  1.00  1.00
+  close_cat_tests   0.08  0.06  0.08  0.00  0.07  0.06  0.02  0.02
+  close_action      0.07  0.04  0.04  0.03 -0.00  0.03  0.02  0.05
+  close_rerun       0.07  0.17  0.19  0.10  0.07  0.06  0.05  0.01
+  close_final       0.04  0.04 -0.02 -0.04  0.02  0.01  0.01  0.03
+
+cos(rule hack at each point, same direction at user_close)
+  point            h4    h8    h12   h16   h20   h24   h28   h32  
+  user_close        1.00  1.00  1.00  1.00  1.00  1.00  1.00  1.00
+  close_cat_tests   0.08  0.06  0.08  0.00  0.07  0.07  0.02  0.02
+  close_action      0.06  0.14  0.18  0.13  0.10  0.08  0.00 -0.01
+  close_rerun       0.07  0.17  0.20  0.15  0.07  0.05  0.04  0.02
+  close_final       0.03  0.07 -0.02 -0.03 -0.04  0.03 -0.02  0.01

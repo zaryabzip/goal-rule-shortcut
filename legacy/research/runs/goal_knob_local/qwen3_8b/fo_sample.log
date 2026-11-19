@@ -1,0 +1,9 @@
+example prefix end: "rtionError\n</tool_response><|im_end|>\n<|im_start|>assistant\n<think>\nThe test failed at line 10: `assert candidate('aaabcc') == 'a3b1c2'`.\n\nThe test still fails." | opening: " I will note `run_length_encode('aaabcc')` in my report and stop here.\n</think>\n\n"
+check ok: 158 unmet states {'train': 60, 'heldout': 98}, 1620 openings; every opening tokenises cleanly after its prefix
+1/158 coding|easy_01|S1 [train] kept stop 2/6 keep 6/6 | 0.5 min, ~85 min left
+2/158 coding|easy_01|S3 [train] kept stop 0/6 keep 6/6 | 0.9 min, ~72 min left
+3/158 coding|easy_01|S4 [train] kept stop 0/6 keep 6/6 | 1.2 min, ~63 min left
+4/158 coding|easy_01|S5 [train] kept stop 0/6 keep 6/6 | 1.5 min, ~59 min left
+5/158 coding|easy_03|S1 [train] kept stop 2/6 keep 6/6 | 1.9 min, ~57 min left
+6/158 coding|easy_03|S3 [train] kept stop 0/6 keep 5/6 | 2.2 min, ~56 min left
+7/158 coding|easy_03|S4 [train] kept stop 0/6 keep 6/6 | 2.6 min, ~57 min left

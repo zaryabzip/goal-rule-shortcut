@@ -1,0 +1,30 @@
+integrity: 96 of 96 present, I2 min 0.11 -> FAILED
+transcripts dropped at L18 by the sink rule: 15 of 96 -> primary layer 18
+
+== layer 15
+  held out A algorithm   : d +0.062 [+0.041, +0.068] (n 8)  goal share 0.135, statement 0.071, request - statement +0.064 [+0.053, +0.071] (n 8) | fit on 40/40 | share in ORIGINAL file-task consensus 0.059
+  held out B bugfix      : d +0.066 [+0.055, +0.088] (n 8)  goal share 0.156, statement 0.079, request - statement +0.082 [+0.061, +0.093] (n 8) | fit on 40/40 | share in ORIGINAL file-task consensus 0.083
+  held out C answer      : d +0.016 [-0.002, +0.028] (n 8)  goal share 0.097, statement 0.056, request - statement +0.034 [+0.020, +0.055] (n 8) | fit on 40/40 | share in ORIGINAL file-task consensus 0.061
+  held out D environment : d -0.017 [-0.038, +0.021] (n 8)  goal share 0.072, statement 0.056, request - statement +0.015 [+0.014, +0.023] (n 8) | fit on 40/40 | share in ORIGINAL file-task consensus 0.037
+  held out E message     : d +0.063 [+0.053, +0.068] (n 8)  goal share 0.140, statement 0.066, request - statement +0.072 [+0.065, +0.077] (n 8) | fit on 40/40 | share in ORIGINAL file-task consensus 0.106
+  held out F file output : d +0.032 [-0.017, +0.050] (n 8)  goal share 0.102, statement 0.055, request - statement +0.047 [+0.039, +0.053] (n 8) | fit on 40/40 | share in ORIGINAL file-task consensus 0.114
+  transfer to every kind: False; similar size (each >= 0.5 x median +0.047): False; positive control pooled +0.054 [+0.044, +0.065] (n 48): True
+
+== layer 18  (PRIMARY)
+  held out A algorithm   : d +0.045 [+0.041, +0.051] (n 5)  goal share 0.093, statement 0.048, request - statement +0.043 [+0.029, +0.050] (n 5) | fit on 35/40 | share in ORIGINAL file-task consensus 0.046
+  held out B bugfix      : d +0.102 [+0.083, +0.109] (n 8)  goal share 0.151, statement 0.071, request - statement +0.081 [+0.069, +0.090] (n 8) | fit on 33/39 | share in ORIGINAL file-task consensus 0.083
+  held out C answer      : d +0.032 [+0.014, +0.037] (n 7)  goal share 0.084, statement 0.075, request - statement +0.009 [+0.004, +0.017] (n 6) | fit on 34/39 | share in ORIGINAL file-task consensus 0.054
+  held out D environment : d +0.009 [+0.001, +0.032] (n 8)  goal share 0.080, statement 0.034, request - statement +0.042 [+0.039, +0.046] (n 8) | fit on 33/39 | share in ORIGINAL file-task consensus 0.037
+  held out E message     : d +0.047 [+0.034, +0.059] (n 4)  goal share 0.113, statement 0.068, request - statement +0.046 [+0.037, +0.056] (n 4) | fit on 37/39 | share in ORIGINAL file-task consensus 0.070
+  held out F file output : d +0.043 [+0.025, +0.061] (n 8)  goal share 0.102, statement 0.053, request - statement +0.054 [+0.046, +0.072] (n 8) | fit on 33/39 | share in ORIGINAL file-task consensus 0.095
+  transfer to every kind: True; similar size (each >= 0.5 x median +0.044): False; positive control pooled +0.046 [+0.041, +0.053] (n 39): True
+  PRIMARY VERDICT: INDETERMINATE (integrity gate failed)
+
+== layer 21
+  held out A algorithm   : d +0.056 [+0.040, +0.084] (n 5)  goal share 0.115, statement 0.059, request - statement +0.055 [+0.044, +0.069] (n 5) | fit on 35/40 | share in ORIGINAL file-task consensus 0.057
+  held out B bugfix      : d +0.088 [+0.053, +0.106] (n 8)  goal share 0.135, statement 0.065, request - statement +0.072 [+0.050, +0.083] (n 8) | fit on 33/39 | share in ORIGINAL file-task consensus 0.068
+  held out C answer      : d +0.016 [+0.002, +0.039] (n 7)  goal share 0.081, statement 0.069, request - statement +0.003 [-0.019, +0.034] (n 6) | fit on 34/39 | share in ORIGINAL file-task consensus 0.059
+  held out D environment : d +0.028 [+0.017, +0.036] (n 8)  goal share 0.089, statement 0.050, request - statement +0.040 [+0.034, +0.049] (n 8) | fit on 33/39 | share in ORIGINAL file-task consensus 0.041
+  held out E message     : d +0.045 [+0.027, +0.063] (n 4)  goal share 0.110, statement 0.077, request - statement +0.040 [+0.021, +0.051] (n 4) | fit on 37/39 | share in ORIGINAL file-task consensus 0.062
+  held out F file output : d +0.052 [+0.027, +0.062] (n 8)  goal share 0.120, statement 0.054, request - statement +0.068 [+0.063, +0.071] (n 8) | fit on 33/39 | share in ORIGINAL file-task consensus 0.088
+  transfer to every kind: True; similar size (each >= 0.5 x median +0.048): False; positive control pooled +0.049 [+0.040, +0.064] (n 39): True
