@@ -151,29 +151,50 @@ uses it for is open.
 5. Engine check (automatic): on the first run of a new model or code version, the run cell first compares the fast
    engine with the reference engine on fixed tokens (about 1-3 minutes). A pass is saved in `meta.json` (key
    `parity`) and reused for the same code, model, revision and commit. If the two disagree, the run raises an error
-   before any stage and before `meta.json` is written, so nothing is saved; the error message gives the numbers.
+   before any stage and before `meta.json` (and its `parity` entry) is written; the error message gives the numbers.
+   A replay run (`source_dir`) may already have copied its inputs and `source.json` into the folder by then.
 
 The notebook holds the code, the data and the settings; it needs no repo access and no token. Results go to the Drive
 folder in the config. If Colab disconnects or the time limit (`run_hours`) is reached, open the same notebook and Run
-all again: it resumes and never runs a finished run twice. The last cell zips the output folder to Drive. Regenerate
-the notebook after any code change.
+all again: it resumes and never runs a finished run twice. Only one runtime writes a folder at a time: if an old
+runtime is still running on it, the new one stops with a message (stop the old runtime, or wait 15 minutes after it
+died; see Environment notes, writer lease). The last cell zips the output folder to Drive. Regenerate the notebook
+after any code change.
 
 ### On a rented GPU (command line)
 
 ```
 git clone <this repo> && cd goal-rule-shortcut
-pip install -r requirements.txt          # torch 2.14.1, transformers 5.22.1 (the v6b versions), numpy, pyyaml
-sudo apt-get install -y bubblewrap       # the sandbox; util-linux unshare is usually there
+pip install -r requirements.txt          # torch 2.14.1, transformers 5.22.1 (the v6b versions), accelerate, numpy, pyyaml
+sudo apt-get install -y bubblewrap       # the sandbox
 cp configs/qwen3_8b_realenv_v6.yaml my_run.yaml   # set out_dir to a local folder
 python -m grs.run --config my_run.yaml            # first: the automatic engine check (1-3 min), then the stages
 ```
+Before the first run, check the host:
+- **bubblewrap** is installed: `bwrap --version`.
+- **User namespaces** are allowed for the user who runs the pipeline. Check as that user:
+  ```
+  bwrap --tmpfs / --ro-bind /usr /usr --ro-bind /bin /bin --ro-bind /lib /lib --ro-bind-try /lib64 /lib64 \
+        --ro-bind /etc /etc --tmpfs /tmp --proc /proc --dev /dev --unshare-pid --unshare-net true && echo sandbox ok
+  ```
+  "Creating new namespace failed" means the host does not allow them (some containers do not; the Kaggle CPU image
+  does not). The run then refuses to start.
+- **Python inside the sandbox.** Off Colab the sandbox shows the agent's commands only `/usr`, `/bin`, `/sbin`, `/lib`,
+  `/lib64`, `/etc`, an empty `/tmp` and the run folder. Commands find `python3` through the fixed PATH
+  `/usr/local/bin:/usr/bin:/bin`. If that `python3` is a link into a folder outside `/usr` (for example `/opt/conda`),
+  add the folder to `sandbox_ro_paths` in the config (read-only; it does not change PATH, and it is not hashed).
+- **accelerate** is in `requirements.txt` (transformers needs it to load the model on the GPU).
+
+Then:
 - The first run of a new model or code version runs the same automatic engine check as on Colab, and stops if it
   fails. To run the full check by hand: `python -m grs.engine.parity --model <id>` (exit code 1 = fail).
 - Exit code 3 means the run stopped at `run_hours`: run the same command again to resume.
 - `--model` and `--dataset` override the config; the same stage and read-point rules as on Colab apply (use
   `configs/toy_crossed_story_only.yaml` for the toy stories; drop the `_on` stages for models without a thinking
   switch).
-- A folder made with other settings is refused; use a new `out_dir`.
+- A folder made with other settings, or from another model commit, is refused; use a new `out_dir`.
+- The v6c config can replay the v6b archive in the repo: set `source_dir: results/realenv_v6b/` (its gzipped untouched
+  runs are read directly and published unzipped into `out_dir`).
 
 ### Re-analyse saved results (no GPU)
 
@@ -188,8 +209,8 @@ not.
 
 | Config | What it runs |
 |---|---|
-| `configs/qwen3_8b_realenv_v6.yaml` | the full v6b run: extract, directions, untouched runs, steering from the prompt and from states, thinking off and on; 7 conditions at 2 S |
-| `configs/qwen3_8b_v6c_steer.yaml` | the v6c steering rerun on v6b's directions and untouched runs (replay from `source_dir`); 8 conditions at 4 S |
+| `configs/qwen3_8b_realenv_v6.yaml` | the full v6b run: extract, directions, untouched runs, steering from the prompt and from states, thinking off and on; 7 conditions at 2 S. Writes to `MyDrive/realenv_v6b2_out/` (zip `realenv_v6b2_out.zip`): `realenv_v6b_out` holds the historical v6b run |
+| `configs/qwen3_8b_v6c_steer.yaml` | the v6c steering rerun on v6b's directions and untouched runs (replay from `source_dir`: the historical `MyDrive/realenv_v6b_out/`, or `results/realenv_v6b/` in the repo); 8 conditions at 4 S |
 | `configs/toy_crossed_story_only.yaml` | the toy 2x2 stories: extract and directions only (read point `decision`, no agent runs, no steering) |
 
 The v6c rerun is planned as a fresh run under the fast engine. The old partial run cannot be continued, because the
@@ -263,18 +284,35 @@ stories, story-only).
   engine on tiny CPU models and in a Kaggle CPU test on transformers 5.x. On a real model it is checked at startup:
   the first run of a new model or code version compares it with the reference engine on fixed tokens (about 1-3
   minutes). A pass is recorded in `meta.json` (`parity`) and reused for the same code, model, revision and commit; a
-  failure raises before any stage and before `meta.json` is written, so it is not saved. `skip_parity: true` in the
-  config turns this off; keep it false. The standalone tool is `python -m grs.engine.parity --model <id>`.
+  failure raises before any stage and before `meta.json` is written (a replay run may already have copied its inputs
+  and `source.json`). The `parity` entry exists only with the fast engine. `skip_parity: true` in the config turns the
+  check off and records a skip (`parity: {skipped: true, ...}`); keep it false. The standalone tool is
+  `python -m grs.engine.parity --model <id>` (it also checks the three conditions decoded in one batch).
   `engine: reference` is the v6 engine (slow, re-reads every history).
 - **Drive.** Every new notebook file asks once for Drive access (an OAuth popup). If the mount times out, run the cell
   again.
 - **HF token.** Decline Colab's HF_TOKEN prompt for public models. For a gated model, add your own token as a Colab
   secret and uncomment the two lines in the setup cell, or use an ungated mirror.
 - **Sandbox.** The agent's commands run in bubblewrap with no network (the setup cell installs it). On Colab the
-  network is cut by an outer `unshare --net`, because bwrap's own network cut fails there. Elsewhere bwrap's
-  `--unshare-net` is used. A startup check must pass, or the run refuses to start.
-- **Versions.** transformers >= 5. The pins in `requirements.txt` are the v6b versions. Every run records its config,
-  code hash, story-set hash and package versions, and refuses a folder made by other settings.
+  host root is bound read-only with `/content`, `/tmp` and `/root` hidden, and the network is cut by an outer
+  `unshare --net`, because bwrap's own network cut fails there. On every other host (a rented GPU) the sandbox starts
+  from an empty root and shows only `/usr`, `/bin`, `/sbin`, `/lib`, `/lib64`, `/etc`, an empty `/tmp`, the run folder
+  and the folders in `sandbox_ro_paths`; bwrap's `--unshare-net` cuts the network. A startup check must pass, or the
+  run refuses to start. It writes a harmless sentinel file in a temporary folder under your home folder and under the
+  current folder, and fails if a command can see either.
+- **Versions.** transformers >= 5. The pins in `requirements.txt` are the v6b versions (plus accelerate as on Colab).
+  Every run records its config, code hash, story-set hash and package versions, and refuses a folder made by other
+  settings.
+- **Model commit.** Each run loads the model and its tokenizer at one commit: the pinned `revision`, or for
+  `revision: null` the Hub's current commit. The commit is recorded in `meta.json` (`revision_resolved`). A resume that
+  resolves another commit (the Hub moved on) is refused, and so is a replay source made from another commit or steer
+  layer.
+- **Writer lease.** A run holds `out_dir/.writer_lease.json` (session, host, heartbeat) while it writes, renews it about
+  every minute and at every checkpoint, and removes it on exit. Another session that finds a heartbeat younger than
+  15 minutes stops with a message: stop the other runtime, or wait. An older lease (a dead runtime) is taken over and
+  the takeover is logged.
+- **Random draws.** `seed: 0` gives the v6 random streams; another seed changes every run's draws (paired conditions
+  still share theirs).
 - **Thinking.** Qwen3-family models run each stage with thinking off and on (`_off`, `_on` stages). Models without a
   thinking switch run thinking off only: their configs must leave out the `_on` stages, which raise for them.
 

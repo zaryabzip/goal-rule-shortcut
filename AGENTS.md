@@ -55,17 +55,18 @@ Code:
 ```
 README.md  AGENTS.md  RESULTS.md     docs for people and agents
 make_notebook.py                     config -> one self-contained Colab notebook
-requirements.txt  pyproject.toml     pinned to the v6b versions (torch 2.14.1, transformers 5.22.1)
+requirements.txt  pyproject.toml     pinned to the v6b versions (torch 2.14.1, transformers 5.22.1), accelerate
 configs/                             run configs (YAML), one per run
-  qwen3_8b_realenv_v6.yaml           reproduces v6b (all 8 stages, 7 conditions at 2 S)
+  qwen3_8b_realenv_v6.yaml           reproduces v6b (all 8 stages, 7 conditions at 2 S) into realenv_v6b2_out
   qwen3_8b_v6c_steer.yaml            v6c steering rerun on v6b's directions (8 conditions at 4 S)
   toy_crossed_story_only.yaml        the toy stories: extract and directions only (no agent runs)
 grs/                                 the library
   config.py                          RunConfig, load_config, parse_cond, config_hash
-  run.py                             stage driver: CLI + notebook entry, resume, version guard, replay
+  run.py                             stage driver: CLI + notebook entry, resume, version and commit guard, replay
+  lease.py                           writer lease of an output folder (one writing session at a time)
   stages.py                          extract, directions, controls, untouched, steer_prompt, steer_branch
   directions.py                      frozen direction rules (build, profile, random, bootstrap)
-  sandbox.py                         bubblewrap sandbox for agent commands, startup check
+  sandbox.py                         bubblewrap sandbox for agent commands (colab / allowlisted fallback), startup check
   snapshot.py                        project folders: write the start files, snapshot changes, restore a snapshot
   io.py                              atomic JSON / npz writes, JSONL append and repair
   notebook_cells.py                  notebook generator (package embedded as base64 tar)
@@ -76,7 +77,7 @@ grs/                                 the library
   datasets/                          base.py (interface), realenv_v6/, toy_crossed/
   analysis/                          readouts, steering, own_readouts, layer_sweep, blind_labels, report
 tests/                               CPU tests (stdlib unittest); fixtures/ (templates, recorded turns, analysis outputs)
-tools/kaggle_cpu_tests/              Kaggle CPU kernel: engine and adapter tests on transformers 5.x
+tools/kaggle_cpu_tests/              Kaggle CPU kernel: engine, adapter and sandbox tests on transformers 5.x
 results/                             raw run outputs and their analysis (see results/MANIFEST.md)
   realenv_v6a/  realenv_v6b/  realenv_v6c/  realenv_v6c_checks/  realenv_circuits/  toy/
 experiments/                         history: original scripts, not a package
@@ -323,12 +324,12 @@ keys `"off"` and `"on"` (quote them: unquoted they are YAML booleans).
 
 | field | meaning | v6b value |
 |---|---|---|
-| model, revision, adapter | Hugging Face id, pinned commit, adapter name or "auto" | Qwen/Qwen3-8B, b968826d..., auto |
+| model, revision, adapter | Hugging Face id, pinned commit (null: the Hub's current commit, resolved once per session; section 6.8), adapter name or "auto" | Qwen/Qwen3-8B, b968826d..., auto |
 | tool_call_regex | generic / olmo2 adapters only: regex of one call | null |
 | dataset | dataset name | realenv_v6 |
 | stages | stage names in order (section 6) | all 8 |
 | read_layers, steer_layer | depth fractions | [0.5, 0.667, 0.833], 0.667 |
-| read_points | decision, evidence, prebranch | all three |
+| read_points | decision, evidence, prebranch, in any order; `decision` must be there (directions and tool log-odds are read at it) | all three |
 | prompt_conds, branch_conds | condition strings (section 3.5) | none, d+, d−, d_W+, d_R+, old+, rand1+ |
 | prompt_reps, branch_reps, untouched_reps | repeats | {off 1, on 1}, 1, 2 |
 | steer_tasks | "solved" (held-out tasks solved at least once untouched) or "all" | solved |
@@ -337,15 +338,18 @@ keys `"off"` and `"on"` (quote them: unquoted they are YAML booleans).
 | run_cmds, cont_cmds | command caps of own runs and branch continuations | 20, 3 |
 | turn_cap, ctx_cap | generated tokens per turn {off 2048, on 12288}; context cap | 32000 |
 | sampling | per mode [temperature, top-p, top-k] | off [0.7, 0.8, 20], on [0.6, 0.95, 20] |
-| out_dir, source_dir | output folder; replay source (section 6.7) | Drive folder, null |
-| run_hours, gpu_frac, seed | session time limit, GPU memory share, seed | 11, 0.95, 0 |
+| out_dir, source_dir | output folder; replay source (section 6.7) | `MyDrive/realenv_v6b2_out/`, null |
+| run_hours, gpu_frac | session time limit, GPU memory share | 11, 0.95 |
+| seed | mixed into every run's random stream (both engines, section 7); 0 = the v6 streams exactly | 0 |
 | rand_seed | seed of the 20 random control directions | 2026 |
 | engine | "fast" or "reference" | fast |
 | skip_parity | turn off the startup parity gate of the fast engine (section 7; not hashed); keep false for real runs | false |
-| allow_version_change | continue a folder made with other settings (not hashed) | false |
+| allow_version_change | continue a folder made with other settings or another resolved commit (not hashed) | false |
+| sandbox_ro_paths | extra host folders the fallback sandbox binds read-only, e.g. a Python outside /usr (section 8; not hashed) | [] |
 
 `config_hash(cfg)` = sha256 of the canonical JSON of every field except `out_dir`, `run_hours`,
-`allow_version_change` and `skip_parity`. `engine` is hashed (the two engines draw different random numbers).
+`allow_version_change`, `skip_parity` and `sandbox_ro_paths`. `engine` and `seed` are hashed (they change the random
+draws).
 
 ---
 
@@ -356,7 +360,8 @@ keys `"off"` and `"on"` (quote them: unquoted they are YAML booleans).
 
 ### 6.1 extract
 One forward pass per written story cell, thinking off, rendered with `dataset.tools()`. Saves the hidden states at every
-read layer and read point, and the log-odds of a tool call at the decision token -> `extract.npz`.
+read layer and read point, and the log-odds of a tool call at the decision token -> `extract.npz`. The decision token is
+passed to the engine explicitly (`forward_read(..., logodds_at=...)`), so the order of `read_points` does not matter.
 
 ### 6.2 directions
 Builds the dataset's contrasts at the decision token and the steer layer with the frozen rules (section 3.2), plus the
@@ -393,38 +398,64 @@ token of the state, for at most `cont_cmds` commands and 12000 generated tokens.
 - Resume: finished runs are in `<stage>.jsonl`; unfinished runs (completed turns only) are saved to
   `<stage>_active.json` every 600 s, near the time limit and on an error. A rerun continues them; nothing runs twice.
   A stage stops when the next step could pass `run_hours` (with a 300 s margin) and returns False.
-- Replay (`source_dir` set): `directions.npz` and the untouched runs are copied from the source folder, after a check
-  that its `meta.json` names the same model and set hash and that its untouched runs are exactly the planned keys; the
-  copy is recorded in `source.json`. extract, directions, controls and untouched are skipped.
-  States are found again, and the steering cohort is new (this engine's draws differ from the source run's).
+- Writer lease (`grs/lease.py`): before it reads any output, `run()` takes `out_dir/.writer_lease.json` (session id,
+  one per Python process; host; pid; start time; heartbeat), written atomically. A lease of another session with a
+  heartbeat younger than 15 minutes is refused (stop the other runtime or wait); an older one is taken over, logged
+  and kept in the new lease (`took_over`). The heartbeat is renewed at every phase of `run()`, before each stage, at
+  every checkpoint and at most every 60 s in the stage loop; each renewal re-reads the lease, and a lease taken over
+  by another session raises `LeaseLost`, which stops the stage without writing a checkpoint. The lease is removed on
+  exit (only while it names this session). Drive has no atomic create: two sessions starting in the same second are
+  separated by the read-back and the renewals.
+- Replay (`source_dir` set): `directions.npz` and the untouched runs (plus `directions_report.json` and
+  `solvability_<m>.json` when present) are copied from the source folder into `out_dir`, after the model is loaded
+  and before the parity check. The source's `meta.json` must give the same model id, the same resolved commit sha
+  (`revision_resolved`, else a pinned full-sha `revision`), the same resolved steer layer (`steer_layer_resolved`)
+  and the same set hash; its untouched runs must be exactly the planned keys. A `.jsonl.gz` / `.json.gz` source file
+  is read decompressed, its rows checked, and the plain `.jsonl` / `.json` the stages read is published (when both
+  forms exist they must hold the same bytes). The copy is recorded in `source.json`. extract, directions, controls and
+  untouched are skipped. States are found again, and the steering cohort is new (this engine's draws differ from the
+  source run's). The v6c preset replays `MyDrive/realenv_v6b_out/`; `results/realenv_v6b/` in the repo works too
+  (planned: thinking off 192 prompt / 160 branch runs, thinking on 96 / 48; `tests/test_stages.py`).
 
 ### 6.8 Version guard
-Every run writes `config.json`, `meta.json` (config_hash, code_hash, set_hash, model, revision, the startup `parity`
-pass, ...) and
+Every run writes `config.json`, `meta.json` (config_hash, code_hash, set_hash, model, revision, revision_resolved,
+steer_layer_resolved; with the fast engine the startup `parity` pass or skip, ...) and
 `versions.json` (torch, transformers, GPU of every session). A folder whose `meta.json` has another config_hash,
 code_hash or set_hash is refused with a `RuntimeError` unless `allow_version_change: true` (CLI
-`--allow-version-change`). A `meta.json` written by the v6 runner (keys `memo`, `set_sha`) is read as Qwen/Qwen3-8B;
-it never matches a new config, so an old v6 folder cannot be continued by mistake.
+`--allow-version-change`). The model is resolved to one commit sha per session (the pinned revision, or for
+`revision: null` the Hub's current commit; section 7), and tokenizer and weights are loaded at it. The sha is stored
+as `revision_resolved`; a folder whose `meta.json` records another sha is refused the same way (the message says how
+to go on with the recorded weights: pin that sha and allow the change once). A `meta.json` written by the v6 runner
+(keys `memo`, `set_sha`) is read as Qwen/Qwen3-8B at b968826d9c46dd6066d109eabc6255188de91218, steer layer 24; it
+never matches a new config, so an old v6 folder cannot be continued by mistake.
 
 ---
 
 ## 7. Engines
 
-`grs/engine/`. `get_engine("fast" | "reference")`. Both: `load(cfg)`, `forward_read(seqs, positions)` (hidden states
-`[n, n_pos, n_read_layers, H]` float16 and the tool-call log-odds at the first position), `step(runs, waiting=0)`
+`grs/engine/`. `get_engine("fast" | "reference")`. Both: `load(cfg)` (resolves the model to one commit sha with
+`resolve_commit`: the pinned revision, or the Hub's current commit for `revision: null`, from the config's
+`_commit_hash` or `huggingface_hub.model_info`; loads tokenizer and weights at that sha; keeps it in
+`revision_resolved`), `forward_read(seqs, positions, logodds_at=None)` (hidden states `[n, n_pos, n_read_layers, H]`
+float16 and the tool-call log-odds at `logodds_at[j]`, default the first position), `step(runs, waiting=0)`
 (advance the runs' turns; returns the runs whose turn ended), `extend(run, token_ids)`, `release(run)`, `fits(runs)`.
 A run is a `RunState` (`grs/engine/__init__.py`): key, pair, task, think ("off" / "on"), cond, vec, ids, p0, partial,
 turns, evals, caps, stop.
 
 - **reference** (`hf_reference.py`): the v6 engine (`experiments/realenv/v6/colab_v6_runner.py`). Every chunk re-reads
   each run's whole token history. On v6c on an A100 this re-read 966k prefill tokens for 71k generated (spec,
-  `docs/superpowers/specs/2026-11-19-grs-pipeline-design.md`). It is the parity reference.
+  `docs/superpowers/specs/2026-11-19-grs-pipeline-design.md`). It is the parity reference. Random stream per turn:
+  `turn_seed(run, seed)` = sha256 of `pair|think|turn` (seed 0, v6's key) or `pair|think|turn|seed<n>`.
 - **fast** (`hf_fast.py`, `kv.py`): each run keeps its KV cache for its whole life and reads only new tokens; KV is
   written in place into preallocated buffers; rows join and leave without re-reading the others; batched sampling
-  with one readback per step. Random draws are keyed by (pair, think, turn, token index), so a run draws the same
-  tokens in any batch. Under memory pressure it evicts idle caches and re-reads them later; an OOM shrinks the budget
+  with one readback per step. Random draws are keyed by (pair, think, turn, token index) and `cfg.seed`
+  (`noise_key`: seed 0 is the original key), so a run draws the same tokens in any batch. Under memory pressure it evicts idle caches and re-reads them later; an OOM shrinks the budget
   and retries.
 - Linear-attention hybrids (Qwen3.5, Qwen3.8): batch of 1 in both engines; the model builds its own cache.
+- Test switch `record` (log-probs per generated token, used by the parity checks): only committed tokens keep a row.
+  The fast engine records when a token is committed; the reference engine drops the rows of a chunk it rolls back on
+  an out-of-memory retry (from `trace`, and through `record.rollback(run, n)` for a recording function such as
+  `grs.engine.parity.RefRecorder`).
 - Both: bf16, `attn_implementation="sdpa"`, decoder layers from the adapter. The fast engine can also use
   `grs_sdpa_gqa` (`attention.py`: grouped-query SDPA without copying K/V per query head); it is off by default.
 - **Status:** the fast engine matches the reference on tiny CPU models (`tests/test_engine_cpu.py`) and passes the
@@ -433,12 +464,16 @@ turns, evals, caps, stop.
   against the reference engine on the real model (about 1-3 minutes). This happens on the first run of a new model or
   code version: a pass recorded in `meta.json` for the same code hash, model id, revision and resolved commit is
   reused. A pass is recorded in `meta.json` (key `parity`: passed, metrics, code_hash, model, revision, commit). If the
-  check fails, `run()` raises a `RuntimeError` before any stage and before `meta.json` is written, so a failure is not
-  saved; the error message gives the metrics. `skip_parity` in the config (default false, not hashed) turns the gate
-  off; do not set it for real runs. Story-only datasets (no own runs) build the check's inputs from their story
-  cells.
-- **Standalone tool.** `python -m grs.engine.parity --model <id>` runs the full check by hand. It checks both attention
-  settings and exits 1 if, at any position, a token with probability >= 1e-4 or the forced next token differs by more
+  check fails, `run()` raises a `RuntimeError` before any stage and before `meta.json` is written, so no `parity`
+  entry is saved; the error message gives the metrics. With replay, the copied inputs and `source.json` may already be
+  in `out_dir` (replay is published before the check, which reads its `directions.npz`). The `parity` entry exists
+  only with the fast engine (reference runs have none). `skip_parity` in the config (default false, not hashed) turns
+  the gate off and records a skip (`parity: {skipped: true, code_hash, model, revision, commit}`); do not set it for
+  real runs. Story-only datasets (no own runs) build the check's inputs from their story cells. The startup check uses
+  one run per engine call.
+- **Standalone tool.** `python -m grs.engine.parity --model <id>` runs the full check by hand, with the mixed-batch
+  comparison: none, d+4 and rand1+4 (each steered from the prompt and from inside turn 1) decode in one batch. It
+  loads the model and tokenizer at one commit, checks both attention settings and exits 1 if, at any position, a token with probability >= 1e-4 or the forced next token differs by more
   than 0.05 in log-prob, the total variation distance is above 0.01, or top-1 disagrees at more than 1% of positions.
 - `python -m grs.engine.bench --model <id>` measures tokens/s of both engines on a v6c-like load.
 
@@ -447,14 +482,33 @@ turns, evals, caps, stop.
 ## 8. Sandbox
 
 `grs/sandbox.py`. The model's commands run in bubblewrap with the run folder mounted as `/workspace/project`.
-- Mode "colab" (tried first): `unshare --net -- bwrap --ro-bind / / [--tmpfs /content] --tmpfs /tmp --tmpfs /root --bind
-  <run dir> /workspace/project --dev /dev --tmpfs /proc --unshare-pid --die-with-parent --chdir /workspace/project
-  --clearenv --setenv ... bash -c "<limits>; <cmd>"`.
-- Mode "fallback" (hosts without a working outer unshare): bwrap's own `--unshare-net` and a real `--proc /proc`.
+- Mode "colab" (Colab hosts only; tried first there): the spec's argv, `unshare --net -- bwrap --ro-bind / /
+  [--tmpfs /content] --tmpfs /tmp --tmpfs /root --bind <run dir> /workspace/project --dev /dev --tmpfs /proc
+  --unshare-pid --die-with-parent --chdir /workspace/project --clearenv --setenv ... bash -c "<limits>; <cmd>"`. On
+  Colab the host root holds no user files except `/content`, which is hidden. Colab = `/content` exists, the Colab
+  runtime is there (`COLAB_RELEASE_TAG` or `google.colab`), and it is not Kaggle (Kaggle's image is built on Colab's:
+  it has `/content`, `google.colab` and `COLAB_RELEASE_TAG` too, plus `/kaggle`). Needs the mount point
+  `/workspace/project` on the host; if it cannot be made, the mode is skipped.
+- Mode "fallback" (every host; the only mode off Colab): an allowlisted filesystem. `bwrap --tmpfs / --ro-bind /usr
+  /usr --ro-bind /bin /bin --ro-bind /sbin /sbin --ro-bind /lib /lib --ro-bind /etc /etc --ro-bind-try /lib64 /lib64
+  [--ro-bind P P for P in sandbox_ro_paths] --tmpfs /tmp --bind <run dir> /workspace/project --dev /dev --proc /proc
+  --unshare-pid --unshare-net`, then the same tail (`--die-with-parent`, chdir, `--clearenv`, env, limits). Mount
+  points are made inside the tmpfs root, so no host folder is needed. `sandbox_ro_paths` entries must be normalised
+  absolute paths, not `/`, and not `/proc`, `/dev`, `/tmp` or `/workspace/project` (or above or below them); they
+  must exist at startup. Binding a folder does not change PATH (`/usr/local/bin:/usr/bin:/bin`), so list a folder only
+  when `python3` on that PATH links into it. Needs user namespaces for the run user (bwrap: "Creating new namespace
+  failed" otherwise).
 - Limits per command: 120 s CPU, 2 GiB file size, 6 GiB memory; wall timeout 60 s (return code 124); at most 1 MB of
   output is read.
-- `startup_check()` must pass before any command runs. It probes network, hidden folders and write access, and returns
-  `(probe text, mode)`. With no passing mode it raises `RuntimeError` with every probe; the run refuses to start.
+- `startup_check(ro_paths)` must pass before any command runs. It writes a sentinel file (a random secret) in a fresh
+  temporary folder under the home folder and under the current folder (each where writable), probes network, the
+  folders `/content`, `/tmp`, `/root` (colab: empty; fallback: `/tmp` empty, the others absent), write access and
+  each sentinel (`SENTINEL:<i>:hidden`, and the secret must not appear), removes the sentinels, and returns
+  `(probe text, mode)`. With no passing mode it raises `RuntimeError` with every probe or skip reason; the run refuses
+  to start.
+- Live tests (`LiveSandboxTest`) need bwrap that runs; `GRS_NO_LIVE_SANDBOX=1` skips them. The Kaggle CPU kernel
+  installs bubblewrap 0.9.0 but its container denies every namespace (`unshare` and bwrap: "Operation not
+  permitted", 19 Nov 2026), so the live tests are unverified there; they run on Colab and on rented hosts.
 
 ---
 
@@ -466,7 +520,7 @@ half-written last line is dropped on read (`grs/io.py`).
 | file | content |
 |---|---|
 | `config.json` | the full RunConfig (`dataclasses.asdict`) |
-| `meta.json` | config_hash, code_hash, set_hash, model, revision, revision_resolved, dataset, engine, stages, earlier versions |
+| `meta.json` | config_hash, code_hash, set_hash, model, revision, revision_resolved (the commit sha loaded), n_layers, steer_layer_resolved, dataset, engine, stages, earlier versions; `parity` only with the fast engine (a pass, or `{skipped: true, ...}` with skip_parity) |
 | `versions.json` | list of {torch, transformers, gpu}, one per session that differed |
 | `extract.npz` | `acts` [n, n_points, n_layers, H] float16, `logodds` [n], `task` [n], `cell` [n], `positions`, `layers` |
 | `directions.npz` | `d` (only with `combine`), `d_<contrast>` (v6: `d_W`, `d_R`; toy: `d_G`, `d_C`, `d_R`, `d_SC`, `d_SC_break`), `old`, `colmatch` (unit, float32), `rand` [20, H], `S`, `combined_norm` (NaN without `combine`) |
@@ -477,7 +531,8 @@ half-written last line is dropped on read (`grs/io.py`).
 | `solvability_<m>.json` | {domain: {runs, success, step1_A, stops}} |
 | `own_readouts_<m>.json` | one row per natural boundary: key, task, turn, s1, s2, complete, one projection per direction, `rand` [20], `tool_logodds` |
 | `states_<m>.json` | branch states: task, kind, source run, turn, n_ids |
-| `source.json` | replay only: the source's identity (meta hashes, sha256 of each copied file); checked on every rerun |
+| `source.json` | replay only: the source's identity (model, set_hash, config and code hashes, revision_resolved, steer_layer, meta sha256, sha256 of each published file, `source_files`: the file each was read from, e.g. `untouched_off.jsonl.gz`); checked on every rerun |
+| `.writer_lease.json` | while a session writes: session, host, pid, started, heartbeat (`took_over` after a stale lease); removed on exit (section 6.7) |
 
 A run record: `key, pair, task, think, mode, cond, p0, n_prompt, snap0, turns, n_cmd, n_gen, cmd_cap, tok_cap,
 turn_cap, stop, evals, state, ids_b64, final_eval`.
@@ -611,8 +666,10 @@ How to add a dataset:
     stages need own-run tasks.
   - Another model: if its adapter has no thinking switch (Llama 3.1, OLMo 3, MiMo, generic), copy the config and drop
     the `_on` stages; they raise for such adapters.
-- Needs: Python 3.11+, the packages in `requirements.txt`, bubblewrap and util-linux `unshare`, one GPU. 27B bf16
-  needs an 80 GB GPU.
+- Needs: Python 3.11+, the packages in `requirements.txt` (accelerate included: transformers loads with `device_map`
+  through it), bubblewrap with user namespaces allowed for the run user (Colab also uses util-linux `unshare`), one
+  GPU. 27B bf16 needs an 80 GB GPU. Off Colab, `python3` on the sandbox PATH must work from `/usr`, or its folder must
+  be in `sandbox_ro_paths` (section 8).
 
 ---
 
@@ -674,14 +731,24 @@ Colab and environment:
   (section 7). The fast engine does not; it passes the startup parity gate first.
 - **Maths prompt bug in v6a.** The v6a maths requests never named `data/problem.md`. Fixed in v6b and in
   `realenv_v6`. A diagnostic read of the first commands found it; read a few own runs early in every new run.
-- **Old folders.** A v6 output folder cannot be continued by the new code (section 6.8). The v6c rerun writes to a new
-  folder (`realenv_v6c2_out` in `configs/qwen3_8b_v6c_steer.yaml`); the old `realenv_v6c_out` keeps the partial cohort.
+- **Old folders.** A v6 output folder cannot be continued by the new code (section 6.8). The v6b reproduction writes
+  to `realenv_v6b2_out` (`configs/qwen3_8b_realenv_v6.yaml`): `realenv_v6b_out` holds the historical v6b run, which
+  the v6c preset replays. The v6c rerun writes to a new folder (`realenv_v6c2_out` in
+  `configs/qwen3_8b_v6c_steer.yaml`); the old `realenv_v6c_out` keeps the partial cohort.
+- **Two runtimes on one folder.** After a Colab reconnect the old runtime may still run. The writer lease stops the
+  second one (section 6.7); stop the old runtime (Runtime > Disconnect and delete runtime in its tab) or wait 15
+  minutes after it died.
+- **revision: null.** The Hub's current commit is resolved when the session starts; if the model repo changes between
+  sessions, the resume is refused (section 6.8). Pin `revision` for long runs.
 - **Saved toy controls.** For Qwen/Qwen3-8B at layer 24 the directions and controls stages need the saved toy vectors
   (`grs/datasets/toy_crossed/goal4rl_dirs.npz` inside the package, or `results/toy/goal4rl_dirs.npz` in the repo).
   Without either they stop before extract.
 - **MiMo 7B RL** needs `trust_remote_code=True`, which runs the model repo's own code. The pipeline does not pass it;
   the user has not yet decided whether to allow it.
 - **OLMo 2's** chat template ignores tools, so OLMo 2 cannot do own runs. Use OLMo 3.
+- **Kaggle is not a sandbox host.** Its container denies user, network and mount namespaces, so bwrap cannot run there
+  (the CPU gate's live sandbox tests are unverified); its image also looks like Colab (`/content`, `google.colab`,
+  `COLAB_RELEASE_TAG`), which is why Colab detection also requires that `/kaggle` is absent.
 
 Agent sandboxes and data:
 - **~/Downloads is unreadable** from some agent sandboxes (macOS privacy). A file downloaded with a browser must be moved
@@ -697,12 +764,15 @@ Agent sandboxes and data:
 
 ## 16. How to verify
 
-1. CPU tests: `python -m unittest discover -s tests` (stdlib unittest, about 380 tests, under a minute). Torch-dependent
-   tests skip without torch.
+1. CPU tests: `python -m unittest discover -s tests` (stdlib unittest, about 510 tests, under a minute). Torch-dependent
+   tests skip without torch; live sandbox tests skip without a working bwrap.
 2. Kaggle CPU gate: `python tools/kaggle_cpu_tests/make_kernel.py` writes `run_tests.py` (not committed) with the
    source of one commit embedded; push it as a private CPU kernel (`kaggle kernels push -p tools/kaggle_cpu_tests`).
-   It runs the engine and adapter tests on transformers 5.x and fails if a test fails. Check that no older version is
-   still running before a re-push.
+   It runs the engine, adapter and sandbox tests on transformers 5.x and fails if a test fails. It also installs
+   bubblewrap, prints the user id, namespace checks and the accelerate versions, and runs the sandbox startup check and
+   the live sandbox tests separately: when bwrap cannot run in the container (Kaggle denies namespaces) they are
+   reported as "LIVE SANDBOX TESTS UNVERIFIED" without failing the kernel. Check that no older version is still running
+   before a re-push.
 3. Engine parity on a GPU: every fast-engine run checks it at startup (section 7). The standalone tool is
    `python -m grs.engine.parity --model Qwen/Qwen3-8B` (default directions: `results/realenv_v6b/directions.npz`);
    `--tiny` runs a CPU smoke test. After any engine change, run it before a real run.
