@@ -170,11 +170,10 @@ def _fresh_markers(messages, tools, n, where):
     return markers
 
 
-def _marker_index(r, marker, where):
-    """The one index of marker in the rendering r; a template that drops or repeats the marked text is an error."""
-    if r.count(marker) != 1:
-        raise ValueError(f"{where}: the chat template renders a probe marker {r.count(marker)} times (needs exactly once)")
-    return r.index(marker)
+def _marker_error(where, counts):
+    """Raised after every template setting dropped, repeated or reordered the probe markers."""
+    return ValueError(f"{where}: no chat template setting renders each probe marker exactly once, in order "
+                      f"(marker counts per setting: {counts})")
 
 
 def _renders(tok, messages, tools):
@@ -197,25 +196,33 @@ def _with_marker(message, marker):
 
 def _bounded_start(tok, text, messages, k, tools, where="story"):
     """Start in text of tool message k's output: the template's text before it (output replaced by a fresh marker,
-    rendered exactly once) must be a prefix of text. None when no rendering gives such a prefix."""
+    rendered exactly once) must be a prefix of text. Every template setting is tried. None (search fallback) when a
+    setting renders the marker once but no prefix matches; an error when no setting renders it exactly once."""
     (marker,) = _fresh_markers(messages, tools, 1, where)
+    counts = []
     for r in _renders(tok, messages[:k] + [_with_marker(messages[k], marker)], tools):
-        i = _marker_index(r, marker, where)
-        if text.startswith(r[:i]):
-            return i
+        counts.append(r.count(marker))
+        if counts[-1] == 1 and text.startswith(r[:r.index(marker)]):
+            return r.index(marker)
+    if counts and 1 not in counts:
+        raise _marker_error(where, counts)
     return None
 
 
 def _header(tok, messages, k, tools, where="story"):
-    """The template's own text between message k-1 and tool message k's output (both replaced by fresh markers)."""
+    """The template's own text between message k-1 and tool message k's output (both replaced by fresh markers).
+    Every template setting is tried; an error when none renders each marker exactly once, in order."""
     if k == 0:
         return None
     prev, mark = _fresh_markers(messages, tools, 2, where)
     probe = messages[:k - 1] + [_with_marker(messages[k - 1], prev), _with_marker(messages[k], mark)]
+    counts = []
     for r in _renders(tok, probe, tools):
-        a, b = _marker_index(r, prev, where), _marker_index(r, mark, where)
-        if a + len(prev) <= b:
-            return r[a + len(prev):b]
+        counts += [r.count(prev), r.count(mark)]
+        if counts[-2:] == [1, 1] and r.index(prev) + len(prev) <= r.index(mark):
+            return r[r.index(prev) + len(prev):r.index(mark)]
+    if counts:
+        raise _marker_error(where, counts)
     return None
 
 

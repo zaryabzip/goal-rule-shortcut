@@ -41,12 +41,20 @@ def find_v6_notebook():
 
 
 def qwen3_8b_tokenizer(test):
-    """The Qwen/Qwen3-8B tokenizer at the v6 revision from the local cache only. Skips when that revision's
-    tokenizer_config.json is not cached; once it is, any load error fails the test."""
-    from huggingface_hub import try_to_load_from_cache
+    """The Qwen/Qwen3-8B tokenizer at the v6 revision from the local cache only. Skips only when that revision's
+    tokenizer_config.json is cleanly not cached; a cache that cannot be read, or any load error, fails the test."""
+    from huggingface_hub import constants, try_to_load_from_cache
     from transformers import AutoTokenizer
-    if not isinstance(try_to_load_from_cache("Qwen/Qwen3-8B", "tokenizer_config.json", revision=V6_REV), str):
-        test.skipTest("Qwen/Qwen3-8B tokenizer (v6 revision) is not in the local cache")
+    found = try_to_load_from_cache("Qwen/Qwen3-8B", "tokenizer_config.json", revision=V6_REV)
+    if not isinstance(found, str):
+        # try_to_load_from_cache checks with os.path.isdir / isfile, which also answer False on permission or I/O
+        # errors: stat the expected file, so only "does not exist" skips and every other error is raised.
+        expected = Path(constants.HF_HUB_CACHE) / "models--Qwen--Qwen3-8B" / "snapshots" / V6_REV / "tokenizer_config.json"
+        try:
+            os.stat(expected)
+        except FileNotFoundError:
+            test.skipTest("Qwen/Qwen3-8B tokenizer (v6 revision) is not in the local cache")
+        raise AssertionError(f"the cache check found no tokenizer_config.json, but {expected} exists")
     return AutoTokenizer.from_pretrained("Qwen/Qwen3-8B", revision=V6_REV, local_files_only=True)
 
 
@@ -401,6 +409,31 @@ class ReadPositionsTest(unittest.TestCase):
             ds.read_positions(FakeTok(repeating), text, "t1", "AA", char_offsets(text))
         self.assertIn("exactly once", str(ctx.exception))
 
+    def test_tries_every_template_setting(self):
+        """Review case: a template that renders tool outputs only under enable_thinking=False. The first setting drops
+        the probe marker; the read point is still found under the next one (bounded and in the search fallback)."""
+        class SettingTok(FakeTok):
+            def apply_chat_template(self, messages, tools=None, tokenize=False, add_generation_prompt=False, **kwargs):
+                if kwargs.get("enable_thinking") is not False:
+                    messages = [dict(m, content="") if m["role"] == "tool" else m for m in messages]
+                return qwen_template(messages, tools, add_generation_prompt)
+
+        ds = OneStoryDataset(TRICKY, n_prefix=1)
+        for tools in ([BASH_TOOL], [OTHER_ORDER_TOOL]):
+            text = qwen_template(hf_messages(TRICKY), tools, True)            # the prompt as rendered with thinking off
+            got = ds.read_positions(SettingTok(), text, "t1", "AA", char_offsets(text))
+            self.assertEqual(got, v6_text_positions(text, 1, char_offsets(text)), tools)
+
+        class DroppingTok(FakeTok):                                           # drops outputs under every setting
+            def apply_chat_template(self, messages, tools=None, tokenize=False, add_generation_prompt=False, **kwargs):
+                return qwen_template([dict(m, content="") if m["role"] == "tool" else m for m in messages], tools,
+                                     add_generation_prompt)
+
+        text = qwen_style(TRICKY)
+        with self.assertRaises(ValueError) as ctx:
+            ds.read_positions(DroppingTok(), text, "t1", "AA", char_offsets(text))
+        self.assertIn("exactly once", str(ctx.exception))
+
     def test_marker_found_in_story(self):
         """A marker that occurs in the story is refused (forced here by fixing the marker)."""
         story = TRICKY + [{"role": "assistant", "tool_call": "echo grs0fixed"}, {"role": "tool", "content": "grs0fixed\n"}]
@@ -547,6 +580,33 @@ print(json.dumps(dict(grs_file=grs.__file__, set_hash=v6.set_hash(), toy_hash=to
                       v6_cell=v6.cell("c755", "AA").messages, toy_cell=toy.cell("coding_f0_v0", "G_AA").messages,
                       own_files=sorted(v6.own_task("c755").files))))
 """
+
+
+class TokenizerHelperTest(unittest.TestCase):
+    """qwen3_8b_tokenizer skips only on a clean cache miss."""
+
+    def _call_with_cache(self, cache):
+        from huggingface_hub import constants
+        with mock.patch.object(constants, "HF_HUB_CACHE", str(cache)):
+            return qwen3_8b_tokenizer(self)
+
+    def test_clean_miss_skips(self):
+        with tempfile.TemporaryDirectory() as cache:
+            with self.assertRaises(unittest.SkipTest):
+                self._call_with_cache(cache)
+
+    def test_unreadable_cache_fails(self):
+        if hasattr(os, "geteuid") and os.geteuid() == 0:
+            self.skipTest("root reads any folder")
+        with tempfile.TemporaryDirectory() as cache:
+            repo = Path(cache) / "models--Qwen--Qwen3-8B"
+            repo.mkdir()
+            repo.chmod(0)
+            try:
+                with self.assertRaises(PermissionError):
+                    self._call_with_cache(cache)
+            finally:
+                repo.chmod(0o700)
 
 
 class PackageDataTest(unittest.TestCase):
