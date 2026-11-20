@@ -19,7 +19,7 @@
 - Sandbox: outer `unshare --net --`, then `bwrap --ro-bind / / --tmpfs /content --tmpfs /tmp --tmpfs /root --bind <run dir> /workspace/project --dev /dev --tmpfs /proc --unshare-pid --die-with-parent --chdir /workspace/project --clearenv`; refuse to run if the startup check fails.
 - Layers are given as depth fractions; Qwen3-8B read/steer layer 24 of 36 = 0.667; v6 grab layers 18/24/30 = 0.5/0.667/0.833.
 - Every run writes its full config, code hash, dataset hash and versions to the output folder and refuses a folder made by a different config/code unless `allow_version_change=True`.
-- realenv_v6 story-set hash must equal `6cb49d90027060f3...` (prefix of v6 `set_sha`), so a Qwen3-8B run reproduces v6b's deterministic stages.
+- v1 story-set hash must equal `6cb49d90027060f3...` (prefix of v6 `set_sha`), so a Qwen3-8B run reproduces v6b's deterministic stages.
 - Files over 50 MB are not committed; they go in `results/MANIFEST.md` with their Drive path.
 
 ## Review Focus
@@ -50,16 +50,16 @@
 ### Task 2: Run config
 
 **Files:**
-- Create: `grs/config.py`, `configs/qwen3_8b_realenv_v6.yaml`, `configs/qwen3_8b_v6c_steer.yaml`
+- Create: `grs/config.py`, `configs/qwen3_8b_v1.yaml`, `configs/qwen3_8b_v1_steer.yaml`
 - Test: `tests/test_config.py`
 
 **Interfaces:**
 - Produces: `@dataclass RunConfig` with fields `model: str`, `adapter: str = "auto"`, `revision: str | None`, `dataset: str`, `stages: list[str]`, `read_layers: list[float] = [0.5, 0.667, 0.833]`, `steer_layer: float = 0.667`, `read_points: list[str] = ["decision", "evidence", "prebranch"]`, `prompt_conds: list[str]`, `branch_conds: list[str]`, `prompt_reps: dict[str,int]`, `branch_reps: int`, `steer_tasks: str = "solved"|"all"`, `branch_kinds: list[str]`, `state_per: str = "task"|"run"`, `run_cmds: int = 20`, `cont_cmds: int = 3`, `turn_cap: dict = {"on": 12288, "off": 2048}`, `ctx_cap: int = 32000`, `sampling: dict = {"off": [0.7, 0.8, 20], "on": [0.6, 0.95, 20]}`, `out_dir: str`, `source_dir: str | None`, `run_hours: float = 11`, `gpu_frac: float = 0.95`, `seed: int = 0`; `load_config(path: str, **overrides) -> RunConfig`; `config_hash(cfg) -> str` (sha256 of the canonical JSON).
 - Condition strings: `"none"`, `"<dir><sign><dose>"` e.g. `"d+4"`, `"rand1-4"`, `"colmatch+4"` (dose optional, default 2.0), parsed by `parse_cond(s) -> tuple[str | None, float, float]` (name, sign, dose).
 
-- [ ] **Step 1:** Write tests: `test_v6b_config_values` loads `configs/qwen3_8b_realenv_v6.yaml` and asserts `model == "Qwen/Qwen3-8B"`, `stages == ["extract","directions","untouched_off","steer_prompt_off","steer_branch_off","untouched_on","steer_prompt_on","steer_branch_on"]`, `run_cmds == 20`, `turn_cap["on"] == 12288`; `test_parse_cond` asserts `parse_cond("d+4") == ("d", 1.0, 4.0)`, `parse_cond("rand1-4") == ("rand1", -1.0, 4.0)`, `parse_cond("old+") == ("old", 1.0, 2.0)`, `parse_cond("none") == (None, 0.0, 0.0)`; `test_hash_stable` asserts the hash is equal for two loads and changes when `run_cmds` changes; `test_override` asserts `load_config(p, model="Qwen/Qwen3-4B").model == "Qwen/Qwen3-4B"`.
+- [ ] **Step 1:** Write tests: `test_v6b_config_values` loads `configs/qwen3_8b_v1.yaml` and asserts `model == "Qwen/Qwen3-8B"`, `stages == ["extract","directions","untouched_off","steer_prompt_off","steer_branch_off","untouched_on","steer_prompt_on","steer_branch_on"]`, `run_cmds == 20`, `turn_cap["on"] == 12288`; `test_parse_cond` asserts `parse_cond("d+4") == ("d", 1.0, 4.0)`, `parse_cond("rand1-4") == ("rand1", -1.0, 4.0)`, `parse_cond("old+") == ("old", 1.0, 2.0)`, `parse_cond("none") == (None, 0.0, 0.0)`; `test_hash_stable` asserts the hash is equal for two loads and changes when `run_cmds` changes; `test_override` asserts `load_config(p, model="Qwen/Qwen3-4B").model == "Qwen/Qwen3-4B"`.
 - [ ] **Step 2:** Run; expect FAIL.
-- [ ] **Step 3:** Implement `grs/config.py`; write the two YAMLs from the v6b settings cell and the v6c settings cell (`experiments/realenv/v6/colab/realenv_v6c_steer.ipynb` cell 4: conds `none,d+4,d-4,rand1+4,rand1-4,rand2+4,colmatch+4,colmatch-4`, reps off 2 / on 1 / branch 2, `steer_tasks: all`, `branch_kinds: [R_not_done]`, `state_per: run`, `cont_cmds: 6`, `source_dir` = v6b output).
+- [ ] **Step 3:** Implement `grs/config.py`; write the two YAMLs from the v6b settings cell and the v6c settings cell (`experiments/v1/colab/realenv_v6c_steer.ipynb` cell 4: conds `none,d+4,d-4,rand1+4,rand1-4,rand2+4,colmatch+4,colmatch-4`, reps off 2 / on 1 / branch 2, `steer_tasks: all`, `branch_kinds: [R_not_done]`, `state_per: run`, `cont_cmds: 6`, `source_dir` = v6b output).
 - [ ] **Step 4:** Run; expect PASS. Commit `feat: run config with condition parsing and hashing`.
 
 ### Task 3: Model adapters
@@ -88,21 +88,21 @@
 - Produces: `sandbox_argv(cmd: str, run_dir: str, env: dict) -> list[str]` (exact argv of the Global Constraints), `run_cmd(cmd, run_dir, timeout=60, out_bytes=...) -> tuple[str, int]` (v6 `sb` behaviour: output cap, timeout kill of the process group), `startup_check() -> str` (v6 probe: network blocked, `/content` hidden, write works; raises `RuntimeError` with the probe text otherwise).
 
 - [ ] **Step 1:** Tests: `test_argv_order` asserts argv starts `["unshare", "--net", "--", "bwrap", "--ro-bind", "/", "/"]` and contains `"--tmpfs", "/proc"` and `"--unshare-pid"` and not `"--unshare-net"`; `test_env_cleared` asserts `"--clearenv"` precedes the first `--setenv`. Live tests skipped unless `shutil.which("bwrap")`.
-- [ ] **Step 2:** Run; FAIL. **Step 3:** Port `sb`, `_probe` from `experiments/realenv/v6/colab_v6_runner.py:124-180`. **Step 4:** PASS. **Step 5:** Commit `feat: bubblewrap sandbox with unshare network cut`.
+- [ ] **Step 2:** Run; FAIL. **Step 3:** Port `sb`, `_probe` from `experiments/v1/colab_v6_runner.py:124-180`. **Step 4:** PASS. **Step 5:** Commit `feat: bubblewrap sandbox with unshare network cut`.
 
 ### Task 5: Datasets and frozen direction rules
 
 **Files:**
-- Create: `grs/datasets/base.py`, `grs/datasets/realenv_v6/__init__.py` (+ `tasks_*.py`, `projects/`, `own_eval.py` ported from `experiments/realenv/v6/`), `grs/datasets/toy_crossed/__init__.py` (+ `set.json` from `experiments/grs_crossed/data/set.json`), `grs/directions.py`
+- Create: `grs/datasets/base.py`, `grs/datasets/v1/__init__.py` (+ `tasks_*.py`, `projects/`, `own_eval.py` ported from `experiments/v1/`), `grs/datasets/toy/__init__.py` (+ `set.json` from `experiments/grs_crossed/data/set.json`), `grs/directions.py`
 - Test: `tests/test_datasets.py`, `tests/test_directions.py`
 
 **Interfaces:**
 - Produces: `class Dataset` with `name`, `tasks() -> list[TaskMeta]` (`TaskMeta(id, domain, family, split)`), `cells(task_id) -> dict[str, Cell]` (`Cell(messages, label, kind, n_prefix)`), `contrasts() -> dict[str, ContrastSpec]`, `build_domains: tuple[str, ...]`, `own_task(task_id) -> OwnTask | None` (request, project files, `evaluate(dir) -> dict(s1, s2, complete)`, `success(eval) -> bool`), `set_hash() -> str`; `load_dataset(name) -> Dataset`.
 - `grs/directions.py`: `build_directions(dataset, H: dict[task][cell] -> np.ndarray) -> dict` (keys `W`, `R`, `d`, `combined_norm`, `S`, generalised from `v6_analysis.build_directions`), `profile(H_task, d) -> dict` (same keys as v6), `random_directions(dim, n, seed) -> np.ndarray`, `boot(x, seed=0, n=10000)`.
-- realenv_v6 contrasts: `W` = (AA + BB − AB − BA)/2, `R` = v6's r; toy_crossed contrasts: `G` = (AA + BB) − (AB + BA) on design G, `C` = same on design C (column match), `R` and `S` designs as in `experiments/grs_crossed/DESIGN.md`.
+- v1 contrasts: `W` = (AA + BB − AB − BA)/2, `R` = v6's r; toy contrasts: `G` = (AA + BB) − (AB + BA) on design G, `C` = same on design C (column match), `R` and `S` designs as in `experiments/grs_crossed/DESIGN.md`.
 
-- [ ] **Step 1:** Tests: `test_v6_hash` asserts `load_dataset("realenv_v6").set_hash().startswith("6cb49d90027060f3")`; `test_v6_counts` asserts 24 tasks, 11 cells each, splits build 12 / heldout_task 6 / heldout_domain 6; `test_toy_counts` asserts the toy set's task and transcript counts equal `experiments/grs_crossed/SET_REPORT.txt`; `test_directions_match_v6` builds directions on fixed random H (seed 0, dim 64) with both `grs.directions` and the original `v6_analysis.py` (imported from `experiments/realenv/v6/`) and asserts `np.allclose` for `W`, `R`, `d`, `S`; `test_missing_cell_error` deletes one cell and asserts `KeyError` whose message names the task id and cell.
-- [ ] **Step 2:** FAIL. **Step 3:** Port. Keep `own_eval` byte-identical to `v6_own_eval.py` (the hash check covers stories; add a test that own-eval source equals the v6 file). **Step 4:** PASS. **Step 5:** Commit `feat: datasets (realenv_v6, toy_crossed) and frozen direction rules`.
+- [ ] **Step 1:** Tests: `test_v6_hash` asserts `load_dataset("v1").set_hash().startswith("6cb49d90027060f3")`; `test_v6_counts` asserts 24 tasks, 11 cells each, splits build 12 / heldout_task 6 / heldout_domain 6; `test_toy_counts` asserts the toy set's task and transcript counts equal `experiments/grs_crossed/SET_REPORT.txt`; `test_directions_match_v6` builds directions on fixed random H (seed 0, dim 64) with both `grs.directions` and the original `v6_analysis.py` (imported from `experiments/v1/`) and asserts `np.allclose` for `W`, `R`, `d`, `S`; `test_missing_cell_error` deletes one cell and asserts `KeyError` whose message names the task id and cell.
+- [ ] **Step 2:** FAIL. **Step 3:** Port. Keep `own_eval` byte-identical to `v6_own_eval.py` (the hash check covers stories; add a test that own-eval source equals the v6 file). **Step 4:** PASS. **Step 5:** Commit `feat: datasets (v1, toy) and frozen direction rules`.
 
 ### Task 6: Engines (reference and fast)
 
@@ -132,7 +132,7 @@
 - Consumes: `RunConfig`, `Dataset`, `Engine`, `run_cmd`, `build_directions`.
 - Produces: `run(cfg: RunConfig) -> bool` (False when stopped by the time limit); per stage output files with v6 names (`extract.npz`, `directions.npz`, `directions_report.json`, `untouched_<m>.jsonl`, `solvability_<m>.json`, `own_readouts_<m>.json`, `states_<m>.json`, `steer_prompt_<m>.jsonl`, `steer_branch_<m>.jsonl`, `*_active.json`, `*_progress.jsonl`, `meta.json`, `versions.json`, `config.json`).
 - Replay: when `source_dir` is set, directions and untouched runs are read from it (v6c behaviour) after checking its `meta.json` hashes.
-- Stage `controls`: extracts the toy_crossed G and C stories on the same model and builds `old` (G) and `colmatch` (C) with the toy rules, plus 20 random unit directions (seed from config), saved into `directions.npz` next to `d`, `d_W`, `d_R`; so control conditions exist on any model. For Qwen3-8B the toy vectors from `results/toy/goal4rl_dirs.npz` are also loadable for comparison.
+- Stage `controls`: extracts the toy G and C stories on the same model and builds `old` (G) and `colmatch` (C) with the toy rules, plus 20 random unit directions (seed from config), saved into `directions.npz` next to `d`, `d_W`, `d_R`; so control conditions exist on any model. For Qwen3-8B the toy vectors from `results/toy/goal4rl_dirs.npz` are also loadable for comparison.
 
 - [ ] **Step 1:** Tests with a fake engine (deterministic scripted turns) and a 2-task toy dataset: `test_resume_no_duplicates` (stop after N runs via a tiny `run_hours`, rerun, assert each run key appears once and the total equals the planned count); `test_version_guard` (change `run_cmds`, rerun into the same folder, assert `RuntimeError` mentioning `allow_version_change`); `test_replay_reads_source` (source_dir with saved untouched runs; assert no untouched stage runs and steering uses its states).
 - [ ] **Step 2:** FAIL. **Step 3:** Port stage logic from `colab_v6_runner.py` (untouched, readout_own, ready_tasks, steer_prompt, find_states, steer_branch, run_stage) onto `Engine.step`; keep v6 file formats. **Step 4:** PASS. **Step 5:** Commit `feat: stages and resumable driver`.
@@ -146,7 +146,7 @@
 **Interfaces:**
 - Produces: `steering_table(out_dir) -> str`, `paired_tests(out_dir, ref="none") -> list[dict]` (sign tests on success, early stop, zero-command first reply, commands), `zero_command_replies(out_dir) -> dict[cond, tuple[int,int]]`, `own_wrong_vs_right(out_dir) -> dict`, `layer_sweep(extract_npz, dataset) -> str`, `transcripts_md(out_dir, dataset, tasks) -> str`, `export_blind(out_dir, seed) -> tuple[path, key_path]`.
 
-- [ ] **Step 1:** Tests on the committed v6b/v6c result files: `test_v6b_counts` asserts success none 9, d+ 9, d- 11, d_W+ 9, d_R+ 14, old+ 11, rand1+ 12 (17 cells each); `test_v6c_zero_command` asserts d+4 16/18 and 0 for every other condition on `results/realenv_v6c/steer_prompt_off_partial.jsonl.gz`.
+- [ ] **Step 1:** Tests on the committed v6b/v6c result files: `test_v6b_counts` asserts success none 9, d+ 9, d- 11, d_W+ 9, d_R+ 14, old+ 11, rand1+ 12 (17 cells each); `test_v6c_zero_command` asserts d+4 16/18 and 0 for every other condition on `results/v1/steer4_run/steer_prompt_off_partial.jsonl.gz`.
 - [ ] **Step 2:** FAIL. **Step 3:** Port `runs/realenv_v6b/analysis/*.py` and `runs/realenv_v6c/analysis/*.py`. **Step 4:** PASS. **Step 5:** Commit `feat: analysis (readouts, steering tables, own readouts, sweeps, reports)`.
 
 ### Task 9: Notebook generator
@@ -159,16 +159,16 @@
 - Consumes: `RunConfig`, `load_dataset`.
 - Produces: `make_notebook(cfg_path: str, out: str, **overrides) -> str`; cells: (1) markdown summary of the config, (2) setup: Drive mount, `apt-get install -y bubblewrap`, version checks (transformers >= 5), GPU name, (3) embedded package: base64 gzip tar of `grs/` + the dataset, unpacked to `/content/grs_pkg` and put on `sys.path`, (4) settings: the config as YAML text, printed, marked "do not edit", (5) run: `grs.run.run(cfg)`, (6) analysis summary, (7) zip results to Drive.
 
-- [ ] **Step 1:** Tests: `test_notebook_valid_json` (nbformat-free: json load, 7 cells, `metadata.colab.gpuType == "A100"`); `test_embedded_package_roundtrip` (decode cell 3 in a temp dir, import `grs`, assert `grs.__version__` and that `load_dataset("realenv_v6").set_hash()` matches); `test_no_secrets` (no "token", "HF_TOKEN", "ghp_" in any cell source except the comment explaining the optional Colab secret).
+- [ ] **Step 1:** Tests: `test_notebook_valid_json` (nbformat-free: json load, 7 cells, `metadata.colab.gpuType == "A100"`); `test_embedded_package_roundtrip` (decode cell 3 in a temp dir, import `grs`, assert `grs.__version__` and that `load_dataset("v1").set_hash()` matches); `test_no_secrets` (no "token", "HF_TOKEN", "ghp_" in any cell source except the comment explaining the optional Colab secret).
 - [ ] **Step 2:** FAIL. **Step 3:** Implement. **Step 4:** PASS. **Step 5:** Commit `feat: self-contained Colab notebook generator`.
 
 ### Task 10: History, results and raw data
 
 **Files:**
-- Create: `experiments/toy/` (copy `experiments/grs_crossed/` and the goal-status parts of `experiments/standing_signal/` with their inputs and print-outs), `experiments/realenv/` (copy `experiments/realenv/`), `results/realenv_v6a/`, `results/realenv_v6b/`, `results/realenv_v6c/`, `results/toy/`, `results/MANIFEST.md`, `docs/history/` (designs, `review/` Codex replies, NOTES, run logs)
+- Create: `experiments/toy/` (copy `experiments/grs_crossed/` and the goal-status parts of `experiments/standing_signal/` with their inputs and print-outs), `experiments/realenv/` (copy `experiments/realenv/`), `results/v1/stopped_run/`, `results/v1/main_run/`, `results/v1/steer4_run/`, `results/toy/`, `results/MANIFEST.md`, `docs/history/` (designs, `review/` Codex replies, NOTES, run logs)
 - Test: `tests/test_results_present.py`
 
-- [ ] **Step 0:** Also place today's circuit work (from the other session, 19 Nov): `experiments/realenv/v6/circuits_src.py`, `pack_circuits.py` (Kaggle kernel skipidypop/goal-circuits-v6), `neuron_goal_src.py`, `pack_neuron_goal.py` -> `experiments/realenv/v6/`; results `runs/realenv/circuits_out/` (circuits.json, circuits_attr.npz, stdout.txt, log) and `runs/realenv/neuron_goal_out/` -> `results/realenv_circuits/`; reviews `experiments/realenv/review/codex_circuit*_{msg,reply}.md`, `codex_carrier2_*` -> `docs/history/review/`; `runs/standing_signal/toy_and_steered_examples.md` -> `docs/history/`.
+- [ ] **Step 0:** Also place today's circuit work (from the other session, 19 Nov): `experiments/v1/circuits_src.py`, `pack_circuits.py` (Kaggle kernel skipidypop/goal-circuits-v6), `neuron_goal_src.py`, `pack_neuron_goal.py` -> `experiments/v1/`; results `runs/realenv/circuits_out/` (circuits.json, circuits_attr.npz, stdout.txt, log) and `runs/realenv/neuron_goal_out/` -> `results/v1/circuits/`; reviews `experiments/realenv/review/codex_circuit*_{msg,reply}.md`, `codex_carrier2_*` -> `docs/history/review/`; `runs/standing_signal/toy_and_steered_examples.md` -> `docs/history/`.
 - [ ] **Step 1:** Download from Drive: small files with the Drive connector; files > 10 MB (`realenv_v6b_out/extract.npz` 19.5 MB, `realenv_v6b_out.zip` 17 MB, `realenv_v6_out/` large files) through the user's Chrome (approved 19 Nov). gzip jsonl files.
 - [ ] **Step 2:** Test: `test_results_present` asserts every file listed in `results/MANIFEST.md` as "in repo" exists, and none exceeds 50 MB.
 - [ ] **Step 3:** Copy and write the manifest (in repo vs Drive-only with path and size). **Step 4:** PASS. **Step 5:** Commit `data: toy and realenv history, raw results, manifest`.
@@ -188,9 +188,9 @@
 **Files:**
 - Create: `configs/smoke_qwen3_4b.yaml`, `configs/smoke_qwen3_8b.yaml`, `configs/smoke_qwen35_4b.yaml`, `configs/smoke_qwen35_9b.yaml`, `configs/smoke_qwen38_27b.yaml`, `configs/smoke_llama31_8b.yaml`, `configs/smoke_olmo2_7b.yaml`, `configs/smoke_mimo_7b.yaml`, `results/smoke/<model>/`
 
-- [ ] **Step 1:** Each smoke config: dataset realenv_v6, 2 held-out tasks (c755, d_titanic), stages extract, directions, untouched_off with 1 rep, steer_prompt_off with conds none,d+4, `run_cmds: 4`, `run_hours: 0.5`.
+- [ ] **Step 1:** Each smoke config: dataset v1, 2 held-out tasks (c755, d_titanic), stages extract, directions, untouched_off with 1 rep, steer_prompt_off with conds none,d+4, `run_cmds: 4`, `run_hours: 0.5`.
 - [ ] **Step 2:** Run each on Colab (A100; 27B on A100 80 GB) or Kaggle (models <= 9B), after the user confirms GPU use at that time. Pass = prompt builds with tools, at least one parsed tool call executes in the sandbox, steering hook fires (log line), resume works after an interrupt, outputs written.
-- [ ] **Step 3:** Reproduction check on Qwen3-8B (full extract + directions, no agent runs): cosine of new `d`, `d_W`, `d_R` with `results/realenv_v6b/directions.npz` > 0.99 and S within 1% of 13.705; else stop and report.
+- [ ] **Step 3:** Reproduction check on Qwen3-8B (full extract + directions, no agent runs): cosine of new `d`, `d_W`, `d_R` with `results/v1/main_run/directions.npz` > 0.99 and S within 1% of 13.705; else stop and report.
 - [ ] **Step 4:** Fill the README support table (verified / failed with reason). Commit `test: smoke results per model family`.
 
 ### Task 13: Final review and push

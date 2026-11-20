@@ -1046,16 +1046,16 @@ class ParityKeyTest(TempDirTest):
 class StoryOnlyTest(TempDirTest):
     def toy_cfg(self, **over):
         from grs.config import load_config
-        return load_config(str(REPO_ROOT / "configs/toy_crossed_story_only.yaml"), out_dir=str(self.tmp / "toy") + "/",
+        return load_config(str(REPO_ROOT / "configs/toy_story_only.yaml"), out_dir=str(self.tmp / "toy") + "/",
                            **over)
 
     def test_parity_inputs_from_story_cells(self):
-        # toy_crossed has no own runs: the startup check uses its first 4 held-out story cells (no StopIteration).
+        # toy has no own runs: the startup check uses its first 4 held-out story cells (no StopIteration).
         h = Harness(self, real_run_parity=True, hidden=4096)
         self.assertTrue(h.run(self.toy_cfg(stages=["extract"])))
         self.assertEqual(h.parity_calls, 1)
         got = h.parity_inputs[0]
-        toy = load_dataset("toy_crossed")
+        toy = load_dataset("toy")
         held = [t.id for t in toy.tasks() if t.split != "build"]
         cells = list(toy.cells(held[0]).items())[:4]
         engine = h.engines[0]
@@ -1615,7 +1615,7 @@ class DirectionsTest(TempDirTest):
         np.testing.assert_allclose(D["d_W"], ref["W"], rtol=1e-5, atol=1e-6)
         self.assertAlmostEqual(float(D["S"]), ref["S"], places=4)
         # old / colmatch: toy G / C rebuilt on this model (the toy's own tools, decision point, steer layer)
-        engine, toy = h.engines[0], load_dataset("toy_crossed")
+        engine, toy = h.engines[0], load_dataset("toy")
         Ht = {}
         for t in toy.tasks():
             if t.split != "build":
@@ -1698,10 +1698,10 @@ class V6bParityTest(TempDirTest):
         out.mkdir()
         for f in (f"untouched_{think}.jsonl", "directions.npz"):
             shutil.copy(V6B_RUNS / f, out / f)
-        cfg = load_config(str(REPO_ROOT / "configs/qwen3_8b_realenv_v6.yaml"), out_dir=str(out) + "/")
+        cfg = load_config(str(REPO_ROOT / "configs/qwen3_8b_v1.yaml"), out_dir=str(out) + "/")
         engine = FakeEngine(FakeClock(), hidden=4096)
         engine.load(cfg)
-        return grs.stages.Stages(cfg, load_dataset("realenv_v6"), engine)
+        return grs.stages.Stages(cfg, load_dataset("v1"), engine)
 
     def test_states_match_v6b(self):
         for think in ("off", "on"):
@@ -1713,7 +1713,7 @@ class V6bParityTest(TempDirTest):
                 finally:
                     st.close()
                 shutil.rmtree(self.tmp / "out")
-                self.assertEqual(got, json.loads((REPO_ROOT / f"results/realenv_v6b/states_{think}.json").read_text()))
+                self.assertEqual(got, json.loads((REPO_ROOT / f"results/v1/main_run/states_{think}.json").read_text()))
 
     def test_v6c_suffixes(self):
         # v6c (prompt_reps off 2, steer_tasks all): keys and pairs carry |r<k>; every v6c run is in the plan.
@@ -1721,17 +1721,17 @@ class V6bParityTest(TempDirTest):
         out = self.tmp / "out"
         out.mkdir()
         shutil.copy(V6B_RUNS / "directions.npz", out / "directions.npz")
-        cfg = load_config(str(REPO_ROOT / "configs/qwen3_8b_v6c_steer.yaml"), out_dir=str(out) + "/")
+        cfg = load_config(str(REPO_ROOT / "configs/qwen3_8b_v1_steer.yaml"), out_dir=str(out) + "/")
         engine = FakeEngine(FakeClock(), hidden=4096)
         engine.load(cfg)
         with contextlib.redirect_stdout(io.StringIO()):
-            st = grs.stages.Stages(cfg, load_dataset("realenv_v6"), engine)
+            st = grs.stages.Stages(cfg, load_dataset("v1"), engine)
             try:
                 plan = {r.key: r for r in st.prompt_runs("off")}
             finally:
                 st.close()
         self.assertEqual(len(plan), 12 * 2 * 8)
-        with gzip.open(REPO_ROOT / "results/realenv_v6c/steer_prompt_off_partial.jsonl.gz", "rt") as f:
+        with gzip.open(REPO_ROOT / "results/v1/steer4_run/steer_prompt_off_partial.jsonl.gz", "rt") as f:
             v6c = [json.loads(l) for l in f if l.strip()]
         self.assertGreater(len(v6c), 100)
         for o in v6c:
@@ -1748,7 +1748,7 @@ class V6bParityTest(TempDirTest):
                     finally:
                         st.close()
                     shutil.rmtree(self.tmp / "out")
-                    with gzip.open(REPO_ROOT / f"results/realenv_v6b/steer_{kind}_{think}.jsonl.gz", "rt") as f:
+                    with gzip.open(REPO_ROOT / f"results/v1/main_run/steer_{kind}_{think}.jsonl.gz", "rt") as f:
                         v6b = [json.loads(l) for l in f if l.strip()]
                     self.assertEqual(sorted(r.key for r in runs), sorted(r["key"] for r in v6b))
                     by_key = {r["key"]: r for r in v6b}
@@ -2206,15 +2206,15 @@ class ReplayIdentityTest(TempDirTest):
 
 
 class RepoArchiveReplayTest(TempDirTest):
-    """The v6c preset replays the v6b archive shipped in the repo (results/realenv_v6b: untouched runs gzipped, meta.json
+    """The v6c preset replays the v6b archive shipped in the repo (results/v1/main_run: untouched runs gzipped, meta.json
     written by the v6 runner)."""
 
     def test_v6c_replays_results_realenv_v6b(self):
         from grs.config import load_config
-        cfg = load_config(str(REPO_ROOT / "configs/qwen3_8b_v6c_steer.yaml"), out_dir=str(self.tmp / "v6c2") + "/",
-                          source_dir=str(REPO_ROOT / "results/realenv_v6b") + "/")
+        cfg = load_config(str(REPO_ROOT / "configs/qwen3_8b_v1_steer.yaml"), out_dir=str(self.tmp / "v6c2") + "/",
+                          source_dir=str(REPO_ROOT / "results/v1/main_run") + "/")
         os.makedirs(cfg.out_dir)
-        ds = load_dataset("realenv_v6")
+        ds = load_dataset("v1")
         held = [t.id for t in ds.tasks() if t.split != "build"]
         logs = []
         grs_run.prepare_replay(cfg, held, ds.set_hash(), "code-x", lambda *a: logs.append(" ".join(map(str, a))),
@@ -2226,7 +2226,7 @@ class RepoArchiveReplayTest(TempDirTest):
         self.assertEqual((rec["model"], rec["revision_resolved"], rec["steer_layer"]), ("Qwen/Qwen3-8B", V6_REV, 24))
         for m in ("off", "on"):
             self.assertEqual((out / f"untouched_{m}.jsonl").read_bytes(),
-                             gzip.decompress((REPO_ROOT / f"results/realenv_v6b/untouched_{m}.jsonl.gz").read_bytes()))
+                             gzip.decompress((REPO_ROOT / f"results/v1/main_run/untouched_{m}.jsonl.gz").read_bytes()))
         st = grs.stages.Stages(cfg, ds, FakeEngine(FakeClock()))
         try:
             with contextlib.redirect_stdout(io.StringIO()):

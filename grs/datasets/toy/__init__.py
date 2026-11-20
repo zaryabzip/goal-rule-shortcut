@@ -1,4 +1,4 @@
-"""toy_crossed: the toy 2x2 stories (experiments/grs_crossed, DESIGN.md; set.json is a byte copy of its data/set.json,
+"""toy: the toy 2x2 stories (experiments/grs_crossed, DESIGN.md; set.json is a byte copy of its data/set.json,
 sha256 3463dae7...: the set the toy activations runs/grsx_fp16/acts_s3 and runs/standing_signal/goal4rl_dirs.npz were
 built from). Story-only: no own runs. 80 tasks x 16 transcripts (4 designs x 4 cells); splits build 48 / heldout_task 16 /
 heldout_domain 16 tasks.
@@ -47,8 +47,8 @@ def _crossed(pos, neg):
     return ContrastSpec.crossed(pos, neg, pooling="task")
 
 
-class ToyCrossed(Dataset):
-    name = "toy_crossed"
+class Toy(Dataset):
+    name = "toy"
     build_domains = ("coding", "data", "math", "writing")
     read_points = ("decision",)
     combine = None

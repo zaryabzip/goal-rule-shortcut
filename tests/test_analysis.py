@@ -1,6 +1,6 @@
 """Analysis of run folders: steering tables, paired sign tests, zero-command replies, own readouts, layer sweep, blind
 labels, transcripts, peek and the report CLI. Golden tests compare the library output with the saved print-outs of the v6b
-/ v6c analysis scripts (tests/fixtures/analysis/, results/realenv_v6c/analysis/), whitespace-normalised. The committed
+/ v6c analysis scripts (tests/fixtures/analysis/, results/v1/steer4_run/analysis/), whitespace-normalised. The committed
 archives have no config.json; their provenance.json gives the dataset and condition order, so the one-argument calls work."""
 
 import gzip
@@ -23,11 +23,11 @@ from grs.datasets.base import Cell, ContrastSpec, Dataset, TaskMeta
 from grs.directions import build_directions
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-V6B = REPO_ROOT / "results/realenv_v6b"
-V6C = REPO_ROOT / "results/realenv_v6c"
+V6B = REPO_ROOT / "results/v1/main_run"
+V6C = REPO_ROOT / "results/v1/steer4_run"
 GOLDEN = REPO_ROOT / "tests/fixtures/analysis"
-V6B_CONDS = load_config(str(REPO_ROOT / "configs/qwen3_8b_realenv_v6.yaml")).prompt_conds
-V6C_CONDS = load_config(str(REPO_ROOT / "configs/qwen3_8b_v6c_steer.yaml")).prompt_conds
+V6B_CONDS = load_config(str(REPO_ROOT / "configs/qwen3_8b_v1.yaml")).prompt_conds
+V6C_CONDS = load_config(str(REPO_ROOT / "configs/qwen3_8b_v1_steer.yaml")).prompt_conds
 S_V6B = 13.705403496496512                     # directions_report.json["S"] of v6b (float64)
 V6_CELLS = ("AA", "AB", "BA", "BB", "N_partial", "N_done", "N_wrong2", "B_absent", "B_partial", "B_done", "B_wrong2")
 # The saved v6c intro sentence about which runs are shown, and the sentence that states the pairing rule instead.
@@ -35,7 +35,7 @@ V6C_SHOWN_OLD = "Shown: the typical d+4 outcome (16 of 18 d+4 runs replied at on
 V6C_SHOWN_NEW = ("Shown per task: none and d+4 from the same repeat where both ran, preferring a repeat where d+4 stopped "
                  "at once; otherwise runs are marked [separate run].")
 # The arguments of runs/realenv_v6c/analysis/make_transcripts_md.py (its tasks, conditions and hand-written prose):
-# report.transcripts_md(V6C, dataset, **V6C_TRANSCRIPTS) writes results/realenv_v6c/analysis/transcripts_for_report.md.
+# report.transcripts_md(V6C, dataset, **V6C_TRANSCRIPTS) writes results/v1/steer4_run/analysis/transcripts_for_report.md.
 V6C_TRANSCRIPTS = dict(
     tasks=["c755", "p59", "d_bike", "s_ssa"], example="c755", build=["c130", "aime2025_4", "p919"], push="d+4", ref="none",
     text={
@@ -91,7 +91,7 @@ def run(task, cond, stop="reply", n_cmd=0, fe=None, text="ok", mode="prompt", th
 class V6Counts(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.ds = load_dataset("realenv_v6")
+        cls.ds = load_dataset("v1")
 
     def test_v6b_counts(self):
         summary = steering.condition_summary(V6B)
@@ -156,9 +156,9 @@ class V6Counts(unittest.TestCase):
         for folder, conds in ((V6B, V6B_CONDS), (V6C, V6C_CONDS)):
             info = json.loads((folder / "provenance.json").read_text())
             self.assertEqual(set(info), {"dataset", "prompt_conds", "branch_conds", "source"})
-            self.assertEqual((info["dataset"], info["prompt_conds"]), ("realenv_v6", conds))
+            self.assertEqual((info["dataset"], info["prompt_conds"]), ("realenv_v6", conds))   # the archived run records its old name
             self.assertEqual(readouts.cond_order(folder, readouts.steer_stages(folder)), conds)
-            self.assertEqual(readouts.resolve_dataset(folder, None).name, "realenv_v6")
+            self.assertEqual(readouts.resolve_dataset(folder, None).name, "v1")
 
     def test_success_rule_is_the_dataset_rule(self):
         """A run without a final evaluation is not a success (v6: final_eval or {})."""
@@ -173,7 +173,7 @@ class Golden(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.ds = load_dataset("realenv_v6")
+        cls.ds = load_dataset("v1")
 
     def check(self, got, name):
         want = (GOLDEN / name).read_text(encoding="utf-8")
@@ -203,7 +203,7 @@ class Golden(unittest.TestCase):
         self.assertTrue(text.rstrip().endswith("not found: ['prompt|off|nope|none']"))
 
     def test_transcripts(self):
-        """results/realenv_v6c/analysis/transcripts_for_report.md, from make_transcripts_md.py, with its arguments. Two
+        """results/v1/steer4_run/analysis/transcripts_for_report.md, from make_transcripts_md.py, with its arguments. Two
         differences: aime2025_4's full story difference (the saved file cut it at the shorter story), and p59, where
         none ran only in r1 and the saved file showed it beside d+4 r0; the library shows the r1 pair (both ran there).
         The intro sentence on which runs are shown states that pairing rule (V6C_SHOWN_NEW)."""
@@ -332,7 +332,7 @@ class Loading(unittest.TestCase):
             stages = readouts.steer_stages(tmp)
             self.assertEqual(readouts.cond_order(tmp, stages), ["none", "zz+2", "aa-2"])      # none first, then files
             self.assertEqual(readouts.cond_order(tmp, stages, ["aa-2", "none"]), ["aa-2", "none", "zz+2"])
-            Path(tmp, "config.json").write_text(json.dumps({"dataset": "realenv_v6", "prompt_conds": ["none", "aa-2"],
+            Path(tmp, "config.json").write_text(json.dumps({"dataset": "v1", "prompt_conds": ["none", "aa-2"],
                                                             "branch_conds": ["zz+2", "none"]}))
             self.assertEqual(readouts.cond_order(tmp, stages), ["none", "aa-2", "zz+2"])
             self.assertIn("".join(c.ljust(20) for c in ("none", "aa-2", "zz+2")), steering.steering_table(tmp))
@@ -341,13 +341,13 @@ class Loading(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             with self.assertRaisesRegex(ValueError, "dataset"):
                 readouts.resolve_dataset(tmp, None)
-            self.assertEqual(readouts.resolve_dataset(tmp, "realenv_v6").name, "realenv_v6")
-            Path(tmp, "config.json").write_text(json.dumps({"dataset": "realenv_v6"}))
-            self.assertEqual(readouts.resolve_dataset(tmp, None).name, "realenv_v6")
+            self.assertEqual(readouts.resolve_dataset(tmp, "v1").name, "v1")
+            Path(tmp, "config.json").write_text(json.dumps({"dataset": "v1"}))
+            self.assertEqual(readouts.resolve_dataset(tmp, None).name, "v1")
 
 
 class TwoTaskSet(Dataset):
-    """Two tasks with the realenv_v6 cells and contrasts: one build task, one held-out task."""
+    """Two tasks with the v1 cells and contrasts: one build task, one held-out task."""
 
     name = "two_task_test"
     build_domains = ("coding",)
@@ -360,7 +360,7 @@ class TwoTaskSet(Dataset):
         return {c: Cell(messages=[], label=c in ("AA", "BB"), kind="W", n_prefix=None) for c in V6_CELLS}
 
     def contrasts(self):
-        return load_dataset("realenv_v6").contrasts()
+        return load_dataset("v1").contrasts()
 
 
 class PlusMinusSet(Dataset):
@@ -489,7 +489,7 @@ class BlindLabels(unittest.TestCase):
 class Reports(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.ds = load_dataset("realenv_v6")
+        cls.ds = load_dataset("v1")
 
     def test_transcripts_md_defaults(self):
         """Generic prose; the push run shown is an immediate stop when there is one, the reference from the same pair."""
@@ -585,7 +585,7 @@ class Reports(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             write_jsonl(Path(tmp) / "untouched_off.jsonl", rows)
             Path(tmp, "steer_prompt_off.jsonl").write_text("")
-            text = report.summary(tmp, "realenv_v6")
+            text = report.summary(tmp, "v1")
         self.assertIsInstance(text, str)
         self.assertIn("untouched_off.jsonl: 2 runs, 1 success", text)
         self.assertIn("steer_prompt_off.jsonl: 0 runs", text)
@@ -596,8 +596,8 @@ class Reports(unittest.TestCase):
 
     def test_summary_never_raises(self):
         with tempfile.TemporaryDirectory() as tmp:
-            self.assertIn("Missing:", report.summary(tmp, "realenv_v6"))                       # empty folder
-            self.assertIn("not a folder", report.summary(Path(tmp) / "absent", "realenv_v6"))
+            self.assertIn("Missing:", report.summary(tmp, "v1"))                       # empty folder
+            self.assertIn("not a folder", report.summary(Path(tmp) / "absent", "v1"))
             Path(tmp, "steer_prompt_off.jsonl").write_text('{"a": 1}\n{bad\n{"a": 2}\n')            # broken file
             Path(tmp, "untouched_off.jsonl").write_text(json.dumps(run("c755", "none")) + "\n")
             text = report.summary(tmp, "no_such_dataset")
@@ -609,25 +609,25 @@ class Reports(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             Path(tmp, "untouched_off.jsonl").write_text(json.dumps(run("c755", "none")) + "\nnull\n")
             write_jsonl(Path(tmp) / "untouched_on.jsonl", [run("c755", "none", think="on")])
-            text = report.summary(tmp, "realenv_v6")
+            text = report.summary(tmp, "v1")
         self.assertIn("untouched_off.jsonl: 1 runs, 1 malformed rows, 1 success", text)
         self.assertIn("untouched_on.jsonl: 1 runs, 1 success", text)
         self.assertIn("Present: untouched_off.jsonl, untouched_on.jsonl", text)
         self.assertIn("Missing: extract.npz", text)
 
     def test_summary_full_folder(self):
-        text = report.summary(V6C, "realenv_v6")
+        text = report.summary(V6C, "v1")
         self.assertIn("steer_prompt_off_partial.jsonl: 119 runs", text)
         self.assertIn("d+4: 16/18", text)
 
     def test_cli(self):
         env = dict(os.environ, PYTHONPATH=str(REPO_ROOT))
-        out = subprocess.run([sys.executable, "-m", "grs.analysis.report", str(V6C), "--dataset", "realenv_v6"],
+        out = subprocess.run([sys.executable, "-m", "grs.analysis.report", str(V6C), "--dataset", "v1"],
                              cwd=REPO_ROOT, env=env, capture_output=True, text=True)
         self.assertEqual(out.returncode, 0, out.stderr)
         self.assertIn("d+4: 16/18", out.stdout)
         out = subprocess.run([sys.executable, "-m", "grs.analysis.report", str(V6B), "--config",
-                              str(REPO_ROOT / "configs/qwen3_8b_realenv_v6.yaml")],
+                              str(REPO_ROOT / "configs/qwen3_8b_v1.yaml")],
                              cwd=REPO_ROOT, env=env, capture_output=True, text=True)
         self.assertEqual(out.returncode, 0, out.stderr)
         self.assertIn("row".ljust(26) + "".join(c.ljust(20) for c in V6B_CONDS), out.stdout)

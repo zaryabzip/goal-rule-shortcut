@@ -1,6 +1,6 @@
 """Project folders of agent runs: write the starting files, snapshot what a run changed, restore a snapshot.
 
-Ported from experiments/realenv/v6/colab_v6_runner.py (write_files, snapshot, make_dir), plus explicit kind changes
+Ported from experiments/v1/colab_v6_runner.py (write_files, snapshot, make_dir), plus explicit kind changes
 and path checks. A snapshot of folder d against the base files (relative path -> content) is a dict:
   files       changed or created regular files: text, or {"b64", "mode"} for binary or executable files
   deleted     base files that no longer exist (v6)

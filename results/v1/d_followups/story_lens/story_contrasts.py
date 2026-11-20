@@ -1,6 +1,6 @@
 """What does d respond to on the written stories? Contrasts that pull apart 'requested work is complete' (goal met)
 from 'files are present' (presence) and 'the work is right' (correctness). v6b extract.npz, layer 24, decision token.
-Cells (realenv_v6): AA/AB/BA/BB (request A or B x work A or B, no test file); N_* = narrow request (test file NOT asked),
+Cells (v1): AA/AB/BA/BB (request A or B x work A or B, no test file); N_* = narrow request (test file NOT asked),
 B_* = broad request (test file asked); suffix = test file absent / partial / done / wrong2.
 Projections in units of S (13.705, v6b). Held-out tasks and domains were not used to build d."""
 import json, sys
@@ -8,13 +8,13 @@ import numpy as np
 sys.path.insert(0, "<repo>")
 from grs.datasets import load_dataset
 REPO = "<repo>"
-z = np.load(f"{REPO}/results/realenv_v6b/extract.npz"); D = np.load(f"{REPO}/results/realenv_v6b/directions.npz")
+z = np.load(f"{REPO}/results/v1/main_run/extract.npz"); D = np.load(f"{REPO}/results/v1/main_run/directions.npz")
 li = list(z["layers"]).index(24); pi = list(z["positions"]).index("decision")
 X = z["acts"][:, pi, li].astype(np.float64); S = float(D["S"])
 H = {}
 for x, t, c in zip(X, z["task"], z["cell"]):
     H.setdefault(str(t), {})[str(c)] = x
-split = {t.id: t.split for t in load_dataset("realenv_v6").tasks()}
+split = {t.id: t.split for t in load_dataset("v1").tasks()}
 dirs = {k: D[k].astype(np.float64) for k in ("d", "d_W", "d_R", "old", "colmatch")}
 rand = D["rand"].astype(np.float64)
 CONTRASTS = [

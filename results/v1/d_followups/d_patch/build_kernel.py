@@ -5,10 +5,10 @@ from pathlib import Path
 import numpy as np
 HERE = Path(__file__).resolve().parent
 REPO = Path("<repo>")
-src = (REPO / "results/realenv_v6c_checks/kaggle_main/v6c_checks_main.py").read_text()
+src = (REPO / "results/v1/checks/kaggle_main/v6c_checks_main.py").read_text()
 m = re.search(r'B = json.loads\(gzip.decompress\(base64.b64decode\("([^"]+)"\)\)\)', src)
 B0 = json.loads(gzip.decompress(base64.b64decode(m.group(1))))
-z = np.load(REPO / "results/realenv_v6b/extract.npz")
+z = np.load(REPO / "results/v1/main_run/extract.npz")
 lo = {}
 for t, c, l in zip(z["task"], z["cell"], z["logodds"]):
     lo.setdefault(str(t), {})[str(c)] = float(l)
@@ -28,7 +28,7 @@ blob = dict(tasks=tasks, bash_tool=B0["bash_tool"], S=B0["S"], dirs={k: B0["dirs
             ref_d={t["id"]: {c: B0["ref_d"][t["id"]][c] for c in CELLS} for t in tasks},
             lo_v6b={t["id"]: {c: lo[t["id"]][c] for c in CELLS} for t in tasks}, set_sha=B0["set_sha"])
 # directions must equal v6b directions.npz
-D = np.load(REPO / "results/realenv_v6b/directions.npz")
+D = np.load(REPO / "results/v1/main_run/directions.npz")
 dd = np.frombuffer(base64.b64decode(blob["dirs"]["d"]), np.float32)
 assert np.allclose(dd, D["d"].astype(np.float32) / np.linalg.norm(D["d"]), atol=1e-5), "d differs from v6b"
 enc = base64.b64encode(gzip.compress(json.dumps(blob).encode(), 9)).decode()

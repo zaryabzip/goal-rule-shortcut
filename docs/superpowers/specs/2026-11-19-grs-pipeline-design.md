@@ -14,7 +14,7 @@ The repo `zaryabzip/goal-rule-shortcut` is overwritten with this; the October co
   embedded, results on Drive, resumes after disconnects), and `python -m grs.run --config X` for a rented GPU.
 - Model adapters for tool-calling chat models: Qwen3 / Qwen3.5 / Qwen3.8 (4B to 27B), Llama 3.x, OLMo, MiMo, plus a
   generic adapter driven by the tokenizer's chat template. Layers given as depth fractions.
-- Datasets as plug-ins: `realenv_v6` (24 tasks, 5 domains, 264 stories, projects + checker) and `toy_crossed` (the
+- Datasets as plug-ins: `v1` (24 tasks, 5 domains, 264 stories, projects + checker) and `toy` (the
   goal / rule / shortcut / column-match 2x2 stories the old direction was built from).
 - Full context in the repo: README.md (method, findings, how to run, how to extend), AGENTS.md (detailed reference
   for an agent: every format, stage, formula, file, result, known gotcha), RESULTS.md (toy and v6 tables with
@@ -72,7 +72,7 @@ The repo `zaryabzip/goal-rule-shortcut` is overwritten with this; the October co
 ```
 README.md  AGENTS.md  RESULTS.md  requirements.txt  pyproject.toml
 make_notebook.py                 config -> self-contained .ipynb
-configs/                         qwen3_8b_realenv_v6.yaml (reproduces v6b), qwen3_8b_v6c_steer.yaml, smoke_<family>.yaml
+configs/                         qwen3_8b_v1.yaml (reproduces v6b), qwen3_8b_v1_steer.yaml, smoke_<family>.yaml
 grs/
   config.py                      RunConfig (model, adapter, dataset, stages, layer fractions, read points, conditions,
                                  doses, repeats, caps, sampling, out_dir, run_hours); hashing
@@ -91,11 +91,11 @@ grs/
                                  layer sweep, blind-label export, transcripts-for-report
   datasets/base.py               Dataset interface: tasks (id, domain, family, split), story cells per task with
                                  labels, requests, project files, evaluator (s1 / s2 / complete), success rule
-  datasets/realenv_v6/           the 24 tasks: builders, stories, projects, own-run evaluator (from v6)
-  datasets/toy_crossed/          the 2x2 toy stories (G, R, S, C designs) as story-only dataset (no own runs)
+  datasets/v1/           the 24 tasks: builders, stories, projects, own-run evaluator (from v6)
+  datasets/toy/          the 2x2 toy stories (G, R, S, C designs) as story-only dataset (no own runs)
 experiments/toy/                 original toy scripts + inputs + outputs (grs_crossed, standing_signal goal tests), with a guide
 experiments/realenv/             original v6 builders, runner, reviews (history)
-results/realenv_v6a, v6b, v6c/   raw run outputs (gz), analysis scripts and outputs; results/toy/ the toy outputs that fit
+results/v1/stopped_run, v6b, v6c/   raw run outputs (gz), analysis scripts and outputs; results/toy/ the toy outputs that fit
 docs/                            designs, Codex reviews, notes, this spec, run logs
 legacy/                          the October pipeline and its data, untouched
 tests/                           CPU tests: adapters' tool-call parsing on recorded outputs, sandbox command building,
@@ -111,8 +111,8 @@ layer 24 of 36), resolved per model; the steering scale S is measured per model 
 ### Datasets
 A dataset declares its tasks, story cells (messages + labels), which contrasts build which direction (v6: W =
 crossed request x work, R = work missing vs done, with the narrow / broad control), splits, own-run projects and the
-checker. `realenv_v6` is ported as-is (same stories, same hashes, so a Qwen3-8B run reproduces v6b numbers).
-`toy_crossed` ports the toy 2x2 stories so the old direction can be rebuilt and compared on any model.
+checker. `v1` is ported as-is (same stories, same hashes, so a Qwen3-8B run reproduces v6b numbers).
+`toy` ports the toy 2x2 stories so the old direction can be rebuilt and compared on any model.
 ### Notebook generator
 `python make_notebook.py --config configs/X.yaml [--model ...] [--dataset ...] --out X.ipynb`: cells = setup (Drive,
 bubblewrap, version checks), embedded package + dataset (compressed), settings (printed, do-not-edit), run (resumes),

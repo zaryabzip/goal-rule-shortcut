@@ -1,5 +1,5 @@
-"""Frozen direction rules: grs.directions must equal the v6 rules (experiments/realenv/v6/v6_analysis.py) on realenv_v6
-and the toy rule (experiments/standing_signal/prep_goal4rl.py, `crossed`) on toy_crossed, on fixed random activations."""
+"""Frozen direction rules: grs.directions must equal the v6 rules (experiments/v1/v6_analysis.py) on v1
+and the toy rule (experiments/standing_signal/prep_goal4rl.py, `crossed`) on toy, on fixed random activations."""
 
 import importlib.util
 import unittest
@@ -17,7 +17,7 @@ DIM = 64
 
 def load_v6_analysis():
     """The original v6 rules file, imported from its path (it is not a package module)."""
-    spec = importlib.util.spec_from_file_location("v6_analysis", REPO_ROOT / "experiments/realenv/v6/v6_analysis.py")
+    spec = importlib.util.spec_from_file_location("v6_analysis", REPO_ROOT / "experiments/v1/v6_analysis.py")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
@@ -54,7 +54,7 @@ class RealenvV6DirectionsTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.v6 = load_v6_analysis()
-        cls.ds = load_dataset("realenv_v6")
+        cls.ds = load_dataset("v1")
 
     def test_directions_match_v6(self):
         H = random_H(self.ds)
@@ -134,8 +134,8 @@ class RealenvV6DirectionsTest(unittest.TestCase):
 
     def test_saved_v6b_directions(self):
         """v6b's directions.npz: rand = random_directions(4096, 20, 2026); d = unit(d_W + d_R) with its combined_norm.
-        Looked for in this repo (results/realenv_v6b), else in the research repo next to it; skips without either."""
-        for path in (REPO_ROOT / "results/realenv_v6b/directions.npz",
+        Looked for in this repo (results/v1/main_run), else in the research repo next to it; skips without either."""
+        for path in (REPO_ROOT / "results/v1/main_run/directions.npz",
                      REPO_ROOT.parent / "rule-violation-mechanisms/runs/realenv_v6b/directions.npz"):
             if path.is_file():
                 break
@@ -160,7 +160,7 @@ class RealenvV6DirectionsTest(unittest.TestCase):
 class ToyDirectionsTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.ds = load_dataset("toy_crossed")
+        cls.ds = load_dataset("toy")
         cls.build = sorted(t.id for t in cls.ds.tasks() if t.split == "build")
 
     def test_matches_prep_goal4rl(self):

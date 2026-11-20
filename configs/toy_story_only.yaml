@@ -1,11 +1,11 @@
-# Story-only run on the toy 2x2 stories (toy_crossed): read the hidden states and build the toy directions
-# (G goal, C column match, R rule, SC shortcut, SC_break). No agent runs: toy_crossed has no projects or checker.
+# Story-only run on the toy 2x2 stories (toy): read the hidden states and build the toy directions
+# (G goal, C column match, R rule, SC shortcut, SC_break). No agent runs: toy has no projects or checker.
 # The toy stories give the decision read point only. There is no combined d and no steering scale S, so there are
 # no steering conditions. For another model: make_notebook.py --model <id> (the pinned revision is dropped).
 model: Qwen/Qwen3-8B
 adapter: auto
 revision: "b968826d9c46dd6066d109eabc6255188de91218"
-dataset: toy_crossed
+dataset: toy
 stages: [extract, directions]
 read_layers: [0.5, 0.667, 0.833]      # layers 18 / 24 / 30 of 36
 steer_layer: 0.667                    # layer 24: directions are built here

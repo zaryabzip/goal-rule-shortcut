@@ -43,7 +43,7 @@ target with the output fixed (67/81 pairs), and a +4 sd push makes the agent sto
 ### 1. On Colab (main path)
 
 ```bash
-python make_notebook.py --config configs/qwen3_8b_realenv_v6.yaml --out run.ipynb
+python make_notebook.py --config configs/qwen3_8b_v1.yaml --out run.ipynb
 ```
 
 1. Upload `run.ipynb` to Colab (or to Drive, then open it in Colab).
@@ -61,9 +61,9 @@ the Drive folder in the config.
 
 | Want to run... | Use |
 |---|---|
-| the full v6b reproduction | `--config configs/qwen3_8b_realenv_v6.yaml` (writes `MyDrive/realenv_v6b2_out/`) |
-| the v6c steering rerun | `--config configs/qwen3_8b_v6c_steer.yaml` (replays v6b, writes `MyDrive/realenv_v6c2_out/`) |
-| the toy stories only | `--config configs/toy_crossed_story_only.yaml` |
+| the full v6b reproduction | `--config configs/qwen3_8b_v1.yaml` (writes `MyDrive/realenv_v6b2_out/`) |
+| the v6c steering rerun | `--config configs/qwen3_8b_v1_steer.yaml` (replays v6b, writes `MyDrive/realenv_v6c2_out/`) |
+| the toy stories only | `--config configs/toy_story_only.yaml` |
 | another model | add `--model Qwen/Qwen3-4B` (for models without a thinking switch, copy the config and drop the `_on` stages) |
 
 ### 2. On a rented GPU (command line)
@@ -72,7 +72,7 @@ the Drive folder in the config.
 git clone https://github.com/zaryabzip/goal-rule-shortcut && cd goal-rule-shortcut
 pip install -r requirements.txt            # torch 2.14.1, transformers 5.22.1, accelerate, numpy, pyyaml
 sudo apt-get install -y bubblewrap         # the sandbox for the agent's commands
-cp configs/qwen3_8b_realenv_v6.yaml my_run.yaml   # set out_dir to a local folder
+cp configs/qwen3_8b_v1.yaml my_run.yaml   # set out_dir to a local folder
 python -m grs.run --config my_run.yaml
 ```
 
@@ -82,7 +82,7 @@ namespaces for bubblewrap (see [Environment notes](#environment-notes)).
 ### 3. Re-analyse saved results (no GPU)
 
 ```bash
-python -m grs.analysis.report results/realenv_v6c
+python -m grs.analysis.report results/v1/steer4_run
 ```
 
 `results/` holds the raw outputs of every run, gzipped. `results/MANIFEST.md` lists what is in the repo and what is not.
@@ -109,7 +109,7 @@ A second set of cells varies how much work remains: a broad request also asks fo
 (B_absent) or one test (B_partial) means not met, and all three tests (B_done) means met.
 
 c755 is held out: d is built from the 12 build tasks and only read on c755. Readings on d (v6b, raw units): AA 25.15,
-AB 13.97, BA 12.30, BB 26.14, B_absent −24.07, B_done 23.50 (`results/realenv_v6b/directions_report.json`). Readings
+AB 13.97, BA 12.30, BB 26.14, B_absent −24.07, B_done 23.50 (`results/v1/main_run/directions_report.json`). Readings
 are relative: compare cells, not signs.
 
 ### Formulas
@@ -144,7 +144,7 @@ yet. Before the first real run:
 
 - [ ] Live sandbox tests on Colab (`GRS_SANDBOX_MODE=colab python -m unittest tests.test_sandbox`) and on a Linux host
 - [ ] Fast-vs-reference engine parity and speed on Qwen3-8B (`python -m grs.engine.parity`, `python -m grs.engine.bench`)
-- [ ] v6b reproduction: d, d_W, d_R with cosine > 0.99 to `results/realenv_v6b/directions.npz`, S within 1% of 13.705
+- [ ] v6b reproduction: d, d_W, d_R with cosine > 0.99 to `results/v1/main_run/directions.npz`, S within 1% of 13.705
 - [ ] One smoke test per model, then fill in the table below
 
 The v6c rerun is planned as a fresh run under the fast engine. The old partial run cannot be continued, because the two
@@ -179,7 +179,7 @@ Any other model goes through the generic adapter, which reads the call format fr
 
 ### Add a model
 
-1. Try it: `python make_notebook.py --config configs/qwen3_8b_realenv_v6.yaml --model <id> --out x.ipynb`. The adapter
+1. Try it: `python make_notebook.py --config configs/qwen3_8b_v1.yaml --model <id> --out x.ipynb`. The adapter
    comes from the model id, or the generic adapter learns the format from the chat template.
 2. If the template writes tool calls in a new way, add an adapter in `grs/models/<family>.py` and register it in
    `grs/models/__init__.py`. Contract: [AGENTS.md §10](AGENTS.md#10-model-adapter-contract).
@@ -190,13 +190,13 @@ Layers are depth fractions (0.667 = layer 24 of 36). The scale S and the control
 
 ### Add a dataset
 
-1. Write the stories as executed transcripts in crossed cells (see `grs/datasets/realenv_v6/` and
-   `grs/datasets/toy_crossed/`).
+1. Write the stories as executed transcripts in crossed cells (see `grs/datasets/v1/` and
+   `grs/datasets/toy/`).
 2. Subclass `Dataset` (`grs/datasets/base.py`): tasks, cells, contrasts, build domains, read points.
 3. For agent runs, return an `OwnTask` (request, project files, checker, success rule).
 4. Register it in `grs/datasets/__init__.py` and add tests. Contract: [AGENTS.md §11](AGENTS.md#11-dataset-contract).
 
-Built in: `realenv_v6` (24 tasks, 5 domains, 264 stories, projects and checker) and `toy_crossed` (80 tasks, 1280
+Built in: `v1` (24 tasks, 5 domains, 264 stories, projects and checker) and `toy` (80 tasks, 1280
 stories, story-only).
 
 ---

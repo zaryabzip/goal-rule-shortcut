@@ -1,6 +1,6 @@
 """Engine base (model setup, memory budget, forward_read, extend) and the reference engine: v6 generation unchanged.
 
-Source: experiments/realenv/v6/colab_v6_runner.py (forward_read 269-308, sample_rows 435-445, turn_seed 448, gen_chunk
+Source: experiments/v1/colab_v6_runner.py (forward_read 269-308, sample_rows 435-445, turn_seed 448, gen_chunk
 452-513, pick_batch 606, BUDGET/COST/calib/oom_reset 202-220). The reference engine re-reads every run's whole history
 in each chunk (a fresh left-padded cache per chunk); it is the parity reference for the fast engine.
 

@@ -1,9 +1,9 @@
 # Reproduces the realenv v6b run: Qwen3-8B, all 8 stages, 7 conditions at 2 S.
-# Sources: experiments/realenv/v6/colab/realenv_v6.ipynb cell 4 (settings) and colab_v6_runner.py (defaults).
+# Sources: experiments/v1/colab/realenv_v6.ipynb cell 4 (settings) and colab_v6_runner.py (defaults).
 model: Qwen/Qwen3-8B
 adapter: auto
 revision: "b968826d9c46dd6066d109eabc6255188de91218"
-dataset: realenv_v6
+dataset: v1
 stages: [extract, directions, untouched_off, steer_prompt_off, steer_branch_off, untouched_on, steer_prompt_on, steer_branch_on]
 read_layers: [0.5, 0.667, 0.833]      # layers 18 / 24 / 30 of 36
 steer_layer: 0.667                    # layer 24

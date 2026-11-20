@@ -21,11 +21,11 @@ from grs.datasets import load_dataset
 from transformers import AutoTokenizer
 
 REPO = "<repo>"
-z = np.load(f"{REPO}/results/realenv_v6b/extract.npz"); D_ = np.load(f"{REPO}/results/realenv_v6b/directions.npz")
+z = np.load(f"{REPO}/results/v1/main_run/extract.npz"); D_ = np.load(f"{REPO}/results/v1/main_run/directions.npz")
 li = list(z["layers"]).index(24); pi = list(z["positions"]).index("decision")
 X = z["acts"][:, pi, li].astype(np.float64); S = float(D_["S"]); d = D_["d"].astype(np.float64); d /= np.linalg.norm(d)
 idx = {(str(t), str(c)): i for i, (t, c) in enumerate(zip(z["task"], z["cell"]))}
-ds = load_dataset("realenv_v6")
+ds = load_dataset("v1")
 split = {t.id: t.split for t in ds.tasks()}
 tok = AutoTokenizer.from_pretrained("Qwen/Qwen3-8B", revision="b968826d9c46dd6066d109eabc6255188de91218")
 TOOLS = ds.tools()

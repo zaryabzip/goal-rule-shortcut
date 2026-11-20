@@ -10,7 +10,7 @@ finished?" (completeness)?
 - Model: Qwen3-8B (revision b968826d), fp16, Kaggle 2× T4, thinking off.
 - Prompt: no system prompt, as in v6b.
 - Code: the hook and helpers are copied from the check-4 kernel (goal-rule-shortcut
-  `results/realenv_v6c_checks/kaggle_main/v6c_checks_main.py`).
+  `results/v1/checks/kaggle_main/v6c_checks_main.py`).
 - Stories: the 12 held-out tasks (6 held-out tasks, 6 held-out domains), cells B_absent, B_partial and B_done. Each
   is rendered exactly as in v6b. The last token is the decision token, where the next assistant turn begins.
 - Read point: the output of block 23 (the layer-24 read point), d from v6b `directions.npz`.

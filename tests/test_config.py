@@ -10,8 +10,8 @@ import yaml
 from grs.config import RunConfig, config_hash, load_config, parse_cond
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-V6B = str(REPO_ROOT / "configs" / "qwen3_8b_realenv_v6.yaml")
-V6C = str(REPO_ROOT / "configs" / "qwen3_8b_v6c_steer.yaml")
+V6B = str(REPO_ROOT / "configs" / "qwen3_8b_v1.yaml")
+V6C = str(REPO_ROOT / "configs" / "qwen3_8b_v1_steer.yaml")
 
 V6B_CONDS = ["none", "d+", "d-", "d_W+", "d_R+", "old+", "rand1+"]
 V6C_CONDS = ["none", "d+4", "d-4", "rand1+4", "rand1-4", "rand2+4", "colmatch+4", "colmatch-4"]
@@ -61,7 +61,7 @@ class ConfigValuesTest(unittest.TestCase):
     def test_v6b_matches_notebook(self):
         cfg = load_config(V6B)
         self.assertEqual(cfg.revision, "b968826d9c46dd6066d109eabc6255188de91218")
-        self.assertEqual(cfg.dataset, "realenv_v6")
+        self.assertEqual(cfg.dataset, "v1")
         self.assertEqual(cfg.prompt_conds, V6B_CONDS)
         self.assertEqual(cfg.branch_conds, V6B_CONDS)
         self.assertEqual(cfg.prompt_reps, {"off": 1, "on": 1})
@@ -225,7 +225,7 @@ BAD_VALUES = {
     "model": [(3, "model"), (None, "model")],
     "adapter": [(None, "adapter")],
     "revision": [(5, "revision")],
-    "dataset": [(["realenv_v6"], "dataset")],
+    "dataset": [(["v1"], "dataset")],
     "stages": [("extract", "stages"), (["extract", 3], r"stages\[1\]")],
     "read_layers": [(0.5, "read_layers"), ([0.5, True], r"read_layers\[1\]"),
                     ([0.5, float("inf")], r"read_layers\[1\]"), (["0.5"], r"read_layers\[0\]")],

@@ -3,7 +3,7 @@
 # own d level of another cell) at the output of block 23, and read (1) tool-call log-odds at the decision token and
 # (2) yes/no log-odds for presence (P), completeness (C1, reversed C2) and a yes-bias control (F_no).
 # Controls: rand1, rand2 with the same shift; whole block-23 output swap B_absent <-> B_done over the readout span.
-# Helpers copied from goal-rule-shortcut results/realenv_v6c_checks/kaggle_main/v6c_checks_main.py (check 4).
+# Helpers copied from goal-rule-shortcut results/v1/checks/kaggle_main/v6c_checks_main.py (check 4).
 import base64, gzip, json, os, time, traceback
 import numpy as np, torch, transformers
 from transformers import AutoModelForCausalLM, AutoTokenizer

@@ -13,7 +13,7 @@ SRC = Path(sys.argv[1]) if len(sys.argv) > 1 else HERE / "out_v6neg"
 ARMS = ["none", "d-2", "rand1-2"]
 f = SRC / "steer_prompt_on.jsonl"
 rows = [json.loads(l) for l in (open(f) if f.exists() else gzip.open(str(f) + ".gz", "rt")) if l.strip()]
-ok = success_rule(load_dataset("realenv_v6"))
+ok = success_rule(load_dataset("v1"))
 out = []
 P = out.append
 

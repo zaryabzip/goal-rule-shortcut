@@ -6,10 +6,10 @@ import numpy as np
 sys.path.insert(0, "<repo>")
 from grs.datasets import load_dataset
 REPO = "<repo>"
-z = np.load(f"{REPO}/results/realenv_v6b/extract.npz"); D = np.load(f"{REPO}/results/realenv_v6b/directions.npz")
+z = np.load(f"{REPO}/results/v1/main_run/extract.npz"); D = np.load(f"{REPO}/results/v1/main_run/directions.npz")
 li = list(z["layers"]).index(24); pi = list(z["positions"]).index("decision")
 X = z["acts"][:, pi, li].astype(np.float64); S = float(D["S"]); L = z["logodds"].astype(np.float64)
-split = {t.id: t.split for t in load_dataset("realenv_v6").tasks()}
+split = {t.id: t.split for t in load_dataset("v1").tasks()}
 d = D["d"].astype(np.float64); rand = D["rand"].astype(np.float64)
 tasks = sorted({str(t) for t in z["task"]}); held = [t for t in tasks if split[t] != "build"]
 cells = ["AA", "N_partial", "N_done", "N_wrong2", "B_absent", "B_partial", "B_done", "B_wrong2", "AB", "BA", "BB"]

@@ -5,7 +5,7 @@ d's work-left signal comes mostly from B_absent vs B_done. The B_absent story is
 sentence sits closer to the read point. Does the signal come from story length or request distance, or from whether
 the asked-for file is present?
 
-## Stories (24 realenv_v6 tasks; written by `build_pad.py`)
+## Stories (24 v1 tasks; written by `build_pad.py`)
 - **Originals:** AA, N_done, B_absent, B_done.
 - **B_absent_pad:** B_absent with a neutral turn inserted where B_done writes the file, just before the final
   `ls output` turn.

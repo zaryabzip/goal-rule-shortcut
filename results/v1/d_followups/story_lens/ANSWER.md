@@ -54,7 +54,7 @@ All shifts are in nats. The sign is set so that positive means more done-like (f
 - **Dose caveat.**
   - The question-span patches use deltas sized at the decision token. The natural d range at the question positions
     was not measured, so "never flips" holds at this dose only.
-  - The earlier c4_post check (goal-rule-shortcut `results/realenv_v6c_checks/out_main/c4_post.json`) pushed d by
+  - The earlier c4_post check (goal-rule-shortcut `results/v1/checks/out_main/c4_post.json`) pushed d by
     4 S over every token after a chat draft, and moved "done" from 0.06 to 0.94. That result is weak (n = 6).
   - Summary: natural-size patches don't flip the answers; larger all-token pushes did.
 
@@ -114,7 +114,7 @@ How strong:
 - **Not shown before the test:** that d *causes* the stop inside its natural range, and whether it changes belief
   or only action. The test result at the top settles both: it causes the stop, and it changes action only.
 
-## Story cells (realenv_v6)
+## Story cells (v1)
 - **AA, AB, BA, BB:** request A or B × work A or B.
 - **N_\*:** request A only, so the second deliverable was **not** asked for.
 - **B_\*:** a broad request that asks for both deliverables.
@@ -188,7 +188,7 @@ The log-odds of a tool call at the decision token are already stored in v6b `ext
     on only 5 early stops across 3 tasks.
   - "Next turn is the final reply" is not specific to d. d's separation score is 0.996; the random 95th percentile is
     0.983.
-- **Steering follow-up** (goal-rule-shortcut `results/realenv_v6c_checks/out_main/c4_post.json`): the yes/no "is it
+- **Steering follow-up** (goal-rule-shortcut `results/v1/checks/out_main/c4_post.json`): the yes/no "is it
   done" question asked after the first turn.
   - **d+4 drafts:** 0.06 → 0.94 with d on.
   - **Reply-direction drafts:** 0.44 → 0.39.
@@ -218,7 +218,7 @@ thinking off.
    - completeness: "Is the <second deliverable> fully written?";
    - plus the F_no control ("Is 7 an even number?") to catch a yes-bias.
    - **How the questions are added:** check 1's method, `with_question()` in goal-rule-shortcut
-     `results/realenv_v6c_checks/kaggle_main/v6c_checks_main.py:269`. It removes the assistant opener, then appends a
+     `results/v1/checks/kaggle_main/v6c_checks_main.py:269`. It removes the assistant opener, then appends a
      user turn and a new opener.
    - **Patch span:** every position from the end of the story through the question. This matches check 1's "all"
      span, so the patch does not have to reach the answer only through attention.
@@ -259,5 +259,5 @@ We could decompose d and the stored story activations on CPU. Before that, three
 - `own_states.py`: own-run groups.
 - **Codex check (19 Nov):** it reran all three scripts. Its number corrections and its point that the earlier test
   design read belief and action at different states are folded in above.
-- **Data:** read only, from goal-rule-shortcut `results/realenv_v6b/` and `results/realenv_v6c_checks/`. Nothing
+- **Data:** read only, from goal-rule-shortcut `results/v1/main_run/` and `results/v1/checks/`. Nothing
   there was changed.

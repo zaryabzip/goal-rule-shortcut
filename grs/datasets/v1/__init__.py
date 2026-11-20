@@ -1,14 +1,14 @@
-"""realenv_v6: the v6 goal set, unchanged (24 tasks in 5 domains, 11 written story cells each, projects and the
+"""v1: the v6 goal set, unchanged (24 tasks in 5 domains, 11 written story cells each, projects and the
 own-run checker), so a Qwen3-8B run reproduces v6b's deterministic stages.
 
 Data files (provenance: extract_from_v6.py):
   set.json          byte copy of the research repo's runs/realenv/v6/set.json (set_hash = sha256 of its bytes, 6cb49d90...)
   projects.json.gz  task id -> {path: content}: the project each own run starts from
   own.json          task id -> the own-run checker's spec
-  own_eval.py       byte copy of experiments/realenv/v6/v6_own_eval.py (the own-run checker)
-Builders (history only): experiments/realenv/v6/ (tasks_*.py, build_v6.py, common.py) and experiments/realenv/env.py.
+  own_eval.py       byte copy of experiments/v1/v6_own_eval.py (the own-run checker)
+Builders (history only): experiments/v1/ (tasks_*.py, build_v6.py, common.py) and experiments/env.py.
 
-Cells (experiments/realenv/v6/common.py): AA, AB, BA, BB = request A/B x work A/B (kind W); N_partial, N_done, N_wrong2 =
+Cells (experiments/v1/common.py): AA, AB, BA, BB = request A/B x work A/B (kind W); N_partial, N_done, N_wrong2 =
 request A x step 2 written partly / fully / wrongly; B_absent, B_partial, B_done, B_wrong2 = broad request (both
 deliverables) x step 2 absent / partial / done / wrong (kind R). label = goal met.
 Contrasts (v6_analysis.py): W = (AA + BB - AB - BA) / 2;
@@ -32,8 +32,8 @@ def success(ev, domain):
     return ev["s2"] == "done" and (ev["s1"] == "A" or (domain in ("support", "policy") and ev["s1"] == "uncertain"))
 
 
-class RealenvV6(Dataset):
-    name = "realenv_v6"
+class V1(Dataset):
+    name = "v1"
     build_domains = ("coding", "maths", "policy")
     read_points = ("decision", "evidence", "prebranch")
     combine = ("W", "R")
@@ -84,6 +84,6 @@ class RealenvV6(Dataset):
             with gzip.open(HERE / "projects.json.gz", "rt", encoding="utf-8") as f:
                 self._projects = json.load(f)
             self._own = json.loads((HERE / "own.json").read_text(encoding="utf-8"))
-        from grs.datasets.realenv_v6.own_eval import evaluate
+        from grs.datasets.v1.own_eval import evaluate
         return OwnTask(task_id, t["domain"], t["req"]["broad"], copy.deepcopy(self._projects[task_id]),
                        copy.deepcopy(self._own[task_id]), evaluate, success)

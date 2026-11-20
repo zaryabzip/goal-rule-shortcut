@@ -15,7 +15,7 @@ __all__ = ["make_notebook", "main"]
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description="Write a self-contained Colab notebook for one run config.")
-    parser.add_argument("--config", required=True, help="run config YAML, e.g. configs/qwen3_8b_realenv_v6.yaml")
+    parser.add_argument("--config", required=True, help="run config YAML, e.g. configs/qwen3_8b_v1.yaml")
     parser.add_argument("--model", help="Hugging Face model id; replaces the config's model")
     parser.add_argument("--dataset", help="dataset name; replaces the config's dataset")
     parser.add_argument("--gpu", default="A100", choices=sorted(GPUS), help="GPU the notebook asks Colab for (default A100)")

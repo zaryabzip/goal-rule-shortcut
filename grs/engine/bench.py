@@ -6,7 +6,7 @@
 
 Engines: fast (the model's sdpa attention), fast_gqa (the fast engine with attention="grs_sdpa_gqa": grouped-query SDPA
 without repeat_kv; the A100 run decides whether to turn it on) and reference (v6).
-Each run starts from a held-out realenv_v6 request (broad), samples a turn (v6 sampling, turn cap per mode), gets a
+Each run starts from a held-out v1 request (broad), samples a turn (v6 sampling, turn cap per mode), gets a
 fixed simulated tool result, and so on for --turns turns; tools take no time, so the numbers are generation alone.
 Runs are admitted as in the stage code: a new run is admitted while engine.fits(active + [run]) (fast engine: the
 KV needs of the active runs fit its budget; reference engine: always, as v6 took every run). step() gets waiting =
@@ -28,7 +28,7 @@ from grs.engine.parity import DEFAULTS, FAKE_OUTPUT, V6_REVISION, tiny_setup
 
 def requests(n):
     from grs.datasets import load_dataset
-    dataset = load_dataset("realenv_v6")
+    dataset = load_dataset("v1")
     held = [t.id for t in dataset.tasks() if t.split != "build"]
     return dataset, [(held[i % len(held)], dataset.own_task(held[i % len(held)]).request) for i in range(n)]
 

@@ -1,5 +1,5 @@
 # Padded-story length test (design: rule-violation-mechanisms/runs/realenv_pad_length/DESIGN.md). Qwen3-8B fp16, 2x T4.
-# Forward passes only: for 24 realenv_v6 tasks x 6 stories (AA, N_done, B_absent, B_done, B_absent_pad, AA_pad), read the
+# Forward passes only: for 24 v1 tasks x 6 stories (AA, N_done, B_absent, B_done, B_absent_pad, AA_pad), read the
 # block-23 output at the decision token (last token) and the tool-call log-odds there. Helpers as the d-patch kernel.
 import base64, gzip, json, os, time, traceback
 import numpy as np, torch, transformers

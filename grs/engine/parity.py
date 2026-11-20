@@ -1,6 +1,6 @@
 """Parity of the fast engine against the reference engine on one model (GPU check before real runs).
 
-    python -m grs.engine.parity --model Qwen/Qwen3-8B [--directions results/realenv_v6b/directions.npz]
+    python -m grs.engine.parity --model Qwen/Qwen3-8B [--directions results/v1/main_run/directions.npz]
     python -m grs.engine.parity --tiny               # CPU smoke run on a tiny random model
 
 Both engines teacher-force the same tokens (a reference-sampled turn, a simulated tool result, a second turn) and
@@ -29,7 +29,7 @@ from grs.config import RunConfig
 from grs.engine import RunState, get_engine
 
 V6_REVISION = {"Qwen/Qwen3-8B": "b968826d9c46dd6066d109eabc6255188de91218"}
-DEFAULT_DIRECTIONS = "results/realenv_v6b/directions.npz"
+DEFAULT_DIRECTIONS = "results/v1/main_run/directions.npz"
 MAX_LP_DIFF, MAX_TV = 0.05, 0.01
 MAX_TOP1_DISAGREE_PCT = 1                               # percent of positions; compared in integers
 TOP1_TIE = 1e-6                                         # top-1: argmax within this log-prob of the other's maximum
@@ -58,7 +58,7 @@ def tiny_setup():
 
 
 def model_setup(model_id, revision, think):
-    """Model, token facts (from the adapter), prompt ids (a held-out realenv_v6 request) and tool-result ids."""
+    """Model, token facts (from the adapter), prompt ids (a held-out v1 request) and tool-result ids."""
     from grs.datasets import load_dataset
     from grs.engine.hf_reference import load_model, resolve_commit
     from grs.models import get_adapter
@@ -68,7 +68,7 @@ def model_setup(model_id, revision, think):
     adapter = get_adapter(model_id)
     model = load_model(model_id, sha, device="cuda" if torch.cuda.is_available() else "cpu")
     print(f"model {model_id} at commit {sha}", flush=True)
-    dataset = load_dataset("realenv_v6")
+    dataset = load_dataset("v1")
     ids = [t.id for t in dataset.tasks()]
     task = "c755" if "c755" in ids else next(t.id for t in dataset.tasks() if t.split != "build")
     request = dataset.own_task(task).request

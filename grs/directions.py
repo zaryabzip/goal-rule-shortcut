@@ -1,14 +1,14 @@
-"""Frozen construction and read-out rules for goal directions: experiments/realenv/v6/v6_analysis.py generalised, so
+"""Frozen construction and read-out rules for goal directions: experiments/v1/v6_analysis.py generalised, so
 the runner and the analysis import one file and the rules cannot drift.
 
 Which cells form each contrast, and how task contrasts are pooled, is declared by the dataset (Dataset.contrasts()):
   one task's contrast  c_t = sum(weight * H[t][cell])
   pooling "domain"     unit(c_t) per build task, mean within family, equal mean over dataset.build_domains, unit (v6)
   pooling "task"       unit(c_t) per build task, mean over build tasks, unit (toy, prep_goal4rl.py)
-If the dataset declares combine (realenv_v6: ("W", "R")): d = unit(sum of those directions), combined_norm = the norm
+If the dataset declares combine (v1: ("W", "R")): d = unit(sum of those directions), combined_norm = the norm
 before that unit (near 0 = they cancel; reported, never fixed), and S = SD of <h, d> over every cell of every build task
 (one common steering scale). Positive = goal met.
-realenv_v6: W = (AA + BB - AB - BA) / 2; R = mean over m in {absent, partial} of [(N_m - B_m) - (N_done - B_done)]
+v1: W = (AA + BB - AB - BA) / 2; R = mean over m in {absent, partial} of [(N_m - B_m) - (N_done - B_done)]
 (N_absent = AA). Read point and layer are chosen by the caller (v6: decision token, layer 24 of Qwen3-8B).
 """
 
@@ -90,7 +90,7 @@ def build_directions(dataset, H, names=None) -> dict:
 
 
 def profile(H, d):
-    """realenv_v6 per-task readings (projection differences on d); positive = the direction reads 'more met' in the first
+    """v1 per-task readings (projection differences on d); positive = the direction reads 'more met' in the first
     cell. H: {cell: vector} of one task."""
     p = {c: float(H[c] @ d) for c in H}
     return {
@@ -109,7 +109,7 @@ def profile(H, d):
 
 
 def tool_logodds_checks(L):
-    """realenv_v6: L[cell] = log-odds of a tool call next. Manipulation checks: does the model itself prefer to keep
+    """v1: L[cell] = log-odds of a tool call next. Manipulation checks: does the model itself prefer to keep
     working?"""
     return {"R_absent": (L["B_absent"] - L["AA"]) - (L["B_done"] - L["N_done"]),
             "R_partial": (L["B_partial"] - L["N_partial"]) - (L["B_done"] - L["N_done"]),

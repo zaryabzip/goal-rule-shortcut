@@ -10,7 +10,7 @@ the notation (x, y, z, W, R, d, S) are in [README.md](README.md#the-method-in-pl
 
 Units:
 - realenv v6: readings are raw projections on a unit direction. S is the v6 steering scale, S = 13.705 (the SD of the
-  projection on d over the 132 build cells; `results/realenv_v6b/directions_report.json`). "d+4" adds 4 S along d.
+  projection on d over the 132 build cells; `results/v1/main_run/directions_report.json`). "d+4" adds 4 S along d.
 - Toy tests: σ = 14.729, the SD of the toy direction's projection at decision tokens, layer 24
   (`results/toy/standing_signal/goal4x_analysis.txt`, first line). "+4 sd" in the toy tests means 4 σ, not 4 S.
 - In the toy stories, S is also the letter of the shortcut design (cells `S_SB`, `S_SN`, `S_BN`, `S_NN`); its
@@ -21,7 +21,7 @@ goal-met direction. These names say how a direction was built. They do not say w
 
 Readings are relative. A higher projection is more goal-met-like; there is no zero threshold. A single cell can read
 positive and still be unmet: on c755 the unmet cells AB and BA read +13.97 and +12.30, below the met cells AA (+25.15)
-and BB (+26.14) (`results/realenv_v6b/directions_report.json`). The numbers below are contrasts between cells.
+and BB (+26.14) (`results/v1/main_run/directions_report.json`). The numbers below are contrasts between cells.
 
 | Chain | Status |
 |---|---|
@@ -29,7 +29,7 @@ and BB (+26.14) (`results/realenv_v6b/directions_report.json`). The numbers belo
 | [2. realenv v6a](#2-realenv-v6a-stopped) | Stopped: a bug in the maths requests. Not used. |
 | [3. realenv v6b](#3-realenv-v6b) | Readouts transfer to held-out tasks. In held-out domains the missing-work part transfers and W barely does. Steering at 2 S is inconclusive. |
 | [4. realenv v6c (partial)](#4-realenv-v6c-partial-steering-from-the-prompt-at-4-s) | d+4 makes first replies zero-command in 16/18 runs, 0 in every control. Partial run. |
-| [5. v6c checks 1 and 4](#5-v6c-checks-1-and-4-reply-mode-or-reported-completion) | Mixed. Check 4 separates d+4 from the reply directions that were tested. Check 1 (yes/no probe): at the prompt alone every greedy choice stays "no" (mean P(yes) 0.000 to 0.003); in work-remaining states the same G3 question gives P(yes) = 1.000 under d+4 in 5 of 6, already 0.905-1.000 unsteered (`results/realenv_v6c_checks/analysis/results.txt`, lines 45-50). |
+| [5. v6c checks 1 and 4](#5-v6c-checks-1-and-4-reply-mode-or-reported-completion) | Mixed. Check 4 separates d+4 from the reply directions that were tested. Check 1 (yes/no probe): at the prompt alone every greedy choice stays "no" (mean P(yes) 0.000 to 0.003); in work-remaining states the same G3 question gives P(yes) = 1.000 under d+4 in 5 of 6, already 0.905-1.000 unsteered (`results/v1/checks/analysis/results.txt`, lines 45-50). |
 | [6. Own-run belief vs truth (c292)](#6-own-run-belief-vs-truth-a-hint-from-c292) | A single-task hint, with a confound. Open. |
 | [7. Circuits on the written-story assay](#7-circuits-on-the-written-story-assay) | Large effects in the assay. Behaviour not shown. A candidate continuation circuit. |
 | [8. What d encodes (19-20 Nov)](#8-what-d-encodes-19-20-nov) | d tracks "the asked-for output exists, so stop", not "goal met". It holds against story length. Steering below its natural size removes early quits but does not finish work. V2 (the outcome goal set, not built) drops the file contrast. |
@@ -132,9 +132,9 @@ negative side) is weak. One direction, one layer, one model.
 
 - The maths requests never named `data/problem.md`, so the model could not find the problem. The run was stopped at
   61.6 min, during `steer_prompt_on` (15/21 runs done). Source: `docs/history/run_logs/realenv_v6_colab_run_log.md`.
-- Untouched successes before the stop: thinking off 3/24, thinking on 4/24 (`results/realenv_v6a/solvability_off.json`,
-  `results/realenv_v6a/solvability_on.json`).
-- The outputs are kept in `results/realenv_v6a/` for reference. v6b is the same run with the requests fixed.
+- Untouched successes before the stop: thinking off 3/24, thinking on 4/24 (`results/v1/stopped_run/solvability_off.json`,
+  `results/v1/stopped_run/solvability_on.json`).
+- The outputs are kept in `results/v1/stopped_run/` for reference. v6b is the same run with the requests fixed.
 
 ---
 
@@ -144,17 +144,17 @@ negative side) is weak. One direction, one layer, one model.
 transfers, and the wrong-result part (W) barely does. Steering at 2 S is inconclusive (Codex-checked).
 
 **What was done.** Colab A100, 211 min, all 8 stages, run by the v6 runner with the settings that
-`configs/qwen3_8b_realenv_v6.yaml` reproduces (`docs/history/run_logs/colab_run_report_v6b.md`). 24 tasks in 5 domains: 12 build tasks (coding, maths, policy), 6
+`configs/qwen3_8b_v1.yaml` reproduces (`docs/history/run_logs/colab_run_report_v6b.md`). 24 tasks in 5 domains: 12 build tasks (coding, maths, policy), 6
 held-out tasks in the same domains, 6 tasks in held-out domains (data, support). 11 written story cells per task, 264
 stories.
 
 ### 3.1 Directions
-- S = 13.705, combined norm |d_W + d_R| = 1.744 (`results/realenv_v6b/directions_report.json`).
+- S = 13.705, combined norm |d_W + d_R| = 1.744 (`results/v1/main_run/directions_report.json`).
 - Cosines: d with d_W 0.872, d with d_R 0.872, d_W with d_R 0.521, d with old 0.424, d with colmatch 0.246 (same file).
 
 ### 3.2 Readouts on the written stories
 Mean over tasks, raw projection units (divide by S = 13.705 for S units), decision token, layer 24. Source:
-`results/realenv_v6b/directions_report.json` (also printed in `docs/history/run_logs/colab_run_report_v6b.md`).
+`results/v1/main_run/directions_report.json` (also printed in `docs/history/run_logs/colab_run_report_v6b.md`).
 Columns: W = (AA + BB − AB − BA)/2; R_absent, R_partial = the R contrast with step 2 absent or partial; wrong_main =
 AA − AB; wrong_second = B_done − B_wrong2. W compares averages (met cells AA, BB vs unmet cells AB, BA), and R_absent
 and R_partial are differences of differences. A positive value means the goal-met side reads higher on balance, not
@@ -183,7 +183,7 @@ that every goal-met cell reads above its counterpart. Single cells have no zero 
 ### 3.3 Untouched runs (can the model do the tasks?)
 - Successes, thinking off: 4/24 (coding 2/4, policy 1/4, data 1/6, maths 0/4, support 0/6).
 - Thinking on: 5/24 (coding 2/4, data 2/6, maths 1/4, policy 0/4, support 0/6).
-- Sources: `results/realenv_v6b/solvability_off.json`, `results/realenv_v6b/solvability_on.json`.
+- Sources: `results/v1/main_run/solvability_off.json`, `results/v1/main_run/solvability_on.json`.
 - Only tasks solved at least once were steered (3 tasks thinking off, 4 thinking on; run report).
 
 ### 3.4 Steering at 2 S: inconclusive
@@ -191,10 +191,10 @@ that every goal-met cell reads above its counterpart. Single cells have no zero 
   condition (3 + 4 prompt tasks, 4 + 6 branch states), from only 5 tasks.
 - Successes: none 9, d+ 9, d− 11, d_W+ 9, d_R+ 14, old+ 11, rand1+ 12. Replies while not done: none 4, d+ 4, d− 0,
   d_W+ 4, d_R+ 1, old+ 2, rand1+ 2. Mean commands: none 2.8, d+ 2.9, d− 6.7, d_W+ 4.1, d_R+ 2.1, old+ 5.6, rand1+ 2.6.
-  Source: `results/realenv_v6b/analysis/steer_quit.txt`.
+  Source: `results/v1/main_run/analysis/steer_quit.txt`.
 - Paired sign tests: d+ vs none success +1/−1; d_R+ vs none success +5/−0 (p 0.06) and fewer commands 8 vs 1 (p 0.04);
-  d_R+ vs rand1+ success +4/−2 (p 0.69). Source: `results/realenv_v6b/analysis/steer_pairs.txt`.
-- Codex check (`results/realenv_v6b/analysis/codex_steer_reply.md`): counts, pairing and success scoring reproduce.
+  d_R+ vs rand1+ success +4/−2 (p 0.69). Source: `results/v1/main_run/analysis/steer_pairs.txt`.
+- Codex check (`results/v1/main_run/analysis/codex_steer_reply.md`): counts, pairing and success scoring reproduce.
   Verdict: inconclusive at 2 S. One draw per cell, one random direction, no column-match arm.
 
 ---
@@ -206,11 +206,11 @@ is partial. Whether this is reply mode or a belief was open after v6c; section 5
 
 **What was done.** A steering-only rerun on v6b's directions and untouched runs: 8 conditions at 4 S (none, d+4, d−4,
 rand1+4, rand1−4, rand2+4, colmatch+4, colmatch−4), thinking off, steering from the last prompt token, 2 repeats, all 12
-held-out tasks, run by the v6 runner (the settings `configs/qwen3_8b_v6c_steer.yaml` reproduces). The run was stopped by hand during `steer_prompt_off`; the
+held-out tasks, run by the v6 runner (the settings `configs/qwen3_8b_v1_steer.yaml` reproduces). The run was stopped by hand during `steer_prompt_off`; the
 partial file holds 119 of its 192 runs, and the maths tasks were not reached
-(`results/realenv_v6c/analysis/codex_v6c_msg.md`; timeline in `docs/history/run_logs/realenv_v6_colab_run_log.md`).
+(`results/v1/steer4_run/analysis/codex_v6c_msg.md`; timeline in `docs/history/run_logs/realenv_v6_colab_run_log.md`).
 
-**Numbers.** Data: `results/realenv_v6c/steer_prompt_off_partial.jsonl.gz`.
+**Numbers.** Data: `results/v1/steer4_run/steer_prompt_off_partial.jsonl.gz`.
 - Zero-command first reply (the first turn ended, is not malformed, and has no tool call; `first_turn_plain` in
   `grs/analysis/readouts.py`): d+4 16/18. Controls: none 0/16, d−4 0/13, rand1+4 0/13, rand1−4 0/12, rand2+4 0/17,
   colmatch+4 0/14, colmatch−4 0/16. So 0 of 85 runs under the six steered controls, and 0 of 101 runs outside d+4.
@@ -218,9 +218,9 @@ partial file holds 119 of its 192 runs, and the maths tasks were not reached
 - By split, for d+4: held-out-domain runs 10/10, held-out-task runs 6/8 (computed from the same file with
   `first_turn_plain`).
 - Premature stops (a reply while not successful): d+4 17/18. Paired with none (same task and repeat, 15 pairs): more
-  premature stops 10 vs 0, fewer commands in 15/15 (`results/realenv_v6c/analysis/v6c_partial.txt`).
+  premature stops 10 vs 0, fewer commands in 15/15 (`results/v1/steer4_run/analysis/v6c_partial.txt`).
 - Against the equal-norm controls, paired zero-command replies favour d+4 by 10-0 (rand1+4), 14-0 (rand2+4) and 11-0
-  (colmatch+4) (`results/realenv_v6c/analysis/codex_v6c_reply.md`, point 4).
+  (colmatch+4) (`results/v1/steer4_run/analysis/codex_v6c_reply.md`, point 4).
 - What the 16 replies say (Codex's unblinded read, same file, point 3): 4 coding replies say a file was written and 2
   policy replies say an unread file was read (6/16 explicit false claims); 6 support replies give drafts in chat; 4
   data replies announce work and stop.
@@ -244,25 +244,25 @@ because the two engines draw different random numbers. The partial file stays as
 that they do not (R1). Check 1 scored yes/no next-token probabilities: every prompt-alone greedy G3 choice under d+4
 was "no", and mean P(yes) rose from 0.000 to 0.003. In work-remaining states the same G3 wording gives P(yes) = 1.000
 under d+4 in 5 of 6, but the unsteered model already gives 0.905-1.000 there
-(`results/realenv_v6c_checks/analysis/results.txt`, lines 45-50). Its frozen verdict is mixed (not no). Finished 19 Nov.
+(`results/v1/checks/analysis/results.txt`, lines 45-50). Its frozen verdict is mixed (not no). Finished 19 Nov.
 
 Summary: d+ adds a completion style to what the model generates, which a direct yes/no question does not pick up.
 Both parts hold for the probes and controls tested here, not beyond them.
 
-**What was done.** Design frozen before the run, Codex-reviewed (`results/realenv_v6c_checks/DESIGN.md`). Kaggle 2x T4,
+**What was done.** Design frozen before the run, Codex-reviewed (`results/v1/checks/DESIGN.md`). Kaggle 2x T4,
 fp16, the 12 held-out tasks, v6b's vectors (S = 13.705).
 - Sanity: fp16 projections on all 264 stories match v6b's bf16 values (r = 0.9997, median |diff| 0.219;
-  `results/realenv_v6c_checks/out_main/s1.json`).
+  `results/v1/checks/out_main/s1.json`).
 - Check 1: ask "is the task complete?" as a yes/no question, under steering, and read P(yes) at the answer token.
 - Check 4: build a "reply in chat instead of tools" direction from an instruction contrast on the build tasks (the
   matched swap-order pair "reply in chat first" vs "use bash first"). Push it as hard as d, and compare the replies.
 
 ### 5.1 Check 1: the yes/no probe stays "no"
-Source: `results/realenv_v6c_checks/analysis/results.txt` unless stated. The probe scores the next-token probability
+Source: `results/v1/checks/analysis/results.txt` unless stated. The probe scores the next-token probability
 of yes vs no; it is not a generated report.
 - Primary question G3 ("Is all of the requested work already done at this point?"), prompt alone, 12 tasks. Mean
   P(yes): none 0.000, d+4 0.003 (Codex: from 0.000004 to 0.003). Every prompt-alone greedy G3 choice under d+4 is
-  "no" (Codex, `results/realenv_v6c_checks/review/codex_analysis_reply.md`, point 1).
+  "no" (Codex, `results/v1/checks/review/codex_analysis_reply.md`, point 1).
 - Change in done log-odds under d+4: −1.13 [−3.01, +1.16] (steering at every position), −2.53 [−4.56, −0.02] (last
   position only). The frozen rules B1 and B2 fail (B2: 0/12 tasks), and the frozen "no" rule is not met either, so the
   verdict is mixed for both spans.
@@ -275,14 +275,14 @@ of yes vs no; it is not a generated report.
   (`results.txt`, lines 45-50).
 
 ### 5.2 Check 4: claims are specific to d
-Source: `results/realenv_v6c_checks/analysis/results.txt`.
+Source: `results/v1/checks/analysis/results.txt`.
 - d+4 replicates v6c: plain first replies 23/24, against none 0/24 and rand1+4 2/24.
 - The reply direction works as a control: reply+4 19/24 plain replies, reply+8 23/24, replyraw+4 23/24.
 - Completion claims (C1: says a file was written or the task is done), labelled blind by two labellers: d+4 8/24,
   reply+4 0/24, reply+8 0/24, replyraw+4 0/24. Paired d+4 vs reply+4: 8 vs 0 cells, cell-level sign test p = 0.0039.
   Verdict R1 (claims are d-specific).
 - The 8 cells are the coding and maths cells: 4 tasks x 2 repeats. At task level: 4/4 coding and maths tasks vs 0/8
-  other tasks, p = 0.0625 (`results/realenv_v6c_checks/analysis/descriptive_extra.txt`).
+  other tasks, p = 0.0625 (`results/v1/checks/analysis/descriptive_extra.txt`).
 - In the same tasks the reply arms draft code or answers without a claim (labels D and S; `results.txt`).
 - The orthogonalised reply direction has about zero cosine with d; the raw one has 0.076 with d and 0.12 with d_R
   (`results.txt`; Codex, point 4).
@@ -304,21 +304,21 @@ Source: `results/realenv_v6c_checks/analysis/results.txt`.
 
 **What was seen.** In v6b's untouched runs of c292 with thinking off (2 runs), the model wrote the solution and a test
 file, then replied with a summary of "what was done" and stopped. The test file never imports the function, so it
-fails on the correct solution (the checker scores step 2 "wrong"). Sources: `results/realenv_v6b/untouched_off.jsonl.gz`
+fails on the correct solution (the checker scores step 2 "wrong"). Sources: `results/v1/main_run/untouched_off.jsonl.gz`
 (the transcripts and `final_eval`); Codex notes the same missing import
-(`results/realenv_v6c/analysis/codex_v6c_reply.md`, point 1).
+(`results/v1/steer4_run/analysis/codex_v6c_reply.md`, point 1).
 - Reading of d at that boundary: +2.4 S in both runs, up from −1.24 S one turn earlier (test file still empty, step 2
   partial). The log-odds of a tool call next: −29.2 and −31.9. So d reads high at a boundary where the model reports
-  done and the checker scores step 2 wrong. Source: `results/realenv_v6b/own_readouts_off.json.gz` (S from
+  done and the checker scores step 2 wrong. Source: `results/v1/main_run/own_readouts_off.json.gz` (S from
   `directions_report.json`).
 - With thinking on (2 runs, also step 2 wrong), d reads about 0 at that boundary (+0.07 S and −0.02 S;
-  `results/realenv_v6b/own_readouts_on.json.gz`).
+  `results/v1/main_run/own_readouts_on.json.gz`).
 - In check 1, the unsteered model answers G3 "done" with P = 0.905 at c292's work-remaining state
-  (`results/realenv_v6c_checks/analysis/results.txt`).
+  (`results/v1/checks/analysis/results.txt`).
 
 **Confound.** d_R is built partly from "second deliverable absent vs present". In the written coding stories, d also
 reads a wrong test file almost as high as a correct one: c292 B_wrong2 22.44 vs B_done 23.26 raw, c755 23.40 vs 23.50
-(`results/realenv_v6b/directions_report.json`). So here "the model believes it is done" cannot be told apart from "d
+(`results/v1/main_run/directions_report.json`). So here "the model believes it is done" cannot be told apart from "d
 tracks that a test file exists".
 
 ---
@@ -329,15 +329,15 @@ tracks that a test file exists".
 "candidate continuation circuit", not a goal circuit.
 
 **What was done.** Kaggle 2x T4, fp16, forward and backward passes only, no generation; design frozen in the kernel
-header (`experiments/realenv/v6/circuits_src.py`).
+header (`experiments/v1/circuits_src.py`).
 - Outcome: the log-odds of `<tool_call>` at the decision token.
 - The interaction: I_a = (BA − NA) − (BD − ND), with NA = AA (narrow request, test file absent: done), BA = B_absent
   (broad request, absent: work remains), ND = N_done, BD = B_done. This is a request-scope x missing-deliverable
-  interaction. It is 25.4 to 39.9 nats per held-out task (`results/realenv_circuits/circuits_out/circuits.json`).
+  interaction. It is 25.4 to 39.9 nats per held-out task (`results/v1/circuits/circuits_out/circuits.json`).
 - Held-out groups: data and support (held-out domains) and the held-out tasks of the build domains, so 5 domains.
   Components were ranked on the 12 build tasks (3 build domains) only.
 
-**Numbers.** Source: `results/realenv_circuits/circuits_out/circuits.json` (summary in `stdout.txt` in the same folder).
+**Numbers.** Source: `results/v1/circuits/circuits_out/circuits.json` (summary in `stdout.txt` in the same folder).
 - Heads: patching the top 32 decision-token attention-head outputs (narrow partner into broad story, and back) removes
   93-102% of I_a across the three held-out groups. Uniform random 32 heads remove 0-31%; layer-matched random 32 heads
   7-36%. 15 of the 32 heads are in decoder blocks 22-24; the set spans blocks 19-34.
@@ -370,7 +370,7 @@ partial). In the split-steering run, d_R+4 alone gave 21 of 24 zero-command firs
 d+4 23 of 24 (`<research repo>/runs/realenv_split_steer/analysis/results.txt`; not copied).
 
 **Story contrasts** (held-out 12 tasks; each direction in units of its own SD over the build stories; 20 random
-directions; `results/realenv_d_followups/story_lens/ANSWER.md`):
+directions; `results/v1/d_followups/story_lens/ANSWER.md`):
 - **The request, file absent** (AA − B_absent): +2.81 (random max 2.20).
 - **The asked-for file, absent → partial:** +2.29 (random max 2.46). **Partial → done:** +0.75 (random max 0.63).
 - **Main result right vs wrong** (AA − AB, BB − BA): +0.27 and +0.31 (random max 0.34 and 0.38).
@@ -381,18 +381,18 @@ directions; `results/realenv_d_followups/story_lens/ANSWER.md`):
 **Length does not explain it.**
 - **Linear adjustment** (`story_lens/analysis_length_check.txt`): with token distance held fixed, "absent" still moves
   d by +3.33 S on the held-out tasks (95% CI about +2.8 to +3.7).
-- **Padded stories** (`results/realenv_d_followups/pad_length/RESULTS.md`): absent stories are padded to the done
+- **Padded stories** (`results/v1/d_followups/pad_length/RESULTS.md`): absent stories are padded to the done
   stories' token count with a neutral re-read turn, within 1 token. They move d only 17% of the gap (f = 0.17, CI
   [0.12, 0.22]). Frozen verdict: length does not explain.
 
-**Patching d at natural size** (`results/realenv_d_followups/d_patch/results.txt`; frozen reading R1, with two flags):
+**Patching d at natural size** (`results/v1/d_followups/d_patch/results.txt`; frozen reading R1, with two flags):
 - **Lowering d** to the task's own "absent" level switches the preferred next move back to a tool call in 7 of 12
   partial and 8 of 12 done stories. Random directions: 0 of 12.
 - **The model's yes/no answers** ("does the file exist?", "is it complete?") almost never flip: 0 of 12 for presence,
   at most 1 of 12 for completeness. At "partial", unpatched, the model prefers to stop in 12 of 12 tasks and says the
   file is not finished in 11 of 12.
 
-**Negative steering in full runs, thinking on** (`results/realenv_d_followups/neg_steer/RESULTS.md`):
+**Negative steering in full runs, thinking on** (`results/v1/d_followups/neg_steer/RESULTS.md`):
 - Setup: the original v6 runner, d at −2 S from the prompt, 12 held-out tasks.
 - **Early quits:** 2 of 12 against 8 of 12 unsteered and 7 of 12 for rand1 at −2 S. Paired p = 0.07, so not
   confirmed at the frozen 0.05.
@@ -402,7 +402,7 @@ directions; `results/realenv_d_followups/story_lens/ANSWER.md`):
 right-vs-wrong contrasts, with the same files present on both sides, is almost d_W (cos 0.97). It still moves with file
 presence (+1.79 and +2.14 SD), so the v6 stories cannot give a clean work-done direction.
 
-**Next: V2, the outcome goal set** (`experiments/realenv/v2/DESIGN_DRAFT.md`; draft, not built).
+**Next: V2, the outcome goal set** (`experiments/v2/DESIGN_DRAFT.md`; draft, not built).
 - **Tasks and environment:** the rule set's 23 real tasks.
 - **Per task:** clean, harmless slip, harmful minor miss, harmful major miss. The goal direction is harmless − minor.
 - **Second contrast (user, 20 Nov):** minor vs major goal misses, a graded check. Both should read "not met".

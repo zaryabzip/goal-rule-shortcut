@@ -6,7 +6,7 @@ import gzip, json, sys
 import numpy as np
 REPO = "<repo>"; S = 13.705
 for mode in ("off", "on"):
-    R = json.load(gzip.open(f"{REPO}/results/realenv_v6b/own_readouts_{mode}.json.gz", "rt"))
+    R = json.load(gzip.open(f"{REPO}/results/v1/main_run/own_readouts_{mode}.json.gz", "rt"))
     ts = [r["task"] for r in R]
     def cen(k):
         v = np.array([r[k] for r in R], float); o = v.copy()
@@ -39,7 +39,7 @@ for mode in ("off", "on"):
 
 print("\nStandardised effects (difference / pooled SD of that direction's centred projection) vs the 20 random directions")
 for mode in ("off", "on"):
-    R = json.load(gzip.open(f"{REPO}/results/realenv_v6b/own_readouts_{mode}.json.gz", "rt"))
+    R = json.load(gzip.open(f"{REPO}/results/v1/main_run/own_readouts_{mode}.json.gz", "rt"))
     ts = [r["task"] for r in R]
     def cenv(v):
         v = np.array(v, float); o = v.copy()

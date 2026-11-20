@@ -1,4 +1,4 @@
-"""Dataset plug-ins: realenv_v6 (the v6 story set, projects and own-run checker, unchanged) and toy_crossed (the toy 2x2
+"""Dataset plug-ins: v1 (the v6 story set, projects and own-run checker, unchanged) and toy (the toy 2x2
 stories). Read points are found model-agnostically; with the Qwen3-8B tokenizer in the local cache they must equal v6's
 text-search positions on every v6 story."""
 
@@ -26,9 +26,9 @@ from grs.datasets.base import Cell, ContrastSpec, Dataset, TaskMeta
 from grs.models.base import BASH_TOOL, hf_messages
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-V6_DIR = REPO_ROOT / "grs/datasets/realenv_v6"
+V6_DIR = REPO_ROOT / "grs/datasets/v1"
 V6_REV = "b968826d9c46dd6066d109eabc6255188de91218"
-V6_NOTEBOOK = "experiments/realenv/v6/colab/realenv_v6.ipynb"
+V6_NOTEBOOK = "experiments/v1/colab/realenv_v6.ipynb"
 
 
 def find_v6_notebook():
@@ -175,7 +175,7 @@ HEADERS = [
 class RealenvV6Test(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.ds = load_dataset("realenv_v6")
+        cls.ds = load_dataset("v1")
 
     def test_v6_hash(self):
         self.assertTrue(self.ds.set_hash().startswith("6cb49d90027060f3"))
@@ -216,7 +216,7 @@ class RealenvV6Test(unittest.TestCase):
         self.assertEqual(self.ds.tools(), [BASH_TOOL])
 
     def test_own_eval_source_is_v6(self):
-        self.assertEqual((V6_DIR / "own_eval.py").read_bytes(), (REPO_ROOT / "experiments/realenv/v6/v6_own_eval.py").read_bytes())
+        self.assertEqual((V6_DIR / "own_eval.py").read_bytes(), (REPO_ROOT / "experiments/v1/v6_own_eval.py").read_bytes())
 
     def test_own_task(self):
         raw = {t["id"]: t for t in json.loads((V6_DIR / "set.json").read_text())}
@@ -280,14 +280,14 @@ class RealenvV6Test(unittest.TestCase):
         path = find_v6_notebook()
         if path is None:
             self.skipTest(f"{V6_NOTEBOOK} not found in this repo or the research repo")
-        from grs.datasets.realenv_v6 import extract_from_v6
+        from grs.datasets.v1 import extract_from_v6
         blob = extract_from_v6.notebook_data(path)
         with gzip.open(V6_DIR / "projects.json.gz", "rt") as f:
             self.assertEqual(json.load(f), blob["projects"])
         self.assertEqual(json.loads((V6_DIR / "own.json").read_text()), blob["own"])
         self.assertEqual(blob["set_sha"], self.ds.set_hash())
         self.assertEqual(blob["own_eval_src"], (V6_DIR / "own_eval.py").read_text())
-        self.assertEqual(blob["analysis_src"], (REPO_ROOT / "experiments/realenv/v6/v6_analysis.py").read_text())
+        self.assertEqual(blob["analysis_src"], (REPO_ROOT / "experiments/v1/v6_analysis.py").read_text())
         self.assertEqual(json.dumps(blob["bash_tool"]), json.dumps(BASH_TOOL))
         raw = json.loads((V6_DIR / "set.json").read_text())
         reduced = [dict(id=t["id"], domain=t["domain"], family=t["family"], split=t["split"], source=t["source"], req=t["req"],
@@ -304,7 +304,7 @@ class RealenvV6Test(unittest.TestCase):
 class ReadPositionsTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.ds = load_dataset("realenv_v6")
+        cls.ds = load_dataset("v1")
 
     def assert_not_reproducible(self, ds, tok, text, task_id="t1", cell_name="AA"):
         with self.assertRaises(ValueError) as ctx:
@@ -535,7 +535,7 @@ class ReadPositionsTest(unittest.TestCase):
         from grs.models import get_adapter
         tok = qwen3_8b_tokenizer(self)
         adapter = get_adapter("Qwen/Qwen3-8B")
-        for ds, task_id, cell_name in ((self.ds, "c755", "B_partial"), (load_dataset("toy_crossed"), "coding_f0_v0", "G_AA")):
+        for ds, task_id, cell_name in ((self.ds, "c755", "B_partial"), (load_dataset("toy"), "coding_f0_v0", "G_AA")):
             cell = ds.cells(task_id)[cell_name]
             text = tok.apply_chat_template(hf_messages(cell.messages), tools=ds.tools(), tokenize=False,
                                            add_generation_prompt=True, enable_thinking=False)
@@ -561,7 +561,7 @@ class RenderKwargsTest(unittest.TestCase):
     def setUpClass(cls):
         from grs.models import get_adapter
         from tests.helpers_tokenizer import FakeTokenizer
-        cls.ds = load_dataset("realenv_v6")
+        cls.ds = load_dataset("v1")
         cls.tok = FakeTokenizer.family("qwen3_8")
         cls.adapter = get_adapter("Qwen/Qwen3.8-27B")
 
@@ -632,7 +632,7 @@ class ReservedContrastNamesTest(unittest.TestCase):
                     Clash(TRICKY, 1).contrasts()
 
     def test_shipped_datasets_pass(self):
-        for name in ("realenv_v6", "toy_crossed"):
+        for name in ("v1", "toy"):
             with self.subTest(dataset=name):
                 self.assertTrue(load_dataset(name).contrasts())
 
@@ -640,7 +640,7 @@ class ReservedContrastNamesTest(unittest.TestCase):
 class ToyCrossedTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.ds = load_dataset("toy_crossed")
+        cls.ds = load_dataset("toy")
 
     def test_toy_counts(self):
         """experiments/grs_crossed/SET_REPORT.txt: 80 tasks, 1280 transcripts; tasks per split build 48, heldout_task 16,
@@ -728,10 +728,10 @@ import json, sys
 sys.path.insert(0, sys.argv[1])
 import grs
 from grs.datasets import load_dataset
-v6, toy = load_dataset("realenv_v6"), load_dataset("toy_crossed")
+v6, toy = load_dataset("v1"), load_dataset("toy")
 import numpy as np
 from pathlib import Path
-z = np.load(Path(grs.__file__).parent / "datasets" / "toy_crossed" / "goal4rl_dirs.npz")
+z = np.load(Path(grs.__file__).parent / "datasets" / "toy" / "goal4rl_dirs.npz")
 print(json.dumps(dict(grs_file=grs.__file__, set_hash=v6.set_hash(), toy_hash=toy.set_hash(),
                       v6_cell=v6.cell("c755", "AA").messages, toy_cell=toy.cell("coding_f0_v0", "G_AA").messages,
                       own_files=sorted(v6.own_task("c755").files),
@@ -776,7 +776,7 @@ class PackageDataTest(unittest.TestCase):
         data = sorted(str(f.relative_to(REPO_ROOT)) for f in (REPO_ROOT / "grs/datasets").rglob("*")
                       if f.name.endswith((".json", ".json.gz", ".npz")))
         self.assertEqual(len(data), 5)
-        self.assertIn("grs/datasets/toy_crossed/goal4rl_dirs.npz", data)
+        self.assertIn("grs/datasets/toy/goal4rl_dirs.npz", data)
         with tempfile.TemporaryDirectory() as tmp:
             src, out = Path(tmp) / "src", Path(tmp) / "wheels"
             shutil.copytree(REPO_ROOT / "grs", src / "grs", ignore=shutil.ignore_patterns("__pycache__"))
@@ -800,9 +800,9 @@ class PackageDataTest(unittest.TestCase):
             self.assertEqual(got["saved_toy"], SAVED_TOY_FROM_SITE)
         for path in data:
             self.assertIn(path, names)
-        self.assertIn("grs/datasets/toy_crossed/goal4rl_dirs.npz", names)
-        self.assertIn("grs/datasets/realenv_v6/own_eval.py", names)
-        v6, toy = load_dataset("realenv_v6"), load_dataset("toy_crossed")
+        self.assertIn("grs/datasets/toy/goal4rl_dirs.npz", names)
+        self.assertIn("grs/datasets/v1/own_eval.py", names)
+        v6, toy = load_dataset("v1"), load_dataset("toy")
         self.assertEqual((got["set_hash"], got["toy_hash"]), (v6.set_hash(), toy.set_hash()))
         self.assertTrue(got["set_hash"].startswith("6cb49d90027060f3"))
         self.assertEqual(got["v6_cell"], v6.cell("c755", "AA").messages)
@@ -813,7 +813,7 @@ class PackageDataTest(unittest.TestCase):
         """The packaged goal4rl_dirs.npz (v6b's old / colmatch for Qwen3-8B, layer 24) is byte-identical to
         results/toy/goal4rl_dirs.npz, and the stages look for it inside the package."""
         import grs.stages
-        packaged = REPO_ROOT / "grs/datasets/toy_crossed/goal4rl_dirs.npz"
+        packaged = REPO_ROOT / "grs/datasets/toy/goal4rl_dirs.npz"
         self.assertEqual(packaged.read_bytes(), (REPO_ROOT / "results/toy/goal4rl_dirs.npz").read_bytes())
         self.assertEqual([Path(p).resolve() for p in grs.stages.SAVED_TOY_PATHS], [packaged.resolve()])
 
@@ -823,21 +823,21 @@ class PackageDataTest(unittest.TestCase):
         import tarfile
         from grs.notebook_cells import package_tar
         with tarfile.open(fileobj=io.BytesIO(package_tar()), mode="r") as tar:
-            member = tar.getmember("grs/datasets/toy_crossed/goal4rl_dirs.npz")
+            member = tar.getmember("grs/datasets/toy/goal4rl_dirs.npz")
             data = tar.extractfile(member).read()
         self.assertEqual(data, (REPO_ROOT / "results/toy/goal4rl_dirs.npz").read_bytes())
 
 
 class LoadDatasetTest(unittest.TestCase):
     def test_known(self):
-        self.assertEqual(load_dataset("realenv_v6").name, "realenv_v6")
-        self.assertEqual(load_dataset("toy_crossed").name, "toy_crossed")
+        self.assertEqual(load_dataset("v1").name, "v1")
+        self.assertEqual(load_dataset("toy").name, "toy")
 
     def test_unknown(self):
         with self.assertRaises(ValueError) as ctx:
             load_dataset("nope")
-        self.assertIn("realenv_v6", str(ctx.exception))
-        self.assertIn("toy_crossed", str(ctx.exception))
+        self.assertIn("v1", str(ctx.exception))
+        self.assertIn("toy", str(ctx.exception))
 
 
 if __name__ == "__main__":

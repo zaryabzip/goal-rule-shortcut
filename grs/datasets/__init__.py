@@ -3,20 +3,22 @@
 from grs.datasets.base import Cell, ContrastSpec, Dataset, OwnTask, TaskMeta
 
 
-def _realenv_v6():
-    from grs.datasets.realenv_v6 import RealenvV6
-    return RealenvV6()
+def _v1():
+    from grs.datasets.v1 import V1
+    return V1()
 
 
-def _toy_crossed():
-    from grs.datasets.toy_crossed import ToyCrossed
-    return ToyCrossed()
+def _toy():
+    from grs.datasets.toy import Toy
+    return Toy()
 
 
-DATASETS = {"realenv_v6": _realenv_v6, "toy_crossed": _toy_crossed}
+DATASETS = {"v1": _v1, "toy": _toy}
+ALIASES = {"realenv_v6": "v1", "toy_crossed": "toy"}   # names before the 21 Nov 2026 rename (old run folders record them)
 
 
 def load_dataset(name: str) -> Dataset:
+    name = ALIASES.get(name, name)
     if name not in DATASETS:
         raise ValueError(f"unknown dataset {name!r}; known: {', '.join(sorted(DATASETS))}")
     return DATASETS[name]()

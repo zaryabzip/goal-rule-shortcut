@@ -112,7 +112,7 @@ def resolve_dataset(out_dir, dataset):
         dataset = (run_info(out_dir) or {}).get("dataset")
         if dataset is None:
             raise ValueError(f"{out_dir}: no config.json or provenance.json naming the dataset; pass dataset "
-                             "(e.g. 'realenv_v6')")
+                             "(e.g. 'v1')")
     return load_dataset(dataset) if isinstance(dataset, str) else dataset
 
 

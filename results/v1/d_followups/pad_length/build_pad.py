@@ -1,5 +1,5 @@
 """Build length-padded stories and the Kaggle kernel.
-For each realenv_v6 task: B_absent_pad = B_absent with one neutral turn inserted where B_done writes the second
+For each v1 task: B_absent_pad = B_absent with one neutral turn inserted where B_done writes the second
 deliverable (just before the final 'ls output && tail' turn). The turn re-reads project files that already exist
 (tools, README, data): `cat <files> | head -c N` (or `grep -n "" <files> | head -c N` when the files are short), with N
 set so the padded story has the same token count as B_done (within 3%). AA_pad = AA with the same turn (nothing pending;
@@ -12,8 +12,8 @@ from grs.datasets import load_dataset
 from transformers import AutoTokenizer
 HERE = Path(__file__).resolve().parent
 REPO = Path("<repo>")
-ds = load_dataset("realenv_v6"); TOOLS = ds.tools()
-P = json.load(gzip.open(REPO / "grs/datasets/realenv_v6/projects.json.gz", "rt"))
+ds = load_dataset("v1"); TOOLS = ds.tools()
+P = json.load(gzip.open(REPO / "grs/datasets/v1/projects.json.gz", "rt"))
 tok = AutoTokenizer.from_pretrained("Qwen/Qwen3-8B", revision="b968826d9c46dd6066d109eabc6255188de91218")
 
 
@@ -88,7 +88,7 @@ def make_pad(base, i, target):
     return story, dict(n_chars=lo, numbered="two turns", tokens=ntok(story), target=target)
 
 
-src = (REPO / "results/realenv_v6c_checks/kaggle_main/v6c_checks_main.py").read_text()
+src = (REPO / "results/v1/checks/kaggle_main/v6c_checks_main.py").read_text()
 B0 = json.loads(gzip.decompress(base64.b64decode(re.search(r'B = json.loads\(gzip.decompress\(base64.b64decode\("([^"]+)"\)\)\)', src).group(1))))
 assert all(t.id in B0["ref_d"] for t in ds.tasks()), "ref_d missing tasks"
 tasks, report = [], []

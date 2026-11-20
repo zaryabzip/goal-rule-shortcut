@@ -1,8 +1,8 @@
-"""Copy of the original v6c runner notebook (rule-violation-mechanisms experiments/realenv/v6/colab/realenv_v6c_steer.ipynb,
+"""Copy of the original v6c runner notebook (rule-violation-mechanisms experiments/v1/colab/realenv_v6c_steer.ipynb,
 the code that ran v6b/v6c) with ONLY the settings cell and the title text changed. Data and runner cells are byte-identical."""
 import json, hashlib
 from pathlib import Path
-SRC = Path("<research repo>/experiments/realenv/v6/colab/realenv_v6c_steer.ipynb")
+SRC = Path("<research repo>/experiments/v1/colab/realenv_v6c_steer.ipynb")
 nb = json.loads(SRC.read_text())
 src = lambda i: "".join(nb["cells"][i]["source"])
 assert src(4).startswith("# 2. Settings") and "RUNNER = " in src(3) and src(2).startswith("DATA_B64")

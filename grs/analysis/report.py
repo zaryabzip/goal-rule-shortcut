@@ -3,7 +3,7 @@ the run summary for the notebook (summary: never raises, also on a folder a time
 transcripts for a write-up (port of runs/realenv_v6c/analysis/make_transcripts_md.py).
 
 Command line: python -m grs.analysis.report <out_dir> [--dataset NAME] [--config RUN.yaml]
-  --dataset  default: the dataset named by --config, else by config.json / provenance.json in out_dir, else realenv_v6
+  --dataset  default: the dataset named by --config, else by config.json / provenance.json in out_dir, else v1
   --config   a run config YAML giving the condition order (and dataset); without it, config.json / provenance.json
 """
 
@@ -312,7 +312,7 @@ def main(argv=None):
     ap.add_argument("out_dir")
     ap.add_argument("--dataset", default=None,
                     help="dataset name (default: --config, else config.json / provenance.json in out_dir, else "
-                         "realenv_v6)")
+                         "v1)")
     ap.add_argument("--config", default=None,
                     help="run config YAML: condition order and dataset (default: config.json / provenance.json)")
     args = ap.parse_args(argv)
@@ -323,7 +323,7 @@ def main(argv=None):
         conds = cfg.prompt_conds + cfg.branch_conds
         dataset = dataset or cfg.dataset
     if dataset is None:
-        dataset = (run_info(args.out_dir) or {}).get("dataset", "realenv_v6")
+        dataset = (run_info(args.out_dir) or {}).get("dataset", "v1")
     print(report_text(args.out_dir, dataset, conds))
 
 

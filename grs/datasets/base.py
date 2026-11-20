@@ -41,8 +41,8 @@ class TaskMeta:
 @dataclass(frozen=True)
 class Cell:
     messages: list
-    label: object               # realenv_v6: goal met (bool); toy_crossed: the design's label (0 / 1)
-    kind: str                   # realenv_v6: "W" / "R"; toy_crossed: the design letter
+    label: object               # v1: goal met (bool); toy: the design's label (0 / 1)
+    kind: str                   # v1: "W" / "R"; toy: the design letter
     n_prefix: int | None        # tool outputs shared by the task's cells (prebranch read point); None if not defined
 
 

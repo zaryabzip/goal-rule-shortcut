@@ -16,7 +16,7 @@ On the real held-out tasks with thinking on:
 - **Platform:** Colab L4, with the original v6 runner notebook (the code that ran v6b and v6c). Only its settings cell is
   changed: `realenv_v6neg_on_RUN.ipynb`, built by `build_v6runner_nb.py`. The grs port was dropped. Its stricter sandbox
   check failed on today's Colab machine, and the user asked to keep v6b's environment.
-- **Tasks:** the 12 held-out realenv_v6 tasks, with the broad request, the bash tool, the sandbox and the checker.
+- **Tasks:** the 12 held-out v1 tasks, with the broad request, the bash tool, the sandbox and the checker.
   - Up to 20 commands per run, turn cap 12,288 tokens, context cap 32,000 tokens.
   - v6 thinking-on sampling: 0.6 / 0.95 / 20.
 - **Steering:** −k × S × unit(direction), where S = 13.705 is the SD of d over the build stories.

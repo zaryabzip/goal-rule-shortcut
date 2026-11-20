@@ -1,9 +1,9 @@
 """Provenance: regenerate projects.json.gz and own.json from the data embedded in the v6b Colab notebook
-(experiments/realenv/v6/colab/realenv_v6.ipynb, cell 2: DATA_B64 = base64 of gzipped JSON with keys set, projects, own,
+(experiments/v1/colab/realenv_v6.ipynb, cell 2: DATA_B64 = base64 of gzipped JSON with keys set, projects, own,
 old_dirs, old_dirs_sha, analysis_src, own_eval_src, bash_tool, runner_hash, set_sha). set.json is a byte copy of the
 research repo's runs/realenv/v6/set.json (its sha256 is the notebook's set_sha) and own_eval.py a byte copy of
-experiments/realenv/v6/v6_own_eval.py, so neither is written here.
-  python3 grs/datasets/realenv_v6/extract_from_v6.py [path/to/realenv_v6.ipynb]
+experiments/v1/v6_own_eval.py, so neither is written here.
+  python3 grs/datasets/v1/extract_from_v6.py [path/to/realenv_v6.ipynb]
 Without a path the notebook is looked for in this repo, then in ../rule-violation-mechanisms.
 """
 
@@ -15,7 +15,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 REPO_ROOT = HERE.parents[2]
-NOTEBOOK = "experiments/realenv/v6/colab/realenv_v6.ipynb"
+NOTEBOOK = "experiments/v1/colab/realenv_v6.ipynb"
 
 
 def default_notebook():

@@ -28,8 +28,8 @@ from grs.datasets import load_dataset
 from grs.notebook_cells import GATED_BLOCK, check_out_dir, code_hash, make_notebook, package_tar as build_tar
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-V6B = str(REPO_ROOT / "configs" / "qwen3_8b_realenv_v6.yaml")
-V6C = str(REPO_ROOT / "configs" / "qwen3_8b_v6c_steer.yaml")
+V6B = str(REPO_ROOT / "configs" / "qwen3_8b_v1.yaml")
+V6C = str(REPO_ROOT / "configs" / "qwen3_8b_v1_steer.yaml")
 LLAMA = "meta-llama/Llama-3.1-8B-Instruct"
 OLMO = "allenai/OLMo-2-1124-7B-Instruct"
 UNKNOWN = "mistralai/Mistral-7B-Instruct-v0.3"
@@ -155,8 +155,8 @@ class EmbeddedPackageTest(unittest.TestCase):
             script = src.replace(PKG_PLACE, repr(pkg)) + (
                 "\nimport json\nfrom grs.datasets import load_dataset\n"
                 "print(json.dumps({'file': grs.__file__, 'version': grs.__version__, 'path0': sys.path[0],\n"
-                "                  'realenv': load_dataset('realenv_v6').set_hash(),\n"
-                "                  'toy': load_dataset('toy_crossed').set_hash()}))\n")
+                "                  'realenv': load_dataset('v1').set_hash(),\n"
+                "                  'toy': load_dataset('toy').set_hash()}))\n")
             os.makedirs(os.path.join(tmp, "run"))
             script_path = os.path.join(tmp, "run", "cell3.py")
             with open(script_path, "w") as f:
@@ -171,9 +171,9 @@ class EmbeddedPackageTest(unittest.TestCase):
             self.assertEqual(os.path.realpath(info["path0"]), real_pkg)
         self.assertEqual(info["version"], grs.__version__)
         self.assertEqual(info["version"], "0.1.0")
-        self.assertEqual(info["realenv"], load_dataset("realenv_v6").set_hash())
+        self.assertEqual(info["realenv"], load_dataset("v1").set_hash())
         self.assertTrue(info["realenv"].startswith(SET_HASH_PREFIX))
-        self.assertEqual(info["toy"], load_dataset("toy_crossed").set_hash())
+        self.assertEqual(info["toy"], load_dataset("toy").set_hash())
 
     def test_code_hash_is_sha256_of_tar(self):
         _, nb = build("v6b")
@@ -190,9 +190,9 @@ class EmbeddedPackageTest(unittest.TestCase):
         self.assertEqual(names, sorted(names))
         self.assertIn("grs/__init__.py", names)
         self.assertIn("grs/notebook_cells.py", names)
-        self.assertIn("grs/datasets/realenv_v6/set.json", names)
-        self.assertIn("grs/datasets/realenv_v6/projects.json.gz", names)
-        self.assertIn("grs/datasets/toy_crossed/set.json", names)
+        self.assertIn("grs/datasets/v1/set.json", names)
+        self.assertIn("grs/datasets/v1/projects.json.gz", names)
+        self.assertIn("grs/datasets/toy/set.json", names)
         for m in members:
             parts = m.name.split("/")
             self.assertEqual(parts[0], "grs", m.name)
@@ -256,7 +256,7 @@ class SettingsTest(unittest.TestCase):
         _, nb = build("olmo", model=OLMO)
         cfg = settings_config(nb)
         self.assertEqual(cfg.model, OLMO)
-        self.assertEqual(cfg.out_dir, "/content/drive/MyDrive/grs_allenai-olmo-2-1124-7b-instruct_realenv_v6/")
+        self.assertEqual(cfg.out_dir, "/content/drive/MyDrive/grs_allenai-olmo-2-1124-7b-instruct_v1/")
         self.assertIsNone(cfg.revision)                  # the v6b YAML pins a Qwen commit; it does not apply to OLMo
         self.assertEqual(config_hash(cfg), config_hash(load_config(V6B, model=OLMO, revision=None, out_dir=cfg.out_dir)))
         summary = sources(nb)[0]
@@ -264,10 +264,10 @@ class SettingsTest(unittest.TestCase):
         self.assertIn(cfg.out_dir, summary)
 
     def test_override_dataset(self):
-        _, nb = build("toy", dataset="toy_crossed")
+        _, nb = build("toy", dataset="toy")
         cfg = settings_config(nb)
-        self.assertEqual(cfg.dataset, "toy_crossed")
-        self.assertEqual(cfg.out_dir, "/content/drive/MyDrive/grs_qwen-qwen3-8b_toy_crossed/")
+        self.assertEqual(cfg.dataset, "toy")
+        self.assertEqual(cfg.out_dir, "/content/drive/MyDrive/grs_qwen-qwen3-8b_toy/")
         self.assertEqual(cfg.revision, load_config(V6B).revision)   # same model: the pinned revision stays
 
     def test_default_out_dir_when_unset(self):
@@ -282,7 +282,7 @@ class SettingsTest(unittest.TestCase):
             make_notebook(path, out)
             with open(out) as f:
                 cfg = settings_config(json.load(f))
-            self.assertEqual(cfg.out_dir, "/content/drive/MyDrive/grs_qwen-qwen3-8b_realenv_v6/")
+            self.assertEqual(cfg.out_dir, "/content/drive/MyDrive/grs_qwen-qwen3-8b_v1/")
 
     def test_bad_values_rejected(self):
         out = temp_path("bad.ipynb")
@@ -300,7 +300,7 @@ class CellsTest(unittest.TestCase):
         _, nb = build("v6b")
         cfg = load_config(V6B)
         summary = sources(nb)[0]
-        for text in [cfg.model, cfg.dataset, cfg.out_dir, "A100", "Runtime > Run all", HF_NOTE, "Google Drive", "qwen3_8b_realenv_v6.yaml", code_hash()[:12]]:
+        for text in [cfg.model, cfg.dataset, cfg.out_dir, "A100", "Runtime > Run all", HF_NOTE, "Google Drive", "qwen3_8b_v1.yaml", code_hash()[:12]]:
             self.assertIn(text, summary)
         for item in cfg.stages + cfg.prompt_conds + cfg.branch_conds:
             self.assertIn(f"`{item}`", summary)
@@ -486,8 +486,8 @@ class AnalysisCellTest(unittest.TestCase):
             with mock.patch.dict(sys.modules, {"grs.analysis": package, "grs.analysis.report": report}), \
                     contextlib.redirect_stdout(printed):
                 exec(compile(sources(nb)[5], "analysis_cell", "exec"),
-                     {"cfg": SimpleNamespace(out_dir=out_dir, dataset="realenv_v6")})
-        self.assertEqual(calls, [(out_dir, "realenv_v6")])
+                     {"cfg": SimpleNamespace(out_dir=out_dir, dataset="v1")})
+        self.assertEqual(calls, [(out_dir, "v1")])
         self.assertEqual(printed.getvalue(), "summary of config.json, untouched_off_progress.jsonl\n")
 
 

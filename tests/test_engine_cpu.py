@@ -1443,7 +1443,7 @@ class LoadTest(unittest.TestCase):
         from grs.config import RunConfig
         from grs.engine import get_engine
         from grs.engine import hf_reference as hr
-        cfg = RunConfig(model="Qwen/Qwen3-8B", revision=revision, dataset="realenv_v6", stages=[], prompt_conds=[],
+        cfg = RunConfig(model="Qwen/Qwen3-8B", revision=revision, dataset="v1", stages=[], prompt_conds=[],
                         branch_conds=[], prompt_reps={"off": 1, "on": 1}, branch_reps=1, branch_kinds=[], out_dir="-",
                         source_dir=None, seed=3)
         model = types.SimpleNamespace(config=types.SimpleNamespace(_commit_hash=loaded))

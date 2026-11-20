@@ -15,13 +15,13 @@ sys.path.insert(0, "<repo>")
 from grs.datasets import load_dataset
 
 REPO = "<repo>"
-z = np.load(f"{REPO}/results/realenv_v6b/extract.npz"); D = np.load(f"{REPO}/results/realenv_v6b/directions.npz")
+z = np.load(f"{REPO}/results/v1/main_run/extract.npz"); D = np.load(f"{REPO}/results/v1/main_run/directions.npz")
 li = list(z["layers"]).index(24); pi = list(z["positions"]).index("decision")
 X = z["acts"][:, pi, li].astype(np.float64)
 H = {}
 for x, t, c in zip(X, z["task"], z["cell"]):
     H.setdefault(str(t), {})[str(c)] = x
-split = {t.id: t.split for t in load_dataset("realenv_v6").tasks()}
+split = {t.id: t.split for t in load_dataset("v1").tasks()}
 build = [t for t in H if split[t] == "build"]; held = [t for t in H if split[t] != "build"]
 unit = lambda v: v / np.linalg.norm(v)
 W = lambda t: (H[t]["AA"] + H[t]["BB"] - H[t]["AB"] - H[t]["BA"]) / 2

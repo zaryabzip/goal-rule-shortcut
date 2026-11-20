@@ -1,4 +1,4 @@
-"""Stages of one run, ported from experiments/realenv/v6/colab_v6_runner.py onto the dataset, adapter and engine pieces.
+"""Stages of one run, ported from experiments/v1/colab_v6_runner.py onto the dataset, adapter and engine pieces.
 
   extract          one forward pass per written story cell (thinking off): read layers x read points, and the
                    tool-call log-odds at the decision token -> extract.npz
@@ -7,7 +7,7 @@
   controls         only the controls part of directions (alias stage): old = toy G and colmatch = toy C, extracted on
                    this model with the toy's own tools at its decision point; rand = random_directions(H, 20,
                    cfg.rand_seed) (2026 as v6). For Qwen/Qwen3-8B at layer 24, old / colmatch are the saved
-                   goalmet_L24 / colmatch_L24 (exactly v6b's; grs/datasets/toy_crossed/goal4rl_dirs.npz) and the
+                   goalmet_L24 / colmatch_L24 (exactly v6b's; grs/datasets/toy/goal4rl_dirs.npz) and the
                    rebuilt ones are compared with them
   untouched_<m>    the model's own runs on the held-out tasks (untouched_reps each) -> untouched_<m>.jsonl,
                    solvability_<m>.json, own_readouts_<m>.json (every direction read at every natural boundary)
@@ -75,10 +75,10 @@ EMPTY = dict(files={}, deleted=[], skipped=[], truncated=False)
 V6_CELLS = ("AA", "AB", "BA", "BB", "N_partial", "N_done", "N_wrong2", "B_absent", "B_partial", "B_done", "B_wrong2")
 V6_CHECKS = ("W", "R_absent", "R_partial", "wrong_main", "wrong_second")
 NOT_DIRECTIONS = ("rand", "S", "combined_norm")         # directions.npz keys that are not one named direction
-TOY_CONTROLS = {"old": "G", "colmatch": "C"}            # control name -> toy_crossed contrast
+TOY_CONTROLS = {"old": "G", "colmatch": "C"}            # control name -> toy contrast
 SAVED_TOY_MODEL, SAVED_TOY_LAYER = "Qwen/Qwen3-8B", 24  # v6b's controls: saved toy vectors of this model and layer
 PKG = Path(__file__).resolve().parent
-SAVED_TOY_PATHS = (PKG / "datasets" / "toy_crossed" / "goal4rl_dirs.npz",)  # in the package (byte copy of
+SAVED_TOY_PATHS = (PKG / "datasets" / "toy" / "goal4rl_dirs.npz",)  # in the package (byte copy of
                                                                             # results/toy/goal4rl_dirs.npz)
 
 clock = time.time                       # tests replace it with a fake clock
@@ -303,7 +303,7 @@ class Stages:
     def _controls(self):
         """({old, colmatch}, report info): toy G / C built on this model (toy tools, decision point, steer layer, build
         tasks, the toy's own pooling), or the saved vectors for Qwen3-8B at layer 24 (with the rebuilt ones' cosine)."""
-        toy = load_dataset("toy_crossed")
+        toy = load_dataset("toy")
         specs = toy.contrasts()
         names = list(TOY_CONTROLS.values())
         cell_names = list(dict.fromkeys(c for n in names for c in specs[n].weights))
@@ -329,7 +329,7 @@ class Stages:
         return vecs, info
 
     def _readings(self, H_task, task_id, v):
-        """realenv_v6 cells: grs.directions.profile; other datasets: each contrast's projection."""
+        """v1 cells: grs.directions.profile; other datasets: each contrast's projection."""
         if all(c in H_task for c in V6_CELLS):
             return profile(H_task, v)
         return {name: float(task_contrast(spec, {task_id: H_task}, task_id) @ v)
