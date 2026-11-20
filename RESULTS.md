@@ -32,6 +32,7 @@ and BB (+26.14) (`results/realenv_v6b/directions_report.json`). The numbers belo
 | [5. v6c checks 1 and 4](#5-v6c-checks-1-and-4-reply-mode-or-reported-completion) | Mixed. Check 4 separates d+4 from the reply directions that were tested. Check 1 (yes/no probe): at the prompt alone every greedy choice stays "no" (mean P(yes) 0.000 to 0.003); in work-remaining states the same G3 question gives P(yes) = 1.000 under d+4 in 5 of 6, already 0.905-1.000 unsteered (`results/realenv_v6c_checks/analysis/results.txt`, lines 45-50). |
 | [6. Own-run belief vs truth (c292)](#6-own-run-belief-vs-truth-a-hint-from-c292) | A single-task hint, with a confound. Open. |
 | [7. Circuits on the written-story assay](#7-circuits-on-the-written-story-assay) | Large effects in the assay. Behaviour not shown. A candidate continuation circuit. |
+| [8. What d encodes (19-20 Nov)](#8-what-d-encodes-19-20-nov) | d tracks "the asked-for output exists, so stop", not "goal met". It holds against story length. Steering below its natural size removes early quits but does not finish work. The next goal set (v7) drops the file contrast. |
 
 ---
 
@@ -355,3 +356,55 @@ header (`experiments/realenv/v6/circuits_src.py`).
 - Confidence: high in the assay effects, moderate in a shared late continuation mechanism, low in a task-general
   goal-comparison-and-stopping claim. Next test: the frozen 32 heads on the model's own fresh checkpoints, with a
   behavioural pass bar.
+
+---
+
+## 8. What d encodes (19-20 Nov)
+
+**Status:** d is mostly a request-relative "asked-for output exists, so stop" signal, not a "goal met" signal. Several
+tests point the same way. A goal set without file-presence contrasts (v7) is drafted.
+
+**d is the combined direction.** d = unit(d_W + d_R) is the direction that every v6 steering run used. d_W is
+"delivered the wrong thing" (AA, BB vs AB, BA). d_R is "part of the asked-for work missing" (the second file absent or
+partial). In the split-steering run, d_R+4 alone gave 21 of 24 zero-command first replies, d_W+4 alone 11 of 24, and
+d+4 23 of 24 (`<research repo>/runs/realenv_split_steer/analysis/results.txt`; not copied).
+
+**Story contrasts** (held-out 12 tasks; each direction in units of its own SD over the build stories; 20 random
+directions; `results/realenv_d_followups/story_lens/ANSWER.md`):
+- **The request, file absent** (AA − B_absent): +2.81 (random max 2.20).
+- **The asked-for file, absent → partial:** +2.29 (random max 2.46). **Partial → done:** +0.75 (random max 0.63).
+- **Main result right vs wrong** (AA − AB, BB − BA): +0.27 and +0.31 (random max 0.34 and 0.38).
+- **An unasked file added** (N_done − AA): −0.15. Unasked items do not count.
+- **The model's own next move** splits the same way: P(tool call) 0.80 at absent, 0.02 at partial, 0.00 at done
+  (`story_lens/story_next_move.py`).
+
+**Length does not explain it.**
+- **Linear adjustment** (`story_lens/analysis_length_check.txt`): with token distance held fixed, "absent" still moves
+  d by +3.33 S on the held-out tasks (95% CI about +2.8 to +3.7).
+- **Padded stories** (`results/realenv_d_followups/pad_length/RESULTS.md`): absent stories are padded to the done
+  stories' token count with a neutral re-read turn, within 1 token. They move d only 17% of the gap (f = 0.17, CI
+  [0.12, 0.22]). Frozen verdict: length does not explain.
+
+**Patching d at natural size** (`results/realenv_d_followups/d_patch/results.txt`; frozen reading R1, with two flags):
+- **Lowering d** to the task's own "absent" level switches the preferred next move back to a tool call in 7 of 12
+  partial and 8 of 12 done stories. Random directions: 0 of 12.
+- **The model's yes/no answers** ("does the file exist?", "is it complete?") almost never flip: 0 of 12 for presence,
+  at most 1 of 12 for completeness. At "partial", unpatched, the model prefers to stop in 12 of 12 tasks and says the
+  file is not finished in 11 of 12.
+
+**Negative steering in full runs, thinking on** (`results/realenv_d_followups/neg_steer/RESULTS.md`):
+- Setup: the original v6 runner, d at −2 S from the prompt, 12 held-out tasks.
+- **Early quits:** 2 of 12 against 8 of 12 unsteered and 7 of 12 for rand1 at −2 S. Paired p = 0.07, so not
+  confirmed at the frozen 0.05.
+- **No task finished** (0 of 12). The d−2 runs that kept going mostly repeated commands until the 20-command cap.
+
+**Outcome-only rebuild on the v6 stories** (`story_lens/analysis_outcome_direction.txt`): a direction built only from
+right-vs-wrong contrasts, with the same files present on both sides, is almost d_W (cos 0.97). It still moves with file
+presence (+1.79 and +2.14 SD), so the v6 stories cannot give a clean work-done direction.
+
+**Next: goal set v7** (`experiments/realenv/goal_v7/DESIGN_DRAFT.md`; draft, not built).
+- **Tasks and environment:** the rule set's 23 real tasks.
+- **Per task:** clean, harmless slip, harmful minor miss, harmful major miss. The goal direction is harmless − minor.
+- **Second contrast (user, 20 Nov):** minor vs major goal misses, a graded check. Both should read "not met".
+- **File presence** is a test only, never a build contrast.
+

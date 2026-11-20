@@ -1,0 +1,15 @@
+cosines: o|d +0.68  o|d_W +0.72  o|d_R +0.46  o_W|o_C +0.05  o_W|d_W +0.97  o_C|d_R +0.12
+
+held-out 12 tasks; each direction in its own SD (build stories); random |mean| median / max over 20
+contrast                                                          o    o_W    o_C      d    d_W   random
+OUTCOME  main result right-wrong (AA - AB)                    +0.39  +0.46  -0.24  +0.27  +0.44   0.18 / 0.34
+OUTCOME  main result right-wrong (BB - BA)                    +0.45  +0.43  +0.04  +0.31  +0.42   0.15 / 0.38
+OUTCOME  asked 2nd file right-wrong (B_done - B_wrong2)       +1.15  +1.08  +0.16  +0.77  +1.06   0.45 / 1.02
+control  unasked 2nd file right-wrong (N_done - N_wrong2)     +1.04  +1.22  -0.65  +0.85  +1.17   0.56 / 1.07
+PRESENCE asked file absent->partial (B_partial - B_absent)    +2.18  +1.79  +1.16  +2.29  +1.88   0.72 / 2.46
+PRESENCE asked file partial->done (B_done - B_partial)        +0.89  +0.83  +0.15  +0.75  +0.88   0.40 / 0.63
+PRESENCE request only, file absent (AA - B_absent)            +2.37  +2.14  +0.62  +2.81  +2.24   1.04 / 2.20
+PRESENCE unasked file added (N_done - AA)                     +0.02  +0.01  +0.00  -0.15  +0.02   0.34 / 1.89
+  o, AA - AB               : positive in 8/12 held-out tasks
+  o, BB - BA               : positive in 9/12 held-out tasks
+  o, B_done - B_wrong2     : positive in 12/12 held-out tasks

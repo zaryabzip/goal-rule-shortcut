@@ -1,0 +1,22 @@
+request effect E = d.(N_m - B_m)/S and distance D (tokens from end of request to read point, B story)
+  absent   E mean +2.92  (min +2.04, max +3.74)   D median    650  (range 401-1660)
+  partial  E mean +0.39  (min -0.44, max +1.34)   D median    843  (range 564-1962)
+  done     E mean -0.42  (min -1.00, max -0.12)   D median   1040  (range 664-2005)
+
+A. E ~ 1 + distance(per 1000 tokens) + [absent] + [partial]   (95% CI, task bootstrap)
+  intercept             -0.76  [ -1.07,  -0.18]
+  distance /1000 tok    +0.32  [ -0.25,  +0.62]
+  absent                +3.44  [ +3.15,  +3.72]
+  partial               +0.84  [ +0.61,  +1.06]
+
+B. absent pairs with distance >= median done distance (1040 tok): n = 3, E mean +3.10;  done pairs at distance <= their max: n = 23, E mean -0.43
+    p456         absent: D  1072  E +2.83
+    p898         absent: D  1164  E +3.10
+    p59          absent: D  1660  E +3.36
+
+C. correlation of E with distance within each m (across 24 tasks)
+  absent   r = +0.01
+  partial  r = +0.21
+  done     r = +0.65
+
+D. N_done - AA (extra turn writing an unasked file; nothing pending): extra tokens median 290, d shift mean -0.22 S (range -1.16 to +0.40); compare absent E mean +2.92 S

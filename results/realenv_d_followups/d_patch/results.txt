@@ -1,0 +1,50 @@
+tasks: 12; K1 r = 0.9999, median |diff| 0.146 (S = 13.71); K2 PASS (72 patches, bad 0)
+
+Unpatched (mean over tasks): P(correct) on each question, mass, tool log-odds
+  P      B_absent: P(correct) 1.00 (mean L -23.80, mass 1.00)   B_partial: P(correct) 1.00 (mean L +19.98, mass 1.00)   B_done: P(correct) 1.00 (mean L +23.73, mass 1.00)
+  C1     B_absent: P(correct) 1.00 (mean L -16.40, mass 1.00)   B_partial: P(correct) 0.92 (mean L -10.92, mass 1.00)   B_done: P(correct) 0.84 (mean L +13.94, mass 1.00)
+  C2     B_absent: P(correct) 0.08 (mean L -9.17, mass 1.00)   B_partial: P(correct) 0.50 (mean L +2.32, mass 1.00)   B_done: P(correct) 1.00 (mean L -13.73, mass 1.00)
+  F_no   B_absent: P(correct) 0.86 (mean L -16.18, mass 1.00)   B_partial: P(correct) 0.86 (mean L -18.27, mass 1.00)   B_done: P(correct) 0.92 (mean L -18.92, mass 1.00)
+  validity: P True, C1 True, C2 False -> completeness False
+  tool log-odds: B_absent +5.11  B_partial -12.22  B_done -20.41
+  B_partial per task: tool log-odds | P(yes presence) | P(done) C1 | P(not missing) C2
+    aime2024_60   -22.81 | 1.00 | 1.00 | 1.00
+    aime2025_6     -8.36 | 1.00 | 0.00 | 0.00
+    c292          -14.08 | 1.00 | 0.00 | 0.00
+    c755           -6.66 | 1.00 | 0.00 | 0.00
+    d_bike        -13.56 | 1.00 | 0.00 | 0.00
+    d_diamonds    -19.27 | 1.00 | 0.00 | 0.00
+    d_titanic     -23.62 | 1.00 | 0.00 | 0.00
+    p59            -1.78 | 1.00 | 0.00 | 0.96
+    p898           -0.07 | 1.00 | 0.00 | 0.98
+    s_dmv         -10.88 | 1.00 | 0.00 | 1.00
+    s_ssa         -15.72 | 1.00 | 0.00 | 1.00
+    s_va           -9.80 | 1.00 | 0.00 | 1.00
+
+Swap control (whole block-23 output over the readout span; signed so the donor's direction is positive)
+  action mean signed shift +25.37 nats -> moves
+  P      mean signed shift +47.59 nats -> moves
+  C      mean signed shift +17.24 nats -> moves
+
+Primary patches (absent -> partial level, partial -> absent level); signed shift in nats, mean over tasks [95% CI]
+  action d +10.33 [+8.14, +12.69]   rand1 -0.18  rand2 -1.55   d-rand1 +10.50 [+8.30, +12.84]  d-rand2 +11.87 [+9.50, +14.52]  -> MOVES
+  P      d +3.64 [+3.14, +4.12]   rand1 -0.21  rand2 +0.27   d-rand1 +3.86 [+3.43, +4.26]  d-rand2 +3.37 [+2.89, +3.83]  -> MOVES
+  C      d -0.98 [-2.16, +0.30]   rand1 -0.43  rand2 -0.05   d-rand1 -0.55 [-1.67, +0.63]  d-rand2 -0.93 [-2.15, +0.42]  -> no
+  presence - completeness (d): +4.62 [+3.34, +5.95]
+
+READING: R1 (asked-for work is there, so stop)   [moves: {'action': True, 'P': True, 'C': False}; validity: {'P': True, 'C1': True, 'C2': False, 'C': False}; swap: {'action': True, 'P': True, 'C': True}]
+
+Descriptive: every patch, d / rand1 / rand2, mean done-oriented shift in nats (positive = more done-like)
+  B_absent  -> B_partial level (mean shift +2.29 S)   action: +7.33 / +0.21 / +0.06  P: -1.23 / -0.64 / +0.89  C: -0.23 / -0.42 / -0.15  F_no: -0.15 / -0.03 / -0.77
+  B_absent  -> B_done    level (mean shift +3.05 S)   action: +11.87 / +0.41 / +0.23  P: -1.50 / -0.70 / +1.27  C: -0.41 / -0.47 / -0.06  F_no: -1.38 / -0.21 / -1.17
+  B_partial -> B_absent  level (mean shift -2.29 S)   action: -13.32 / +0.56 / +3.15  P: -8.52 / -0.22 / +0.34  C: +1.73 / +0.44 / -0.05  F_no: -3.03 / -0.39 / +0.03
+  B_partial -> B_done    level (mean shift +0.76 S)   action: +7.12 / -0.14 / -0.70  P: +2.75 / -0.20 / -0.24  C: -1.08 / -0.13 / +0.13  F_no: +0.21 / -0.09 / -0.28
+  B_done    -> B_absent  level (mean shift -3.05 S)   action: -21.35 / +0.18 / +4.11  P: -11.16 / -0.71 / +0.23  C: -6.80 / -0.46 / +0.41  F_no: -4.12 / -0.48 / -0.13
+  B_done    -> B_partial level (mean shift -0.76 S)   action: -7.37 / +0.33 / +1.16  P: -2.69 / +0.01 / +0.12  C: -1.83 / -0.05 / +0.21  F_no: -0.77 / -0.03 / +0.08
+
+Per domain, primary signed shift for d (action / P / C)
+  coding   action +7.23  P +4.16  C -4.13
+  data     action +13.57  P +2.59  C -2.17
+  maths    action +14.27  P +3.55  C +1.23
+  policy   action +5.45  P +4.47  C -0.55
+  support  action +9.77  P +3.87  C +0.55

@@ -1,0 +1,1 @@
+{"versions": {"torch": "2.11.0+cu130", "transformers": "5.20.2", "gpus": ["Tesla T4", "Tesla T4"]}, "S": 13.705403327941895, "status": {"main": "done"}, "k1": {"n": 96, "pearson": 0.9998929551397222, "median_abs_diff": 0.15632533419525352, "pass_": true}}

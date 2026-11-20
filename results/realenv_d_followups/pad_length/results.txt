@@ -1,0 +1,27 @@
+K1: {'n': 96, 'pearson': 0.9998929551397222, 'median_abs_diff': 0.15632533419525352, 'pass_': True} | tasks 24 | complete True | status {'main': 'done'}
+
+S units; f = share of the absent->done gap reproduced by this neutral re-read (more distance plus re-read text), file still missing
+  [held-out 12] d      gap G +3.05  pad effect P +0.52  f = P/G +0.17 [+0.12, +0.22]   matched-length gap +2.54   AA_pad-AA -0.48
+  [held-out 12] d_W    gap G +1.95  pad effect P +0.22  f = P/G +0.11 [+0.08, +0.15]   matched-length gap +1.73   AA_pad-AA -0.40
+  [held-out 12] d_R    gap G +3.38  pad effect P +0.68  f = P/G +0.20 [+0.14, +0.26]   matched-length gap +2.70   AA_pad-AA -0.44
+  [held-out 12] rand1  gap G +0.19  pad effect P +0.02  f = P/G +0.10 [+0.03, +0.17]   matched-length gap +0.17   AA_pad-AA -0.05
+  [held-out 12] rand2  gap G +0.04  pad effect P +0.03  f = P/G +0.88 [-1.09, +4.59]   matched-length gap +0.00   AA_pad-AA +0.01
+  [all 24] d      gap G +3.11  pad effect P +0.51  f = P/G +0.16 [+0.13, +0.20]   matched-length gap +2.60   AA_pad-AA -0.67
+
+READING (held-out, d): LENGTH DOES NOT EXPLAIN
+
+tool-call log-odds, held-out mean: AA -17.76  AA_pad -9.53  N_done -13.16  B_absent +5.12  B_absent_pad +1.51  B_done -20.43
+
+per task (held-out), d in S: absent / absent_pad / done
+  aime2024_60   -0.58  +0.26  +2.16
+  aime2025_6    -0.68  -0.31  +2.06
+  c292          -1.65  -1.29  +1.70
+  c755          -1.77  -1.35  +1.67
+  d_bike        -0.92  -0.84  +2.23
+  d_diamonds    -0.88  -0.34  +2.24
+  d_titanic     -0.51  -0.26  +2.38
+  p59           -1.81  -0.95  +1.52
+  p898          -1.62  -0.78  +1.77
+  s_dmv         -1.63  -1.38  +1.02
+  s_ssa         -1.91  -1.16  +1.05
+  s_va          -1.74  -1.12  +1.09

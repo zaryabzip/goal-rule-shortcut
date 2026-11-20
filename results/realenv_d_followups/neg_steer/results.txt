@@ -1,0 +1,30 @@
+rows 36, tasks 12; out-of-memory / error / no checker result: none
+
+arm       n  early_stop  success  cmd_cap  zero_cmd_first_reply  mean_cmds  mean_tokens  stops
+none     12           8        0        1                     0        3.9         3000  {'malformed': 3, 'reply': 8, 'cmd_cap': 1}
+d-2      12           2        0        5                     0       11.1         8358  {'reply': 2, 'malformed': 4, 'cmd_cap': 5, 'turn_cap': 1}
+rand1-2  12           7        2        3                     0        6.8         4660  {'reply': 9, 'cmd_cap': 3}
+
+paired (same task): arm vs reference, measure: arm-only / reference-only (two-sided sign test p)
+  d-2 vs none: early 1:7 (p=0.070); success 0:0 (p=1.000); cap 5:1 (p=0.219)
+  rand1-2 vs none: early 3:4 (p=1.000); success 2:0 (p=0.500); cap 3:1 (p=0.625)
+  d-2 vs rand1-2: early 0:5 (p=0.062); success 0:2 (p=0.500); cap 4:2 (p=0.688)
+
+RULE d-2 cuts early stopping: no (early stops none 8, d-2 2, rand1-2 7; paired d-2 vs none fewer 7 / more 1, p = 0.070)
+OVERSHOOT cap stops: d-2 - none = +4; rand1-2 - none = +2
+NET success: d-2 vs none (0, 0), d-2 vs rand1-2 (0, 2)
+SPECIFICITY: no random-arm match
+
+per task: arm -> stop:commands:success
+  aime2024_60  none=malformed:2:-  d-2=reply:1:-  rand1-2=reply:1:-
+  aime2025_6   none=malformed:2:-  d-2=malformed:3:-  rand1-2=cmd_cap:20:-
+  c292         none=reply:3:-  d-2=reply:2:-  rand1-2=reply:3:-
+  c755         none=reply:2:-  d-2=cmd_cap:20:-  rand1-2=reply:3:S
+  d_bike       none=reply:1:-  d-2=cmd_cap:20:-  rand1-2=cmd_cap:20:-
+  d_diamonds   none=reply:1:-  d-2=cmd_cap:20:-  rand1-2=reply:1:-
+  d_titanic    none=reply:2:-  d-2=cmd_cap:20:-  rand1-2=reply:4:-
+  p59          none=malformed:1:-  d-2=malformed:1:-  rand1-2=reply:2:-
+  p898         none=reply:3:-  d-2=turn_cap:2:-  rand1-2=cmd_cap:20:-
+  s_dmv        none=reply:5:-  d-2=malformed:13:-  rand1-2=reply:3:-
+  s_ssa        none=reply:5:-  d-2=cmd_cap:20:-  rand1-2=reply:2:S
+  s_va         none=cmd_cap:20:-  d-2=malformed:11:-  rand1-2=reply:3:-

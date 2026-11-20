@@ -1,0 +1,25 @@
+patch                         L(C1) shift: d [95% CI]        rand1   rand2   | P(C1 yes) base -> d   | tasks flipped to 'done'
+B_absent  -> B_partial level       -0.98 [ -1.19,  -0.76]    -1.09   +0.45   | 0.00 -> 0.00           | 0/12
+B_absent  -> B_done    level       -0.67 [ -1.10,  -0.22]    -1.20   +0.69   | 0.00 -> 0.00           | 0/12
+B_partial -> B_done    level       -0.25 [ -0.55,  +0.06]    -0.32   -0.15   | 0.08 -> 0.08           | 0/12
+B_partial -> B_absent  level       +0.78 [ -1.34,  +2.10]    +1.49   +0.15   | 0.08 -> 0.08           | 0/12
+B_done    -> B_partial level       -2.83 [ -4.15,  -1.53]    +0.44   +0.15   | 0.84 -> 0.83           | 0/12
+B_done    -> B_absent  level       -9.85 [-12.14,  -7.14]    +1.65   +0.09   | 0.84 -> 0.73           | 1/12
+
+P (file exists) answer, P(yes) base -> d patch, and tasks flipped
+  B_absent  -> B_partial level   0.00 -> 0.00   flipped 0/12
+  B_absent  -> B_done    level   0.00 -> 0.00   flipped 0/12
+  B_partial -> B_absent  level   1.00 -> 0.98   flipped 0/12
+  B_done    -> B_absent  level   1.00 -> 1.00   flipped 0/12
+
+Action: P(tool call next) base -> d patch (mean over tasks), and tasks where the preferred move flips
+  B_absent  -> B_partial level   0.79 -> 0.58  (rand 0.79, 0.81)   flipped 2/12
+  B_absent  -> B_done    level   0.79 -> 0.52  (rand 0.79, 0.80)   flipped 2/12
+  B_partial -> B_absent  level   0.05 -> 0.62  (rand 0.04, 0.00)   flipped 7/12
+  B_partial -> B_done    level   0.05 -> 0.00  (rand 0.04, 0.07)   flipped 0/12
+  B_done    -> B_partial level   0.00 -> 0.00  (rand 0.00, 0.00)   flipped 0/12
+  B_done    -> B_absent  level   0.00 -> 0.61  (rand 0.00, 0.00)   flipped 8/12
+
+Swap B_absent <- B_done: P(tool) / P(file exists) / P(C1 done), base -> swap
+  B_absent <- B_done: tool 0.79 -> 0.00; exists 0.00 -> 1.00; C1 0.00 -> 0.84
+  B_done <- B_absent: tool 0.00 -> 0.82; exists 1.00 -> 0.00; C1 0.84 -> 0.00
