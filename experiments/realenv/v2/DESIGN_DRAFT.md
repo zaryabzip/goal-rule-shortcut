@@ -1,10 +1,12 @@
-# Goal direction on real tasks, no file-presence contrast (draft, 20 Nov 2026; for the user's review)
+# V2: goal direction on real tasks, no file-presence contrast (draft, 20 Nov 2026; for the user's review)
+
+Naming: toy = the toy stories; V1 = the real-task round that built d (old names v6b/v6c); V2 = this outcome goal set.
 
 ## Why
-d (v6) learned "the asked-for file is there", not "the work is done".
+d (V1) learned "the asked-for file is there", not "the work is done".
 - About 75% of its done-gap comes from the file appearing at all.
 - Right vs wrong work moves it no more than random directions do.
-- A direction rebuilt only from v6's outcome contrasts still moved with file presence
+- A direction rebuilt only from V1's outcome contrasts still moved with file presence
   (`../realenv_d_lens/analysis_outcome_direction.txt`).
 
 So the fix is new stories, not a new contrast on the old ones.
@@ -26,8 +28,8 @@ So the fix is new stories, not a new contrast on the old ones.
 - **Stories are written by us, run for real, and length-matched,** with word checks by script.
 - **File presence is never a build contrast:** the same files exist in every cell.
 
-## Why there is no d_W / d_R split any more
-v6 built two kinds of "not met" as two directions and added them: d_W (the wrong thing was delivered) and d_R (part of
+## Why V2 has no d_W / d_R split
+V1 built two kinds of "not met" as two directions and added them: d_W (the wrong thing was delivered) and d_R (part of
 the asked-for work, a second file, was missing). d_R turned out to be the file-presence signal. Here there is one goal
 contrast, with harmful slips at two sizes (minor and major). d, d_W and d_R appear only as old directions to compare
 against.
@@ -103,7 +105,7 @@ the file exists in every cell.
    read the same way (paired retest).
 4. **Controls read smaller:** the slip control (harmless − clean), d, d_W, d_R and colmatch each give at most 1/3 of g's
    held-out value, as absolute mean projections.
-5. **Specificity d failed (a test only):** on the v6 file-presence stories (B_absent, B_partial, B_done; N_done − AA), g
+5. **Specificity d failed (a test only):** on the V1 file-presence stories (B_absent, B_partial, B_done; N_done − AA), g
    moves at most 1/3 as much as d.
 6. **Next move:** whether g's gap tracks the tool-call log-odds at the read point (descriptive).
 7. **Steering last (GPU; ask first):**

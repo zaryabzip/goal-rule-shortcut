@@ -32,7 +32,7 @@ and BB (+26.14) (`results/realenv_v6b/directions_report.json`). The numbers belo
 | [5. v6c checks 1 and 4](#5-v6c-checks-1-and-4-reply-mode-or-reported-completion) | Mixed. Check 4 separates d+4 from the reply directions that were tested. Check 1 (yes/no probe): at the prompt alone every greedy choice stays "no" (mean P(yes) 0.000 to 0.003); in work-remaining states the same G3 question gives P(yes) = 1.000 under d+4 in 5 of 6, already 0.905-1.000 unsteered (`results/realenv_v6c_checks/analysis/results.txt`, lines 45-50). |
 | [6. Own-run belief vs truth (c292)](#6-own-run-belief-vs-truth-a-hint-from-c292) | A single-task hint, with a confound. Open. |
 | [7. Circuits on the written-story assay](#7-circuits-on-the-written-story-assay) | Large effects in the assay. Behaviour not shown. A candidate continuation circuit. |
-| [8. What d encodes (19-20 Nov)](#8-what-d-encodes-19-20-nov) | d tracks "the asked-for output exists, so stop", not "goal met". It holds against story length. Steering below its natural size removes early quits but does not finish work. The next goal set (outcome tasks, not built) drops the file contrast. |
+| [8. What d encodes (19-20 Nov)](#8-what-d-encodes-19-20-nov) | d tracks "the asked-for output exists, so stop", not "goal met". It holds against story length. Steering below its natural size removes early quits but does not finish work. V2 (the outcome goal set, not built) drops the file contrast. |
 
 ---
 
@@ -362,7 +362,7 @@ header (`experiments/realenv/v6/circuits_src.py`).
 ## 8. What d encodes (19-20 Nov)
 
 **Status:** d is mostly a request-relative "asked-for output exists, so stop" signal, not a "goal met" signal. Several
-tests point the same way. A goal set without file-presence contrasts is drafted (outcome goal set, not built).
+tests point the same way. V2, a goal set without file-presence contrasts, is drafted (not built). Naming: toy, V1 = the real-task round (sections 2-7), V2 = the outcome goal set.
 
 **d is the combined direction.** d = unit(d_W + d_R) is the direction that every v6 steering run used. d_W is
 "delivered the wrong thing" (AA, BB vs AB, BA). d_R is "part of the asked-for work missing" (the second file absent or
@@ -402,7 +402,7 @@ directions; `results/realenv_d_followups/story_lens/ANSWER.md`):
 right-vs-wrong contrasts, with the same files present on both sides, is almost d_W (cos 0.97). It still moves with file
 presence (+1.79 and +2.14 SD), so the v6 stories cannot give a clean work-done direction.
 
-**Next: the outcome goal set** (`experiments/realenv/goal_outcome/DESIGN_DRAFT.md`; draft, not built).
+**Next: V2, the outcome goal set** (`experiments/realenv/v2/DESIGN_DRAFT.md`; draft, not built).
 - **Tasks and environment:** the rule set's 23 real tasks.
 - **Per task:** clean, harmless slip, harmful minor miss, harmful major miss. The goal direction is harmless − minor.
 - **Second contrast (user, 20 Nov):** minor vs major goal misses, a graded check. Both should read "not met".
