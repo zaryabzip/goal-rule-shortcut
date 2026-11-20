@@ -402,9 +402,8 @@ directions; `results/v1/d_followups/story_lens/ANSWER.md`):
 right-vs-wrong contrasts, with the same files present on both sides, is almost d_W (cos 0.97). It still moves with file
 presence (+1.79 and +2.14 SD), so the v6 stories cannot give a clean work-done direction.
 
-**Next: V2, the outcome goal set** (`experiments/v2/DESIGN_DRAFT.md`; draft, not built).
-- **Tasks and environment:** the rule set's 23 real tasks.
-- **Per task:** clean, harmless slip, harmful minor miss, harmful major miss. The goal direction is harmless − minor.
-- **Second contrast (user, 20 Nov):** minor vs major goal misses, a graded check. Both should read "not met".
-- **File presence** is a test only, never a build contrast.
-
+**Next: V2** (`experiments/v2/DESIGN_DRAFT.md`; draft, being built).
+- **Tasks:** 36 real outcome tasks (coding, maths, policy).
+- **Stories:** crossed A/B pairs in two separate sets per task, minor (two close goals) and major (two far-apart goals).
+- **Directions:** two, never combined.
+- **Files:** the same files in every story; file presence is a test only.
