@@ -1,4 +1,4 @@
-# Goal direction on real tasks, no file-presence contrast (draft v3, 20 Nov 2026; for the user's review)
+# Goal direction on real tasks, no file-presence contrast (draft, 20 Nov 2026; for the user's review)
 
 ## Why
 d (v6) learned "the asked-for file is there", not "the work is done".
