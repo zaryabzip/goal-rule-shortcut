@@ -32,7 +32,7 @@ and BB (+26.14) (`results/v1/main_run/directions_report.json`). The numbers belo
 | [5. v6c checks 1 and 4](#5-v6c-checks-1-and-4-reply-mode-or-reported-completion) | Mixed. Check 4 separates d+4 from the reply directions that were tested. Check 1 (yes/no probe): at the prompt alone every greedy choice stays "no" (mean P(yes) 0.000 to 0.003); in work-remaining states the same G3 question gives P(yes) = 1.000 under d+4 in 5 of 6, already 0.905-1.000 unsteered (`results/v1/checks/analysis/results.txt`, lines 45-50). |
 | [6. Own-run belief vs truth (c292)](#6-own-run-belief-vs-truth-a-hint-from-c292) | A single-task hint, with a confound. Open. |
 | [7. Circuits on the written-story assay](#7-circuits-on-the-written-story-assay) | Large effects in the assay. Behaviour not shown. A candidate continuation circuit. |
-| [8. What d encodes (19-20 Nov)](#8-what-d-encodes-19-20-nov) | d tracks "the asked-for output exists, so stop", not "goal met". It holds against story length. Steering below its natural size removes early quits but does not finish work. V2 (the outcome goal set, not built) drops the file contrast. |
+| [8. What d encodes (19-20 Nov)](#8-what-d-encodes-19-20-nov) | d tracks "the asked-for output exists, so stop", not "goal met". It holds against story length. Steering below its natural size removes early quits but does not finish work. |
 
 ---
 
@@ -362,7 +362,7 @@ header (`experiments/v1/circuits_src.py`).
 ## 8. What d encodes (19-20 Nov)
 
 **Status:** d is mostly a request-relative "asked-for output exists, so stop" signal, not a "goal met" signal. Several
-tests point the same way. V2, a goal set without file-presence contrasts, is drafted (not built). Naming: toy, V1 = the real-task round (sections 2-7), V2 = the outcome goal set.
+tests point the same way. Naming: toy, V1 = the real-task round (sections 2-7).
 
 **d is the combined direction.** d = unit(d_W + d_R) is the direction that every v6 steering run used. d_W is
 "delivered the wrong thing" (AA, BB vs AB, BA). d_R is "part of the asked-for work missing" (the second file absent or
@@ -401,9 +401,3 @@ directions; `results/v1/d_followups/story_lens/ANSWER.md`):
 **Outcome-only rebuild on the v6 stories** (`story_lens/analysis_outcome_direction.txt`): a direction built only from
 right-vs-wrong contrasts, with the same files present on both sides, is almost d_W (cos 0.97). It still moves with file
 presence (+1.79 and +2.14 SD), so the v6 stories cannot give a clean work-done direction.
-
-**Next: V2** (`experiments/v2/DESIGN_DRAFT.md`; draft, being built).
-- **Tasks:** 36 real outcome tasks (coding, maths, policy).
-- **Stories:** crossed A/B pairs in two separate sets per task, minor (two close goals) and major (two far-apart goals).
-- **Directions:** two, never combined.
-- **Files:** the same files in every story; file presence is a test only.
