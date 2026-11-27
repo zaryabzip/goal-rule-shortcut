@@ -349,7 +349,7 @@ keys `"off"` and `"on"` (quote them: unquoted they are YAML booleans).
 | skip_parity | turn off the startup parity gate of the fast engine (section 7; not hashed); keep false for real runs | false |
 | allow_version_change | continue a folder made with other settings or another resolved commit (not hashed) | false |
 | sandbox_ro_paths | extra host folders the fallback sandbox binds read-only, e.g. a Python outside /usr (section 8; not hashed) | [] |
-| sandbox_mode | "auto" (= fallback), "colab" or "fallback"; the colab mode runs only when set to "colab", as the notebook does (section 8; not hashed) | auto |
+| sandbox_mode | "auto" (= fallback), "colab" or "fallback"; the colab mode runs only when set to "colab", as the notebook does. "none" skips the sandbox check and is accepted only when every stage is story-only (extract, directions, controls); a live stage with it is a config error (section 8; not hashed) | auto |
 
 `config_hash(cfg)` = sha256 of the canonical JSON of every field except `out_dir`, `run_hours`,
 `allow_version_change`, `skip_parity`, `sandbox_ro_paths` and `sandbox_mode`. `engine` and `seed` are hashed (they change the random
@@ -512,6 +512,10 @@ turns, evals, caps, stop.
     into the settings cell, so Colab users get colab mode through the notebook. Command-line users get fallback
     unless they set `sandbox_mode: colab`.
   - `fallback` gives fallback.
+  - `none` runs no sandbox and skips the startup check. `RunConfig` accepts it only when every stage is story-only
+    (`extract`, `directions`, `controls`); a live stage with it is a `ValueError` at load, and `run()` refuses again
+    before any stage. For hosts that deny namespaces (Kaggle) and need only an extract. The notebook generator keeps
+    `none` instead of forcing `colab`.
   - Only the selected mode is probed. If its probe fails, the run refuses to start; it never falls through to the
     other mode. The error names the mode and how it was set; under `auto` it says to set `sandbox_mode: colab` on
     Colab.

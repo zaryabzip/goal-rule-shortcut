@@ -397,5 +397,27 @@ class OverrideTest(unittest.TestCase):
         self.assertEqual(load_config(p, model="Qwen/Qwen3-4B").model, "Qwen/Qwen3-4B")
 
 
+class SandboxModeNoneTest(unittest.TestCase):
+    """sandbox_mode none: no sandbox, so only the story-only stages (extract, directions, controls) may be listed."""
+
+    def test_story_only_stages_allowed(self):
+        for stages in (["extract"], ["extract", "directions"], ["extract", "directions", "controls"]):
+            cfg = load_config(V6B, sandbox_mode="none", stages=stages)
+            self.assertEqual((cfg.sandbox_mode, cfg.stages), ("none", stages))
+        self.assertEqual(config_hash(load_config(V6B, stages=["extract"])),                       # not hashed
+                         config_hash(load_config(V6B, stages=["extract"], sandbox_mode="none")))
+
+    def test_live_stage_refused(self):
+        with self.assertRaisesRegex(ValueError, r"sandbox_mode 'none'.*\['untouched_off'.*need a sandbox"):
+            load_config(V6B, sandbox_mode="none")                                     # the v6b stages run the agent
+        with self.assertRaisesRegex(ValueError, r"stages \['steer_prompt_off'\] run the model"):
+            load_config(V6B, sandbox_mode="none", stages=["extract", "steer_prompt_off"])
+
+    def test_story_stages_match_the_stage_module(self):
+        from grs.config import STORY_STAGES
+        from grs.stages import DIRECTION_STAGES
+        self.assertEqual(STORY_STAGES, DIRECTION_STAGES)
+
+
 if __name__ == "__main__":
     unittest.main()

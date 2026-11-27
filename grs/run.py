@@ -7,7 +7,9 @@ The notebook calls run(cfg, code_hash=CODE_HASH). Order of work:
      lease of another session is refused, a stale one taken over; checked and renewed at every phase, before each
      stage, and in the stages before every checkpoint save and append; released on exit); the version guard (an
      out_dir whose meta.json has another config_hash, code_hash or set_hash is refused unless allow_version_change)
-  2. the sandbox check (grs.sandbox.startup_check with cfg.sandbox_ro_paths and cfg.sandbox_mode), then the model
+  2. the sandbox check (grs.sandbox.startup_check with cfg.sandbox_ro_paths and cfg.sandbox_mode; skipped with
+     sandbox_mode none, which RunConfig allows only for the story-only stages extract, directions and controls, and
+     run() refuses again for any other stage), then the model
      through the engine named by cfg.engine: the engine resolves one commit sha (the pinned revision, or the Hub's
      current commit for revision null) and loads tokenizer and weights at it. A folder whose meta.json records another
      resolved sha is refused unless allow_version_change
@@ -484,8 +486,15 @@ def run(cfg, code_hash=None) -> bool:
         replay = bool(cfg.source_dir)
         held = [t.id for t in dataset.tasks() if t.split != "build"]
 
-        probe, mode = sandbox.startup_check(cfg.sandbox_ro_paths, cfg.sandbox_mode)
-        log("sandbox ok, network cut by mode", mode)
+        if cfg.sandbox_mode == "none":                   # no sandbox: story-only stages only (RunConfig checks; so does this)
+            live = [s for s in cfg.stages if s not in stage_mod.DIRECTION_STAGES]
+            if live:
+                raise RuntimeError(f"sandbox_mode 'none' with live stage(s) {live}: refusing to run agent commands without "
+                                   "a sandbox (set sandbox_mode colab or fallback)")
+            log("WARNING: sandbox startup check skipped (sandbox_mode: none); stages", list(cfg.stages), "run no agent commands")
+        else:
+            probe, mode = sandbox.startup_check(cfg.sandbox_ro_paths, cfg.sandbox_mode)
+            log("sandbox ok, network cut by mode", mode)
         lease.refresh()
         eng = engines.get_engine(cfg.engine)
         eng.load(cfg)

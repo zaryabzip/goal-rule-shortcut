@@ -1810,6 +1810,24 @@ class MetaTest(TempDirTest):
         self.assertEqual(json.loads((out / "meta.json").read_text())["revision_resolved"], FAKE_SHA)
         self.assertFalse((out / ".writer_lease.json").exists())               # released after the refusal
 
+    def test_sandbox_mode_none_skips_the_startup_check_for_story_stages(self):
+        out = self.tmp / "out"
+        h = Harness(self)
+        self.assertTrue(h.run(make_cfg(out, stages=["extract", "directions"], sandbox_mode="none")))
+        self.assertFalse(hasattr(h, "sandbox_mode"))                            # startup_check was never called
+        self.assertIn("sandbox startup check skipped (sandbox_mode: none)", h.output)
+        self.assertTrue((out / "extract.npz").exists() and (out / "directions.npz").exists())
+        self.assertEqual(json.loads((out / "config.json").read_text())["sandbox_mode"], "none")
+
+    def test_sandbox_mode_none_refuses_live_stages(self):
+        with self.assertRaisesRegex(ValueError, r"sandbox_mode 'none'.*\['untouched_off'\].*need a sandbox"):
+            make_cfg(self.tmp / "out", stages=["untouched_off"], sandbox_mode="none")
+        cfg = make_cfg(self.tmp / "out2", stages=["extract"], sandbox_mode="none")   # a config edited after its checks
+        cfg.stages.append("untouched_off")
+        with self.assertRaisesRegex(RuntimeError, r"sandbox_mode 'none' with live stage\(s\) \['untouched_off'\]"):
+            Harness(self).run(cfg)
+        self.assertFalse((self.tmp / "out2" / ".writer_lease.json").exists())   # released after the refusal
+
 
 # ------------------------------------------------------------------ writer lease
 class LeaseTest(TempDirTest):

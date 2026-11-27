@@ -46,6 +46,9 @@ def parse_cond(s: str) -> tuple[str | None, float, float]:
     return name, (1.0 if sign == "+" else -1.0), dose
 
 
+STORY_STAGES = ("extract", "directions", "controls")   # = grs.stages.DIRECTION_STAGES: no agent commands, so no sandbox
+
+
 def _checked(name, value, tp):
     """Return value checked against the field type tp; floats come back as float. Bad value: ValueError naming name.
 
@@ -132,7 +135,8 @@ class RunConfig:
     sandbox_ro_paths: list[str] = field(default_factory=list)   # host folders the fallback sandbox binds read-only,
                                                         # e.g. a Python outside /usr (not hashed)
     sandbox_mode: str = "auto"                          # "auto" (= fallback), "colab" or "fallback"; colab runs only
-                                                        # when named, and the notebook sets it (not hashed)
+                                                        # when named, and the notebook sets it; "none" = no sandbox,
+                                                        # story-only stages only (not hashed)
 
     def __post_init__(self):
         for f in dataclasses.fields(self):              # type of every field; floats made float (same value, same hash)
@@ -156,6 +160,12 @@ class RunConfig:
         check_ro_paths(self.sandbox_ro_paths)
         if self.sandbox_mode not in SANDBOX_MODES:
             raise ValueError(f"sandbox_mode must be one of {list(SANDBOX_MODES)}, not {self.sandbox_mode!r}")
+        if self.sandbox_mode == "none":
+            live = [s for s in self.stages if s not in STORY_STAGES]
+            if live:
+                raise ValueError(f"sandbox_mode 'none' skips the sandbox startup check, so only the story-only stages "
+                                 f"{list(STORY_STAGES)} may run; stages {live} run the model's commands and need a sandbox "
+                                 "(use sandbox_mode colab or fallback)")
         if self.tool_call_regex is not None:
             compile_tool_call_regex(self.tool_call_regex)   # non-empty, valid, cannot match empty text
         if self.steer_tasks not in STEER_TASKS:

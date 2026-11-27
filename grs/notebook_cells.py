@@ -2,7 +2,7 @@
 
 make_notebook(cfg_path, out, **overrides) writes seven cells: (1) summary, (2) setup (Drive, bubblewrap, version checks,
 GPU), (3) the grs package as a base64 gzip tar, unpacked to /content/grs_pkg, (4) settings (the config as YAML, with
-sandbox_mode: colab; do not edit), (5) run, (6) analysis summary, (7) zip of the output folder to Drive. Colab needs no
+sandbox_mode: colab, or none kept from a story-only config; do not edit), (5) run, (6) analysis summary, (7) zip of the output folder to Drive. Colab needs no
 repo access.
 
 The config file name and override values appear only in the markdown summary, as escaped code spans. Code cells hold
@@ -280,7 +280,8 @@ print('saved MyDrive/' + name + '.zip')
 def build_notebook(cfg_path: str, **overrides) -> tuple[dict, str]:
     """The notebook (as a dict) and its code_hash. Overrides use RunConfig field names; bad values: ValueError."""
     cfg = load_config(cfg_path, **_with_defaults(cfg_path, overrides))
-    cfg = dataclasses.replace(cfg, sandbox_mode="colab")   # the notebook runs on Colab: the colab sandbox, forced
+    if cfg.sandbox_mode != "none":                      # none: a story-only run that skips the sandbox check (kept as is)
+        cfg = dataclasses.replace(cfg, sandbox_mode="colab")   # the notebook runs on Colab: the colab sandbox, forced
     check_out_dir(cfg.out_dir)                          # the config keeps out_dir exactly as given
     set_hash = load_dataset(cfg.dataset).set_hash()     # unknown dataset: ValueError
     tar = package_tar()

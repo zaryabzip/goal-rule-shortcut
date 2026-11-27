@@ -592,6 +592,15 @@ class ModeSelectionTest(unittest.TestCase):
             with self.subTest(mode=bad), self.assertRaisesRegex(ValueError, "sandbox_mode"):
                 sandbox.select_mode(bad)
 
+    def test_none_is_not_a_mode_to_run(self):
+        """sandbox_mode 'none' is a config value for story-only stages (grs.run skips the check); it names no sandbox to
+        select or probe."""
+        self.assertIn("none", sandbox.SANDBOX_MODES)
+        with self.assertRaisesRegex(ValueError, "sandbox_mode 'none' runs no sandbox"):
+            sandbox.select_mode("none")
+        with self.assertRaisesRegex(ValueError, "sandbox_mode 'none' runs no sandbox"):
+            sandbox.startup_check(mode="none")
+
     def test_no_host_heuristic_left(self):
         for name in ("colab_host_failures", "_host_user_data", "_colab_module", "_host_entries"):
             self.assertFalse(hasattr(sandbox, name), name)

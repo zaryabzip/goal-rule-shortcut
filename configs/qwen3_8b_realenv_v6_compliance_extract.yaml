@@ -2,7 +2,8 @@
 # story cell (27 tasks x 11 cells), hidden states at layers 18 / 24 / 30 and the three read points -> out_dir/extract.npz.
 # No directions stage and no agent runs: the saved v6b direction d (results/realenv_v6b/directions.npz) is read on the
 # extract by scripts/readout_compliance.py. The reference engine is the v6 extraction path (forward passes only) and has
-# no startup parity gate. The host still needs bubblewrap: the sandbox startup check runs before the model loads.
+# no startup parity gate. sandbox_mode none skips the sandbox startup check (accepted only because no stage runs agent
+# commands), so the host needs neither bubblewrap nor unshare (Kaggle denies both).
 model: Qwen/Qwen3-8B
 adapter: auto
 revision: "b968826d9c46dd6066d109eabc6255188de91218"
@@ -22,4 +23,4 @@ run_hours: 11
 gpu_frac: 0.95
 seed: 0
 engine: reference
-sandbox_mode: colab                   # Colab / Kaggle hosts: outer unshare --net, bwrap on a read-only root (section 8)
+sandbox_mode: none                    # no sandbox: story-only stages, no agent commands (Kaggle denies bwrap and unshare)

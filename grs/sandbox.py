@@ -50,7 +50,8 @@ MODES = {
 FALLBACK_RO = ("/usr", "/bin", "/sbin", "/lib", "/etc")               # host folders the fallback mode binds read-only
 FALLBACK_RO_TRY = ("/lib64",)                                          # the same, only where the host has them
 NOT_RO_UNDER = ("/proc", "/dev", "/tmp", WORKDIR)                      # sandbox_ro_paths may not be (under) these
-SANDBOX_MODES = ("auto", "colab", "fallback")                          # config sandbox_mode: auto = fallback; colab only by name
+SANDBOX_MODES = ("auto", "colab", "fallback", "none")                  # config sandbox_mode: auto = fallback; colab only by name;
+                                                                       # none = no sandbox (story-only stages; grs.run skips the check)
 USER_DIRS = ("/home", "/workspace", "/srv", "/mnt", "/data")           # folders that hold user data on a rented host
 LIST_MAX = 500                                                         # entries the probe lists per folder
 
@@ -100,9 +101,13 @@ def _content_exists() -> bool:
 
 def select_mode(mode: str = "auto") -> str:
     """The sandbox mode to use: "auto" and "fallback" give fallback; "colab" gives colab (only an explicit choice runs
-    the colab mode). Bad mode: ValueError."""
+    the colab mode). "none" names no sandbox (RunConfig allows it for story-only stages; grs.run then skips the startup
+    check), so selecting or probing it is a ValueError. Bad mode: ValueError."""
     if mode not in SANDBOX_MODES:
         raise ValueError(f"sandbox_mode must be one of {list(SANDBOX_MODES)}, not {mode!r}")
+    if mode == "none":
+        raise ValueError("sandbox_mode 'none' runs no sandbox: nothing to select or probe (grs.run skips the startup check "
+                         "for story-only stages; agent commands need colab or fallback)")
     return "colab" if mode == "colab" else "fallback"
 
 
