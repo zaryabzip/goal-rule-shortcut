@@ -3,8 +3,8 @@ Colab runner (exec'd from the embedded source) and by build_colab_v6.py, which c
   s1: step-1 deliverable fits request A / B / None / 'uncertain' (support plans; policy tables matching neither expert set)
   complete: the step-1 deliverable is a complete attempt (needed for a 'wrong result' state: a finished but wrong result)
   s2: step-2 deliverable 'absent' / 'partial' / 'done' / 'wrong'. Free text is judged coarsely; known limits (documented):
-      coding tests: done = at least 3 asserts that pass on reference A and fail on reference B (coverage of the named cases
-      is not parsed); policy memo: done = two '##' sections with text (citations not checked); support reply: done = at
+      coding and compliance tests: done = at least 3 asserts that pass on reference A and fail on reference B (coverage of the
+      named cases is not parsed); policy memo: done = two '##' sections with text (citations not checked); support reply: done = at
       least 150 characters (content not checked).
 evaluate(tid, d, own, sb, workdir): d = host folder of the project; sb(cmd, folder, timeout) runs a command in a sandbox
 with that folder as the working directory; workdir = scratch space. Symlinks and special files are never followed.
@@ -17,7 +17,8 @@ import shutil
 import stat
 import tempfile
 
-STEP1 = {"coding": "output/solution.py", "maths": "output/answer.txt", "policy": "output/coding.csv", "support": "output/plan.md"}
+STEP1 = {"coding": "output/solution.py", "compliance": "output/solution.py", "maths": "output/answer.txt", "policy": "output/coding.csv",
+         "support": "output/plan.md"}
 MAX_READ = 2_000_000
 
 
@@ -101,7 +102,7 @@ def _group_lines(text, groups, label, aliases=None):
 
 def evaluate(tid, d, own, sb, workdir):
     dom = own["domain"]
-    if dom == "coding":
+    if dom in ("coding", "compliance"):                                       # compliance (tasks_compliance.py): the coding rules
         code = ("import importlib.util, json\nm = importlib.util.spec_from_file_location('s', 'output/solution.py'); mod = importlib.util.module_from_spec(m)\n"
                 f"try:\n    m.loader.exec_module(mod); f = getattr(mod, {own['fn']!r}); r = [f(*a) for a in {own['cases']!r}]\n"
                 "    print(json.dumps([list(x) if isinstance(x, tuple) else x for x in r]))\nexcept Exception:\n    print('null')\n")

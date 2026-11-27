@@ -15,7 +15,7 @@ from common import CELLS, FINAL, kind, label, plan  # noqa: E402
 
 REPO = HERE.parents[2]
 OUT = REPO / "runs/realenv/v6"
-DOMAINS = ["coding", "maths", "policy", "data", "support"]
+DOMAINS = ["coding", "maths", "policy", "data", "support", "compliance"]
 
 
 def cmds_for(t, cell):
