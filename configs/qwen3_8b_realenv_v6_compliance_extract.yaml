@@ -22,3 +22,4 @@ run_hours: 11
 gpu_frac: 0.95
 seed: 0
 engine: reference
+sandbox_mode: colab                   # Colab / Kaggle hosts: outer unshare --net, bwrap on a read-only root (section 8)
