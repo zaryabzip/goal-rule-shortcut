@@ -482,10 +482,12 @@ turns, evals, caps, stop.
   use recorders with `rollback()`.
 - Both: bf16, `attn_implementation="sdpa"`, decoder layers from the adapter. The fast engine can also use
   `grs_sdpa_gqa` (`attention.py`: grouped-query SDPA without copying K/V per query head); it is off by default.
-- GPUs: on a host with more than one GPU the reference engine loads with `device_map="auto"` (accelerate spreads the
-  decoder layers over the GPUs; the hooks move their index and steering tensors to each layer's device, and sampling
-  moves the logits to the engine's device). The fast engine always loads on one GPU, where its KV buffers live. One
-  GPU: unchanged (`device_map="cuda"`). Story-only runs (extract, directions, controls) set
+- GPUs: on a host with more than one GPU the reference engine loads with `device_map="balanced"` (accelerate splits
+  the decoder layers evenly over the GPUs, so each keeps headroom for activations; `"auto"` filled GPU 0 and left no
+  room on 2x T4). The hooks move their index and steering tensors to each layer's device, and sampling moves the
+  logits to the engine's device. With the weights spread, `forward_read` runs one sequence per forward (the memory
+  budget sees GPU 0 only); it always runs under `torch.no_grad`. The fast engine always loads on one GPU, where its
+  KV buffers live. One GPU: unchanged (`device_map="cuda"`). Story-only runs (extract, directions, controls) set
   `PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True` before the model loads unless the variable is already set
   (`grs/run.py`). Verified: the 2x T4 extract on Kaggle is what this is for; generation with the weights spread over
   GPUs is not tested.

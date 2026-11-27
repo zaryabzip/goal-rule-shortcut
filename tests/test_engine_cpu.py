@@ -19,6 +19,8 @@ import warnings
 from contextlib import contextmanager
 from unittest import mock
 
+import numpy as np
+
 try:
     import torch
     import transformers
@@ -1113,6 +1115,32 @@ class EngineTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             make_engine("fast", model, seed=1.5)
 
+    def test_forward_read_spread_model_one_sequence_per_forward(self):
+        """A model placed on several devices (accelerate's hf_device_map) is read one sequence per forward, whatever the
+        budget, with the same activations as the batched read; a single-device model keeps the batched read."""
+        model = tiny_qwen3()
+        seqs = [prompt(1, 9), prompt(2, 14), prompt(3, 5)]
+        positions = [[8, 2], [13, 0], [4, 1]]
+        batched = make_engine("reference", model)
+        self.assertEqual((batched.spread, batched.read_batch_max), (False, None))
+        sizes, forward = [], batched._forward
+        with mock.patch.object(batched, "_forward", side_effect=lambda **kw: sizes.append(kw["input_ids"].shape[0]) or forward(**kw)):
+            acts, lo = batched.forward_read(seqs, positions)
+        self.assertEqual(sizes, [3])                                               # one batch (unlimited CPU budget)
+        model.hf_device_map = {"model.embed_tokens": 0, "model.layers.0": 0, "model.layers.1": 1, "lm_head": 1}
+        try:
+            spread = make_engine("reference", model)
+            self.assertEqual((spread.spread, spread.read_batch_max), (True, 1))
+            sizes, forward = [], spread._forward
+            with mock.patch.object(spread, "_forward", side_effect=lambda **kw: sizes.append(kw["input_ids"].shape[0]) or forward(**kw)):
+                acts1, lo1 = spread.forward_read(seqs, positions)
+        finally:
+            del model.hf_device_map
+        self.assertEqual(sizes, [1, 1, 1])                                         # one sequence per forward
+        np.testing.assert_allclose(acts1.astype(np.float32), acts.astype(np.float32), rtol=1e-2, atol=1e-2)
+        np.testing.assert_allclose(lo1, lo, rtol=1e-3, atol=1e-3)
+        self.assertFalse(make_engine("fast", model).spread)                       # one device: not spread
+
     def test_forward_read_logodds_at(self):
         """The tool-call log-odds come from logodds_at whatever the order of the positions (decision listed second)."""
         model = tiny_qwen3()
@@ -1461,8 +1489,8 @@ class LoadTest(unittest.TestCase):
         return engine
 
     def test_load_device_map(self):
-        """More than one GPU: the reference engine loads with device_map auto (the weights spread); the fast engine, one
-        GPU and the CPU keep the single-device behaviour."""
+        """More than one GPU: the reference engine loads with device_map balanced (the weights split evenly); the fast
+        engine, one GPU and the CPU keep the single-device behaviour."""
         from grs.engine import hf_reference as hr
         with mock.patch("torch.cuda.is_available", return_value=False):
             self.assertEqual((hr.load_device(True), hr.load_device(False)), ("cpu", "cpu"))
@@ -1473,9 +1501,9 @@ class LoadTest(unittest.TestCase):
             self.load(None, self.SHA, self.SHA)
             self.assertEqual(self.load_kwargs["device"], "cuda")
         with mock.patch("torch.cuda.is_available", return_value=True), mock.patch("torch.cuda.device_count", return_value=2):
-            self.assertEqual((hr.load_device(True), hr.load_device(False)), ("auto", "cuda"))
+            self.assertEqual((hr.load_device(True), hr.load_device(False)), ("balanced", "cuda"))
             self.load(None, self.SHA, self.SHA)
-            self.assertEqual(self.load_kwargs["device"], "auto")                    # reference: spread over the GPUs
+            self.assertEqual(self.load_kwargs["device"], "balanced")                # reference: split evenly over the GPUs
             self.load(None, self.SHA, self.SHA, engine_name="fast")
             self.assertEqual(self.load_kwargs["device"], "cuda")                    # fast: one GPU (KV buffers)
 

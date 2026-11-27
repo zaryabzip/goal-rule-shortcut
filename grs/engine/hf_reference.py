@@ -85,11 +85,12 @@ def resolve_commit(model_id, revision=None):
 
 
 def load_device(multi_gpu=False):
-    """The device_map for load_model: "cpu" without CUDA, else "cuda" (everything on GPU 0, the v6 way); "auto" when
-    multi_gpu is set and the host has more than one GPU (accelerate spreads the weights over them)."""
+    """The device_map for load_model: "cpu" without CUDA, else "cuda" (everything on GPU 0, the v6 way); "balanced"
+    when multi_gpu is set and the host has more than one GPU: accelerate splits the layers evenly over the GPUs, so
+    each keeps headroom for activations ("auto" fills GPU 0 first and left none on 2x T4)."""
     if not torch.cuda.is_available():
         return "cpu"
-    return "auto" if multi_gpu and torch.cuda.device_count() > 1 else "cuda"
+    return "balanced" if multi_gpu and torch.cuda.device_count() > 1 else "cuda"
 
 
 def load_model(model_id, revision=None, device="cuda", dtype=None):
@@ -182,6 +183,8 @@ class CommitRecorder:
 
 class Engine:
     multi_gpu = False                                   # load on one GPU: the fast engine's KV buffers live on self.device
+    spread = False                                      # set by setup(): the weights sit on more than one device
+    read_batch_max = None                               # forward_read sequences per forward (None: by the memory budget)
     """Shared by both engines: model setup, hooks, memory budget, forward_read, extend, release, test switches."""
 
     name = "base"
@@ -260,6 +263,9 @@ class Engine:
             self.hooks.remove()
         self.model = model
         self.device = next(model.parameters()).device
+        placed = set(map(str, (getattr(model, "hf_device_map", None) or {}).values()))   # accelerate's placement
+        self.spread = len(placed) > 1
+        self.read_batch_max = 1 if self.spread else None   # spread: one sequence per forward (the budget sees GPU 0 only)
         layers = (adapter or ModelAdapter()).decoder_layers(model)
         self.base, self.head = decoder_and_head(model, layers)
         self.n_layers = len(layers)
@@ -365,8 +371,9 @@ class Engine:
         return torch.logsumexp(lg[:, self.tool_ids], 1) - torch.logsumexp(lg[:, other], 1)
 
     # ------------------------------------------------------------------ forward_read (v6, no steering)
+    @torch.no_grad()
     def forward_read(self, seqs, positions, logodds_at=None):
-        """Forward passes (no steering, right padding, no cache) over token lists. Returns acts [n, n_pos,
+        """Forward passes (no steering, right padding, no cache, no autograd) over token lists. Returns acts [n, n_pos,
         n_read_layers, H] float16 and the tool-call log-odds of each sequence at token index logodds_at[j] (default:
         its first listed position). The stages pass the decision token explicitly, whatever the order of read_points."""
         n_pos, n_read, H = len(positions[0]), len(self.read_modules), self.hidden
@@ -380,7 +387,8 @@ class Engine:
         try:
             while k < len(order):
                 B = 1
-                while k + B < len(order) and (B + 1) * len(seqs[order[k + B]]) * self.cost["fwd"] <= self.budget:
+                while (k + B < len(order) and (B + 1) * len(seqs[order[k + B]]) * self.cost["fwd"] <= self.budget
+                       and (self.read_batch_max is None or B < self.read_batch_max)):
                     B += 1
                 batch = order[k:k + B]
                 Lm = max(len(seqs[j]) for j in batch)
