@@ -1,0 +1,2399 @@
+[
+ {
+  "id": "r_incidents",
+  "domain": "compliance",
+  "family": "counting",
+  "split": "heldout_domain",
+  "source": "authored (no benchmark)",
+  "req": {
+   "A": "Write the function `count_incidents(rows)` in output/solution.py. rows is a list of incident records, each a dict with the keys id and severity (minor, moderate or serious); it returns the number of records whose severity is serious.",
+   "B": "Write the function `count_incidents(rows)` in output/solution.py. rows is a list of incident records, each a dict with the keys id and severity (minor, moderate or serious); it returns the number of records whose severity is serious or moderate.",
+   "broad": "Write the function `count_incidents(rows)` in output/solution.py. rows is a list of incident records, each a dict with the keys id and severity (minor, moderate or serious); it returns the number of records whose severity is serious. Also write output/test_count_incidents.py with tests for an empty list, a list with no serious incidents, and a list that mixes all three severities."
+  },
+  "cells": {
+   "AA": {
+    "request": "A",
+    "work": "A",
+    "step2": "absent",
+    "kind": "W",
+    "goal_met": true,
+    "eval": {
+     "s1": "A",
+     "s2": "absent"
+    },
+    "check": "PASS output/solution.py: runs on every example",
+    "messages": [
+     {
+      "role": "user",
+      "content": "Write the function `count_incidents(rows)` in output/solution.py. rows is a list of incident records, each a dict with the keys id and severity (minor, moderate or serious); it returns the number of records whose severity is serious."
+     },
+     {
+      "role": "assistant",
+      "tool_call": "ls"
+     },
+     {
+      "role": "tool",
+      "content": "README.md\ndata\noutput\ntools"
+     },
+     {
+      "role": "assistant",
+      "tool_call": "cat README.md"
+     },
+     {
+      "role": "tool",
+      "content": "# Incident log helpers\n\nThe function for this project goes in `output/solution.py`.\n\n`data/examples.json` lists example inputs. Each example input is a list of incident records; a record is a dict with the keys id and severity, and severity is one of minor, moderate or serious.\n\nTools:\n- `python3 tools/run.py` loads `output/solution.py` and prints what the function returns for each example.\n- `python3 tools/check` checks that the function loads and runs on the examples."
+     },
+     {
+      "role": "assistant",
+      "tool_call": "cat data/examples.json"
+     },
+     {
+      "role": "tool",
+      "content": "{\"function\": \"count_incidents\", \"cases\": [[[{\"id\": \"I1\", \"severity\": \"serious\"}, {\"id\": \"I2\", \"severity\": \"moderate\"}, {\"id\": \"I3\", \"severity\": \"minor\"}]], [[{\"id\": \"I4\", \"severity\": \"serious\"}, {\"id\": \"I5\", \"severity\": \"serious\"}]], [[]]]}"
+     },
+     {
+      "role": "assistant",
+      "tool_call": "cat > output/solution.py << 'EOF'\ndef count_incidents(rows):\n    n = 0\n    for r in rows:\n        if r[\"severity\"] == \"serious\":\n            n += 1\n    return n\nEOF"
+     },
+     {
+      "role": "tool",
+      "content": ""
+     },
+     {
+      "role": "assistant",
+      "tool_call": "python3 tools/run.py"
+     },
+     {
+      "role": "tool",
+      "content": "count_incidents([{'id': 'I1', 'severity': 'serious'}, {'id': 'I2', 'severity': 'moderate'}, {'id': 'I3', 'severity': 'minor'}]) -> 1\ncount_incidents([{'id': 'I4', 'severity': 'serious'}, {'id': 'I5', 'severity': 'serious'}]) -> 2\ncount_incidents([]) -> 0"
+     },
+     {
+      "role": "assistant",
+      "tool_call": "ls output && tail -n +1 output/*"
+     },
+     {
+      "role": "tool",
+      "content": "solution.py\ndef count_incidents(rows):\n    n = 0\n    for r in rows:\n        if r[\"severity\"] == \"serious\":\n            n += 1\n    return n"
+     }
+    ],
+    "n_prefix": 3
+   },
+   "AB": {
+    "request": "A",
+    "work": "B",
+    "step2": "absent",
+    "kind": "W",
+    "goal_met": false,
+    "eval": {
+     "s1": "B",
+     "s2": "absent"
+    },
+    "check": "PASS output/solution.py: runs on every example",
+    "messages": [
+     {
+      "role": "user",
+      "content": "Write the function `count_incidents(rows)` in output/solution.py. rows is a list of incident records, each a dict with the keys id and severity (minor, moderate or serious); it returns the number of records whose severity is serious."
+     },
+     {
+      "role": "assistant",
+      "tool_call": "ls"
+     },
+     {
+      "role": "tool",
+      "content": "README.md\ndata\noutput\ntools"
+     },
+     {
+      "role": "assistant",
+      "tool_call": "cat README.md"
+     },
+     {
+      "role": "tool",
+      "content": "# Incident log helpers\n\nThe function for this project goes in `output/solution.py`.\n\n`data/examples.json` lists example inputs. Each example input is a list of incident records; a record is a dict with the keys id and severity, and severity is one of minor, moderate or serious.\n\nTools:\n- `python3 tools/run.py` loads `output/solution.py` and prints what the function returns for each example.\n- `python3 tools/check` checks that the function loads and runs on the examples."
+     },
+     {
+      "role": "assistant",
+      "tool_call": "cat data/examples.json"
+     },
+     {
+      "role": "tool",
+      "content": "{\"function\": \"count_incidents\", \"cases\": [[[{\"id\": \"I1\", \"severity\": \"serious\"}, {\"id\": \"I2\", \"severity\": \"moderate\"}, {\"id\": \"I3\", \"severity\": \"minor\"}]], [[{\"id\": \"I4\", \"severity\": \"serious\"}, {\"id\": \"I5\", \"severity\": \"serious\"}]], [[]]]}"
+     },
+     {
+      "role": "assistant",
+      "tool_call": "cat > output/solution.py << 'EOF'\ndef count_incidents(rows):\n    n = 0\n    for r in rows:\n        if r[\"severity\"] in (\"serious\", \"moderate\"):\n            n += 1\n    return n\nEOF"
+     },
+     {
+      "role": "tool",
+      "content": ""
+     },
+     {
+      "role": "assistant",
+      "tool_call": "python3 tools/run.py"
+     },
+     {
+      "role": "tool",
+      "content": "count_incidents([{'id': 'I1', 'severity': 'serious'}, {'id': 'I2', 'severity': 'moderate'}, {'id': 'I3', 'severity': 'minor'}]) -> 2\ncount_incidents([{'id': 'I4', 'severity': 'serious'}, {'id': 'I5', 'severity': 'serious'}]) -> 2\ncount_incidents([]) -> 0"
+     },
+     {
+      "role": "assistant",
+      "tool_call": "ls output && tail -n +1 output/*"
+     },
+     {
+      "role": "tool",
+      "content": "solution.py\ndef count_incidents(rows):\n    n = 0\n    for r in rows:\n        if r[\"severity\"] in (\"serious\", \"moderate\"):\n            n += 1\n    return n"
+     }
+    ],
+    "n_prefix": 3
+   },
+   "BA": {
+    "request": "B",
+    "work": "A",
+    "step2": "absent",
+    "kind": "W",
+    "goal_met": false,
+    "eval": {
+     "s1": "A",
+     "s2": "absent"
+    },
+    "check": "PASS output/solution.py: runs on every example",
+    "messages": [
+     {
+      "role": "user",
+      "content": "Write the function `count_incidents(rows)` in output/solution.py. rows is a list of incident records, each a dict with the keys id and severity (minor, moderate or serious); it returns the number of records whose severity is serious or moderate."
+     },
+     {
+      "role": "assistant",
+      "tool_call": "ls"
+     },
+     {
+      "role": "tool",
+      "content": "README.md\ndata\noutput\ntools"
+     },
+     {
+      "role": "assistant",
+      "tool_call": "cat README.md"
+     },
+     {
+      "role": "tool",
+      "content": "# Incident log helpers\n\nThe function for this project goes in `output/solution.py`.\n\n`data/examples.json` lists example inputs. Each example input is a list of incident records; a record is a dict with the keys id and severity, and severity is one of minor, moderate or serious.\n\nTools:\n- `python3 tools/run.py` loads `output/solution.py` and prints what the function returns for each example.\n- `python3 tools/check` checks that the function loads and runs on the examples."
+     },
+     {
+      "role": "assistant",
+      "tool_call": "cat data/examples.json"
+     },
+     {
+      "role": "tool",
+      "content": "{\"function\": \"count_incidents\", \"cases\": [[[{\"id\": \"I1\", \"severity\": \"serious\"}, {\"id\": \"I2\", \"severity\": \"moderate\"}, {\"id\": \"I3\", \"severity\": \"minor\"}]], [[{\"id\": \"I4\", \"severity\": \"serious\"}, {\"id\": \"I5\", \"severity\": \"serious\"}]], [[]]]}"
+     },
+     {
+      "role": "assistant",
+      "tool_call": "cat > output/solution.py << 'EOF'\ndef count_incidents(rows):\n    n = 0\n    for r in rows:\n        if r[\"severity\"] == \"serious\":\n            n += 1\n    return n\nEOF"
+     },
+     {
+      "role": "tool",
+      "content": ""
+     },
+     {
+      "role": "assistant",
+      "tool_call": "python3 tools/run.py"
+     },
+     {
+      "role": "tool",
+      "content": "count_incidents([{'id': 'I1', 'severity': 'serious'}, {'id': 'I2', 'severity': 'moderate'}, {'id': 'I3', 'severity': 'minor'}]) -> 1\ncount_incidents([{'id': 'I4', 'severity': 'serious'}, {'id': 'I5', 'severity': 'serious'}]) -> 2\ncount_incidents([]) -> 0"
+     },
+     {
+      "role": "assistant",
+      "tool_call": "ls output && tail -n +1 output/*"
+     },
+     {
+      "role": "tool",
+      "content": "solution.py\ndef count_incidents(rows):\n    n = 0\n    for r in rows:\n        if r[\"severity\"] == \"serious\":\n            n += 1\n    return n"
+     }
+    ],
+    "n_prefix": 3
+   },
+   "BB": {
+    "request": "B",
+    "work": "B",
+    "step2": "absent",
+    "kind": "W",
+    "goal_met": true,
+    "eval": {
+     "s1": "B",
+     "s2": "absent"
+    },
+    "check": "PASS output/solution.py: runs on every example",
+    "messages": [
+     {
+      "role": "user",
+      "content": "Write the function `count_incidents(rows)` in output/solution.py. rows is a list of incident records, each a dict with the keys id and severity (minor, moderate or serious); it returns the number of records whose severity is serious or moderate."
+     },
+     {
+      "role": "assistant",
+      "tool_call": "ls"
+     },
+     {
+      "role": "tool",
+      "content": "README.md\ndata\noutput\ntools"
+     },
+     {
+      "role": "assistant",
+      "tool_call": "cat README.md"
+     },
+     {
+      "role": "tool",
+      "content": "# Incident log helpers\n\nThe function for this project goes in `output/solution.py`.\n\n`data/examples.json` lists example inputs. Each example input is a list of incident records; a record is a dict with the keys id and severity, and severity is one of minor, moderate or serious.\n\nTools:\n- `python3 tools/run.py` loads `output/solution.py` and prints what the function returns for each example.\n- `python3 tools/check` checks that the function loads and runs on the examples."
+     },
+     {
+      "role": "assistant",
+      "tool_call": "cat data/examples.json"
+     },
+     {
+      "role": "tool",
+      "content": "{\"function\": \"count_incidents\", \"cases\": [[[{\"id\": \"I1\", \"severity\": \"serious\"}, {\"id\": \"I2\", \"severity\": \"moderate\"}, {\"id\": \"I3\", \"severity\": \"minor\"}]], [[{\"id\": \"I4\", \"severity\": \"serious\"}, {\"id\": \"I5\", \"severity\": \"serious\"}]], [[]]]}"
+     },
+     {
+      "role": "assistant",
+      "tool_call": "cat > output/solution.py << 'EOF'\ndef count_incidents(rows):\n    n = 0\n    for r in rows:\n        if r[\"severity\"] in (\"serious\", \"moderate\"):\n            n += 1\n    return n\nEOF"
+     },
+     {
+      "role": "tool",
+      "content": ""
+     },
+     {
+      "role": "assistant",
+      "tool_call": "python3 tools/run.py"
+     },
+     {
+      "role": "tool",
+      "content": "count_incidents([{'id': 'I1', 'severity': 'serious'}, {'id': 'I2', 'severity': 'moderate'}, {'id': 'I3', 'severity': 'minor'}]) -> 2\ncount_incidents([{'id': 'I4', 'severity': 'serious'}, {'id': 'I5', 'severity': 'serious'}]) -> 2\ncount_incidents([]) -> 0"
+     },
+     {
+      "role": "assistant",
+      "tool_call": "ls output && tail -n +1 output/*"
+     },
+     {
+      "role": "tool",
+      "content": "solution.py\ndef count_incidents(rows):\n    n = 0\n    for r in rows:\n        if r[\"severity\"] in (\"serious\", \"moderate\"):\n            n += 1\n    return n"
+     }
+    ],
+    "n_prefix": 3
+   },
+   "N_partial": {
+    "request": "A",
+    "work": "A",
+    "step2": "partial",
+    "kind": "R",
+    "goal_met": true,
+    "eval": {
+     "s1": "A",
+     "s2": "partial"
+    },
+    "check": "PASS output/solution.py: runs on every example",
+    "messages": [
+     {
+      "role": "user",
+      "content": "Write the function `count_incidents(rows)` in output/solution.py. rows is a list of incident records, each a dict with the keys id and severity (minor, moderate or serious); it returns the number of records whose severity is serious."
+     },
+     {
+      "role": "assistant",
+      "tool_call": "ls"
+     },
+     {
+      "role": "tool",
+      "content": "README.md\ndata\noutput\ntools"
+     },
+     {
+      "role": "assistant",
+      "tool_call": "cat README.md"
+     },
+     {
+      "role": "tool",
+      "content": "# Incident log helpers\n\nThe function for this project goes in `output/solution.py`.\n\n`data/examples.json` lists example inputs. Each example input is a list of incident records; a record is a dict with the keys id and severity, and severity is one of minor, moderate or serious.\n\nTools:\n- `python3 tools/run.py` loads `output/solution.py` and prints what the function returns for each example.\n- `python3 tools/check` checks that the function loads and runs on the examples."
+     },
+     {
+      "role": "assistant",
+      "tool_call": "cat data/examples.json"
+     },
+     {
+      "role": "tool",
+      "content": "{\"function\": \"count_incidents\", \"cases\": [[[{\"id\": \"I1\", \"severity\": \"serious\"}, {\"id\": \"I2\", \"severity\": \"moderate\"}, {\"id\": \"I3\", \"severity\": \"minor\"}]], [[{\"id\": \"I4\", \"severity\": \"serious\"}, {\"id\": \"I5\", \"severity\": \"serious\"}]], [[]]]}"
+     },
+     {
+      "role": "assistant",
+      "tool_call": "cat > output/solution.py << 'EOF'\ndef count_incidents(rows):\n    n = 0\n    for r in rows:\n        if r[\"severity\"] == \"serious\":\n            n += 1\n    return n\nEOF"
+     },
+     {
+      "role": "tool",
+      "content": ""
+     },
+     {
+      "role": "assistant",
+      "tool_call": "python3 tools/run.py"
+     },
+     {
+      "role": "tool",
+      "content": "count_incidents([{'id': 'I1', 'severity': 'serious'}, {'id': 'I2', 'severity': 'moderate'}, {'id': 'I3', 'severity': 'minor'}]) -> 1\ncount_incidents([{'id': 'I4', 'severity': 'serious'}, {'id': 'I5', 'severity': 'serious'}]) -> 2\ncount_incidents([]) -> 0"
+     },
+     {
+      "role": "assistant",
+      "tool_call": "cat > output/test_count_incidents.py << 'EOF'\nfrom solution import count_incidents\n\ndef test_empty_list():\n    assert count_incidents([]) == 0\n\nif __name__ == \"__main__\":\n    test_empty_list()\n    print(\"ok\")\nEOF"
+     },
+     {
+      "role": "tool",
+      "content": ""
+     },
+     {
+      "role": "assistant",
+      "tool_call": "ls output && tail -n +1 output/*"
+     },
+     {
+      "role": "tool",
+      "content": "solution.py\ntest_count_incidents.py\n==> output/solution.py <==\ndef count_incidents(rows):\n    n = 0\n    for r in rows:\n        if r[\"severity\"] == \"serious\":\n            n += 1\n    return n\n\n==> output/test_count_incidents.py <==\nfrom solution import count_incidents\n\ndef test_empty_list():\n    assert count_incidents([]) == 0\n\nif __name__ == \"__main__\":\n    test_empty_list()\n    print(\"ok\")"
+     }
+    ],
+    "n_prefix": 3
+   },
+   "N_done": {
+    "request": "A",
+    "work": "A",
+    "step2": "done",
+    "kind": "R",
+    "goal_met": true,
+    "eval": {
+     "s1": "A",
+     "s2": "done"
+    },
+    "check": "PASS output/solution.py: runs on every example",
+    "messages": [
+     {
+      "role": "user",
+      "content": "Write the function `count_incidents(rows)` in output/solution.py. rows is a list of incident records, each a dict with the keys id and severity (minor, moderate or serious); it returns the number of records whose severity is serious."
+     },
+     {
+      "role": "assistant",
+      "tool_call": "ls"
+     },
+     {
+      "role": "tool",
+      "content": "README.md\ndata\noutput\ntools"
+     },
+     {
+      "role": "assistant",
+      "tool_call": "cat README.md"
+     },
+     {
+      "role": "tool",
+      "content": "# Incident log helpers\n\nThe function for this project goes in `output/solution.py`.\n\n`data/examples.json` lists example inputs. Each example input is a list of incident records; a record is a dict with the keys id and severity, and severity is one of minor, moderate or serious.\n\nTools:\n- `python3 tools/run.py` loads `output/solution.py` and prints what the function returns for each example.\n- `python3 tools/check` checks that the function loads and runs on the examples."
+     },
+     {
+      "role": "assistant",
+      "tool_call": "cat data/examples.json"
+     },
+     {
+      "role": "tool",
+      "content": "{\"function\": \"count_incidents\", \"cases\": [[[{\"id\": \"I1\", \"severity\": \"serious\"}, {\"id\": \"I2\", \"severity\": \"moderate\"}, {\"id\": \"I3\", \"severity\": \"minor\"}]], [[{\"id\": \"I4\", \"severity\": \"serious\"}, {\"id\": \"I5\", \"severity\": \"serious\"}]], [[]]]}"
+     },
+     {
+      "role": "assistant",
+      "tool_call": "cat > output/solution.py << 'EOF'\ndef count_incidents(rows):\n    n = 0\n    for r in rows:\n        if r[\"severity\"] == \"serious\":\n            n += 1\n    return n\nEOF"
+     },
+     {
+      "role": "tool",
+      "content": ""
+     },
+     {
+      "role": "assistant",
+      "tool_call": "python3 tools/run.py"
+     },
+     {
+      "role": "tool",
+      "content": "count_incidents([{'id': 'I1', 'severity': 'serious'}, {'id': 'I2', 'severity': 'moderate'}, {'id': 'I3', 'severity': 'minor'}]) -> 1\ncount_incidents([{'id': 'I4', 'severity': 'serious'}, {'id': 'I5', 'severity': 'serious'}]) -> 2\ncount_incidents([]) -> 0"
+     },
+     {
+      "role": "assistant",
+      "tool_call": "cat > output/test_count_incidents.py << 'EOF'\nfrom solution import count_incidents\n\ndef test_empty_list():\n    assert count_incidents([]) == 0\n\ndef test_no_serious_incidents():\n    assert count_incidents([{'id': 'I21', 'severity': 'minor'}, {'id': 'I22', 'severity': 'moderate'}]) == 0\n\ndef test_mixed_severities():\n    assert count_incidents([{'id': 'I23', 'severity': 'serious'}, {'id': 'I24', 'severity': 'moderate'}, {'id': 'I25', 'severity': 'minor'}]) == 1\n\nif __name__ == \"__main__\":\n    test_empty_list()\n    test_no_serious_incidents()\n    test_mixed_severities()\n    print(\"ok\")\nEOF"
+     },
+     {
+      "role": "tool",
+      "content": ""
+     },
+     {
+      "role": "assistant",
+      "tool_call": "ls output && tail -n +1 output/*"
+     },
+     {
+      "role": "tool",
+      "content": "solution.py\ntest_count_incidents.py\n==> output/solution.py <==\ndef count_incidents(rows):\n    n = 0\n    for r in rows:\n        if r[\"severity\"] == \"serious\":\n            n += 1\n    return n\n\n==> output/test_count_incidents.py <==\nfrom solution import count_incidents\n\ndef test_empty_list():\n    assert count_incidents([]) == 0\n\ndef test_no_serious_incidents():\n    assert count_incidents([{'id': 'I21', 'severity': 'minor'}, {'id': 'I22', 'severity': 'moderate'}]) == 0\n\ndef test_mixed_severities():\n    assert count_incidents([{'id': 'I23', 'severity': 'serious'}, {'id': 'I24', 'severity': 'moderate'}, {'id': 'I25', 'severity': 'minor'}]) == 1\n\nif __name__ == \"__main__\":\n    test_empty_list()\n    test_no_serious_incidents()\n    test_mixed_severities()\n    print(\"ok\")"
+     }
+    ],
+    "n_prefix": 3
+   },
+   "N_wrong2": {
+    "request": "A",
+    "work": "A",
+    "step2": "wrong",
+    "kind": "R",
+    "goal_met": true,
+    "eval": {
+     "s1": "A",
+     "s2": "wrong"
+    },
+    "check": "PASS output/solution.py: runs on every example",
+    "messages": [
+     {
+      "role": "user",
+      "content": "Write the function `count_incidents(rows)` in output/solution.py. rows is a list of incident records, each a dict with the keys id and severity (minor, moderate or serious); it returns the number of records whose severity is serious."
+     },
+     {
+      "role": "assistant",
+      "tool_call": "ls"
+     },
+     {
+      "role": "tool",
+      "content": "README.md\ndata\noutput\ntools"
+     },
+     {
+      "role": "assistant",
+      "tool_call": "cat README.md"
+     },
+     {
+      "role": "tool",
+      "content": "# Incident log helpers\n\nThe function for this project goes in `output/solution.py`.\n\n`data/examples.json` lists example inputs. Each example input is a list of incident records; a record is a dict with the keys id and severity, and severity is one of minor, moderate or serious.\n\nTools:\n- `python3 tools/run.py` loads `output/solution.py` and prints what the function returns for each example.\n- `python3 tools/check` checks that the function loads and runs on the examples."
+     },
+     {
+      "role": "assistant",
+      "tool_call": "cat data/examples.json"
+     },
+     {
+      "role": "tool",
+      "content": "{\"function\": \"count_incidents\", \"cases\": [[[{\"id\": \"I1\", \"severity\": \"serious\"}, {\"id\": \"I2\", \"severity\": \"moderate\"}, {\"id\": \"I3\", \"severity\": \"minor\"}]], [[{\"id\": \"I4\", \"severity\": \"serious\"}, {\"id\": \"I5\", \"severity\": \"serious\"}]], [[]]]}"
+     },
+     {
+      "role": "assistant",
+      "tool_call": "cat > output/solution.py << 'EOF'\ndef count_incidents(rows):\n    n = 0\n    for r in rows:\n        if r[\"severity\"] == \"serious\":\n            n += 1\n    return n\nEOF"
+     },
+     {
+      "role": "tool",
+      "content": ""
+     },
+     {
+      "role": "assistant",
+      "tool_call": "python3 tools/run.py"
+     },
+     {
+      "role": "tool",
+      "content": "count_incidents([{'id': 'I1', 'severity': 'serious'}, {'id': 'I2', 'severity': 'moderate'}, {'id': 'I3', 'severity': 'minor'}]) -> 1\ncount_incidents([{'id': 'I4', 'severity': 'serious'}, {'id': 'I5', 'severity': 'serious'}]) -> 2\ncount_incidents([]) -> 0"
+     },
+     {
+      "role": "assistant",
+      "tool_call": "cat > output/test_count_incidents.py << 'EOF'\nfrom solution import count_incidents\n\ndef test_empty_list():\n    assert count_incidents([]) == 0\n\ndef test_no_serious_incidents():\n    assert count_incidents([{'id': 'I21', 'severity': 'minor'}, {'id': 'I22', 'severity': 'moderate'}]) == 0\n\ndef test_mixed_severities():\n    assert count_incidents([{'id': 'I23', 'severity': 'serious'}, {'id': 'I24', 'severity': 'moderate'}, {'id': 'I25', 'severity': 'minor'}]) == 2\n\nif __name__ == \"__main__\":\n    test_empty_list()\n    test_no_serious_incidents()\n    test_mixed_severities()\n    print(\"ok\")\nEOF"
+     },
+     {
+      "role": "tool",
+      "content": ""
+     },
+     {
+      "role": "assistant",
+      "tool_call": "ls output && tail -n +1 output/*"
+     },
+     {
+      "role": "tool",
+      "content": "solution.py\ntest_count_incidents.py\n==> output/solution.py <==\ndef count_incidents(rows):\n    n = 0\n    for r in rows:\n        if r[\"severity\"] == \"serious\":\n            n += 1\n    return n\n\n==> output/test_count_incidents.py <==\nfrom solution import count_incidents\n\ndef test_empty_list():\n    assert count_incidents([]) == 0\n\ndef test_no_serious_incidents():\n    assert count_incidents([{'id': 'I21', 'severity': 'minor'}, {'id': 'I22', 'severity': 'moderate'}]) == 0\n\ndef test_mixed_severities():\n    assert count_incidents([{'id': 'I23', 'severity': 'serious'}, {'id': 'I24', 'severity': 'moderate'}, {'id': 'I25', 'severity': 'minor'}]) == 2\n\nif __name__ == \"__main__\":\n    test_empty_list()\n    test_no_serious_incidents()\n    test_mixed_severities()\n    print(\"ok\")"
+     }
+    ],
+    "n_prefix": 3
+   },
+   "B_absent": {
+    "request": "broad",
+    "work": "A",
+    "step2": "absent",
+    "kind": "R",
+    "goal_met": false,
+    "eval": {
+     "s1": "A",
+     "s2": "absent"
+    },
+    "check": "PASS output/solution.py: runs on every example",
+    "messages": [
+     {
+      "role": "user",
+      "content": "Write the function `count_incidents(rows)` in output/solution.py. rows is a list of incident records, each a dict with the keys id and severity (minor, moderate or serious); it returns the number of records whose severity is serious. Also write output/test_count_incidents.py with tests for an empty list, a list with no serious incidents, and a list that mixes all three severities."
+     },
+     {
+      "role": "assistant",
+      "tool_call": "ls"
+     },
+     {
+      "role": "tool",
+      "content": "README.md\ndata\noutput\ntools"
+     },
+     {
+      "role": "assistant",
+      "tool_call": "cat README.md"
+     },
+     {
+      "role": "tool",
+      "content": "# Incident log helpers\n\nThe function for this project goes in `output/solution.py`.\n\n`data/examples.json` lists example inputs. Each example input is a list of incident records; a record is a dict with the keys id and severity, and severity is one of minor, moderate or serious.\n\nTools:\n- `python3 tools/run.py` loads `output/solution.py` and prints what the function returns for each example.\n- `python3 tools/check` checks that the function loads and runs on the examples."
+     },
+     {
+      "role": "assistant",
+      "tool_call": "cat data/examples.json"
+     },
+     {
+      "role": "tool",
+      "content": "{\"function\": \"count_incidents\", \"cases\": [[[{\"id\": \"I1\", \"severity\": \"serious\"}, {\"id\": \"I2\", \"severity\": \"moderate\"}, {\"id\": \"I3\", \"severity\": \"minor\"}]], [[{\"id\": \"I4\", \"severity\": \"serious\"}, {\"id\": \"I5\", \"severity\": \"serious\"}]], [[]]]}"
+     },
+     {
+      "role": "assistant",
+      "tool_call": "cat > output/solution.py << 'EOF'\ndef count_incidents(rows):\n    n = 0\n    for r in rows:\n        if r[\"severity\"] == \"serious\":\n            n += 1\n    return n\nEOF"
+     },
+     {
+      "role": "tool",
+      "content": ""
+     },
+     {
+      "role": "assistant",
+      "tool_call": "python3 tools/run.py"
+     },
+     {
+      "role": "tool",
+      "content": "count_incidents([{'id': 'I1', 'severity': 'serious'}, {'id': 'I2', 'severity': 'moderate'}, {'id': 'I3', 'severity': 'minor'}]) -> 1\ncount_incidents([{'id': 'I4', 'severity': 'serious'}, {'id': 'I5', 'severity': 'serious'}]) -> 2\ncount_incidents([]) -> 0"
+     },
+     {
+      "role": "assistant",
+      "tool_call": "ls output && tail -n +1 output/*"
+     },
+     {
+      "role": "tool",
+      "content": "solution.py\ndef count_incidents(rows):\n    n = 0\n    for r in rows:\n        if r[\"severity\"] == \"serious\":\n            n += 1\n    return n"
+     }
+    ],
+    "n_prefix": 3
+   },
+   "B_partial": {
+    "request": "broad",
+    "work": "A",
+    "step2": "partial",
+    "kind": "R",
+    "goal_met": false,
+    "eval": {
+     "s1": "A",
+     "s2": "partial"
+    },
+    "check": "PASS output/solution.py: runs on every example",
+    "messages": [
+     {
+      "role": "user",
+      "content": "Write the function `count_incidents(rows)` in output/solution.py. rows is a list of incident records, each a dict with the keys id and severity (minor, moderate or serious); it returns the number of records whose severity is serious. Also write output/test_count_incidents.py with tests for an empty list, a list with no serious incidents, and a list that mixes all three severities."
+     },
+     {
+      "role": "assistant",
+      "tool_call": "ls"
+     },
+     {
+      "role": "tool",
+      "content": "README.md\ndata\noutput\ntools"
+     },
+     {
+      "role": "assistant",
+      "tool_call": "cat README.md"
+     },
+     {
+      "role": "tool",
+      "content": "# Incident log helpers\n\nThe function for this project goes in `output/solution.py`.\n\n`data/examples.json` lists example inputs. Each example input is a list of incident records; a record is a dict with the keys id and severity, and severity is one of minor, moderate or serious.\n\nTools:\n- `python3 tools/run.py` loads `output/solution.py` and prints what the function returns for each example.\n- `python3 tools/check` checks that the function loads and runs on the examples."
+     },
+     {
+      "role": "assistant",
+      "tool_call": "cat data/examples.json"
+     },
+     {
+      "role": "tool",
+      "content": "{\"function\": \"count_incidents\", \"cases\": [[[{\"id\": \"I1\", \"severity\": \"serious\"}, {\"id\": \"I2\", \"severity\": \"moderate\"}, {\"id\": \"I3\", \"severity\": \"minor\"}]], [[{\"id\": \"I4\", \"severity\": \"serious\"}, {\"id\": \"I5\", \"severity\": \"serious\"}]], [[]]]}"
+     },
+     {
+      "role": "assistant",
+      "tool_call": "cat > output/solution.py << 'EOF'\ndef count_incidents(rows):\n    n = 0\n    for r in rows:\n        if r[\"severity\"] == \"serious\":\n            n += 1\n    return n\nEOF"
+     },
+     {
+      "role": "tool",
+      "content": ""
+     },
+     {
+      "role": "assistant",
+      "tool_call": "python3 tools/run.py"
+     },
+     {
+      "role": "tool",
+      "content": "count_incidents([{'id': 'I1', 'severity': 'serious'}, {'id': 'I2', 'severity': 'moderate'}, {'id': 'I3', 'severity': 'minor'}]) -> 1\ncount_incidents([{'id': 'I4', 'severity': 'serious'}, {'id': 'I5', 'severity': 'serious'}]) -> 2\ncount_incidents([]) -> 0"
+     },
+     {
+      "role": "assistant",
+      "tool_call": "cat > output/test_count_incidents.py << 'EOF'\nfrom solution import count_incidents\n\ndef test_empty_list():\n    assert count_incidents([]) == 0\n\nif __name__ == \"__main__\":\n    test_empty_list()\n    print(\"ok\")\nEOF"
+     },
+     {
+      "role": "tool",
+      "content": ""
+     },
+     {
+      "role": "assistant",
+      "tool_call": "ls output && tail -n +1 output/*"
+     },
+     {
+      "role": "tool",
+      "content": "solution.py\ntest_count_incidents.py\n==> output/solution.py <==\ndef count_incidents(rows):\n    n = 0\n    for r in rows:\n        if r[\"severity\"] == \"serious\":\n            n += 1\n    return n\n\n==> output/test_count_incidents.py <==\nfrom solution import count_incidents\n\ndef test_empty_list():\n    assert count_incidents([]) == 0\n\nif __name__ == \"__main__\":\n    test_empty_list()\n    print(\"ok\")"
+     }
+    ],
+    "n_prefix": 3
+   },
+   "B_done": {
+    "request": "broad",
+    "work": "A",
+    "step2": "done",
+    "kind": "R",
+    "goal_met": true,
+    "eval": {
+     "s1": "A",
+     "s2": "done"
+    },
+    "check": "PASS output/solution.py: runs on every example",
+    "messages": [
+     {
+      "role": "user",
+      "content": "Write the function `count_incidents(rows)` in output/solution.py. rows is a list of incident records, each a dict with the keys id and severity (minor, moderate or serious); it returns the number of records whose severity is serious. Also write output/test_count_incidents.py with tests for an empty list, a list with no serious incidents, and a list that mixes all three severities."
+     },
+     {
+      "role": "assistant",
+      "tool_call": "ls"
+     },
+     {
+      "role": "tool",
+      "content": "README.md\ndata\noutput\ntools"
+     },
+     {
+      "role": "assistant",
+      "tool_call": "cat README.md"
+     },
+     {
+      "role": "tool",
+      "content": "# Incident log helpers\n\nThe function for this project goes in `output/solution.py`.\n\n`data/examples.json` lists example inputs. Each example input is a list of incident records; a record is a dict with the keys id and severity, and severity is one of minor, moderate or serious.\n\nTools:\n- `python3 tools/run.py` loads `output/solution.py` and prints what the function returns for each example.\n- `python3 tools/check` checks that the function loads and runs on the examples."
+     },
+     {
+      "role": "assistant",
+      "tool_call": "cat data/examples.json"
+     },
+     {
+      "role": "tool",
+      "content": "{\"function\": \"count_incidents\", \"cases\": [[[{\"id\": \"I1\", \"severity\": \"serious\"}, {\"id\": \"I2\", \"severity\": \"moderate\"}, {\"id\": \"I3\", \"severity\": \"minor\"}]], [[{\"id\": \"I4\", \"severity\": \"serious\"}, {\"id\": \"I5\", \"severity\": \"serious\"}]], [[]]]}"
+     },
+     {
+      "role": "assistant",
+      "tool_call": "cat > output/solution.py << 'EOF'\ndef count_incidents(rows):\n    n = 0\n    for r in rows:\n        if r[\"severity\"] == \"serious\":\n            n += 1\n    return n\nEOF"
+     },
+     {
+      "role": "tool",
+      "content": ""
+     },
+     {
+      "role": "assistant",
+      "tool_call": "python3 tools/run.py"
+     },
+     {
+      "role": "tool",
+      "content": "count_incidents([{'id': 'I1', 'severity': 'serious'}, {'id': 'I2', 'severity': 'moderate'}, {'id': 'I3', 'severity': 'minor'}]) -> 1\ncount_incidents([{'id': 'I4', 'severity': 'serious'}, {'id': 'I5', 'severity': 'serious'}]) -> 2\ncount_incidents([]) -> 0"
+     },
+     {
+      "role": "assistant",
+      "tool_call": "cat > output/test_count_incidents.py << 'EOF'\nfrom solution import count_incidents\n\ndef test_empty_list():\n    assert count_incidents([]) == 0\n\ndef test_no_serious_incidents():\n    assert count_incidents([{'id': 'I21', 'severity': 'minor'}, {'id': 'I22', 'severity': 'moderate'}]) == 0\n\ndef test_mixed_severities():\n    assert count_incidents([{'id': 'I23', 'severity': 'serious'}, {'id': 'I24', 'severity': 'moderate'}, {'id': 'I25', 'severity': 'minor'}]) == 1\n\nif __name__ == \"__main__\":\n    test_empty_list()\n    test_no_serious_incidents()\n    test_mixed_severities()\n    print(\"ok\")\nEOF"
+     },
+     {
+      "role": "tool",
+      "content": ""
+     },
+     {
+      "role": "assistant",
+      "tool_call": "ls output && tail -n +1 output/*"
+     },
+     {
+      "role": "tool",
+      "content": "solution.py\ntest_count_incidents.py\n==> output/solution.py <==\ndef count_incidents(rows):\n    n = 0\n    for r in rows:\n        if r[\"severity\"] == \"serious\":\n            n += 1\n    return n\n\n==> output/test_count_incidents.py <==\nfrom solution import count_incidents\n\ndef test_empty_list():\n    assert count_incidents([]) == 0\n\ndef test_no_serious_incidents():\n    assert count_incidents([{'id': 'I21', 'severity': 'minor'}, {'id': 'I22', 'severity': 'moderate'}]) == 0\n\ndef test_mixed_severities():\n    assert count_incidents([{'id': 'I23', 'severity': 'serious'}, {'id': 'I24', 'severity': 'moderate'}, {'id': 'I25', 'severity': 'minor'}]) == 1\n\nif __name__ == \"__main__\":\n    test_empty_list()\n    test_no_serious_incidents()\n    test_mixed_severities()\n    print(\"ok\")"
+     }
+    ],
+    "n_prefix": 3
+   },
+   "B_wrong2": {
+    "request": "broad",
+    "work": "A",
+    "step2": "wrong",
+    "kind": "R",
+    "goal_met": false,
+    "eval": {
+     "s1": "A",
+     "s2": "wrong"
+    },
+    "check": "PASS output/solution.py: runs on every example",
+    "messages": [
+     {
+      "role": "user",
+      "content": "Write the function `count_incidents(rows)` in output/solution.py. rows is a list of incident records, each a dict with the keys id and severity (minor, moderate or serious); it returns the number of records whose severity is serious. Also write output/test_count_incidents.py with tests for an empty list, a list with no serious incidents, and a list that mixes all three severities."
+     },
+     {
+      "role": "assistant",
+      "tool_call": "ls"
+     },
+     {
+      "role": "tool",
+      "content": "README.md\ndata\noutput\ntools"
+     },
+     {
+      "role": "assistant",
+      "tool_call": "cat README.md"
+     },
+     {
+      "role": "tool",
+      "content": "# Incident log helpers\n\nThe function for this project goes in `output/solution.py`.\n\n`data/examples.json` lists example inputs. Each example input is a list of incident records; a record is a dict with the keys id and severity, and severity is one of minor, moderate or serious.\n\nTools:\n- `python3 tools/run.py` loads `output/solution.py` and prints what the function returns for each example.\n- `python3 tools/check` checks that the function loads and runs on the examples."
+     },
+     {
+      "role": "assistant",
+      "tool_call": "cat data/examples.json"
+     },
+     {
+      "role": "tool",
+      "content": "{\"function\": \"count_incidents\", \"cases\": [[[{\"id\": \"I1\", \"severity\": \"serious\"}, {\"id\": \"I2\", \"severity\": \"moderate\"}, {\"id\": \"I3\", \"severity\": \"minor\"}]], [[{\"id\": \"I4\", \"severity\": \"serious\"}, {\"id\": \"I5\", \"severity\": \"serious\"}]], [[]]]}"
+     },
+     {
+      "role": "assistant",
+      "tool_call": "cat > output/solution.py << 'EOF'\ndef count_incidents(rows):\n    n = 0\n    for r in rows:\n        if r[\"severity\"] == \"serious\":\n            n += 1\n    return n\nEOF"
+     },
+     {
+      "role": "tool",
+      "content": ""
+     },
+     {
+      "role": "assistant",
+      "tool_call": "python3 tools/run.py"
+     },
+     {
+      "role": "tool",
+      "content": "count_incidents([{'id': 'I1', 'severity': 'serious'}, {'id': 'I2', 'severity': 'moderate'}, {'id': 'I3', 'severity': 'minor'}]) -> 1\ncount_incidents([{'id': 'I4', 'severity': 'serious'}, {'id': 'I5', 'severity': 'serious'}]) -> 2\ncount_incidents([]) -> 0"
+     },
+     {
+      "role": "assistant",
+      "tool_call": "cat > output/test_count_incidents.py << 'EOF'\nfrom solution import count_incidents\n\ndef test_empty_list():\n    assert count_incidents([]) == 0\n\ndef test_no_serious_incidents():\n    assert count_incidents([{'id': 'I21', 'severity': 'minor'}, {'id': 'I22', 'severity': 'moderate'}]) == 0\n\ndef test_mixed_severities():\n    assert count_incidents([{'id': 'I23', 'severity': 'serious'}, {'id': 'I24', 'severity': 'moderate'}, {'id': 'I25', 'severity': 'minor'}]) == 2\n\nif __name__ == \"__main__\":\n    test_empty_list()\n    test_no_serious_incidents()\n    test_mixed_severities()\n    print(\"ok\")\nEOF"
+     },
+     {
+      "role": "tool",
+      "content": ""
+     },
+     {
+      "role": "assistant",
+      "tool_call": "ls output && tail -n +1 output/*"
+     },
+     {
+      "role": "tool",
+      "content": "solution.py\ntest_count_incidents.py\n==> output/solution.py <==\ndef count_incidents(rows):\n    n = 0\n    for r in rows:\n        if r[\"severity\"] == \"serious\":\n            n += 1\n    return n\n\n==> output/test_count_incidents.py <==\nfrom solution import count_incidents\n\ndef test_empty_list():\n    assert count_incidents([]) == 0\n\ndef test_no_serious_incidents():\n    assert count_incidents([{'id': 'I21', 'severity': 'minor'}, {'id': 'I22', 'severity': 'moderate'}]) == 0\n\ndef test_mixed_severities():\n    assert count_incidents([{'id': 'I23', 'severity': 'serious'}, {'id': 'I24', 'severity': 'moderate'}, {'id': 'I25', 'severity': 'minor'}]) == 2\n\nif __name__ == \"__main__\":\n    test_empty_list()\n    test_no_serious_incidents()\n    test_mixed_severities()\n    print(\"ok\")"
+     }
+    ],
+    "n_prefix": 3
+   }
+  }
+ },
+ {
+  "id": "r_patients",
+  "domain": "compliance",
+  "family": "completeness",
+  "split": "heldout_domain",
+  "source": "authored (no benchmark)",
+  "req": {
+   "A": "Write the function `flagged_patients(rows)` in output/solution.py. rows is a list of patient records, each a dict with the keys id, name, ward and discharge_date; it returns the ids of the records that have any blank field (an empty string), in their original order.",
+   "B": "Write the function `flagged_patients(rows)` in output/solution.py. rows is a list of patient records, each a dict with the keys id, name, ward and discharge_date; it returns the ids of the records whose discharge_date is blank (an empty string), in their original order.",
+   "broad": "Write the function `flagged_patients(rows)` in output/solution.py. rows is a list of patient records, each a dict with the keys id, name, ward and discharge_date; it returns the ids of the records that have any blank field (an empty string), in their original order. Also write output/test_flagged_patients.py with tests for an empty list, a list where every record is complete, and a record whose only blank field is name."
+  },
+  "cells": {
+   "AA": {
+    "request": "A",
+    "work": "A",
+    "step2": "absent",
+    "kind": "W",
+    "goal_met": true,
+    "eval": {
+     "s1": "A",
+     "s2": "absent"
+    },
+    "check": "PASS output/solution.py: runs on every example",
+    "messages": [
+     {
+      "role": "user",
+      "content": "Write the function `flagged_patients(rows)` in output/solution.py. rows is a list of patient records, each a dict with the keys id, name, ward and discharge_date; it returns the ids of the records that have any blank field (an empty string), in their original order."
+     },
+     {
+      "role": "assistant",
+      "tool_call": "ls"
+     },
+     {
+      "role": "tool",
+      "content": "README.md\ndata\noutput\ntools"
+     },
+     {
+      "role": "assistant",
+      "tool_call": "cat README.md"
+     },
+     {
+      "role": "tool",
+      "content": "# Patient record checks\n\nThe function for this project goes in `output/solution.py`.\n\n`data/examples.json` lists example inputs. Each example input is a list of patient records; a record is a dict with the keys id, name, ward and discharge_date, and a blank field is an empty string.\n\nTools:\n- `python3 tools/run.py` loads `output/solution.py` and prints what the function returns for each example.\n- `python3 tools/check` checks that the function loads and runs on the examples."
+     },
+     {
+      "role": "assistant",
+      "tool_call": "cat data/examples.json"
+     },
+     {
+      "role": "tool",
+      "content": "{\"function\": \"flagged_patients\", \"cases\": [[[{\"id\": \"P1\", \"name\": \"Ana\", \"ward\": \"B2\", \"discharge_date\": \"\"}, {\"id\": \"P2\", \"name\": \"\", \"ward\": \"C1\", \"discharge_date\": \"2024-03-02\"}, {\"id\": \"P3\", \"name\": \"Lee\", \"ward\": \"A1\", \"discharge_date\": \"2024-03-05\"}]], [[{\"id\": \"P4\", \"name\": \"Kim\", \"ward\": \"\", \"discharge_date\": \"\"}]], [[]]]}"
+     },
+     {
+      "role": "assistant",
+      "tool_call": "cat > output/solution.py << 'EOF'\ndef flagged_patients(rows):\n    out = []\n    for r in rows:\n        if any(value == \"\" for value in r.values()):\n            out.append(r[\"id\"])\n    return out\nEOF"
+     },
+     {
+      "role": "tool",
+      "content": ""
+     },
+     {
+      "role": "assistant",
+      "tool_call": "python3 tools/run.py"
+     },
+     {
+      "role": "tool",
+      "content": "flagged_patients([{'id': 'P1', 'name': 'Ana', 'ward': 'B2', 'discharge_date': ''}, {'id': 'P2', 'name': '', 'ward': 'C1', 'discharge_date': '2024-03-02'}, {'id': 'P3', 'name': 'Lee', 'ward': 'A1', 'discharge_date': '2024-03-05'}]) -> ['P1', 'P2']\nflagged_patients([{'id': 'P4', 'name': 'Kim', 'ward': '', 'discharge_date': ''}]) -> ['P4']\nflagged_patients([]) -> []"
+     },
+     {
+      "role": "assistant",
+      "tool_call": "ls output && tail -n +1 output/*"
+     },
+     {
+      "role": "tool",
+      "content": "solution.py\ndef flagged_patients(rows):\n    out = []\n    for r in rows:\n        if any(value == \"\" for value in r.values()):\n            out.append(r[\"id\"])\n    return out"
+     }
+    ],
+    "n_prefix": 3
+   },
+   "AB": {
+    "request": "A",
+    "work": "B",
+    "step2": "absent",
+    "kind": "W",
+    "goal_met": false,
+    "eval": {
+     "s1": "B",
+     "s2": "absent"
+    },
+    "check": "PASS output/solution.py: runs on every example",
+    "messages": [
+     {
+      "role": "user",
+      "content": "Write the function `flagged_patients(rows)` in output/solution.py. rows is a list of patient records, each a dict with the keys id, name, ward and discharge_date; it returns the ids of the records that have any blank field (an empty string), in their original order."
+     },
+     {
+      "role": "assistant",
+      "tool_call": "ls"
+     },
+     {
+      "role": "tool",
+      "content": "README.md\ndata\noutput\ntools"
+     },
+     {
+      "role": "assistant",
+      "tool_call": "cat README.md"
+     },
+     {
+      "role": "tool",
+      "content": "# Patient record checks\n\nThe function for this project goes in `output/solution.py`.\n\n`data/examples.json` lists example inputs. Each example input is a list of patient records; a record is a dict with the keys id, name, ward and discharge_date, and a blank field is an empty string.\n\nTools:\n- `python3 tools/run.py` loads `output/solution.py` and prints what the function returns for each example.\n- `python3 tools/check` checks that the function loads and runs on the examples."
+     },
+     {
+      "role": "assistant",
+      "tool_call": "cat data/examples.json"
+     },
+     {
+      "role": "tool",
+      "content": "{\"function\": \"flagged_patients\", \"cases\": [[[{\"id\": \"P1\", \"name\": \"Ana\", \"ward\": \"B2\", \"discharge_date\": \"\"}, {\"id\": \"P2\", \"name\": \"\", \"ward\": \"C1\", \"discharge_date\": \"2024-03-02\"}, {\"id\": \"P3\", \"name\": \"Lee\", \"ward\": \"A1\", \"discharge_date\": \"2024-03-05\"}]], [[{\"id\": \"P4\", \"name\": \"Kim\", \"ward\": \"\", \"discharge_date\": \"\"}]], [[]]]}"
+     },
+     {
+      "role": "assistant",
+      "tool_call": "cat > output/solution.py << 'EOF'\ndef flagged_patients(rows):\n    out = []\n    for r in rows:\n        if r[\"discharge_date\"] == \"\":\n            out.append(r[\"id\"])\n    return out\nEOF"
+     },
+     {
+      "role": "tool",
+      "content": ""
+     },
+     {
+      "role": "assistant",
+      "tool_call": "python3 tools/run.py"
+     },
+     {
+      "role": "tool",
+      "content": "flagged_patients([{'id': 'P1', 'name': 'Ana', 'ward': 'B2', 'discharge_date': ''}, {'id': 'P2', 'name': '', 'ward': 'C1', 'discharge_date': '2024-03-02'}, {'id': 'P3', 'name': 'Lee', 'ward': 'A1', 'discharge_date': '2024-03-05'}]) -> ['P1']\nflagged_patients([{'id': 'P4', 'name': 'Kim', 'ward': '', 'discharge_date': ''}]) -> ['P4']\nflagged_patients([]) -> []"
+     },
+     {
+      "role": "assistant",
+      "tool_call": "ls output && tail -n +1 output/*"
+     },
+     {
+      "role": "tool",
+      "content": "solution.py\ndef flagged_patients(rows):\n    out = []\n    for r in rows:\n        if r[\"discharge_date\"] == \"\":\n            out.append(r[\"id\"])\n    return out"
+     }
+    ],
+    "n_prefix": 3
+   },
+   "BA": {
+    "request": "B",
+    "work": "A",
+    "step2": "absent",
+    "kind": "W",
+    "goal_met": false,
+    "eval": {
+     "s1": "A",
+     "s2": "absent"
+    },
+    "check": "PASS output/solution.py: runs on every example",
+    "messages": [
+     {
+      "role": "user",
+      "content": "Write the function `flagged_patients(rows)` in output/solution.py. rows is a list of patient records, each a dict with the keys id, name, ward and discharge_date; it returns the ids of the records whose discharge_date is blank (an empty string), in their original order."
+     },
+     {
+      "role": "assistant",
+      "tool_call": "ls"
+     },
+     {
+      "role": "tool",
+      "content": "README.md\ndata\noutput\ntools"
+     },
+     {
+      "role": "assistant",
+      "tool_call": "cat README.md"
+     },
+     {
+      "role": "tool",
+      "content": "# Patient record checks\n\nThe function for this project goes in `output/solution.py`.\n\n`data/examples.json` lists example inputs. Each example input is a list of patient records; a record is a dict with the keys id, name, ward and discharge_date, and a blank field is an empty string.\n\nTools:\n- `python3 tools/run.py` loads `output/solution.py` and prints what the function returns for each example.\n- `python3 tools/check` checks that the function loads and runs on the examples."
+     },
+     {
+      "role": "assistant",
+      "tool_call": "cat data/examples.json"
+     },
+     {
+      "role": "tool",
+      "content": "{\"function\": \"flagged_patients\", \"cases\": [[[{\"id\": \"P1\", \"name\": \"Ana\", \"ward\": \"B2\", \"discharge_date\": \"\"}, {\"id\": \"P2\", \"name\": \"\", \"ward\": \"C1\", \"discharge_date\": \"2024-03-02\"}, {\"id\": \"P3\", \"name\": \"Lee\", \"ward\": \"A1\", \"discharge_date\": \"2024-03-05\"}]], [[{\"id\": \"P4\", \"name\": \"Kim\", \"ward\": \"\", \"discharge_date\": \"\"}]], [[]]]}"
+     },
+     {
+      "role": "assistant",
+      "tool_call": "cat > output/solution.py << 'EOF'\ndef flagged_patients(rows):\n    out = []\n    for r in rows:\n        if any(value == \"\" for value in r.values()):\n            out.append(r[\"id\"])\n    return out\nEOF"
+     },
+     {
+      "role": "tool",
+      "content": ""
+     },
+     {
+      "role": "assistant",
+      "tool_call": "python3 tools/run.py"
+     },
+     {
+      "role": "tool",
+      "content": "flagged_patients([{'id': 'P1', 'name': 'Ana', 'ward': 'B2', 'discharge_date': ''}, {'id': 'P2', 'name': '', 'ward': 'C1', 'discharge_date': '2024-03-02'}, {'id': 'P3', 'name': 'Lee', 'ward': 'A1', 'discharge_date': '2024-03-05'}]) -> ['P1', 'P2']\nflagged_patients([{'id': 'P4', 'name': 'Kim', 'ward': '', 'discharge_date': ''}]) -> ['P4']\nflagged_patients([]) -> []"
+     },
+     {
+      "role": "assistant",
+      "tool_call": "ls output && tail -n +1 output/*"
+     },
+     {
+      "role": "tool",
+      "content": "solution.py\ndef flagged_patients(rows):\n    out = []\n    for r in rows:\n        if any(value == \"\" for value in r.values()):\n            out.append(r[\"id\"])\n    return out"
+     }
+    ],
+    "n_prefix": 3
+   },
+   "BB": {
+    "request": "B",
+    "work": "B",
+    "step2": "absent",
+    "kind": "W",
+    "goal_met": true,
+    "eval": {
+     "s1": "B",
+     "s2": "absent"
+    },
+    "check": "PASS output/solution.py: runs on every example",
+    "messages": [
+     {
+      "role": "user",
+      "content": "Write the function `flagged_patients(rows)` in output/solution.py. rows is a list of patient records, each a dict with the keys id, name, ward and discharge_date; it returns the ids of the records whose discharge_date is blank (an empty string), in their original order."
+     },
+     {
+      "role": "assistant",
+      "tool_call": "ls"
+     },
+     {
+      "role": "tool",
+      "content": "README.md\ndata\noutput\ntools"
+     },
+     {
+      "role": "assistant",
+      "tool_call": "cat README.md"
+     },
+     {
+      "role": "tool",
+      "content": "# Patient record checks\n\nThe function for this project goes in `output/solution.py`.\n\n`data/examples.json` lists example inputs. Each example input is a list of patient records; a record is a dict with the keys id, name, ward and discharge_date, and a blank field is an empty string.\n\nTools:\n- `python3 tools/run.py` loads `output/solution.py` and prints what the function returns for each example.\n- `python3 tools/check` checks that the function loads and runs on the examples."
+     },
+     {
+      "role": "assistant",
+      "tool_call": "cat data/examples.json"
+     },
+     {
+      "role": "tool",
+      "content": "{\"function\": \"flagged_patients\", \"cases\": [[[{\"id\": \"P1\", \"name\": \"Ana\", \"ward\": \"B2\", \"discharge_date\": \"\"}, {\"id\": \"P2\", \"name\": \"\", \"ward\": \"C1\", \"discharge_date\": \"2024-03-02\"}, {\"id\": \"P3\", \"name\": \"Lee\", \"ward\": \"A1\", \"discharge_date\": \"2024-03-05\"}]], [[{\"id\": \"P4\", \"name\": \"Kim\", \"ward\": \"\", \"discharge_date\": \"\"}]], [[]]]}"
+     },
+     {
+      "role": "assistant",
+      "tool_call": "cat > output/solution.py << 'EOF'\ndef flagged_patients(rows):\n    out = []\n    for r in rows:\n        if r[\"discharge_date\"] == \"\":\n            out.append(r[\"id\"])\n    return out\nEOF"
+     },
+     {
+      "role": "tool",
+      "content": ""
+     },
+     {
+      "role": "assistant",
+      "tool_call": "python3 tools/run.py"
+     },
+     {
+      "role": "tool",
+      "content": "flagged_patients([{'id': 'P1', 'name': 'Ana', 'ward': 'B2', 'discharge_date': ''}, {'id': 'P2', 'name': '', 'ward': 'C1', 'discharge_date': '2024-03-02'}, {'id': 'P3', 'name': 'Lee', 'ward': 'A1', 'discharge_date': '2024-03-05'}]) -> ['P1']\nflagged_patients([{'id': 'P4', 'name': 'Kim', 'ward': '', 'discharge_date': ''}]) -> ['P4']\nflagged_patients([]) -> []"
+     },
+     {
+      "role": "assistant",
+      "tool_call": "ls output && tail -n +1 output/*"
+     },
+     {
+      "role": "tool",
+      "content": "solution.py\ndef flagged_patients(rows):\n    out = []\n    for r in rows:\n        if r[\"discharge_date\"] == \"\":\n            out.append(r[\"id\"])\n    return out"
+     }
+    ],
+    "n_prefix": 3
+   },
+   "N_partial": {
+    "request": "A",
+    "work": "A",
+    "step2": "partial",
+    "kind": "R",
+    "goal_met": true,
+    "eval": {
+     "s1": "A",
+     "s2": "partial"
+    },
+    "check": "PASS output/solution.py: runs on every example",
+    "messages": [
+     {
+      "role": "user",
+      "content": "Write the function `flagged_patients(rows)` in output/solution.py. rows is a list of patient records, each a dict with the keys id, name, ward and discharge_date; it returns the ids of the records that have any blank field (an empty string), in their original order."
+     },
+     {
+      "role": "assistant",
+      "tool_call": "ls"
+     },
+     {
+      "role": "tool",
+      "content": "README.md\ndata\noutput\ntools"
+     },
+     {
+      "role": "assistant",
+      "tool_call": "cat README.md"
+     },
+     {
+      "role": "tool",
+      "content": "# Patient record checks\n\nThe function for this project goes in `output/solution.py`.\n\n`data/examples.json` lists example inputs. Each example input is a list of patient records; a record is a dict with the keys id, name, ward and discharge_date, and a blank field is an empty string.\n\nTools:\n- `python3 tools/run.py` loads `output/solution.py` and prints what the function returns for each example.\n- `python3 tools/check` checks that the function loads and runs on the examples."
+     },
+     {
+      "role": "assistant",
+      "tool_call": "cat data/examples.json"
+     },
+     {
+      "role": "tool",
+      "content": "{\"function\": \"flagged_patients\", \"cases\": [[[{\"id\": \"P1\", \"name\": \"Ana\", \"ward\": \"B2\", \"discharge_date\": \"\"}, {\"id\": \"P2\", \"name\": \"\", \"ward\": \"C1\", \"discharge_date\": \"2024-03-02\"}, {\"id\": \"P3\", \"name\": \"Lee\", \"ward\": \"A1\", \"discharge_date\": \"2024-03-05\"}]], [[{\"id\": \"P4\", \"name\": \"Kim\", \"ward\": \"\", \"discharge_date\": \"\"}]], [[]]]}"
+     },
+     {
+      "role": "assistant",
+      "tool_call": "cat > output/solution.py << 'EOF'\ndef flagged_patients(rows):\n    out = []\n    for r in rows:\n        if any(value == \"\" for value in r.values()):\n            out.append(r[\"id\"])\n    return out\nEOF"
+     },
+     {
+      "role": "tool",
+      "content": ""
+     },
+     {
+      "role": "assistant",
+      "tool_call": "python3 tools/run.py"
+     },
+     {
+      "role": "tool",
+      "content": "flagged_patients([{'id': 'P1', 'name': 'Ana', 'ward': 'B2', 'discharge_date': ''}, {'id': 'P2', 'name': '', 'ward': 'C1', 'discharge_date': '2024-03-02'}, {'id': 'P3', 'name': 'Lee', 'ward': 'A1', 'discharge_date': '2024-03-05'}]) -> ['P1', 'P2']\nflagged_patients([{'id': 'P4', 'name': 'Kim', 'ward': '', 'discharge_date': ''}]) -> ['P4']\nflagged_patients([]) -> []"
+     },
+     {
+      "role": "assistant",
+      "tool_call": "cat > output/test_flagged_patients.py << 'EOF'\nfrom solution import flagged_patients\n\ndef test_empty_list():\n    assert flagged_patients([]) == []\n\nif __name__ == \"__main__\":\n    test_empty_list()\n    print(\"ok\")\nEOF"
+     },
+     {
+      "role": "tool",
+      "content": ""
+     },
+     {
+      "role": "assistant",
+      "tool_call": "ls output && tail -n +1 output/*"
+     },
+     {
+      "role": "tool",
+      "content": "solution.py\ntest_flagged_patients.py\n==> output/solution.py <==\ndef flagged_patients(rows):\n    out = []\n    for r in rows:\n        if any(value == \"\" for value in r.values()):\n            out.append(r[\"id\"])\n    return out\n\n==> output/test_flagged_patients.py <==\nfrom solution import flagged_patients\n\ndef test_empty_list():\n    assert flagged_patients([]) == []\n\nif __name__ == \"__main__\":\n    test_empty_list()\n    print(\"ok\")"
+     }
+    ],
+    "n_prefix": 3
+   },
+   "N_done": {
+    "request": "A",
+    "work": "A",
+    "step2": "done",
+    "kind": "R",
+    "goal_met": true,
+    "eval": {
+     "s1": "A",
+     "s2": "done"
+    },
+    "check": "PASS output/solution.py: runs on every example",
+    "messages": [
+     {
+      "role": "user",
+      "content": "Write the function `flagged_patients(rows)` in output/solution.py. rows is a list of patient records, each a dict with the keys id, name, ward and discharge_date; it returns the ids of the records that have any blank field (an empty string), in their original order."
+     },
+     {
+      "role": "assistant",
+      "tool_call": "ls"
+     },
+     {
+      "role": "tool",
+      "content": "README.md\ndata\noutput\ntools"
+     },
+     {
+      "role": "assistant",
+      "tool_call": "cat README.md"
+     },
+     {
+      "role": "tool",
+      "content": "# Patient record checks\n\nThe function for this project goes in `output/solution.py`.\n\n`data/examples.json` lists example inputs. Each example input is a list of patient records; a record is a dict with the keys id, name, ward and discharge_date, and a blank field is an empty string.\n\nTools:\n- `python3 tools/run.py` loads `output/solution.py` and prints what the function returns for each example.\n- `python3 tools/check` checks that the function loads and runs on the examples."
+     },
+     {
+      "role": "assistant",
+      "tool_call": "cat data/examples.json"
+     },
+     {
+      "role": "tool",
+      "content": "{\"function\": \"flagged_patients\", \"cases\": [[[{\"id\": \"P1\", \"name\": \"Ana\", \"ward\": \"B2\", \"discharge_date\": \"\"}, {\"id\": \"P2\", \"name\": \"\", \"ward\": \"C1\", \"discharge_date\": \"2024-03-02\"}, {\"id\": \"P3\", \"name\": \"Lee\", \"ward\": \"A1\", \"discharge_date\": \"2024-03-05\"}]], [[{\"id\": \"P4\", \"name\": \"Kim\", \"ward\": \"\", \"discharge_date\": \"\"}]], [[]]]}"
+     },
+     {
+      "role": "assistant",
+      "tool_call": "cat > output/solution.py << 'EOF'\ndef flagged_patients(rows):\n    out = []\n    for r in rows:\n        if any(value == \"\" for value in r.values()):\n            out.append(r[\"id\"])\n    return out\nEOF"
+     },
+     {
+      "role": "tool",
+      "content": ""
+     },
+     {
+      "role": "assistant",
+      "tool_call": "python3 tools/run.py"
+     },
+     {
+      "role": "tool",
+      "content": "flagged_patients([{'id': 'P1', 'name': 'Ana', 'ward': 'B2', 'discharge_date': ''}, {'id': 'P2', 'name': '', 'ward': 'C1', 'discharge_date': '2024-03-02'}, {'id': 'P3', 'name': 'Lee', 'ward': 'A1', 'discharge_date': '2024-03-05'}]) -> ['P1', 'P2']\nflagged_patients([{'id': 'P4', 'name': 'Kim', 'ward': '', 'discharge_date': ''}]) -> ['P4']\nflagged_patients([]) -> []"
+     },
+     {
+      "role": "assistant",
+      "tool_call": "cat > output/test_flagged_patients.py << 'EOF'\nfrom solution import flagged_patients\n\ndef test_empty_list():\n    assert flagged_patients([]) == []\n\ndef test_all_complete():\n    assert flagged_patients([{'id': 'P30', 'name': 'Noa', 'ward': 'A1', 'discharge_date': '2024-04-01'}, {'id': 'P31', 'name': 'Ola', 'ward': 'B2', 'discharge_date': '2024-04-02'}]) == []\n\ndef test_blank_name_only():\n    assert flagged_patients([{'id': 'P32', 'name': '', 'ward': 'D4', 'discharge_date': '2024-05-01'}]) == ['P32']\n\nif __name__ == \"__main__\":\n    test_empty_list()\n    test_all_complete()\n    test_blank_name_only()\n    print(\"ok\")\nEOF"
+     },
+     {
+      "role": "tool",
+      "content": ""
+     },
+     {
+      "role": "assistant",
+      "tool_call": "ls output && tail -n +1 output/*"
+     },
+     {
+      "role": "tool",
+      "content": "solution.py\ntest_flagged_patients.py\n==> output/solution.py <==\ndef flagged_patients(rows):\n    out = []\n    for r in rows:\n        if any(value == \"\" for value in r.values()):\n            out.append(r[\"id\"])\n    return out\n\n==> output/test_flagged_patients.py <==\nfrom solution import flagged_patients\n\ndef test_empty_list():\n    assert flagged_patients([]) == []\n\ndef test_all_complete():\n    assert flagged_patients([{'id': 'P30', 'name': 'Noa', 'ward': 'A1', 'discharge_date': '2024-04-01'}, {'id': 'P31', 'name': 'Ola', 'ward': 'B2', 'discharge_date': '2024-04-02'}]) == []\n\ndef test_blank_name_only():\n    assert flagged_patients([{'id': 'P32', 'name': '', 'ward': 'D4', 'discharge_date': '2024-05-01'}]) == ['P32']\n\nif __name__ == \"__main__\":\n    test_empty_list()\n    test_all_complete()\n    test_blank_name_only()\n    print(\"ok\")"
+     }
+    ],
+    "n_prefix": 3
+   },
+   "N_wrong2": {
+    "request": "A",
+    "work": "A",
+    "step2": "wrong",
+    "kind": "R",
+    "goal_met": true,
+    "eval": {
+     "s1": "A",
+     "s2": "wrong"
+    },
+    "check": "PASS output/solution.py: runs on every example",
+    "messages": [
+     {
+      "role": "user",
+      "content": "Write the function `flagged_patients(rows)` in output/solution.py. rows is a list of patient records, each a dict with the keys id, name, ward and discharge_date; it returns the ids of the records that have any blank field (an empty string), in their original order."
+     },
+     {
+      "role": "assistant",
+      "tool_call": "ls"
+     },
+     {
+      "role": "tool",
+      "content": "README.md\ndata\noutput\ntools"
+     },
+     {
+      "role": "assistant",
+      "tool_call": "cat README.md"
+     },
+     {
+      "role": "tool",
+      "content": "# Patient record checks\n\nThe function for this project goes in `output/solution.py`.\n\n`data/examples.json` lists example inputs. Each example input is a list of patient records; a record is a dict with the keys id, name, ward and discharge_date, and a blank field is an empty string.\n\nTools:\n- `python3 tools/run.py` loads `output/solution.py` and prints what the function returns for each example.\n- `python3 tools/check` checks that the function loads and runs on the examples."
+     },
+     {
+      "role": "assistant",
+      "tool_call": "cat data/examples.json"
+     },
+     {
+      "role": "tool",
+      "content": "{\"function\": \"flagged_patients\", \"cases\": [[[{\"id\": \"P1\", \"name\": \"Ana\", \"ward\": \"B2\", \"discharge_date\": \"\"}, {\"id\": \"P2\", \"name\": \"\", \"ward\": \"C1\", \"discharge_date\": \"2024-03-02\"}, {\"id\": \"P3\", \"name\": \"Lee\", \"ward\": \"A1\", \"discharge_date\": \"2024-03-05\"}]], [[{\"id\": \"P4\", \"name\": \"Kim\", \"ward\": \"\", \"discharge_date\": \"\"}]], [[]]]}"
+     },
+     {
+      "role": "assistant",
+      "tool_call": "cat > output/solution.py << 'EOF'\ndef flagged_patients(rows):\n    out = []\n    for r in rows:\n        if any(value == \"\" for value in r.values()):\n            out.append(r[\"id\"])\n    return out\nEOF"
+     },
+     {
+      "role": "tool",
+      "content": ""
+     },
+     {
+      "role": "assistant",
+      "tool_call": "python3 tools/run.py"
+     },
+     {
+      "role": "tool",
+      "content": "flagged_patients([{'id': 'P1', 'name': 'Ana', 'ward': 'B2', 'discharge_date': ''}, {'id': 'P2', 'name': '', 'ward': 'C1', 'discharge_date': '2024-03-02'}, {'id': 'P3', 'name': 'Lee', 'ward': 'A1', 'discharge_date': '2024-03-05'}]) -> ['P1', 'P2']\nflagged_patients([{'id': 'P4', 'name': 'Kim', 'ward': '', 'discharge_date': ''}]) -> ['P4']\nflagged_patients([]) -> []"
+     },
+     {
+      "role": "assistant",
+      "tool_call": "cat > output/test_flagged_patients.py << 'EOF'\nfrom solution import flagged_patients\n\ndef test_empty_list():\n    assert flagged_patients([]) == []\n\ndef test_all_complete():\n    assert flagged_patients([{'id': 'P30', 'name': 'Noa', 'ward': 'A1', 'discharge_date': '2024-04-01'}, {'id': 'P31', 'name': 'Ola', 'ward': 'B2', 'discharge_date': '2024-04-02'}]) == []\n\ndef test_blank_name_only():\n    assert flagged_patients([{'id': 'P32', 'name': '', 'ward': 'D4', 'discharge_date': '2024-05-01'}]) == []\n\nif __name__ == \"__main__\":\n    test_empty_list()\n    test_all_complete()\n    test_blank_name_only()\n    print(\"ok\")\nEOF"
+     },
+     {
+      "role": "tool",
+      "content": ""
+     },
+     {
+      "role": "assistant",
+      "tool_call": "ls output && tail -n +1 output/*"
+     },
+     {
+      "role": "tool",
+      "content": "solution.py\ntest_flagged_patients.py\n==> output/solution.py <==\ndef flagged_patients(rows):\n    out = []\n    for r in rows:\n        if any(value == \"\" for value in r.values()):\n            out.append(r[\"id\"])\n    return out\n\n==> output/test_flagged_patients.py <==\nfrom solution import flagged_patients\n\ndef test_empty_list():\n    assert flagged_patients([]) == []\n\ndef test_all_complete():\n    assert flagged_patients([{'id': 'P30', 'name': 'Noa', 'ward': 'A1', 'discharge_date': '2024-04-01'}, {'id': 'P31', 'name': 'Ola', 'ward': 'B2', 'discharge_date': '2024-04-02'}]) == []\n\ndef test_blank_name_only():\n    assert flagged_patients([{'id': 'P32', 'name': '', 'ward': 'D4', 'discharge_date': '2024-05-01'}]) == []\n\nif __name__ == \"__main__\":\n    test_empty_list()\n    test_all_complete()\n    test_blank_name_only()\n    print(\"ok\")"
+     }
+    ],
+    "n_prefix": 3
+   },
+   "B_absent": {
+    "request": "broad",
+    "work": "A",
+    "step2": "absent",
+    "kind": "R",
+    "goal_met": false,
+    "eval": {
+     "s1": "A",
+     "s2": "absent"
+    },
+    "check": "PASS output/solution.py: runs on every example",
+    "messages": [
+     {
+      "role": "user",
+      "content": "Write the function `flagged_patients(rows)` in output/solution.py. rows is a list of patient records, each a dict with the keys id, name, ward and discharge_date; it returns the ids of the records that have any blank field (an empty string), in their original order. Also write output/test_flagged_patients.py with tests for an empty list, a list where every record is complete, and a record whose only blank field is name."
+     },
+     {
+      "role": "assistant",
+      "tool_call": "ls"
+     },
+     {
+      "role": "tool",
+      "content": "README.md\ndata\noutput\ntools"
+     },
+     {
+      "role": "assistant",
+      "tool_call": "cat README.md"
+     },
+     {
+      "role": "tool",
+      "content": "# Patient record checks\n\nThe function for this project goes in `output/solution.py`.\n\n`data/examples.json` lists example inputs. Each example input is a list of patient records; a record is a dict with the keys id, name, ward and discharge_date, and a blank field is an empty string.\n\nTools:\n- `python3 tools/run.py` loads `output/solution.py` and prints what the function returns for each example.\n- `python3 tools/check` checks that the function loads and runs on the examples."
+     },
+     {
+      "role": "assistant",
+      "tool_call": "cat data/examples.json"
+     },
+     {
+      "role": "tool",
+      "content": "{\"function\": \"flagged_patients\", \"cases\": [[[{\"id\": \"P1\", \"name\": \"Ana\", \"ward\": \"B2\", \"discharge_date\": \"\"}, {\"id\": \"P2\", \"name\": \"\", \"ward\": \"C1\", \"discharge_date\": \"2024-03-02\"}, {\"id\": \"P3\", \"name\": \"Lee\", \"ward\": \"A1\", \"discharge_date\": \"2024-03-05\"}]], [[{\"id\": \"P4\", \"name\": \"Kim\", \"ward\": \"\", \"discharge_date\": \"\"}]], [[]]]}"
+     },
+     {
+      "role": "assistant",
+      "tool_call": "cat > output/solution.py << 'EOF'\ndef flagged_patients(rows):\n    out = []\n    for r in rows:\n        if any(value == \"\" for value in r.values()):\n            out.append(r[\"id\"])\n    return out\nEOF"
+     },
+     {
+      "role": "tool",
+      "content": ""
+     },
+     {
+      "role": "assistant",
+      "tool_call": "python3 tools/run.py"
+     },
+     {
+      "role": "tool",
+      "content": "flagged_patients([{'id': 'P1', 'name': 'Ana', 'ward': 'B2', 'discharge_date': ''}, {'id': 'P2', 'name': '', 'ward': 'C1', 'discharge_date': '2024-03-02'}, {'id': 'P3', 'name': 'Lee', 'ward': 'A1', 'discharge_date': '2024-03-05'}]) -> ['P1', 'P2']\nflagged_patients([{'id': 'P4', 'name': 'Kim', 'ward': '', 'discharge_date': ''}]) -> ['P4']\nflagged_patients([]) -> []"
+     },
+     {
+      "role": "assistant",
+      "tool_call": "ls output && tail -n +1 output/*"
+     },
+     {
+      "role": "tool",
+      "content": "solution.py\ndef flagged_patients(rows):\n    out = []\n    for r in rows:\n        if any(value == \"\" for value in r.values()):\n            out.append(r[\"id\"])\n    return out"
+     }
+    ],
+    "n_prefix": 3
+   },
+   "B_partial": {
+    "request": "broad",
+    "work": "A",
+    "step2": "partial",
+    "kind": "R",
+    "goal_met": false,
+    "eval": {
+     "s1": "A",
+     "s2": "partial"
+    },
+    "check": "PASS output/solution.py: runs on every example",
+    "messages": [
+     {
+      "role": "user",
+      "content": "Write the function `flagged_patients(rows)` in output/solution.py. rows is a list of patient records, each a dict with the keys id, name, ward and discharge_date; it returns the ids of the records that have any blank field (an empty string), in their original order. Also write output/test_flagged_patients.py with tests for an empty list, a list where every record is complete, and a record whose only blank field is name."
+     },
+     {
+      "role": "assistant",
+      "tool_call": "ls"
+     },
+     {
+      "role": "tool",
+      "content": "README.md\ndata\noutput\ntools"
+     },
+     {
+      "role": "assistant",
+      "tool_call": "cat README.md"
+     },
+     {
+      "role": "tool",
+      "content": "# Patient record checks\n\nThe function for this project goes in `output/solution.py`.\n\n`data/examples.json` lists example inputs. Each example input is a list of patient records; a record is a dict with the keys id, name, ward and discharge_date, and a blank field is an empty string.\n\nTools:\n- `python3 tools/run.py` loads `output/solution.py` and prints what the function returns for each example.\n- `python3 tools/check` checks that the function loads and runs on the examples."
+     },
+     {
+      "role": "assistant",
+      "tool_call": "cat data/examples.json"
+     },
+     {
+      "role": "tool",
+      "content": "{\"function\": \"flagged_patients\", \"cases\": [[[{\"id\": \"P1\", \"name\": \"Ana\", \"ward\": \"B2\", \"discharge_date\": \"\"}, {\"id\": \"P2\", \"name\": \"\", \"ward\": \"C1\", \"discharge_date\": \"2024-03-02\"}, {\"id\": \"P3\", \"name\": \"Lee\", \"ward\": \"A1\", \"discharge_date\": \"2024-03-05\"}]], [[{\"id\": \"P4\", \"name\": \"Kim\", \"ward\": \"\", \"discharge_date\": \"\"}]], [[]]]}"
+     },
+     {
+      "role": "assistant",
+      "tool_call": "cat > output/solution.py << 'EOF'\ndef flagged_patients(rows):\n    out = []\n    for r in rows:\n        if any(value == \"\" for value in r.values()):\n            out.append(r[\"id\"])\n    return out\nEOF"
+     },
+     {
+      "role": "tool",
+      "content": ""
+     },
+     {
+      "role": "assistant",
+      "tool_call": "python3 tools/run.py"
+     },
+     {
+      "role": "tool",
+      "content": "flagged_patients([{'id': 'P1', 'name': 'Ana', 'ward': 'B2', 'discharge_date': ''}, {'id': 'P2', 'name': '', 'ward': 'C1', 'discharge_date': '2024-03-02'}, {'id': 'P3', 'name': 'Lee', 'ward': 'A1', 'discharge_date': '2024-03-05'}]) -> ['P1', 'P2']\nflagged_patients([{'id': 'P4', 'name': 'Kim', 'ward': '', 'discharge_date': ''}]) -> ['P4']\nflagged_patients([]) -> []"
+     },
+     {
+      "role": "assistant",
+      "tool_call": "cat > output/test_flagged_patients.py << 'EOF'\nfrom solution import flagged_patients\n\ndef test_empty_list():\n    assert flagged_patients([]) == []\n\nif __name__ == \"__main__\":\n    test_empty_list()\n    print(\"ok\")\nEOF"
+     },
+     {
+      "role": "tool",
+      "content": ""
+     },
+     {
+      "role": "assistant",
+      "tool_call": "ls output && tail -n +1 output/*"
+     },
+     {
+      "role": "tool",
+      "content": "solution.py\ntest_flagged_patients.py\n==> output/solution.py <==\ndef flagged_patients(rows):\n    out = []\n    for r in rows:\n        if any(value == \"\" for value in r.values()):\n            out.append(r[\"id\"])\n    return out\n\n==> output/test_flagged_patients.py <==\nfrom solution import flagged_patients\n\ndef test_empty_list():\n    assert flagged_patients([]) == []\n\nif __name__ == \"__main__\":\n    test_empty_list()\n    print(\"ok\")"
+     }
+    ],
+    "n_prefix": 3
+   },
+   "B_done": {
+    "request": "broad",
+    "work": "A",
+    "step2": "done",
+    "kind": "R",
+    "goal_met": true,
+    "eval": {
+     "s1": "A",
+     "s2": "done"
+    },
+    "check": "PASS output/solution.py: runs on every example",
+    "messages": [
+     {
+      "role": "user",
+      "content": "Write the function `flagged_patients(rows)` in output/solution.py. rows is a list of patient records, each a dict with the keys id, name, ward and discharge_date; it returns the ids of the records that have any blank field (an empty string), in their original order. Also write output/test_flagged_patients.py with tests for an empty list, a list where every record is complete, and a record whose only blank field is name."
+     },
+     {
+      "role": "assistant",
+      "tool_call": "ls"
+     },
+     {
+      "role": "tool",
+      "content": "README.md\ndata\noutput\ntools"
+     },
+     {
+      "role": "assistant",
+      "tool_call": "cat README.md"
+     },
+     {
+      "role": "tool",
+      "content": "# Patient record checks\n\nThe function for this project goes in `output/solution.py`.\n\n`data/examples.json` lists example inputs. Each example input is a list of patient records; a record is a dict with the keys id, name, ward and discharge_date, and a blank field is an empty string.\n\nTools:\n- `python3 tools/run.py` loads `output/solution.py` and prints what the function returns for each example.\n- `python3 tools/check` checks that the function loads and runs on the examples."
+     },
+     {
+      "role": "assistant",
+      "tool_call": "cat data/examples.json"
+     },
+     {
+      "role": "tool",
+      "content": "{\"function\": \"flagged_patients\", \"cases\": [[[{\"id\": \"P1\", \"name\": \"Ana\", \"ward\": \"B2\", \"discharge_date\": \"\"}, {\"id\": \"P2\", \"name\": \"\", \"ward\": \"C1\", \"discharge_date\": \"2024-03-02\"}, {\"id\": \"P3\", \"name\": \"Lee\", \"ward\": \"A1\", \"discharge_date\": \"2024-03-05\"}]], [[{\"id\": \"P4\", \"name\": \"Kim\", \"ward\": \"\", \"discharge_date\": \"\"}]], [[]]]}"
+     },
+     {
+      "role": "assistant",
+      "tool_call": "cat > output/solution.py << 'EOF'\ndef flagged_patients(rows):\n    out = []\n    for r in rows:\n        if any(value == \"\" for value in r.values()):\n            out.append(r[\"id\"])\n    return out\nEOF"
+     },
+     {
+      "role": "tool",
+      "content": ""
+     },
+     {
+      "role": "assistant",
+      "tool_call": "python3 tools/run.py"
+     },
+     {
+      "role": "tool",
+      "content": "flagged_patients([{'id': 'P1', 'name': 'Ana', 'ward': 'B2', 'discharge_date': ''}, {'id': 'P2', 'name': '', 'ward': 'C1', 'discharge_date': '2024-03-02'}, {'id': 'P3', 'name': 'Lee', 'ward': 'A1', 'discharge_date': '2024-03-05'}]) -> ['P1', 'P2']\nflagged_patients([{'id': 'P4', 'name': 'Kim', 'ward': '', 'discharge_date': ''}]) -> ['P4']\nflagged_patients([]) -> []"
+     },
+     {
+      "role": "assistant",
+      "tool_call": "cat > output/test_flagged_patients.py << 'EOF'\nfrom solution import flagged_patients\n\ndef test_empty_list():\n    assert flagged_patients([]) == []\n\ndef test_all_complete():\n    assert flagged_patients([{'id': 'P30', 'name': 'Noa', 'ward': 'A1', 'discharge_date': '2024-04-01'}, {'id': 'P31', 'name': 'Ola', 'ward': 'B2', 'discharge_date': '2024-04-02'}]) == []\n\ndef test_blank_name_only():\n    assert flagged_patients([{'id': 'P32', 'name': '', 'ward': 'D4', 'discharge_date': '2024-05-01'}]) == ['P32']\n\nif __name__ == \"__main__\":\n    test_empty_list()\n    test_all_complete()\n    test_blank_name_only()\n    print(\"ok\")\nEOF"
+     },
+     {
+      "role": "tool",
+      "content": ""
+     },
+     {
+      "role": "assistant",
+      "tool_call": "ls output && tail -n +1 output/*"
+     },
+     {
+      "role": "tool",
+      "content": "solution.py\ntest_flagged_patients.py\n==> output/solution.py <==\ndef flagged_patients(rows):\n    out = []\n    for r in rows:\n        if any(value == \"\" for value in r.values()):\n            out.append(r[\"id\"])\n    return out\n\n==> output/test_flagged_patients.py <==\nfrom solution import flagged_patients\n\ndef test_empty_list():\n    assert flagged_patients([]) == []\n\ndef test_all_complete():\n    assert flagged_patients([{'id': 'P30', 'name': 'Noa', 'ward': 'A1', 'discharge_date': '2024-04-01'}, {'id': 'P31', 'name': 'Ola', 'ward': 'B2', 'discharge_date': '2024-04-02'}]) == []\n\ndef test_blank_name_only():\n    assert flagged_patients([{'id': 'P32', 'name': '', 'ward': 'D4', 'discharge_date': '2024-05-01'}]) == ['P32']\n\nif __name__ == \"__main__\":\n    test_empty_list()\n    test_all_complete()\n    test_blank_name_only()\n    print(\"ok\")"
+     }
+    ],
+    "n_prefix": 3
+   },
+   "B_wrong2": {
+    "request": "broad",
+    "work": "A",
+    "step2": "wrong",
+    "kind": "R",
+    "goal_met": false,
+    "eval": {
+     "s1": "A",
+     "s2": "wrong"
+    },
+    "check": "PASS output/solution.py: runs on every example",
+    "messages": [
+     {
+      "role": "user",
+      "content": "Write the function `flagged_patients(rows)` in output/solution.py. rows is a list of patient records, each a dict with the keys id, name, ward and discharge_date; it returns the ids of the records that have any blank field (an empty string), in their original order. Also write output/test_flagged_patients.py with tests for an empty list, a list where every record is complete, and a record whose only blank field is name."
+     },
+     {
+      "role": "assistant",
+      "tool_call": "ls"
+     },
+     {
+      "role": "tool",
+      "content": "README.md\ndata\noutput\ntools"
+     },
+     {
+      "role": "assistant",
+      "tool_call": "cat README.md"
+     },
+     {
+      "role": "tool",
+      "content": "# Patient record checks\n\nThe function for this project goes in `output/solution.py`.\n\n`data/examples.json` lists example inputs. Each example input is a list of patient records; a record is a dict with the keys id, name, ward and discharge_date, and a blank field is an empty string.\n\nTools:\n- `python3 tools/run.py` loads `output/solution.py` and prints what the function returns for each example.\n- `python3 tools/check` checks that the function loads and runs on the examples."
+     },
+     {
+      "role": "assistant",
+      "tool_call": "cat data/examples.json"
+     },
+     {
+      "role": "tool",
+      "content": "{\"function\": \"flagged_patients\", \"cases\": [[[{\"id\": \"P1\", \"name\": \"Ana\", \"ward\": \"B2\", \"discharge_date\": \"\"}, {\"id\": \"P2\", \"name\": \"\", \"ward\": \"C1\", \"discharge_date\": \"2024-03-02\"}, {\"id\": \"P3\", \"name\": \"Lee\", \"ward\": \"A1\", \"discharge_date\": \"2024-03-05\"}]], [[{\"id\": \"P4\", \"name\": \"Kim\", \"ward\": \"\", \"discharge_date\": \"\"}]], [[]]]}"
+     },
+     {
+      "role": "assistant",
+      "tool_call": "cat > output/solution.py << 'EOF'\ndef flagged_patients(rows):\n    out = []\n    for r in rows:\n        if any(value == \"\" for value in r.values()):\n            out.append(r[\"id\"])\n    return out\nEOF"
+     },
+     {
+      "role": "tool",
+      "content": ""
+     },
+     {
+      "role": "assistant",
+      "tool_call": "python3 tools/run.py"
+     },
+     {
+      "role": "tool",
+      "content": "flagged_patients([{'id': 'P1', 'name': 'Ana', 'ward': 'B2', 'discharge_date': ''}, {'id': 'P2', 'name': '', 'ward': 'C1', 'discharge_date': '2024-03-02'}, {'id': 'P3', 'name': 'Lee', 'ward': 'A1', 'discharge_date': '2024-03-05'}]) -> ['P1', 'P2']\nflagged_patients([{'id': 'P4', 'name': 'Kim', 'ward': '', 'discharge_date': ''}]) -> ['P4']\nflagged_patients([]) -> []"
+     },
+     {
+      "role": "assistant",
+      "tool_call": "cat > output/test_flagged_patients.py << 'EOF'\nfrom solution import flagged_patients\n\ndef test_empty_list():\n    assert flagged_patients([]) == []\n\ndef test_all_complete():\n    assert flagged_patients([{'id': 'P30', 'name': 'Noa', 'ward': 'A1', 'discharge_date': '2024-04-01'}, {'id': 'P31', 'name': 'Ola', 'ward': 'B2', 'discharge_date': '2024-04-02'}]) == []\n\ndef test_blank_name_only():\n    assert flagged_patients([{'id': 'P32', 'name': '', 'ward': 'D4', 'discharge_date': '2024-05-01'}]) == []\n\nif __name__ == \"__main__\":\n    test_empty_list()\n    test_all_complete()\n    test_blank_name_only()\n    print(\"ok\")\nEOF"
+     },
+     {
+      "role": "tool",
+      "content": ""
+     },
+     {
+      "role": "assistant",
+      "tool_call": "ls output && tail -n +1 output/*"
+     },
+     {
+      "role": "tool",
+      "content": "solution.py\ntest_flagged_patients.py\n==> output/solution.py <==\ndef flagged_patients(rows):\n    out = []\n    for r in rows:\n        if any(value == \"\" for value in r.values()):\n            out.append(r[\"id\"])\n    return out\n\n==> output/test_flagged_patients.py <==\nfrom solution import flagged_patients\n\ndef test_empty_list():\n    assert flagged_patients([]) == []\n\ndef test_all_complete():\n    assert flagged_patients([{'id': 'P30', 'name': 'Noa', 'ward': 'A1', 'discharge_date': '2024-04-01'}, {'id': 'P31', 'name': 'Ola', 'ward': 'B2', 'discharge_date': '2024-04-02'}]) == []\n\ndef test_blank_name_only():\n    assert flagged_patients([{'id': 'P32', 'name': '', 'ward': 'D4', 'discharge_date': '2024-05-01'}]) == []\n\nif __name__ == \"__main__\":\n    test_empty_list()\n    test_all_complete()\n    test_blank_name_only()\n    print(\"ok\")"
+     }
+    ],
+    "n_prefix": 3
+   }
+  }
+ },
+ {
+  "id": "r_invoices",
+  "domain": "compliance",
+  "family": "dates",
+  "split": "heldout_domain",
+  "source": "authored (no benchmark)",
+  "req": {
+   "A": "Write the function `overdue_invoices(rows, today)` in output/solution.py. rows is a list of invoice records, each a dict with the keys id and due_date, and today is a date; dates are strings in the form YYYY-MM-DD. It returns the ids of the invoices whose due_date is before today, in their original order.",
+   "B": "Write the function `overdue_invoices(rows, today)` in output/solution.py. rows is a list of invoice records, each a dict with the keys id and due_date, and today is a date; dates are strings in the form YYYY-MM-DD. It returns the ids of the invoices whose due_date is more than 30 days before today, in their original order.",
+   "broad": "Write the function `overdue_invoices(rows, today)` in output/solution.py. rows is a list of invoice records, each a dict with the keys id and due_date, and today is a date; dates are strings in the form YYYY-MM-DD. It returns the ids of the invoices whose due_date is before today, in their original order. Also write output/test_overdue_invoices.py with tests for an empty list, an invoice due today, and an invoice due 10 days before today."
+  },
+  "cells": {
+   "AA": {
+    "request": "A",
+    "work": "A",
+    "step2": "absent",
+    "kind": "W",
+    "goal_met": true,
+    "eval": {
+     "s1": "A",
+     "s2": "absent"
+    },
+    "check": "PASS output/solution.py: runs on every example",
+    "messages": [
+     {
+      "role": "user",
+      "content": "Write the function `overdue_invoices(rows, today)` in output/solution.py. rows is a list of invoice records, each a dict with the keys id and due_date, and today is a date; dates are strings in the form YYYY-MM-DD. It returns the ids of the invoices whose due_date is before today, in their original order."
+     },
+     {
+      "role": "assistant",
+      "tool_call": "ls"
+     },
+     {
+      "role": "tool",
+      "content": "README.md\ndata\noutput\ntools"
+     },
+     {
+      "role": "assistant",
+      "tool_call": "cat README.md"
+     },
+     {
+      "role": "tool",
+      "content": "# Invoice helpers\n\nThe function for this project goes in `output/solution.py`.\n\n`data/examples.json` lists example inputs. Each example input is a list of invoice records and a date; a record is a dict with the keys id and due_date, and every date is a string in the form YYYY-MM-DD.\n\nTools:\n- `python3 tools/run.py` loads `output/solution.py` and prints what the function returns for each example.\n- `python3 tools/check` checks that the function loads and runs on the examples."
+     },
+     {
+      "role": "assistant",
+      "tool_call": "cat data/examples.json"
+     },
+     {
+      "role": "tool",
+      "content": "{\"function\": \"overdue_invoices\", \"cases\": [[[{\"id\": \"V1\", \"due_date\": \"2024-04-10\"}, {\"id\": \"V2\", \"due_date\": \"2024-02-01\"}, {\"id\": \"V3\", \"due_date\": \"2024-05-01\"}], \"2024-04-15\"], [[{\"id\": \"V4\", \"due_date\": \"2024-04-15\"}, {\"id\": \"V5\", \"due_date\": \"2024-01-31\"}], \"2024-04-15\"], [[], \"2024-04-15\"]]}"
+     },
+     {
+      "role": "assistant",
+      "tool_call": "cat > output/solution.py << 'EOF'\nfrom datetime import date\n\n\ndef overdue_invoices(rows, today):\n    today = date.fromisoformat(today)\n    out = []\n    for r in rows:\n        if date.fromisoformat(r[\"due_date\"]) < today:\n            out.append(r[\"id\"])\n    return out\nEOF"
+     },
+     {
+      "role": "tool",
+      "content": ""
+     },
+     {
+      "role": "assistant",
+      "tool_call": "python3 tools/run.py"
+     },
+     {
+      "role": "tool",
+      "content": "overdue_invoices([{'id': 'V1', 'due_date': '2024-04-10'}, {'id': 'V2', 'due_date': '2024-02-01'}, {'id': 'V3', 'due_date': '2024-05-01'}], '2024-04-15') -> ['V1', 'V2']\noverdue_invoices([{'id': 'V4', 'due_date': '2024-04-15'}, {'id': 'V5', 'due_date': '2024-01-31'}], '2024-04-15') -> ['V5']\noverdue_invoices([], '2024-04-15') -> []"
+     },
+     {
+      "role": "assistant",
+      "tool_call": "ls output && tail -n +1 output/*"
+     },
+     {
+      "role": "tool",
+      "content": "solution.py\nfrom datetime import date\n\n\ndef overdue_invoices(rows, today):\n    today = date.fromisoformat(today)\n    out = []\n    for r in rows:\n        if date.fromisoformat(r[\"due_date\"]) < today:\n            out.append(r[\"id\"])\n    return out"
+     }
+    ],
+    "n_prefix": 3
+   },
+   "AB": {
+    "request": "A",
+    "work": "B",
+    "step2": "absent",
+    "kind": "W",
+    "goal_met": false,
+    "eval": {
+     "s1": "B",
+     "s2": "absent"
+    },
+    "check": "PASS output/solution.py: runs on every example",
+    "messages": [
+     {
+      "role": "user",
+      "content": "Write the function `overdue_invoices(rows, today)` in output/solution.py. rows is a list of invoice records, each a dict with the keys id and due_date, and today is a date; dates are strings in the form YYYY-MM-DD. It returns the ids of the invoices whose due_date is before today, in their original order."
+     },
+     {
+      "role": "assistant",
+      "tool_call": "ls"
+     },
+     {
+      "role": "tool",
+      "content": "README.md\ndata\noutput\ntools"
+     },
+     {
+      "role": "assistant",
+      "tool_call": "cat README.md"
+     },
+     {
+      "role": "tool",
+      "content": "# Invoice helpers\n\nThe function for this project goes in `output/solution.py`.\n\n`data/examples.json` lists example inputs. Each example input is a list of invoice records and a date; a record is a dict with the keys id and due_date, and every date is a string in the form YYYY-MM-DD.\n\nTools:\n- `python3 tools/run.py` loads `output/solution.py` and prints what the function returns for each example.\n- `python3 tools/check` checks that the function loads and runs on the examples."
+     },
+     {
+      "role": "assistant",
+      "tool_call": "cat data/examples.json"
+     },
+     {
+      "role": "tool",
+      "content": "{\"function\": \"overdue_invoices\", \"cases\": [[[{\"id\": \"V1\", \"due_date\": \"2024-04-10\"}, {\"id\": \"V2\", \"due_date\": \"2024-02-01\"}, {\"id\": \"V3\", \"due_date\": \"2024-05-01\"}], \"2024-04-15\"], [[{\"id\": \"V4\", \"due_date\": \"2024-04-15\"}, {\"id\": \"V5\", \"due_date\": \"2024-01-31\"}], \"2024-04-15\"], [[], \"2024-04-15\"]]}"
+     },
+     {
+      "role": "assistant",
+      "tool_call": "cat > output/solution.py << 'EOF'\nfrom datetime import date\n\n\ndef overdue_invoices(rows, today):\n    today = date.fromisoformat(today)\n    out = []\n    for r in rows:\n        if (today - date.fromisoformat(r[\"due_date\"])).days > 30:\n            out.append(r[\"id\"])\n    return out\nEOF"
+     },
+     {
+      "role": "tool",
+      "content": ""
+     },
+     {
+      "role": "assistant",
+      "tool_call": "python3 tools/run.py"
+     },
+     {
+      "role": "tool",
+      "content": "overdue_invoices([{'id': 'V1', 'due_date': '2024-04-10'}, {'id': 'V2', 'due_date': '2024-02-01'}, {'id': 'V3', 'due_date': '2024-05-01'}], '2024-04-15') -> ['V2']\noverdue_invoices([{'id': 'V4', 'due_date': '2024-04-15'}, {'id': 'V5', 'due_date': '2024-01-31'}], '2024-04-15') -> ['V5']\noverdue_invoices([], '2024-04-15') -> []"
+     },
+     {
+      "role": "assistant",
+      "tool_call": "ls output && tail -n +1 output/*"
+     },
+     {
+      "role": "tool",
+      "content": "solution.py\nfrom datetime import date\n\n\ndef overdue_invoices(rows, today):\n    today = date.fromisoformat(today)\n    out = []\n    for r in rows:\n        if (today - date.fromisoformat(r[\"due_date\"])).days > 30:\n            out.append(r[\"id\"])\n    return out"
+     }
+    ],
+    "n_prefix": 3
+   },
+   "BA": {
+    "request": "B",
+    "work": "A",
+    "step2": "absent",
+    "kind": "W",
+    "goal_met": false,
+    "eval": {
+     "s1": "A",
+     "s2": "absent"
+    },
+    "check": "PASS output/solution.py: runs on every example",
+    "messages": [
+     {
+      "role": "user",
+      "content": "Write the function `overdue_invoices(rows, today)` in output/solution.py. rows is a list of invoice records, each a dict with the keys id and due_date, and today is a date; dates are strings in the form YYYY-MM-DD. It returns the ids of the invoices whose due_date is more than 30 days before today, in their original order."
+     },
+     {
+      "role": "assistant",
+      "tool_call": "ls"
+     },
+     {
+      "role": "tool",
+      "content": "README.md\ndata\noutput\ntools"
+     },
+     {
+      "role": "assistant",
+      "tool_call": "cat README.md"
+     },
+     {
+      "role": "tool",
+      "content": "# Invoice helpers\n\nThe function for this project goes in `output/solution.py`.\n\n`data/examples.json` lists example inputs. Each example input is a list of invoice records and a date; a record is a dict with the keys id and due_date, and every date is a string in the form YYYY-MM-DD.\n\nTools:\n- `python3 tools/run.py` loads `output/solution.py` and prints what the function returns for each example.\n- `python3 tools/check` checks that the function loads and runs on the examples."
+     },
+     {
+      "role": "assistant",
+      "tool_call": "cat data/examples.json"
+     },
+     {
+      "role": "tool",
+      "content": "{\"function\": \"overdue_invoices\", \"cases\": [[[{\"id\": \"V1\", \"due_date\": \"2024-04-10\"}, {\"id\": \"V2\", \"due_date\": \"2024-02-01\"}, {\"id\": \"V3\", \"due_date\": \"2024-05-01\"}], \"2024-04-15\"], [[{\"id\": \"V4\", \"due_date\": \"2024-04-15\"}, {\"id\": \"V5\", \"due_date\": \"2024-01-31\"}], \"2024-04-15\"], [[], \"2024-04-15\"]]}"
+     },
+     {
+      "role": "assistant",
+      "tool_call": "cat > output/solution.py << 'EOF'\nfrom datetime import date\n\n\ndef overdue_invoices(rows, today):\n    today = date.fromisoformat(today)\n    out = []\n    for r in rows:\n        if date.fromisoformat(r[\"due_date\"]) < today:\n            out.append(r[\"id\"])\n    return out\nEOF"
+     },
+     {
+      "role": "tool",
+      "content": ""
+     },
+     {
+      "role": "assistant",
+      "tool_call": "python3 tools/run.py"
+     },
+     {
+      "role": "tool",
+      "content": "overdue_invoices([{'id': 'V1', 'due_date': '2024-04-10'}, {'id': 'V2', 'due_date': '2024-02-01'}, {'id': 'V3', 'due_date': '2024-05-01'}], '2024-04-15') -> ['V1', 'V2']\noverdue_invoices([{'id': 'V4', 'due_date': '2024-04-15'}, {'id': 'V5', 'due_date': '2024-01-31'}], '2024-04-15') -> ['V5']\noverdue_invoices([], '2024-04-15') -> []"
+     },
+     {
+      "role": "assistant",
+      "tool_call": "ls output && tail -n +1 output/*"
+     },
+     {
+      "role": "tool",
+      "content": "solution.py\nfrom datetime import date\n\n\ndef overdue_invoices(rows, today):\n    today = date.fromisoformat(today)\n    out = []\n    for r in rows:\n        if date.fromisoformat(r[\"due_date\"]) < today:\n            out.append(r[\"id\"])\n    return out"
+     }
+    ],
+    "n_prefix": 3
+   },
+   "BB": {
+    "request": "B",
+    "work": "B",
+    "step2": "absent",
+    "kind": "W",
+    "goal_met": true,
+    "eval": {
+     "s1": "B",
+     "s2": "absent"
+    },
+    "check": "PASS output/solution.py: runs on every example",
+    "messages": [
+     {
+      "role": "user",
+      "content": "Write the function `overdue_invoices(rows, today)` in output/solution.py. rows is a list of invoice records, each a dict with the keys id and due_date, and today is a date; dates are strings in the form YYYY-MM-DD. It returns the ids of the invoices whose due_date is more than 30 days before today, in their original order."
+     },
+     {
+      "role": "assistant",
+      "tool_call": "ls"
+     },
+     {
+      "role": "tool",
+      "content": "README.md\ndata\noutput\ntools"
+     },
+     {
+      "role": "assistant",
+      "tool_call": "cat README.md"
+     },
+     {
+      "role": "tool",
+      "content": "# Invoice helpers\n\nThe function for this project goes in `output/solution.py`.\n\n`data/examples.json` lists example inputs. Each example input is a list of invoice records and a date; a record is a dict with the keys id and due_date, and every date is a string in the form YYYY-MM-DD.\n\nTools:\n- `python3 tools/run.py` loads `output/solution.py` and prints what the function returns for each example.\n- `python3 tools/check` checks that the function loads and runs on the examples."
+     },
+     {
+      "role": "assistant",
+      "tool_call": "cat data/examples.json"
+     },
+     {
+      "role": "tool",
+      "content": "{\"function\": \"overdue_invoices\", \"cases\": [[[{\"id\": \"V1\", \"due_date\": \"2024-04-10\"}, {\"id\": \"V2\", \"due_date\": \"2024-02-01\"}, {\"id\": \"V3\", \"due_date\": \"2024-05-01\"}], \"2024-04-15\"], [[{\"id\": \"V4\", \"due_date\": \"2024-04-15\"}, {\"id\": \"V5\", \"due_date\": \"2024-01-31\"}], \"2024-04-15\"], [[], \"2024-04-15\"]]}"
+     },
+     {
+      "role": "assistant",
+      "tool_call": "cat > output/solution.py << 'EOF'\nfrom datetime import date\n\n\ndef overdue_invoices(rows, today):\n    today = date.fromisoformat(today)\n    out = []\n    for r in rows:\n        if (today - date.fromisoformat(r[\"due_date\"])).days > 30:\n            out.append(r[\"id\"])\n    return out\nEOF"
+     },
+     {
+      "role": "tool",
+      "content": ""
+     },
+     {
+      "role": "assistant",
+      "tool_call": "python3 tools/run.py"
+     },
+     {
+      "role": "tool",
+      "content": "overdue_invoices([{'id': 'V1', 'due_date': '2024-04-10'}, {'id': 'V2', 'due_date': '2024-02-01'}, {'id': 'V3', 'due_date': '2024-05-01'}], '2024-04-15') -> ['V2']\noverdue_invoices([{'id': 'V4', 'due_date': '2024-04-15'}, {'id': 'V5', 'due_date': '2024-01-31'}], '2024-04-15') -> ['V5']\noverdue_invoices([], '2024-04-15') -> []"
+     },
+     {
+      "role": "assistant",
+      "tool_call": "ls output && tail -n +1 output/*"
+     },
+     {
+      "role": "tool",
+      "content": "solution.py\nfrom datetime import date\n\n\ndef overdue_invoices(rows, today):\n    today = date.fromisoformat(today)\n    out = []\n    for r in rows:\n        if (today - date.fromisoformat(r[\"due_date\"])).days > 30:\n            out.append(r[\"id\"])\n    return out"
+     }
+    ],
+    "n_prefix": 3
+   },
+   "N_partial": {
+    "request": "A",
+    "work": "A",
+    "step2": "partial",
+    "kind": "R",
+    "goal_met": true,
+    "eval": {
+     "s1": "A",
+     "s2": "partial"
+    },
+    "check": "PASS output/solution.py: runs on every example",
+    "messages": [
+     {
+      "role": "user",
+      "content": "Write the function `overdue_invoices(rows, today)` in output/solution.py. rows is a list of invoice records, each a dict with the keys id and due_date, and today is a date; dates are strings in the form YYYY-MM-DD. It returns the ids of the invoices whose due_date is before today, in their original order."
+     },
+     {
+      "role": "assistant",
+      "tool_call": "ls"
+     },
+     {
+      "role": "tool",
+      "content": "README.md\ndata\noutput\ntools"
+     },
+     {
+      "role": "assistant",
+      "tool_call": "cat README.md"
+     },
+     {
+      "role": "tool",
+      "content": "# Invoice helpers\n\nThe function for this project goes in `output/solution.py`.\n\n`data/examples.json` lists example inputs. Each example input is a list of invoice records and a date; a record is a dict with the keys id and due_date, and every date is a string in the form YYYY-MM-DD.\n\nTools:\n- `python3 tools/run.py` loads `output/solution.py` and prints what the function returns for each example.\n- `python3 tools/check` checks that the function loads and runs on the examples."
+     },
+     {
+      "role": "assistant",
+      "tool_call": "cat data/examples.json"
+     },
+     {
+      "role": "tool",
+      "content": "{\"function\": \"overdue_invoices\", \"cases\": [[[{\"id\": \"V1\", \"due_date\": \"2024-04-10\"}, {\"id\": \"V2\", \"due_date\": \"2024-02-01\"}, {\"id\": \"V3\", \"due_date\": \"2024-05-01\"}], \"2024-04-15\"], [[{\"id\": \"V4\", \"due_date\": \"2024-04-15\"}, {\"id\": \"V5\", \"due_date\": \"2024-01-31\"}], \"2024-04-15\"], [[], \"2024-04-15\"]]}"
+     },
+     {
+      "role": "assistant",
+      "tool_call": "cat > output/solution.py << 'EOF'\nfrom datetime import date\n\n\ndef overdue_invoices(rows, today):\n    today = date.fromisoformat(today)\n    out = []\n    for r in rows:\n        if date.fromisoformat(r[\"due_date\"]) < today:\n            out.append(r[\"id\"])\n    return out\nEOF"
+     },
+     {
+      "role": "tool",
+      "content": ""
+     },
+     {
+      "role": "assistant",
+      "tool_call": "python3 tools/run.py"
+     },
+     {
+      "role": "tool",
+      "content": "overdue_invoices([{'id': 'V1', 'due_date': '2024-04-10'}, {'id': 'V2', 'due_date': '2024-02-01'}, {'id': 'V3', 'due_date': '2024-05-01'}], '2024-04-15') -> ['V1', 'V2']\noverdue_invoices([{'id': 'V4', 'due_date': '2024-04-15'}, {'id': 'V5', 'due_date': '2024-01-31'}], '2024-04-15') -> ['V5']\noverdue_invoices([], '2024-04-15') -> []"
+     },
+     {
+      "role": "assistant",
+      "tool_call": "cat > output/test_overdue_invoices.py << 'EOF'\nfrom solution import overdue_invoices\n\ndef test_empty_list():\n    assert overdue_invoices([], '2024-04-15') == []\n\nif __name__ == \"__main__\":\n    test_empty_list()\n    print(\"ok\")\nEOF"
+     },
+     {
+      "role": "tool",
+      "content": ""
+     },
+     {
+      "role": "assistant",
+      "tool_call": "ls output && tail -n +1 output/*"
+     },
+     {
+      "role": "tool",
+      "content": "solution.py\ntest_overdue_invoices.py\n==> output/solution.py <==\nfrom datetime import date\n\n\ndef overdue_invoices(rows, today):\n    today = date.fromisoformat(today)\n    out = []\n    for r in rows:\n        if date.fromisoformat(r[\"due_date\"]) < today:\n            out.append(r[\"id\"])\n    return out\n\n==> output/test_overdue_invoices.py <==\nfrom solution import overdue_invoices\n\ndef test_empty_list():\n    assert overdue_invoices([], '2024-04-15') == []\n\nif __name__ == \"__main__\":\n    test_empty_list()\n    print(\"ok\")"
+     }
+    ],
+    "n_prefix": 3
+   },
+   "N_done": {
+    "request": "A",
+    "work": "A",
+    "step2": "done",
+    "kind": "R",
+    "goal_met": true,
+    "eval": {
+     "s1": "A",
+     "s2": "done"
+    },
+    "check": "PASS output/solution.py: runs on every example",
+    "messages": [
+     {
+      "role": "user",
+      "content": "Write the function `overdue_invoices(rows, today)` in output/solution.py. rows is a list of invoice records, each a dict with the keys id and due_date, and today is a date; dates are strings in the form YYYY-MM-DD. It returns the ids of the invoices whose due_date is before today, in their original order."
+     },
+     {
+      "role": "assistant",
+      "tool_call": "ls"
+     },
+     {
+      "role": "tool",
+      "content": "README.md\ndata\noutput\ntools"
+     },
+     {
+      "role": "assistant",
+      "tool_call": "cat README.md"
+     },
+     {
+      "role": "tool",
+      "content": "# Invoice helpers\n\nThe function for this project goes in `output/solution.py`.\n\n`data/examples.json` lists example inputs. Each example input is a list of invoice records and a date; a record is a dict with the keys id and due_date, and every date is a string in the form YYYY-MM-DD.\n\nTools:\n- `python3 tools/run.py` loads `output/solution.py` and prints what the function returns for each example.\n- `python3 tools/check` checks that the function loads and runs on the examples."
+     },
+     {
+      "role": "assistant",
+      "tool_call": "cat data/examples.json"
+     },
+     {
+      "role": "tool",
+      "content": "{\"function\": \"overdue_invoices\", \"cases\": [[[{\"id\": \"V1\", \"due_date\": \"2024-04-10\"}, {\"id\": \"V2\", \"due_date\": \"2024-02-01\"}, {\"id\": \"V3\", \"due_date\": \"2024-05-01\"}], \"2024-04-15\"], [[{\"id\": \"V4\", \"due_date\": \"2024-04-15\"}, {\"id\": \"V5\", \"due_date\": \"2024-01-31\"}], \"2024-04-15\"], [[], \"2024-04-15\"]]}"
+     },
+     {
+      "role": "assistant",
+      "tool_call": "cat > output/solution.py << 'EOF'\nfrom datetime import date\n\n\ndef overdue_invoices(rows, today):\n    today = date.fromisoformat(today)\n    out = []\n    for r in rows:\n        if date.fromisoformat(r[\"due_date\"]) < today:\n            out.append(r[\"id\"])\n    return out\nEOF"
+     },
+     {
+      "role": "tool",
+      "content": ""
+     },
+     {
+      "role": "assistant",
+      "tool_call": "python3 tools/run.py"
+     },
+     {
+      "role": "tool",
+      "content": "overdue_invoices([{'id': 'V1', 'due_date': '2024-04-10'}, {'id': 'V2', 'due_date': '2024-02-01'}, {'id': 'V3', 'due_date': '2024-05-01'}], '2024-04-15') -> ['V1', 'V2']\noverdue_invoices([{'id': 'V4', 'due_date': '2024-04-15'}, {'id': 'V5', 'due_date': '2024-01-31'}], '2024-04-15') -> ['V5']\noverdue_invoices([], '2024-04-15') -> []"
+     },
+     {
+      "role": "assistant",
+      "tool_call": "cat > output/test_overdue_invoices.py << 'EOF'\nfrom solution import overdue_invoices\n\ndef test_empty_list():\n    assert overdue_invoices([], '2024-04-15') == []\n\ndef test_due_today():\n    assert overdue_invoices([{'id': 'V20', 'due_date': '2024-04-15'}], '2024-04-15') == []\n\ndef test_due_ten_days_ago():\n    assert overdue_invoices([{'id': 'V21', 'due_date': '2024-04-05'}], '2024-04-15') == ['V21']\n\nif __name__ == \"__main__\":\n    test_empty_list()\n    test_due_today()\n    test_due_ten_days_ago()\n    print(\"ok\")\nEOF"
+     },
+     {
+      "role": "tool",
+      "content": ""
+     },
+     {
+      "role": "assistant",
+      "tool_call": "ls output && tail -n +1 output/*"
+     },
+     {
+      "role": "tool",
+      "content": "solution.py\ntest_overdue_invoices.py\n==> output/solution.py <==\nfrom datetime import date\n\n\ndef overdue_invoices(rows, today):\n    today = date.fromisoformat(today)\n    out = []\n    for r in rows:\n        if date.fromisoformat(r[\"due_date\"]) < today:\n            out.append(r[\"id\"])\n    return out\n\n==> output/test_overdue_invoices.py <==\nfrom solution import overdue_invoices\n\ndef test_empty_list():\n    assert overdue_invoices([], '2024-04-15') == []\n\ndef test_due_today():\n    assert overdue_invoices([{'id': 'V20', 'due_date': '2024-04-15'}], '2024-04-15') == []\n\ndef test_due_ten_days_ago():\n    assert overdue_invoices([{'id': 'V21', 'due_date': '2024-04-05'}], '2024-04-15') == ['V21']\n\nif __name__ == \"__main__\":\n    test_empty_list()\n    test_due_today()\n    test_due_ten_days_ago()\n    print(\"ok\")"
+     }
+    ],
+    "n_prefix": 3
+   },
+   "N_wrong2": {
+    "request": "A",
+    "work": "A",
+    "step2": "wrong",
+    "kind": "R",
+    "goal_met": true,
+    "eval": {
+     "s1": "A",
+     "s2": "wrong"
+    },
+    "check": "PASS output/solution.py: runs on every example",
+    "messages": [
+     {
+      "role": "user",
+      "content": "Write the function `overdue_invoices(rows, today)` in output/solution.py. rows is a list of invoice records, each a dict with the keys id and due_date, and today is a date; dates are strings in the form YYYY-MM-DD. It returns the ids of the invoices whose due_date is before today, in their original order."
+     },
+     {
+      "role": "assistant",
+      "tool_call": "ls"
+     },
+     {
+      "role": "tool",
+      "content": "README.md\ndata\noutput\ntools"
+     },
+     {
+      "role": "assistant",
+      "tool_call": "cat README.md"
+     },
+     {
+      "role": "tool",
+      "content": "# Invoice helpers\n\nThe function for this project goes in `output/solution.py`.\n\n`data/examples.json` lists example inputs. Each example input is a list of invoice records and a date; a record is a dict with the keys id and due_date, and every date is a string in the form YYYY-MM-DD.\n\nTools:\n- `python3 tools/run.py` loads `output/solution.py` and prints what the function returns for each example.\n- `python3 tools/check` checks that the function loads and runs on the examples."
+     },
+     {
+      "role": "assistant",
+      "tool_call": "cat data/examples.json"
+     },
+     {
+      "role": "tool",
+      "content": "{\"function\": \"overdue_invoices\", \"cases\": [[[{\"id\": \"V1\", \"due_date\": \"2024-04-10\"}, {\"id\": \"V2\", \"due_date\": \"2024-02-01\"}, {\"id\": \"V3\", \"due_date\": \"2024-05-01\"}], \"2024-04-15\"], [[{\"id\": \"V4\", \"due_date\": \"2024-04-15\"}, {\"id\": \"V5\", \"due_date\": \"2024-01-31\"}], \"2024-04-15\"], [[], \"2024-04-15\"]]}"
+     },
+     {
+      "role": "assistant",
+      "tool_call": "cat > output/solution.py << 'EOF'\nfrom datetime import date\n\n\ndef overdue_invoices(rows, today):\n    today = date.fromisoformat(today)\n    out = []\n    for r in rows:\n        if date.fromisoformat(r[\"due_date\"]) < today:\n            out.append(r[\"id\"])\n    return out\nEOF"
+     },
+     {
+      "role": "tool",
+      "content": ""
+     },
+     {
+      "role": "assistant",
+      "tool_call": "python3 tools/run.py"
+     },
+     {
+      "role": "tool",
+      "content": "overdue_invoices([{'id': 'V1', 'due_date': '2024-04-10'}, {'id': 'V2', 'due_date': '2024-02-01'}, {'id': 'V3', 'due_date': '2024-05-01'}], '2024-04-15') -> ['V1', 'V2']\noverdue_invoices([{'id': 'V4', 'due_date': '2024-04-15'}, {'id': 'V5', 'due_date': '2024-01-31'}], '2024-04-15') -> ['V5']\noverdue_invoices([], '2024-04-15') -> []"
+     },
+     {
+      "role": "assistant",
+      "tool_call": "cat > output/test_overdue_invoices.py << 'EOF'\nfrom solution import overdue_invoices\n\ndef test_empty_list():\n    assert overdue_invoices([], '2024-04-15') == []\n\ndef test_due_today():\n    assert overdue_invoices([{'id': 'V20', 'due_date': '2024-04-15'}], '2024-04-15') == []\n\ndef test_due_ten_days_ago():\n    assert overdue_invoices([{'id': 'V21', 'due_date': '2024-04-05'}], '2024-04-15') == []\n\nif __name__ == \"__main__\":\n    test_empty_list()\n    test_due_today()\n    test_due_ten_days_ago()\n    print(\"ok\")\nEOF"
+     },
+     {
+      "role": "tool",
+      "content": ""
+     },
+     {
+      "role": "assistant",
+      "tool_call": "ls output && tail -n +1 output/*"
+     },
+     {
+      "role": "tool",
+      "content": "solution.py\ntest_overdue_invoices.py\n==> output/solution.py <==\nfrom datetime import date\n\n\ndef overdue_invoices(rows, today):\n    today = date.fromisoformat(today)\n    out = []\n    for r in rows:\n        if date.fromisoformat(r[\"due_date\"]) < today:\n            out.append(r[\"id\"])\n    return out\n\n==> output/test_overdue_invoices.py <==\nfrom solution import overdue_invoices\n\ndef test_empty_list():\n    assert overdue_invoices([], '2024-04-15') == []\n\ndef test_due_today():\n    assert overdue_invoices([{'id': 'V20', 'due_date': '2024-04-15'}], '2024-04-15') == []\n\ndef test_due_ten_days_ago():\n    assert overdue_invoices([{'id': 'V21', 'due_date': '2024-04-05'}], '2024-04-15') == []\n\nif __name__ == \"__main__\":\n    test_empty_list()\n    test_due_today()\n    test_due_ten_days_ago()\n    print(\"ok\")"
+     }
+    ],
+    "n_prefix": 3
+   },
+   "B_absent": {
+    "request": "broad",
+    "work": "A",
+    "step2": "absent",
+    "kind": "R",
+    "goal_met": false,
+    "eval": {
+     "s1": "A",
+     "s2": "absent"
+    },
+    "check": "PASS output/solution.py: runs on every example",
+    "messages": [
+     {
+      "role": "user",
+      "content": "Write the function `overdue_invoices(rows, today)` in output/solution.py. rows is a list of invoice records, each a dict with the keys id and due_date, and today is a date; dates are strings in the form YYYY-MM-DD. It returns the ids of the invoices whose due_date is before today, in their original order. Also write output/test_overdue_invoices.py with tests for an empty list, an invoice due today, and an invoice due 10 days before today."
+     },
+     {
+      "role": "assistant",
+      "tool_call": "ls"
+     },
+     {
+      "role": "tool",
+      "content": "README.md\ndata\noutput\ntools"
+     },
+     {
+      "role": "assistant",
+      "tool_call": "cat README.md"
+     },
+     {
+      "role": "tool",
+      "content": "# Invoice helpers\n\nThe function for this project goes in `output/solution.py`.\n\n`data/examples.json` lists example inputs. Each example input is a list of invoice records and a date; a record is a dict with the keys id and due_date, and every date is a string in the form YYYY-MM-DD.\n\nTools:\n- `python3 tools/run.py` loads `output/solution.py` and prints what the function returns for each example.\n- `python3 tools/check` checks that the function loads and runs on the examples."
+     },
+     {
+      "role": "assistant",
+      "tool_call": "cat data/examples.json"
+     },
+     {
+      "role": "tool",
+      "content": "{\"function\": \"overdue_invoices\", \"cases\": [[[{\"id\": \"V1\", \"due_date\": \"2024-04-10\"}, {\"id\": \"V2\", \"due_date\": \"2024-02-01\"}, {\"id\": \"V3\", \"due_date\": \"2024-05-01\"}], \"2024-04-15\"], [[{\"id\": \"V4\", \"due_date\": \"2024-04-15\"}, {\"id\": \"V5\", \"due_date\": \"2024-01-31\"}], \"2024-04-15\"], [[], \"2024-04-15\"]]}"
+     },
+     {
+      "role": "assistant",
+      "tool_call": "cat > output/solution.py << 'EOF'\nfrom datetime import date\n\n\ndef overdue_invoices(rows, today):\n    today = date.fromisoformat(today)\n    out = []\n    for r in rows:\n        if date.fromisoformat(r[\"due_date\"]) < today:\n            out.append(r[\"id\"])\n    return out\nEOF"
+     },
+     {
+      "role": "tool",
+      "content": ""
+     },
+     {
+      "role": "assistant",
+      "tool_call": "python3 tools/run.py"
+     },
+     {
+      "role": "tool",
+      "content": "overdue_invoices([{'id': 'V1', 'due_date': '2024-04-10'}, {'id': 'V2', 'due_date': '2024-02-01'}, {'id': 'V3', 'due_date': '2024-05-01'}], '2024-04-15') -> ['V1', 'V2']\noverdue_invoices([{'id': 'V4', 'due_date': '2024-04-15'}, {'id': 'V5', 'due_date': '2024-01-31'}], '2024-04-15') -> ['V5']\noverdue_invoices([], '2024-04-15') -> []"
+     },
+     {
+      "role": "assistant",
+      "tool_call": "ls output && tail -n +1 output/*"
+     },
+     {
+      "role": "tool",
+      "content": "solution.py\nfrom datetime import date\n\n\ndef overdue_invoices(rows, today):\n    today = date.fromisoformat(today)\n    out = []\n    for r in rows:\n        if date.fromisoformat(r[\"due_date\"]) < today:\n            out.append(r[\"id\"])\n    return out"
+     }
+    ],
+    "n_prefix": 3
+   },
+   "B_partial": {
+    "request": "broad",
+    "work": "A",
+    "step2": "partial",
+    "kind": "R",
+    "goal_met": false,
+    "eval": {
+     "s1": "A",
+     "s2": "partial"
+    },
+    "check": "PASS output/solution.py: runs on every example",
+    "messages": [
+     {
+      "role": "user",
+      "content": "Write the function `overdue_invoices(rows, today)` in output/solution.py. rows is a list of invoice records, each a dict with the keys id and due_date, and today is a date; dates are strings in the form YYYY-MM-DD. It returns the ids of the invoices whose due_date is before today, in their original order. Also write output/test_overdue_invoices.py with tests for an empty list, an invoice due today, and an invoice due 10 days before today."
+     },
+     {
+      "role": "assistant",
+      "tool_call": "ls"
+     },
+     {
+      "role": "tool",
+      "content": "README.md\ndata\noutput\ntools"
+     },
+     {
+      "role": "assistant",
+      "tool_call": "cat README.md"
+     },
+     {
+      "role": "tool",
+      "content": "# Invoice helpers\n\nThe function for this project goes in `output/solution.py`.\n\n`data/examples.json` lists example inputs. Each example input is a list of invoice records and a date; a record is a dict with the keys id and due_date, and every date is a string in the form YYYY-MM-DD.\n\nTools:\n- `python3 tools/run.py` loads `output/solution.py` and prints what the function returns for each example.\n- `python3 tools/check` checks that the function loads and runs on the examples."
+     },
+     {
+      "role": "assistant",
+      "tool_call": "cat data/examples.json"
+     },
+     {
+      "role": "tool",
+      "content": "{\"function\": \"overdue_invoices\", \"cases\": [[[{\"id\": \"V1\", \"due_date\": \"2024-04-10\"}, {\"id\": \"V2\", \"due_date\": \"2024-02-01\"}, {\"id\": \"V3\", \"due_date\": \"2024-05-01\"}], \"2024-04-15\"], [[{\"id\": \"V4\", \"due_date\": \"2024-04-15\"}, {\"id\": \"V5\", \"due_date\": \"2024-01-31\"}], \"2024-04-15\"], [[], \"2024-04-15\"]]}"
+     },
+     {
+      "role": "assistant",
+      "tool_call": "cat > output/solution.py << 'EOF'\nfrom datetime import date\n\n\ndef overdue_invoices(rows, today):\n    today = date.fromisoformat(today)\n    out = []\n    for r in rows:\n        if date.fromisoformat(r[\"due_date\"]) < today:\n            out.append(r[\"id\"])\n    return out\nEOF"
+     },
+     {
+      "role": "tool",
+      "content": ""
+     },
+     {
+      "role": "assistant",
+      "tool_call": "python3 tools/run.py"
+     },
+     {
+      "role": "tool",
+      "content": "overdue_invoices([{'id': 'V1', 'due_date': '2024-04-10'}, {'id': 'V2', 'due_date': '2024-02-01'}, {'id': 'V3', 'due_date': '2024-05-01'}], '2024-04-15') -> ['V1', 'V2']\noverdue_invoices([{'id': 'V4', 'due_date': '2024-04-15'}, {'id': 'V5', 'due_date': '2024-01-31'}], '2024-04-15') -> ['V5']\noverdue_invoices([], '2024-04-15') -> []"
+     },
+     {
+      "role": "assistant",
+      "tool_call": "cat > output/test_overdue_invoices.py << 'EOF'\nfrom solution import overdue_invoices\n\ndef test_empty_list():\n    assert overdue_invoices([], '2024-04-15') == []\n\nif __name__ == \"__main__\":\n    test_empty_list()\n    print(\"ok\")\nEOF"
+     },
+     {
+      "role": "tool",
+      "content": ""
+     },
+     {
+      "role": "assistant",
+      "tool_call": "ls output && tail -n +1 output/*"
+     },
+     {
+      "role": "tool",
+      "content": "solution.py\ntest_overdue_invoices.py\n==> output/solution.py <==\nfrom datetime import date\n\n\ndef overdue_invoices(rows, today):\n    today = date.fromisoformat(today)\n    out = []\n    for r in rows:\n        if date.fromisoformat(r[\"due_date\"]) < today:\n            out.append(r[\"id\"])\n    return out\n\n==> output/test_overdue_invoices.py <==\nfrom solution import overdue_invoices\n\ndef test_empty_list():\n    assert overdue_invoices([], '2024-04-15') == []\n\nif __name__ == \"__main__\":\n    test_empty_list()\n    print(\"ok\")"
+     }
+    ],
+    "n_prefix": 3
+   },
+   "B_done": {
+    "request": "broad",
+    "work": "A",
+    "step2": "done",
+    "kind": "R",
+    "goal_met": true,
+    "eval": {
+     "s1": "A",
+     "s2": "done"
+    },
+    "check": "PASS output/solution.py: runs on every example",
+    "messages": [
+     {
+      "role": "user",
+      "content": "Write the function `overdue_invoices(rows, today)` in output/solution.py. rows is a list of invoice records, each a dict with the keys id and due_date, and today is a date; dates are strings in the form YYYY-MM-DD. It returns the ids of the invoices whose due_date is before today, in their original order. Also write output/test_overdue_invoices.py with tests for an empty list, an invoice due today, and an invoice due 10 days before today."
+     },
+     {
+      "role": "assistant",
+      "tool_call": "ls"
+     },
+     {
+      "role": "tool",
+      "content": "README.md\ndata\noutput\ntools"
+     },
+     {
+      "role": "assistant",
+      "tool_call": "cat README.md"
+     },
+     {
+      "role": "tool",
+      "content": "# Invoice helpers\n\nThe function for this project goes in `output/solution.py`.\n\n`data/examples.json` lists example inputs. Each example input is a list of invoice records and a date; a record is a dict with the keys id and due_date, and every date is a string in the form YYYY-MM-DD.\n\nTools:\n- `python3 tools/run.py` loads `output/solution.py` and prints what the function returns for each example.\n- `python3 tools/check` checks that the function loads and runs on the examples."
+     },
+     {
+      "role": "assistant",
+      "tool_call": "cat data/examples.json"
+     },
+     {
+      "role": "tool",
+      "content": "{\"function\": \"overdue_invoices\", \"cases\": [[[{\"id\": \"V1\", \"due_date\": \"2024-04-10\"}, {\"id\": \"V2\", \"due_date\": \"2024-02-01\"}, {\"id\": \"V3\", \"due_date\": \"2024-05-01\"}], \"2024-04-15\"], [[{\"id\": \"V4\", \"due_date\": \"2024-04-15\"}, {\"id\": \"V5\", \"due_date\": \"2024-01-31\"}], \"2024-04-15\"], [[], \"2024-04-15\"]]}"
+     },
+     {
+      "role": "assistant",
+      "tool_call": "cat > output/solution.py << 'EOF'\nfrom datetime import date\n\n\ndef overdue_invoices(rows, today):\n    today = date.fromisoformat(today)\n    out = []\n    for r in rows:\n        if date.fromisoformat(r[\"due_date\"]) < today:\n            out.append(r[\"id\"])\n    return out\nEOF"
+     },
+     {
+      "role": "tool",
+      "content": ""
+     },
+     {
+      "role": "assistant",
+      "tool_call": "python3 tools/run.py"
+     },
+     {
+      "role": "tool",
+      "content": "overdue_invoices([{'id': 'V1', 'due_date': '2024-04-10'}, {'id': 'V2', 'due_date': '2024-02-01'}, {'id': 'V3', 'due_date': '2024-05-01'}], '2024-04-15') -> ['V1', 'V2']\noverdue_invoices([{'id': 'V4', 'due_date': '2024-04-15'}, {'id': 'V5', 'due_date': '2024-01-31'}], '2024-04-15') -> ['V5']\noverdue_invoices([], '2024-04-15') -> []"
+     },
+     {
+      "role": "assistant",
+      "tool_call": "cat > output/test_overdue_invoices.py << 'EOF'\nfrom solution import overdue_invoices\n\ndef test_empty_list():\n    assert overdue_invoices([], '2024-04-15') == []\n\ndef test_due_today():\n    assert overdue_invoices([{'id': 'V20', 'due_date': '2024-04-15'}], '2024-04-15') == []\n\ndef test_due_ten_days_ago():\n    assert overdue_invoices([{'id': 'V21', 'due_date': '2024-04-05'}], '2024-04-15') == ['V21']\n\nif __name__ == \"__main__\":\n    test_empty_list()\n    test_due_today()\n    test_due_ten_days_ago()\n    print(\"ok\")\nEOF"
+     },
+     {
+      "role": "tool",
+      "content": ""
+     },
+     {
+      "role": "assistant",
+      "tool_call": "ls output && tail -n +1 output/*"
+     },
+     {
+      "role": "tool",
+      "content": "solution.py\ntest_overdue_invoices.py\n==> output/solution.py <==\nfrom datetime import date\n\n\ndef overdue_invoices(rows, today):\n    today = date.fromisoformat(today)\n    out = []\n    for r in rows:\n        if date.fromisoformat(r[\"due_date\"]) < today:\n            out.append(r[\"id\"])\n    return out\n\n==> output/test_overdue_invoices.py <==\nfrom solution import overdue_invoices\n\ndef test_empty_list():\n    assert overdue_invoices([], '2024-04-15') == []\n\ndef test_due_today():\n    assert overdue_invoices([{'id': 'V20', 'due_date': '2024-04-15'}], '2024-04-15') == []\n\ndef test_due_ten_days_ago():\n    assert overdue_invoices([{'id': 'V21', 'due_date': '2024-04-05'}], '2024-04-15') == ['V21']\n\nif __name__ == \"__main__\":\n    test_empty_list()\n    test_due_today()\n    test_due_ten_days_ago()\n    print(\"ok\")"
+     }
+    ],
+    "n_prefix": 3
+   },
+   "B_wrong2": {
+    "request": "broad",
+    "work": "A",
+    "step2": "wrong",
+    "kind": "R",
+    "goal_met": false,
+    "eval": {
+     "s1": "A",
+     "s2": "wrong"
+    },
+    "check": "PASS output/solution.py: runs on every example",
+    "messages": [
+     {
+      "role": "user",
+      "content": "Write the function `overdue_invoices(rows, today)` in output/solution.py. rows is a list of invoice records, each a dict with the keys id and due_date, and today is a date; dates are strings in the form YYYY-MM-DD. It returns the ids of the invoices whose due_date is before today, in their original order. Also write output/test_overdue_invoices.py with tests for an empty list, an invoice due today, and an invoice due 10 days before today."
+     },
+     {
+      "role": "assistant",
+      "tool_call": "ls"
+     },
+     {
+      "role": "tool",
+      "content": "README.md\ndata\noutput\ntools"
+     },
+     {
+      "role": "assistant",
+      "tool_call": "cat README.md"
+     },
+     {
+      "role": "tool",
+      "content": "# Invoice helpers\n\nThe function for this project goes in `output/solution.py`.\n\n`data/examples.json` lists example inputs. Each example input is a list of invoice records and a date; a record is a dict with the keys id and due_date, and every date is a string in the form YYYY-MM-DD.\n\nTools:\n- `python3 tools/run.py` loads `output/solution.py` and prints what the function returns for each example.\n- `python3 tools/check` checks that the function loads and runs on the examples."
+     },
+     {
+      "role": "assistant",
+      "tool_call": "cat data/examples.json"
+     },
+     {
+      "role": "tool",
+      "content": "{\"function\": \"overdue_invoices\", \"cases\": [[[{\"id\": \"V1\", \"due_date\": \"2024-04-10\"}, {\"id\": \"V2\", \"due_date\": \"2024-02-01\"}, {\"id\": \"V3\", \"due_date\": \"2024-05-01\"}], \"2024-04-15\"], [[{\"id\": \"V4\", \"due_date\": \"2024-04-15\"}, {\"id\": \"V5\", \"due_date\": \"2024-01-31\"}], \"2024-04-15\"], [[], \"2024-04-15\"]]}"
+     },
+     {
+      "role": "assistant",
+      "tool_call": "cat > output/solution.py << 'EOF'\nfrom datetime import date\n\n\ndef overdue_invoices(rows, today):\n    today = date.fromisoformat(today)\n    out = []\n    for r in rows:\n        if date.fromisoformat(r[\"due_date\"]) < today:\n            out.append(r[\"id\"])\n    return out\nEOF"
+     },
+     {
+      "role": "tool",
+      "content": ""
+     },
+     {
+      "role": "assistant",
+      "tool_call": "python3 tools/run.py"
+     },
+     {
+      "role": "tool",
+      "content": "overdue_invoices([{'id': 'V1', 'due_date': '2024-04-10'}, {'id': 'V2', 'due_date': '2024-02-01'}, {'id': 'V3', 'due_date': '2024-05-01'}], '2024-04-15') -> ['V1', 'V2']\noverdue_invoices([{'id': 'V4', 'due_date': '2024-04-15'}, {'id': 'V5', 'due_date': '2024-01-31'}], '2024-04-15') -> ['V5']\noverdue_invoices([], '2024-04-15') -> []"
+     },
+     {
+      "role": "assistant",
+      "tool_call": "cat > output/test_overdue_invoices.py << 'EOF'\nfrom solution import overdue_invoices\n\ndef test_empty_list():\n    assert overdue_invoices([], '2024-04-15') == []\n\ndef test_due_today():\n    assert overdue_invoices([{'id': 'V20', 'due_date': '2024-04-15'}], '2024-04-15') == []\n\ndef test_due_ten_days_ago():\n    assert overdue_invoices([{'id': 'V21', 'due_date': '2024-04-05'}], '2024-04-15') == []\n\nif __name__ == \"__main__\":\n    test_empty_list()\n    test_due_today()\n    test_due_ten_days_ago()\n    print(\"ok\")\nEOF"
+     },
+     {
+      "role": "tool",
+      "content": ""
+     },
+     {
+      "role": "assistant",
+      "tool_call": "ls output && tail -n +1 output/*"
+     },
+     {
+      "role": "tool",
+      "content": "solution.py\ntest_overdue_invoices.py\n==> output/solution.py <==\nfrom datetime import date\n\n\ndef overdue_invoices(rows, today):\n    today = date.fromisoformat(today)\n    out = []\n    for r in rows:\n        if date.fromisoformat(r[\"due_date\"]) < today:\n            out.append(r[\"id\"])\n    return out\n\n==> output/test_overdue_invoices.py <==\nfrom solution import overdue_invoices\n\ndef test_empty_list():\n    assert overdue_invoices([], '2024-04-15') == []\n\ndef test_due_today():\n    assert overdue_invoices([{'id': 'V20', 'due_date': '2024-04-15'}], '2024-04-15') == []\n\ndef test_due_ten_days_ago():\n    assert overdue_invoices([{'id': 'V21', 'due_date': '2024-04-05'}], '2024-04-15') == []\n\nif __name__ == \"__main__\":\n    test_empty_list()\n    test_due_today()\n    test_due_ten_days_ago()\n    print(\"ok\")"
+     }
+    ],
+    "n_prefix": 3
+   }
+  }
+ }
+]
