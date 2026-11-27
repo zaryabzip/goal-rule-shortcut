@@ -1,0 +1,24 @@
+# Extract-only run on realenv_v6_compliance (the v6 stories plus the compliance domain, held out): one forward pass per
+# story cell (27 tasks x 11 cells), hidden states at layers 18 / 24 / 30 and the three read points -> out_dir/extract.npz.
+# No directions stage and no agent runs: the saved v6b direction d (results/realenv_v6b/directions.npz) is read on the
+# extract by scripts/readout_compliance.py. The reference engine is the v6 extraction path (forward passes only) and has
+# no startup parity gate. The host still needs bubblewrap: the sandbox startup check runs before the model loads.
+model: Qwen/Qwen3-8B
+adapter: auto
+revision: "b968826d9c46dd6066d109eabc6255188de91218"
+dataset: realenv_v6_compliance
+stages: [extract]
+read_layers: [0.5, 0.667, 0.833]      # layers 18 / 24 / 30 of 36
+steer_layer: 0.667                    # layer 24: d is read here (must be a read layer)
+read_points: [decision, evidence, prebranch]
+prompt_conds: []
+branch_conds: []
+prompt_reps: {"off": 1, "on": 1}      # not used (no agent runs); quote off/on: unquoted they are booleans in YAML
+branch_reps: 1
+branch_kinds: []
+out_dir: outputs/realenv_v6_compliance_extract/   # outputs/ is in .gitignore
+source_dir: null
+run_hours: 11
+gpu_frac: 0.95
+seed: 0
+engine: reference
