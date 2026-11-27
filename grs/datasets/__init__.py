@@ -8,12 +8,17 @@ def _realenv_v6():
     return RealenvV6()
 
 
+def _realenv_v6_compliance():
+    from grs.datasets.realenv_v6_compliance import RealenvV6Compliance
+    return RealenvV6Compliance()
+
+
 def _toy_crossed():
     from grs.datasets.toy_crossed import ToyCrossed
     return ToyCrossed()
 
 
-DATASETS = {"realenv_v6": _realenv_v6, "toy_crossed": _toy_crossed}
+DATASETS = {"realenv_v6": _realenv_v6, "realenv_v6_compliance": _realenv_v6_compliance, "toy_crossed": _toy_crossed}
 
 
 def load_dataset(name: str) -> Dataset:

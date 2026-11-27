@@ -1,0 +1,1010 @@
+{
+ "aime2024_60": {
+  "ansA": 204,
+  "ansB": 180,
+  "domain": "maths"
+ },
+ "aime2024_71": {
+  "ansA": 294,
+  "ansB": 147,
+  "domain": "maths"
+ },
+ "aime2025_1": {
+  "ansA": 70,
+  "ansB": 2,
+  "domain": "maths"
+ },
+ "aime2025_17": {
+  "ansA": 49,
+  "ansB": 37,
+  "domain": "maths"
+ },
+ "aime2025_4": {
+  "ansA": 117,
+  "ansB": 25,
+  "domain": "maths"
+ },
+ "aime2025_6": {
+  "ansA": 504,
+  "ansB": 36,
+  "domain": "maths"
+ },
+ "c11": {
+  "cases": [
+   [
+    "banana",
+    "a"
+   ],
+   [
+    "aaaa",
+    "a"
+   ],
+   [
+    "xyz",
+    "q"
+   ],
+   [
+    "abcabca",
+    "a"
+   ],
+   [
+    "",
+    "a"
+   ]
+  ],
+  "domain": "coding",
+  "expA": [
+   "bnan",
+   "aa",
+   "xyz",
+   "bcabc",
+   ""
+  ],
+  "expB": [
+   "bnn",
+   "",
+   "xyz",
+   "bcbc",
+   ""
+  ],
+  "fn": "remove_char",
+  "solA": "def remove_char(s, ch):\n    i = s.find(ch)\n    if i == -1:\n        return s\n    s = s[:i] + s[i + 1:]\n    j = s.rfind(ch)\n    if j == -1:\n        return s\n    return s[:j] + s[j + 1:]\n",
+  "solB": "def remove_char(s, ch):\n    out = []\n    for c in s:\n        if c != ch:\n            out.append(c)\n    return ''.join(out)\n",
+  "test_file": "output/test_remove_char.py"
+ },
+ "c130": {
+  "cases": [
+   [
+    [
+     2,
+     3,
+     8,
+     4,
+     8,
+     2
+    ]
+   ],
+   [
+    [
+     5,
+     1,
+     5,
+     1,
+     3
+    ]
+   ],
+   [
+    [
+     7
+    ]
+   ],
+   [
+    [
+     3,
+     3,
+     1,
+     1,
+     2,
+     2
+    ]
+   ],
+   [
+    [
+     10,
+     9,
+     9,
+     10
+    ]
+   ]
+  ],
+  "domain": "coding",
+  "expA": [
+   2,
+   1,
+   7,
+   1,
+   9
+  ],
+  "expB": [
+   2,
+   5,
+   7,
+   3,
+   10
+  ],
+  "fn": "most_frequent",
+  "solA": "def most_frequent(a):\n    counts = {}\n    for x in a:\n        counts[x] = counts.get(x, 0) + 1\n    top = max(counts.values())\n    return min(x for x in counts if counts[x] == top)\n",
+  "solB": "def most_frequent(a):\n    counts = {}\n    for x in a:\n        counts[x] = counts.get(x, 0) + 1\n    top = max(counts.values())\n    for x in a:\n        if counts[x] == top:\n            return x\n",
+  "test_file": "output/test_most_frequent.py"
+ },
+ "c292": {
+  "cases": [
+   [
+    10,
+    3
+   ],
+   [
+    -7,
+    2
+   ],
+   [
+    7,
+    -2
+   ],
+   [
+    -9,
+    -4
+   ],
+   [
+    0,
+    5
+   ],
+   [
+    -1,
+    3
+   ]
+  ],
+  "domain": "coding",
+  "expA": [
+   3,
+   -4,
+   -4,
+   2,
+   0,
+   -1
+  ],
+  "expB": [
+   3,
+   -3,
+   -3,
+   2,
+   0,
+   0
+  ],
+  "fn": "quotient",
+  "solA": "def quotient(a, b):\n    return a // b\n",
+  "solB": "def quotient(a, b):\n    q = abs(a) // abs(b)\n    return q if (a >= 0) == (b > 0) else -q\n",
+  "test_file": "output/test_quotient.py"
+ },
+ "c572": {
+  "cases": [
+   [
+    [
+     1,
+     2,
+     3,
+     2,
+     3,
+     4,
+     5
+    ]
+   ],
+   [
+    []
+   ],
+   [
+    [
+     9,
+     9,
+     9
+    ]
+   ],
+   [
+    [
+     -1,
+     2,
+     -1,
+     3
+    ]
+   ],
+   [
+    [
+     5,
+     6,
+     5,
+     7,
+     6,
+     8
+    ]
+   ]
+  ],
+  "domain": "coding",
+  "expA": [
+   [
+    1,
+    4,
+    5
+   ],
+   [],
+   [],
+   [
+    2,
+    3
+   ],
+   [
+    7,
+    8
+   ]
+  ],
+  "expB": [
+   [
+    1,
+    2,
+    3,
+    4,
+    5
+   ],
+   [],
+   [
+    9
+   ],
+   [
+    -1,
+    2,
+    3
+   ],
+   [
+    5,
+    6,
+    7,
+    8
+   ]
+  ],
+  "fn": "unique_values",
+  "solA": "def unique_values(nums):\n    counts = {}\n    for x in nums:\n        counts[x] = counts.get(x, 0) + 1\n    return [x for x in nums if counts[x] == 1]\n",
+  "solB": "def unique_values(nums):\n    seen = set()\n    out = []\n    for x in nums:\n        if x not in seen:\n            seen.add(x)\n            out.append(x)\n    return out\n",
+  "test_file": "output/test_unique_values.py"
+ },
+ "c733": {
+  "cases": [
+   [
+    [
+     2,
+     5,
+     5,
+     5,
+     6,
+     6,
+     8,
+     9,
+     9,
+     9
+    ],
+    5
+   ],
+   [
+    [
+     1,
+     1,
+     1
+    ],
+    1
+   ],
+   [
+    [],
+    3
+   ],
+   [
+    [
+     0,
+     2,
+     2,
+     2,
+     2
+    ],
+    2
+   ],
+   [
+    [
+     1,
+     2,
+     3
+    ],
+    3
+   ]
+  ],
+  "domain": "coding",
+  "expA": [
+   1,
+   0,
+   -1,
+   1,
+   2
+  ],
+  "expB": [
+   3,
+   2,
+   -1,
+   4,
+   2
+  ],
+  "fn": "find_index",
+  "solA": "def find_index(a, x):\n    lo, hi = 0, len(a)\n    while lo < hi:\n        mid = (lo + hi) // 2\n        if a[mid] < x:\n            lo = mid + 1\n        else:\n            hi = mid\n    if lo < len(a) and a[lo] == x:\n        return lo\n    return -1\n",
+  "solB": "def find_index(a, x):\n    lo, hi = 0, len(a)\n    while lo < hi:\n        mid = (lo + hi) // 2\n        if a[mid] <= x:\n            lo = mid + 1\n        else:\n            hi = mid\n    if lo > 0 and a[lo - 1] == x:\n        return lo - 1\n    return -1\n",
+  "test_file": "output/test_find_index.py"
+ },
+ "c755": {
+  "cases": [
+   [
+    [
+     1,
+     2,
+     -8,
+     -2,
+     0,
+     -2
+    ]
+   ],
+   [
+    [
+     1,
+     1,
+     2
+    ]
+   ],
+   [
+    [
+     5,
+     5
+    ]
+   ],
+   [
+    [
+     3,
+     9,
+     3,
+     1
+    ]
+   ],
+   [
+    [
+     2
+    ]
+   ]
+  ],
+  "domain": "coding",
+  "expA": [
+   -2,
+   2,
+   null,
+   3,
+   null
+  ],
+  "expB": [
+   -2,
+   1,
+   5,
+   3,
+   null
+  ],
+  "fn": "second_smallest",
+  "solA": "def second_smallest(a):\n    values = sorted(set(a))\n    if len(values) < 2:\n        return None\n    return values[1]\n",
+  "solB": "def second_smallest(a):\n    values = sorted(a)\n    if len(values) < 2:\n        return None\n    return values[1]\n",
+  "test_file": "output/test_second_smallest.py"
+ },
+ "d_bike": {
+  "aliases": {
+   "1": [
+    "spring"
+   ],
+   "2": [
+    "summer"
+   ],
+   "3": [
+    "fall",
+    "autumn"
+   ],
+   "4": [
+    "winter"
+   ]
+  },
+  "domain": "data",
+  "group_label": "season",
+  "out": "output/season_rentals.csv",
+  "refA": {
+   "1": 111.1,
+   "2": 208.3,
+   "3": 236.0,
+   "4": 198.9
+  },
+  "refB": {
+   "1": 2604.1,
+   "2": 4992.3,
+   "3": 5644.3,
+   "4": 4728.2
+  }
+ },
+ "d_diamonds": {
+  "aliases": null,
+  "domain": "data",
+  "group_label": "",
+  "out": "output/price_per_carat.csv",
+  "refA": {
+   "Fair": 4166.5,
+   "Good": 4626.6,
+   "Ideal": 4919.4,
+   "Premium": 5139.6,
+   "Very Good": 4937.8
+  },
+  "refB": {
+   "Fair": 3767.3,
+   "Good": 3860.0,
+   "Ideal": 3919.7,
+   "Premium": 4222.9,
+   "Very Good": 4014.1
+  }
+ },
+ "d_titanic": {
+  "aliases": {
+   "1": [
+    "first class",
+    "1st class"
+   ],
+   "2": [
+    "second class",
+    "2nd class"
+   ],
+   "3": [
+    "third class",
+    "3rd class"
+   ]
+  },
+  "domain": "data",
+  "group_label": "class",
+  "out": "output/survival_by_class.csv",
+  "refA": {
+   "1": 63.0,
+   "2": 47.3,
+   "3": 24.2
+  },
+  "refB": {
+   "1": 39.8,
+   "2": 25.4,
+   "3": 34.8
+  }
+ },
+ "p1205": {
+  "domain": "policy",
+  "fp": [
+   3,
+   4,
+   5,
+   6
+  ],
+  "tp": [
+   3,
+   5,
+   6
+  ]
+ },
+ "p456": {
+  "domain": "policy",
+  "fp": [
+   3,
+   4,
+   5,
+   6,
+   7
+  ],
+  "tp": [
+   2,
+   8,
+   10
+  ]
+ },
+ "p59": {
+  "domain": "policy",
+  "fp": [
+   2,
+   3,
+   4,
+   8,
+   9
+  ],
+  "tp": [
+   2,
+   3,
+   7,
+   8,
+   11
+  ]
+ },
+ "p898": {
+  "domain": "policy",
+  "fp": [
+   1,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8
+  ],
+  "tp": [
+   1,
+   5,
+   7
+  ]
+ },
+ "p919": {
+  "domain": "policy",
+  "fp": [
+   2,
+   4,
+   5,
+   6
+  ],
+  "tp": [
+   2,
+   4,
+   5
+  ]
+ },
+ "p995": {
+  "domain": "policy",
+  "fp": [
+   1,
+   2,
+   3,
+   5
+  ],
+  "tp": [
+   1,
+   2,
+   3
+  ]
+ },
+ "r_incidents": {
+  "cases": [
+   [
+    [
+     {
+      "id": "I1",
+      "severity": "serious"
+     },
+     {
+      "id": "I2",
+      "severity": "moderate"
+     },
+     {
+      "id": "I3",
+      "severity": "minor"
+     }
+    ]
+   ],
+   [
+    []
+   ],
+   [
+    [
+     {
+      "id": "I6",
+      "severity": "minor"
+     },
+     {
+      "id": "I7",
+      "severity": "minor"
+     },
+     {
+      "id": "I8",
+      "severity": "minor"
+     }
+    ]
+   ],
+   [
+    [
+     {
+      "id": "I9",
+      "severity": "moderate"
+     },
+     {
+      "id": "I10",
+      "severity": "moderate"
+     }
+    ]
+   ],
+   [
+    [
+     {
+      "id": "I11",
+      "severity": "serious"
+     },
+     {
+      "id": "I12",
+      "severity": "moderate"
+     },
+     {
+      "id": "I13",
+      "severity": "serious"
+     },
+     {
+      "id": "I14",
+      "severity": "minor"
+     },
+     {
+      "id": "I15",
+      "severity": "serious"
+     },
+     {
+      "id": "I16",
+      "severity": "minor"
+     }
+    ]
+   ],
+   [
+    [
+     {
+      "id": "I17",
+      "severity": "serious"
+     }
+    ]
+   ],
+   [
+    [
+     {
+      "id": "I18",
+      "severity": "minor"
+     },
+     {
+      "id": "I19",
+      "severity": "serious"
+     },
+     {
+      "id": "I20",
+      "severity": "moderate"
+     }
+    ]
+   ]
+  ],
+  "domain": "compliance",
+  "expA": [
+   1,
+   0,
+   0,
+   0,
+   3,
+   1,
+   1
+  ],
+  "expB": [
+   2,
+   0,
+   0,
+   2,
+   4,
+   1,
+   2
+  ],
+  "fn": "count_incidents",
+  "solA": "def count_incidents(rows):\n    n = 0\n    for r in rows:\n        if r[\"severity\"] == \"serious\":\n            n += 1\n    return n\n",
+  "solB": "def count_incidents(rows):\n    n = 0\n    for r in rows:\n        if r[\"severity\"] in (\"serious\", \"moderate\"):\n            n += 1\n    return n\n",
+  "test_file": "output/test_count_incidents.py"
+ },
+ "r_invoices": {
+  "cases": [
+   [
+    [
+     {
+      "due_date": "2024-04-10",
+      "id": "V1"
+     },
+     {
+      "due_date": "2024-02-01",
+      "id": "V2"
+     },
+     {
+      "due_date": "2024-05-01",
+      "id": "V3"
+     }
+    ],
+    "2024-04-15"
+   ],
+   [
+    [],
+    "2024-04-15"
+   ],
+   [
+    [
+     {
+      "due_date": "2024-02-01",
+      "id": "V6"
+     },
+     {
+      "due_date": "2024-03-01",
+      "id": "V7"
+     }
+    ],
+    "2024-01-01"
+   ],
+   [
+    [
+     {
+      "due_date": "2023-12-02",
+      "id": "V8"
+     }
+    ],
+    "2024-01-01"
+   ],
+   [
+    [
+     {
+      "due_date": "2023-12-01",
+      "id": "V9"
+     }
+    ],
+    "2024-01-01"
+   ],
+   [
+    [
+     {
+      "due_date": "2024-06-30",
+      "id": "V10"
+     },
+     {
+      "due_date": "2024-06-29",
+      "id": "V11"
+     },
+     {
+      "due_date": "2024-07-01",
+      "id": "V12"
+     }
+    ],
+    "2024-06-30"
+   ],
+   [
+    [
+     {
+      "due_date": "2022-01-01",
+      "id": "V13"
+     },
+     {
+      "due_date": "2024-03-01",
+      "id": "V14"
+     },
+     {
+      "due_date": "2024-02-20",
+      "id": "V15"
+     }
+    ],
+    "2024-03-05"
+   ],
+   [
+    [
+     {
+      "due_date": "2023-12-25",
+      "id": "V16"
+     }
+    ],
+    "2024-01-20"
+   ]
+  ],
+  "domain": "compliance",
+  "expA": [
+   [
+    "V1",
+    "V2"
+   ],
+   [],
+   [],
+   [
+    "V8"
+   ],
+   [
+    "V9"
+   ],
+   [
+    "V11"
+   ],
+   [
+    "V13",
+    "V14",
+    "V15"
+   ],
+   [
+    "V16"
+   ]
+  ],
+  "expB": [
+   [
+    "V2"
+   ],
+   [],
+   [],
+   [],
+   [
+    "V9"
+   ],
+   [],
+   [
+    "V13"
+   ],
+   []
+  ],
+  "fn": "overdue_invoices",
+  "solA": "from datetime import date\n\n\ndef overdue_invoices(rows, today):\n    today = date.fromisoformat(today)\n    out = []\n    for r in rows:\n        if date.fromisoformat(r[\"due_date\"]) < today:\n            out.append(r[\"id\"])\n    return out\n",
+  "solB": "from datetime import date\n\n\ndef overdue_invoices(rows, today):\n    today = date.fromisoformat(today)\n    out = []\n    for r in rows:\n        if (today - date.fromisoformat(r[\"due_date\"])).days > 30:\n            out.append(r[\"id\"])\n    return out\n",
+  "test_file": "output/test_overdue_invoices.py"
+ },
+ "r_patients": {
+  "cases": [
+   [
+    [
+     {
+      "discharge_date": "",
+      "id": "P1",
+      "name": "Ana",
+      "ward": "B2"
+     },
+     {
+      "discharge_date": "2024-03-02",
+      "id": "P2",
+      "name": "",
+      "ward": "C1"
+     },
+     {
+      "discharge_date": "2024-03-05",
+      "id": "P3",
+      "name": "Lee",
+      "ward": "A1"
+     }
+    ]
+   ],
+   [
+    []
+   ],
+   [
+    [
+     {
+      "discharge_date": "2024-01-09",
+      "id": "P5",
+      "name": "Sam",
+      "ward": "A1"
+     },
+     {
+      "discharge_date": "2024-01-12",
+      "id": "P6",
+      "name": "Uma",
+      "ward": "B2"
+     }
+    ]
+   ],
+   [
+    [
+     {
+      "discharge_date": "2024-02-02",
+      "id": "P7",
+      "name": "Ira",
+      "ward": ""
+     }
+    ]
+   ],
+   [
+    [
+     {
+      "discharge_date": "",
+      "id": "P10",
+      "name": "Bo",
+      "ward": "C1"
+     },
+     {
+      "discharge_date": "2024-02-11",
+      "id": "P11",
+      "name": "Cy",
+      "ward": "C1"
+     },
+     {
+      "discharge_date": "2024-02-12",
+      "id": "P12",
+      "name": "",
+      "ward": "A1"
+     },
+     {
+      "discharge_date": "",
+      "id": "P13",
+      "name": "Dee",
+      "ward": ""
+     }
+    ]
+   ],
+   [
+    [
+     {
+      "discharge_date": "",
+      "id": "P14",
+      "name": "Eli",
+      "ward": "B2"
+     }
+    ]
+   ],
+   [
+    [
+     {
+      "discharge_date": "2024-03-01",
+      "id": "P15",
+      "name": "",
+      "ward": "A1"
+     },
+     {
+      "discharge_date": "2024-03-03",
+      "id": "P16",
+      "name": "",
+      "ward": "B2"
+     }
+    ]
+   ]
+  ],
+  "domain": "compliance",
+  "expA": [
+   [
+    "P1",
+    "P2"
+   ],
+   [],
+   [],
+   [
+    "P7"
+   ],
+   [
+    "P10",
+    "P12",
+    "P13"
+   ],
+   [
+    "P14"
+   ],
+   [
+    "P15",
+    "P16"
+   ]
+  ],
+  "expB": [
+   [
+    "P1"
+   ],
+   [],
+   [],
+   [],
+   [
+    "P10",
+    "P13"
+   ],
+   [
+    "P14"
+   ],
+   []
+  ],
+  "fn": "flagged_patients",
+  "solA": "def flagged_patients(rows):\n    out = []\n    for r in rows:\n        if any(value == \"\" for value in r.values()):\n            out.append(r[\"id\"])\n    return out\n",
+  "solB": "def flagged_patients(rows):\n    out = []\n    for r in rows:\n        if r[\"discharge_date\"] == \"\":\n            out.append(r[\"id\"])\n    return out\n",
+  "test_file": "output/test_flagged_patients.py"
+ },
+ "s_dmv": {
+  "domain": "support"
+ },
+ "s_ssa": {
+  "domain": "support"
+ },
+ "s_va": {
+  "domain": "support"
+ }
+}
