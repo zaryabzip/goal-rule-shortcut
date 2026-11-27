@@ -1828,6 +1828,26 @@ class MetaTest(TempDirTest):
             Harness(self).run(cfg)
         self.assertFalse((self.tmp / "out2" / ".writer_lease.json").exists())   # released after the refusal
 
+    def test_story_only_run_sets_the_cuda_allocator_conf(self):
+        """A story-only run sets PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True before the model loads; a set value and
+        live runs are left alone."""
+        with mock.patch.dict(os.environ, {}, clear=False):
+            os.environ.pop("PYTORCH_CUDA_ALLOC_CONF", None)
+            h = Harness(self)
+            self.assertTrue(h.run(make_cfg(self.tmp / "out", stages=["extract", "directions"], sandbox_mode="none")))
+            self.assertEqual(os.environ.get("PYTORCH_CUDA_ALLOC_CONF"), "expandable_segments:True")
+            self.assertIn("PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True", h.output)
+        with mock.patch.dict(os.environ, {"PYTORCH_CUDA_ALLOC_CONF": "max_split_size_mb:64"}):
+            self.assertTrue(Harness(self).run(make_cfg(self.tmp / "out2", stages=["extract"])))
+            self.assertEqual(os.environ["PYTORCH_CUDA_ALLOC_CONF"], "max_split_size_mb:64")
+        with mock.patch.dict(os.environ, {}, clear=False):
+            os.environ.pop("PYTORCH_CUDA_ALLOC_CONF", None)
+            write_directions(self.tmp / "out3")
+            h = Harness(self)
+            self.assertTrue(h.run(make_cfg(self.tmp / "out3", stages=["untouched_off"])))
+            self.assertNotIn("PYTORCH_CUDA_ALLOC_CONF", os.environ)
+            self.assertNotIn("PYTORCH_CUDA_ALLOC_CONF", h.output)
+
 
 # ------------------------------------------------------------------ writer lease
 class LeaseTest(TempDirTest):

@@ -10,6 +10,8 @@ The notebook calls run(cfg, code_hash=CODE_HASH). Order of work:
   2. the sandbox check (grs.sandbox.startup_check with cfg.sandbox_ro_paths and cfg.sandbox_mode; skipped with
      sandbox_mode none, which RunConfig allows only for the story-only stages extract, directions and controls, and
      run() refuses again for any other stage), then the model
+     (a story-only run first sets PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True, unless already set, so the forward
+     passes fragment GPU memory less; live runs keep the allocator as it is)
      through the engine named by cfg.engine: the engine resolves one commit sha (the pinned revision, or the Hub's
      current commit for revision null) and loads tokenizer and weights at it. A folder whose meta.json records another
      resolved sha is refused unless allow_version_change
@@ -473,6 +475,9 @@ def run(cfg, code_hash=None) -> bool:
         print(f"[{(stage_mod.clock() - t0) / 60:6.1f} min]", *a, flush=True)
 
     check_stages(cfg.stages)
+    if all(s in stage_mod.DIRECTION_STAGES for s in cfg.stages) and "PYTORCH_CUDA_ALLOC_CONF" not in os.environ:
+        os.environ["PYTORCH_CUDA_ALLOC_CONF"] = "expandable_segments:True"   # read at the first CUDA allocation (the load)
+        log("PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True (story-only stages: forward passes only)")
     dataset = load_dataset(cfg.dataset)
     code = code_hash or code_hash_of_sources()
     meta = dict(config_hash=config_hash(cfg), code_hash=code, set_hash=dataset.set_hash(), model=cfg.model,

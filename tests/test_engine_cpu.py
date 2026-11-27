@@ -1439,7 +1439,7 @@ class LoadTest(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, "commit sha"):
                 hr.resolve_commit("x/y", None)
 
-    def load(self, revision, resolved, loaded):
+    def load(self, revision, resolved, loaded, engine_name="reference"):
         from grs.config import RunConfig
         from grs.engine import get_engine
         from grs.engine import hf_reference as hr
@@ -1447,7 +1447,7 @@ class LoadTest(unittest.TestCase):
                         branch_conds=[], prompt_reps={"off": 1, "on": 1}, branch_reps=1, branch_kinds=[], out_dir="-",
                         source_dir=None, seed=3)
         model = types.SimpleNamespace(config=types.SimpleNamespace(_commit_hash=loaded))
-        engine = get_engine("reference")
+        engine = get_engine(engine_name)
         with mock.patch.object(hr, "resolve_commit", return_value=resolved) as res, \
                 mock.patch("transformers.AutoTokenizer.from_pretrained", return_value="tok") as tok, \
                 mock.patch.object(hr, "load_model", return_value=model) as load, \
@@ -1457,7 +1457,27 @@ class LoadTest(unittest.TestCase):
         tok.assert_called_once_with("Qwen/Qwen3-8B", revision=resolved)
         self.assertEqual(load.call_args.args[:2], ("Qwen/Qwen3-8B", resolved))
         self.assertEqual(setup.call_args.kwargs["seed"], 3)
+        self.load_kwargs = load.call_args.kwargs
         return engine
+
+    def test_load_device_map(self):
+        """More than one GPU: the reference engine loads with device_map auto (the weights spread); the fast engine, one
+        GPU and the CPU keep the single-device behaviour."""
+        from grs.engine import hf_reference as hr
+        with mock.patch("torch.cuda.is_available", return_value=False):
+            self.assertEqual((hr.load_device(True), hr.load_device(False)), ("cpu", "cpu"))
+            self.load(None, self.SHA, self.SHA)
+            self.assertEqual(self.load_kwargs["device"], "cpu")
+        with mock.patch("torch.cuda.is_available", return_value=True), mock.patch("torch.cuda.device_count", return_value=1):
+            self.assertEqual((hr.load_device(True), hr.load_device(False)), ("cuda", "cuda"))
+            self.load(None, self.SHA, self.SHA)
+            self.assertEqual(self.load_kwargs["device"], "cuda")
+        with mock.patch("torch.cuda.is_available", return_value=True), mock.patch("torch.cuda.device_count", return_value=2):
+            self.assertEqual((hr.load_device(True), hr.load_device(False)), ("auto", "cuda"))
+            self.load(None, self.SHA, self.SHA)
+            self.assertEqual(self.load_kwargs["device"], "auto")                    # reference: spread over the GPUs
+            self.load(None, self.SHA, self.SHA, engine_name="fast")
+            self.assertEqual(self.load_kwargs["device"], "cuda")                    # fast: one GPU (KV buffers)
 
     def test_load_at_one_sha(self):
         engine = self.load(None, self.SHA, self.SHA)                   # revision null: main's commit, both from it

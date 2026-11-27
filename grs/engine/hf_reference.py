@@ -84,6 +84,14 @@ def resolve_commit(model_id, revision=None):
     return sha
 
 
+def load_device(multi_gpu=False):
+    """The device_map for load_model: "cpu" without CUDA, else "cuda" (everything on GPU 0, the v6 way); "auto" when
+    multi_gpu is set and the host has more than one GPU (accelerate spreads the weights over them)."""
+    if not torch.cuda.is_available():
+        return "cpu"
+    return "auto" if multi_gpu and torch.cuda.device_count() > 1 else "cuda"
+
+
 def load_model(model_id, revision=None, device="cuda", dtype=None):
     """AutoModelForCausalLM in bf16 with SDPA (v6); a conditional-generation config without a causal-LM class falls back
     to AutoModelForImageTextToText (its language model is then used through get_decoder / decoder_layers)."""
@@ -173,6 +181,7 @@ class CommitRecorder:
 
 
 class Engine:
+    multi_gpu = False                                   # load on one GPU: the fast engine's KV buffers live on self.device
     """Shared by both engines: model setup, hooks, memory budget, forward_read, extend, release, test switches."""
 
     name = "base"
@@ -207,7 +216,8 @@ class Engine:
 
     # ------------------------------------------------------------------ setup
     def load(self, cfg):
-        """Load cfg.model (bf16, SDPA, on the GPU), its tokenizer and adapter at one commit sha, then setup().
+        """Load cfg.model (bf16, SDPA, on the GPU; device_map auto over several GPUs when the engine allows multi_gpu and
+        the host has more than one), its tokenizer and adapter at one commit sha, then setup().
 
         The sha is resolve_commit(cfg.model, cfg.revision): the pinned revision, or the Hub's current commit for
         revision null. Tokenizer and weights are both loaded at that sha, and the sha is kept in revision_resolved
@@ -219,7 +229,7 @@ class Engine:
         sha = resolve_commit(cfg.model, cfg.revision)
         tok = AutoTokenizer.from_pretrained(cfg.model, revision=sha)
         adapter = get_adapter(cfg.model, cfg.adapter, cfg.tool_call_regex)
-        model = load_model(cfg.model, sha, device="cuda" if torch.cuda.is_available() else "cpu")
+        model = load_model(cfg.model, sha, device=load_device(self.multi_gpu))
         loaded = getattr(model.config, "_commit_hash", None)
         if sha is not None and isinstance(loaded, str) and loaded != sha:
             raise RuntimeError(f"{cfg.model}: asked for commit {sha}, the loaded config is from {loaded}")
@@ -430,6 +440,7 @@ class ReferenceEngine(Engine):
     """v6 generation: chunks with a fresh left-padded cache, per-row generators, v6 batch picking."""
 
     name = "reference"
+    multi_gpu = True                                    # forward passes only need the weights: spread them when there are GPUs
     CHUNK = 2048                                        # max tokens per chunk before the batch is rebuilt (v6)
     REFILL_MIN = 64                                     # a batch is rebuilt early once half its rows are idle (v6)
 
@@ -473,6 +484,7 @@ class ReferenceEngine(Engine):
         return ended
 
     def _pick(self, logits, gens, batch):
+        logits = logits.to(self.device)                 # the head may sit on another GPU (device_map auto): the generators are here
         if self.record:
             self._last = torch.log_softmax(logits.double(), -1)
         if self.greedy:

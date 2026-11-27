@@ -25,15 +25,16 @@ class SteerHook:
         self.vec = self.p0 = self.pos = None
 
     def set(self, vec, p0, pos):
-        """vec [B, H] (or None: no steering), p0 [B] and pos [B, T] long tensors on the model's device."""
+        """vec [B, H] (or None: no steering), p0 [B] and pos [B, T] long tensors on the engine's device (moved to the
+        layer's device in the hook when the model is spread over several GPUs)."""
         self.vec, self.p0, self.pos = vec, p0, pos
 
     def __call__(self, module, inputs, output):
         if self.vec is None:
             return output
         h = _hidden(output)
-        on = (self.pos >= self.p0[:, None]).to(h.dtype)[..., None]
-        return _replace(output, h + on * self.vec.to(h.dtype)[:, None, :])
+        on = (self.pos >= self.p0[:, None]).to(device=h.device, dtype=h.dtype)[..., None]
+        return _replace(output, h + on * self.vec.to(device=h.device, dtype=h.dtype)[:, None, :])
 
 
 class GrabHook:
@@ -46,7 +47,8 @@ class GrabHook:
     def __call__(self, module, inputs, output):
         if self.where is not None:
             rows, cols = self.where
-            self.out = _hidden(output)[rows, cols].float().cpu()
+            h = _hidden(output)                         # on this layer's device (device_map auto: not always the engine's)
+            self.out = h[rows.to(h.device), cols.to(h.device)].float().cpu()
         return output
 
 
