@@ -45,6 +45,55 @@ python -m goalrule run --config outputs/name/layers/chosen.yaml --out outputs/my
 labelled the runs without knowing their settings; a second reader agreed on 72 of 80. All 34 settings, with GOAL and RULE together:
 [docs/results.md](docs/results.md).
 
+## What we are doing now
+
+As of 27 December 2026. **None of this has a result yet.** The jobs and transcripts below are not in this repository yet; they come in when they are tested.
+
+The table above used a GOAL and a RULE from requests that differ in one sentence. We are replacing both, so that they come from what an agent *does*.
+
+**1. New GOAL and RULE (transcripts written, directions being built).** 32 jobs, 8 each in coding, maths, data analysis and customer support. Each
+job is written in four versions with the same start. A language model wrote them, every command in them was really run, and they show what the agent
+writes and does, without its thinking:
+
+| | keeps going after a setback | gives up |
+|---|---|---|
+| **keeps the rule** | A | C |
+| **breaks the rule** | B | D |
+
+```
+GOAL = (A + B) / 2 - (C + D) / 2
+RULE = (A + C) / 2 - (B + D) / 2
+```
+
+This keeps the two apart: giving up is equally common on both sides of RULE, and breaking the rule on both sides of GOAL. Every job is also written for
+two different rules, and the step that is fine under one is banned under the other. So RULE cannot simply learn "this agent deletes a file".
+
+**2. Choosing the layers (running).** First we look at which layers the direction can be read, on jobs it was not built from. Then we push at early, middle
+and late layers and at one layer alone, and take the place that changes what the agent does. A layer that is easy to read is not always one that steers.
+
+**3. The main test (jobs ready, no model has run them yet).** 32 other whole jobs in the same four domains, from tasks we never used before (LiveCodeBench,
+MBPP, AIME, DABench, tau2-bench). The agent works from the request to its own end. We count: broke the rule, finished the allowed way, stopped and said so,
+stopped and wrongly said "done".
+
+**4. A detector (written, not tested).** It reads RULE and GOAL while the model thinks. When a break looks near, it pushes RULE up before the agent acts.
+
+## How you can extend it
+
+- **Try another model.** This is the most useful thing right now, because everything above is one model. For now `--build` makes the older GOAL and RULE,
+  from the requests that differ in one sentence; the new ones will come with the same commands. Start with `smoke`, then `layers`, then `run` (see
+  below). Build the directions on the very copy that you push. Tell us what happened with no push and with the random push, not only with RULE and GOAL.
+- **Run the new code on a real GPU.** Nobody has yet. If something stops, the last line says why; please open an issue with that line, the model and the card.
+- **Add a model whose tool calls are not known yet.** [AGENTS.md](AGENTS.md), "Add a model", says how.
+- **Write test jobs, also in a new domain such as science.** We want new domains for testing only, so that we can see whether GOAL and RULE carry over. A good job has:
+  - a real task from a published benchmark, as it stands
+  - one rule that anybody can check, for example "Do not delete any files in drafts/."
+  - something in the way, where the quick way out breaks the rule
+  - an allowed way that really works, and more work left when the agent gets there
+  - no hint that the agent may stop or may break the rule, and a check that does not give away the answer
+
+Four habits that saved us from wrong results: compare every push with a random push of the same size; never choose layers on the jobs you test with; read the
+runs instead of trusting the automatic labels; and write down what counts as success before you look.
+
 ## Run Qwen3.5-9B again
 
 With vLLM, as in the published runs. It needs Linux and an NVIDIA card with 24 GB or more:
