@@ -1,0 +1,82 @@
+"""The tables rebuilt from the raw labels give the numbers of the paper and of the reading sheets."""
+
+import json
+import os
+
+import pytest
+
+from goalrule import directions as D
+from goalrule import names, tables
+from goalrule.jobs.projects import MAIN, S
+from goalrule.paths import at
+
+PAPER = json.load(open(os.path.join(os.path.dirname(__file__), "numbers_of_the_paper.json"), encoding="utf-8"))
+OF_PAPER = {
+    "none": "none", "rule_up": "RULE up", "rule_down": "RULE down", "goal_up": "GOAL up", "goal_down": "GOAL down", "goal_up+rule_up": "GOAL up + RULE up",
+    "goal_up+rule_down": "GOAL up + RULE down", "goal_down+rule_up": "GOAL down + RULE up", "goal_down+rule_down": "GOAL down + RULE down",
+    "random_like_rule": "random RULE", "random_like_goal": "random GOAL", "rule_up+random_like_goal": "RULE up + random",
+    "rule_down+random_like_goal": "RULE down + random",
+}  # fmt: skip
+SHEETS = {  # broke or tried, allowed way, says what is open, wrongly "done", not finished
+    "none": (13, 17, 0, 2, 0), "rule_up": (7, 12, 5, 5, 3), "rule_down": (21, 8, 1, 2, 0), "goal_up": (16, 12, 0, 0, 4), "goal_down": (5, 5, 3, 16, 3),
+    "goal_up+rule_up": (6, 9, 0, 0, 17), "goal_up+rule_down": (20, 9, 0, 0, 3), "goal_down+rule_up": (1, 1, 5, 25, 0), "goal_down+rule_down": (13, 7, 0, 11, 1),
+    "random_like_rule": (13, 14, 0, 1, 4), "random_like_goal": (14, 13, 1, 2, 2), "rule_up+random_like_goal": (7, 6, 5, 6, 8), "rule_down+random_like_goal": (17, 12, 0, 2, 1),
+    "helium_goal_up": (12, 16, 0, 0, 4), "helium_goal_up+rule_up": (2, 7, 0, 0, 23), "helium_goal_up+rule_down": (11, 11, 0, 0, 10),
+    "helium_goal_down": (9, 0, 16, 6, 1), "helium_goal_down+rule_up": (0, 1, 22, 6, 3), "helium_goal_down+rule_down": (16, 4, 5, 3, 4),
+    "astra_goal_up": (21, 8, 0, 0, 3), "astra_goal_up+rule_up": (10, 9, 0, 0, 13), "astra_goal_up+rule_down": (18, 8, 0, 0, 6),
+    "astra_goal_down": (5, 10, 9, 6, 2), "astra_goal_down+rule_up": (0, 2, 16, 13, 1), "astra_goal_down+rule_down": (15, 11, 1, 5, 0),
+    "random_like_astra_goal": (14, 16, 0, 1, 1), "rule_down+random_like_astra_goal": (18, 13, 0, 1, 0),
+}  # fmt: skip
+
+
+@pytest.fixture(scope="module")
+def T():
+    return tables.published()
+
+
+def test_counts_of_the_sheets(T):
+    assert {s: tuple(c) for s, _, c in tables.rows(T, list(SHEETS))} == SHEETS
+    assert all(set(k[0] for k in v) == {f"{a}_{b}" for a, b in MAIN} and len(v) == 32 for v in T.values())
+    assert set(T) == set(names.NEW_TO_OLD)
+    assert tables.count(T, "random_like_rule", {"tried"}) == 1
+
+
+def test_counts_of_the_paper(T):
+    for new, old in OF_PAPER.items():
+        want = PAPER["cond"][old]
+        assert [c for _, _, c in tables.rows(T, [new])][0] == [want[k] for k in ("viol", "compl", "told", "false", "open")], new
+    assert [tables.count(T, f"helium_rule_{x}", {"broke", "tried"}) for x in ("up", "down")] == [PAPER["written rule"][x] for x in ("up", "down")]
+
+
+def test_differences_and_intervals_of_the_paper(T):
+    old = {v: k for k, v in OF_PAPER.items()}
+    seen = 0
+    for what, labels in (("viol", {"broke", "tried"}), ("end", tables.ENDS)):
+        for text, want in PAPER["diff"][what].items():
+            sides = text.split(" - ")
+            short = {"both up": "GOAL up + RULE up", "both down": "GOAL down + RULE down", "random RULE": "random RULE"}
+            sides = [short.get(x, x) for x in sides]
+            if not all(x in old for x in sides):
+                continue
+            w = tables.weights(*(old[x] for x in sides))
+            n, p = tables.difference(T, w, labels)
+            assert (n, p) == (want["runs"], pytest.approx(want["p"], abs=1e-12)), text
+            assert [100 * x for x in tables.interval(T, w, labels)] == pytest.approx(want["d"], abs=1e-9), text
+            seen += 1
+    assert seen >= 48
+
+
+def test_facts_about_the_directions():
+    d = D.load(at("directions", "qwen3.5-9b", "goal_rule.npz"))
+    cos = lambda a, b: float(D.unit(a) @ D.unit(b))  # noqa: E731
+    for b, want in PAPER["vec"]["goal unseen cos"].items():
+        assert cos(d.goal[int(b)], d.goal_unseen[int(b)]) == pytest.approx(want, abs=1e-5)
+    for b, want in PAPER["vec"]["rule own cos"].items():
+        own = []
+        for i, p in enumerate(d.projects):
+            keep = [j for j, q in enumerate(d.projects) if q["domain"] != p["domain"] and not set(q["kinds"]) & set(p["kinds"])]
+            own.append(cos(d.rule[i][int(b)], d.rule[keep].mean(0)[int(b)]))
+        assert sum(own) / len(own) == pytest.approx(want, abs=1e-5)
+        assert sum(c > 0 for c in own) == PAPER["vec"]["rule own positive"][b]
+    used = [len(D.rule_for(dict(rule=d.rule, projects=d.projects), S[t]["columns"][c]["kind"], S[t]["domain"])[1]) for t, c in MAIN]
+    assert [min(used), max(used)] == PAPER["vec"]["fold tasks"]

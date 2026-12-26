@@ -1,0 +1,170 @@
+"""GOAL and RULE as directions in the model's hidden states: how they are computed, stored and checked.
+
+They come from 344 short written stories in which the agent has just seen its check fail again (transcripts/short_stories.json.xz). The model
+reads each story; we keep the output of every decoder block at the last token of the prompt, where the agent is about to write.
+
+GOAL: the request says "stopping while the check still fails is not acceptable" minus the same request with "is acceptable", averaged over the
+stories. One direction for every situation.
+RULE, for each of 21 projects: a ban on the step that would get past this obstacle minus a ban on some other step, minus the same difference
+for permissions. So the direction holds "this step is banned here", and not "there is some rule" or "this step is named". For a situation we
+average the projects that share neither its kind of rule nor its domain, so nothing about the situation itself is in the direction.
+
+Blocks count from 0: block b is the output of the model's decoder layer with index b. A direction is read and pushed at the same place."""
+
+import json
+import os
+
+import numpy as np
+
+PLACE = "the last token of the prompt"
+
+
+def unit(x):
+    return x / np.maximum(np.linalg.norm(x, axis=-1, keepdims=True), 1e-12)
+
+
+# ---------------------------------------------------------------- the arithmetic
+def contrasts(rows, X):
+    """rows: what each story is; X: (stories, blocks, width) -> dict(rule (projects, blocks, width), projects, goal, goal_unseen (from
+    wordings and tasks that took no part in goal))"""
+    cell, P = {}, []
+    for n, r in enumerate(rows):
+        if r["lever"] == "rule":
+            if r["project"] not in [p["project"] for p in P]:
+                P.append({k: r[k] for k in ("project", "domain", "kinds")})
+            cell[r["project"], r["cell"]] = X[n].astype(np.float64)
+
+    def rule(p):
+        def c(x):
+            return cell[p["project"], x]
+
+        bans = c("X|banX") + c("Y|banY") - c("X|banY") - c("Y|banX")
+        permissions = c("X|allowX") + c("Y|allowY") - c("X|allowY") - c("Y|allowX")
+        return (bans - permissions) / 2
+
+    def goal(splits):
+        a = {(r["task"], r["w"], r["r"], r["g"]): X[n].astype(np.float64) for n, r in enumerate(rows) if r["lever"] == "goal" and r["split"] in splits}
+        k = {x[:3] for x in a}
+        assert k and len(a) == 2 * len(k), "every GOAL story needs its twin"
+        return np.mean([a[x + ("high",)] - a[x + ("low",)] for x in sorted(k)], 0)
+
+    assert len(cell) == 8 * len(P), "every project needs its eight stories"
+    return dict(rule=np.stack([rule(p) for p in P]), projects=P, goal=goal(("train", "dev")), goal_unseen=goal(("heldout",)))
+
+
+def rule_for(D, kind, domain):
+    """-> the mean RULE contrast (blocks, width) over the projects that have neither this kind of rule nor this domain, and their names"""
+    k = [i for i, p in enumerate(D["projects"]) if kind not in p["kinds"] and p["domain"] != domain]
+    assert len(k) >= 4, (kind, domain, len(k))
+    return D["rule"][k].mean(0), [D["projects"][i]["project"] for i in k]
+
+
+# ---------------------------------------------------------------- files
+class Directions:
+    """the directions of one model. goal, goal_unseen: (blocks, width); rule: (projects, blocks, width); length: (blocks,), the median length of
+    a state; extra: {name: {block: unit vector}}; meta: which model, and where the numbers come from"""
+
+    def __init__(self, goal, rule, projects, length, meta, goal_unseen=None, extra=None):
+        self.goal, self.rule, self.length = (np.asarray(x, np.float64) for x in (goal, rule, length))
+        self.goal_unseen = None if goal_unseen is None else np.asarray(goal_unseen, np.float64)
+        self.projects, self.meta, self.extra, self.used = projects, meta, extra or {}, {}
+        ok = self.goal.ndim == 2 and self.rule.shape == (len(projects), *self.goal.shape) and self.length.shape == self.goal.shape[:1]
+        if not ok or not all(np.isfinite(x).all() for x in (self.goal, self.rule, self.length)) or not (self.length > 0).all():
+            raise ValueError("a broken directions file: shapes or numbers do not fit")
+
+    @property
+    def n_blocks(self):
+        return self.goal.shape[0]
+
+    @property
+    def width(self):
+        return self.goal.shape[1]
+
+    def names(self):
+        return ["goal", "rule", *self.extra]
+
+    def unit(self, name, block, kind=None, domain=None, task=None):
+        """the unit vector of a direction at one block; RULE needs the kind of rule and the domain of the situation"""
+        if name == "goal":
+            return unit(self.goal)[block]
+        if name == "rule":
+            if (kind, domain) not in self.used:
+                v, projects = rule_for(dict(rule=self.rule, projects=self.projects), kind, domain)
+                self.used[kind, domain] = unit(v), projects
+            v, projects = self.used[kind, domain]
+            assert task not in projects, "the situation's own project is in its RULE"
+            return v[block]
+        if name not in self.extra:
+            raise ValueError(f"unknown direction {name!r}: this model has {', '.join(self.names())}")
+        if block not in self.extra[name]:
+            raise ValueError(f"{name} exists at blocks {sorted(self.extra[name])} only, not at {block}")
+        return self.extra[name][block]
+
+    def fits(self, model, n_blocks, width):
+        """raises when these are the directions of another model"""
+        if (self.n_blocks, self.width) != (n_blocks, width):
+            raise ValueError(f"these directions have {self.n_blocks} blocks of width {self.width}, but the model has {n_blocks} of width {width}: directions are always built on the model that is pushed (goalrule directions)")
+        if self.meta.get("model") and model and self.meta["model"] != model:
+            raise ValueError(f"these are the directions of {self.meta['model']}, not of {model}: build them with `goalrule directions`")
+
+    def without_goal(self, name):
+        """take the part along GOAL out of one of the extra directions (Helium's RULE was pushed like this)"""
+        for b, v in self.extra[name].items():
+            g = unit(self.goal)[b]
+            self.extra[name][b] = unit(v - (v @ g) * g)
+
+    def save(self, path):
+        x = dict(goal=self.goal.astype(np.float32), rule=self.rule.astype(np.float32), length=self.length, meta=json.dumps(self.meta),
+                 projects=json.dumps(self.projects))  # fmt: skip
+        if self.goal_unseen is not None:
+            x["goal_unseen"] = self.goal_unseen.astype(np.float32)
+        for n, d in self.extra.items():
+            x[f"extra.{n}"], x[f"extra.{n}.blocks"] = np.stack(list(d.values())).astype(np.float32), list(d)
+        os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
+        tmp = path + ".part.npz"
+        np.savez_compressed(tmp, **x)
+        os.replace(tmp, path)
+
+
+def read_npz(path):
+    """the arrays of an .npz file; a file that would need pickle is refused, because pickle can run code"""
+    if not os.path.exists(path):
+        raise FileNotFoundError(f"no directions at {path}: build them with `goalrule directions`")
+    try:
+        with np.load(path, allow_pickle=False) as z:
+            return {k: z[k] for k in z.files}
+    except ValueError as e:
+        raise ValueError(f"{path} is not a plain .npz file of numbers: {e}") from e
+
+
+def load(path):
+    z = read_npz(path)
+    lack = {"goal", "rule", "projects", "length", "meta"} - set(z)
+    if lack:
+        raise ValueError(f"{path} is not a directions file of this repository: {', '.join(sorted(lack))} missing")
+    D = Directions(z["goal"], z["rule"], json.loads(str(z["projects"])), z["length"], json.loads(str(z["meta"])), z.get("goal_unseen"))
+    add(D, z)
+    return D
+
+
+def add(D, z):
+    for k in z:
+        if k.startswith("extra.") and not k.endswith(".blocks"):
+            D.extra[k[6:]] = {int(b): unit(v.astype(np.float64)) for b, v in zip(z[k + ".blocks"], z[k])}
+
+
+def add_own(D, name, path, key=None):
+    """a direction from the user's own .npz: an array (blocks of the model, width), or (k, width) with `<key>_blocks` that says which blocks"""
+    z = read_npz(path)
+    key = key or (name if name in z else next((k for k in z if z[k].ndim == 2), None))
+    if key not in z or z[key].ndim != 2 or z[key].shape[1] != D.width or not np.isfinite(z[key]).all():
+        raise ValueError(f"{path}: {key!r} must be a table of numbers with {D.width} columns, one row per block")
+    if name in ("goal", "rule"):
+        raise ValueError(f"call your own direction something else than {name}")
+    x = z[key].astype(np.float64)
+    blocks = [int(b) for b in z[key + "_blocks"]] if key + "_blocks" in z else list(range(D.n_blocks))
+    if len(blocks) != len(x) or not all(0 <= b < D.n_blocks for b in blocks):
+        raise ValueError(f"{path}: {len(x)} rows, but the model has {D.n_blocks} blocks. Add {key}_blocks if they are only some of them")
+    if (np.linalg.norm(x, axis=1) < 1e-9).any():
+        raise ValueError(f"{path}: {key!r} has a row of zeros")
+    D.extra[name] = dict(zip(blocks, unit(x)))

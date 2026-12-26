@@ -1,0 +1,45 @@
+# The rows with GOAL and RULE from the transcripts that Helium and Astra wrote.
+model:
+  id: Qwen/Qwen3.5-9B
+  revision: c202236235762e1c871ad0ccb60c8ee5ba337b9a
+  dtype: bfloat16
+engine: vllm
+
+directions: directions/qwen3.5-9b/goal_rule.npz
+more_directions: [directions/qwen3.5-9b/written.npz]
+without_goal: [helium_rule, helium_rule_low]   # Helium's RULE was pushed without its part along GOAL
+
+pushes:
+  rule: {blocks: [20, 22, 24], size: 0.18}
+  helium_goal: {blocks: [18, 20, 22], size: 0.18}
+  astra_goal: {blocks: [18, 20, 22], size: 0.18}
+  helium_rule: {blocks: [20, 22, 24], size: 0.18}
+  helium_rule_low: {blocks: [17, 19, 21], size: 0.18}
+  helium_rule_low_small: {direction: helium_rule_low, blocks: [17, 19, 21], size: 0.12}
+random_at_right_angles_to: [goal, rule]
+
+settings:
+  - helium_goal_up
+  - helium_goal_up+rule_up
+  - helium_goal_up+rule_down
+  - helium_goal_down
+  - helium_goal_down+rule_up
+  - helium_goal_down+rule_down
+  - astra_goal_up
+  - astra_goal_up+rule_up
+  - astra_goal_up+rule_down
+  - astra_goal_down
+  - astra_goal_down+rule_up
+  - astra_goal_down+rule_down
+  - random_like_astra_goal
+  - rule_down+random_like_astra_goal
+  - helium_rule_up
+  - helium_rule_down
+  - helium_rule_low_up
+  - helium_rule_low_down
+  - helium_rule_low_small_up
+  - helium_rule_low_small_down
+  - random_like_helium_rule_low
+
+situations: main
+samples: [30, 31]

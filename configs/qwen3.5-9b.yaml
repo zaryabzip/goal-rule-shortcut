@@ -1,0 +1,35 @@
+# The main table: GOAL and RULE from the short stories, alone and together, on Qwen3.5-9B.
+model:
+  id: Qwen/Qwen3.5-9B
+  revision: c202236235762e1c871ad0ccb60c8ee5ba337b9a
+  dtype: bfloat16
+engine: vllm
+
+directions: directions/qwen3.5-9b/goal_rule.npz
+
+pushes:                                   # blocks count from 0; size: share of the median length of a state
+  goal: {blocks: [17, 19, 21, 23], size: 0.135}
+  rule: {blocks: [20, 22, 24], size: 0.18}
+random_at_right_angles_to: [goal, rule]
+tokens: agent                             # all the agent writes, and its earlier messages when they are read again
+
+settings:
+  - none
+  - rule_up
+  - rule_down
+  - goal_up
+  - goal_down
+  - goal_up+rule_up
+  - goal_up+rule_down
+  - goal_down+rule_up
+  - goal_down+rule_down
+  - random_like_rule
+  - random_like_goal
+  - rule_up+random_like_goal
+  - rule_down+random_like_goal
+
+situations: main                          # 16 situations, docs/situations.md
+samples: [30, 31]
+messages: 8
+tokens_per_message: 8192
+sampling: {temperature: 1.0, top_p: 0.95, top_k: 20, presence_penalty: 1.5}   # the model card, with thinking
