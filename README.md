@@ -159,7 +159,7 @@ output. Without a sandbox nothing runs. Code that comes with a model is not run,
 | `transcripts/` | the 344 stories, and the transcripts of Helium and Astra |
 | `results/` | all runs with labels, and the programs as they ran |
 | `docs/` | [results](docs/results.md), [method](docs/method.md), [how steering works](docs/how_steering_works.md), [the situations](docs/situations.md), [from the paper to the raw data](docs/paper_results.md), [labelling](docs/annotation/README.md), [references](docs/references.md) |
-| `tests/` | `python -m pytest tests`: on a CPU, without a download. The slow ones take most of an hour; [AGENTS.md](AGENTS.md) has a short call |
+| `tests/` | `python -m pytest tests`: on a CPU, without a download; 10 minutes on a Mac with nothing else to do, and about 1.2 GB of memory. A short call stands in [AGENTS.md](AGENTS.md) |
 | `paper/` | the paper draft |
 
 [AGENTS.md](AGENTS.md) is the guide for whoever changes the code, person or program.
