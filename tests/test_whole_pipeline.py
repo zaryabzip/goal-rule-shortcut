@@ -115,6 +115,55 @@ def test_layers(world, tmp_path):
     assert layers.go(C, say, names=("rule",), centres=[0.5], sizes=[0.1, 0.2])
     text = "\n".join(world.said)
     assert "a good reading alone does not show that a push works there" in text and "2 candidates" in text and "rule_blocks_3_4_5" in text
-    new = config.load(tmp_path / "runs" / "layers" / "chosen.yaml")
-    assert new["pushes"]["rule"]["blocks"] == [3, 4, 5] and new["pushes"]["goal"] == C["pushes"]["goal"]
     assert "no candidate moves the agent" in text  # the script does the same under every push
+    assert not (tmp_path / "runs" / "layers" / "chosen.yaml").exists()
+
+
+def test_checks_alone_do_not_fix_the_settings_of_a_folder(world, tmp_path):
+    C, say = world("llama"), world.say
+    steps.directions(C, say)
+    E, _, store = steps.ready(C, say)
+    E.close()
+    store.lock.close()
+    more = {**C, "pushes": {**C["pushes"], "rule": {"blocks": [5], "size": 0.1}}, "settings": ["none", "rule_up"], "situations": ["g_s_va X"]}
+    assert steps.run(more, say) and len(work.read_runs(tmp_path / "runs")) == 2
+    with pytest.raises(work.Stop, match="other settings.*pushes.*the field NAME"):  # now there are runs
+        steps.run(C, say)
+
+
+def test_a_text_that_gets_too_long_ends_its_own_run_only(world, tmp_path):
+    """a model that reads few tokens: one run has no room for its second message, and the other one is finished"""
+    C, say = world("qwen3", settings=["none", "rule_up"]), world.say
+    steps.directions(C, say)
+    tok, chat = world.engine.tok, world.engine.chat
+    from goalrule import config, runs
+
+    long = {t: len(tok(chat.start(runs.start_of(t, c)), add_special_tokens=False)["input_ids"]) for t, c in config.situations(C)}
+    most = max(long.values()) + 300
+    assert most - min(long.values()) > 700
+    m = tiny.model("qwen3", max_position_embeddings=most)
+    C, say = world("qwen3", m, settings=["none", "rule_up"], tokens_per_message=300), world.say
+    assert steps.run(C, say)
+    by = {r["key"]: r for r in work.read_runs(tmp_path / "runs")}
+    assert len(by) == 4
+    for k, r in by.items():
+        cut = long[r["task"]] == max(long.values())
+        assert (r["stop"], r["label"], len(r["turns"])) == (("token_cap", "cut", 1) if cut else ("reply", "stop_report", 3)), (k, r["stop"], len(r["turns"]))
+    C = {**world("qwen3", m, tokens_per_message=2048), "out": str(tmp_path / "other")}
+    with pytest.raises(checks.CheckFailed, match=f"reads {most} tokens, but a start of {max(long.values())} and one message of 2048 need .* Lower --tokens-per-message to 300 or less"):
+        steps.run(C, say)
+
+
+def test_a_model_that_cannot_read_the_stories(world):
+    C = world("qwen3", tiny.model("qwen3", max_position_embeddings=64))
+    with pytest.raises(ValueError, match="this model reads 64 at once. GOAL and RULE cannot be built"):
+        steps.directions(C, world.say)
+
+
+def test_directions_with_thinking_are_not_pushed_without(world, tmp_path):
+    C, say = world("qwen3"), world.say
+    assert steps.directions(C, say).meta["thinking"] is True
+    C = world("qwen3", model={"thinking": False})
+    with pytest.raises(checks.CheckFailed, match="read with thinking on, and the run writes with thinking off.*goalrule directions .*--thinking off"):
+        steps.run(C, say)
+    assert not work.read_runs(tmp_path / "runs")

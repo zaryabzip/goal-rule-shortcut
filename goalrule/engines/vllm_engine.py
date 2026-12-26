@@ -156,6 +156,7 @@ class VllmEngine:
         self.tok, self.chat = load_tokenizer(C)
         self.width_ = width if C["batch"] == "auto" else min(width, C["batch"])
         total = C["tokens_per_run"]
+        self.longest = quant.longest(self.copy.config) or 1 << 30
         card = torch.cuda.get_device_properties(0).total_memory / 1e9
         share = 0.92 if card > 30 else 0.96  # an L4 has no room for one full run at .92
         say(f"loading {m['id']} ({self.copy}) with vLLM on {torch.cuda.get_device_name(0)}")
@@ -165,11 +166,13 @@ class VllmEngine:
         try:
             self.llm = vllm.LLM(
                 model=m["id"], revision=m["revision"], tokenizer_revision=m["revision"], dtype=m["dtype"], trust_remote_code=bool(m["trust_remote_code"]),
-                max_model_len=total + 64, gpu_memory_utilization=share, enforce_eager=True, enable_prefix_caching=True, enable_chunked_prefill=True,
+                max_model_len=min(total + 64, self.longest), gpu_memory_utilization=share, enforce_eager=True, enable_prefix_caching=True, enable_chunked_prefill=True,
                 max_num_batched_tokens=STEP, max_num_seqs=self.width_, max_logprobs=60, seed=2026, **more,
             )  # fmt: skip
         except (torch.OutOfMemoryError, ValueError, RuntimeError) as e:
             t = str(e).lower()
+            if "max_model_len" in t and ("derived" in t or "greater than" in t):
+                raise ValueError(f"vLLM says that {m['id']} reads fewer than {total} tokens: {first_line(e)}. Lower --tokens-per-run") from e
             if "memory" in t or "cache" in t or "max_model_len" in t or "max seq len" in t:
                 raise NotEnoughMemory(f"{m['id']} and one run of {total} tokens do not fit on this card ({card:.0f} GB): {first_line(e)}. Lower tokens_per_run") from e
             raise ValueError(f"vLLM cannot load {m['id']}: {first_line(e)}{hint(e)}. engine: transformers works for more models") from e

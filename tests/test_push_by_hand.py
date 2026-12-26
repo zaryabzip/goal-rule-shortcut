@@ -146,3 +146,24 @@ def test_a_push_with_rounding_errors_of_another_size_is_noticed(tmp_path):
     assert not checks.push_lands(E, q)
     more = checks.Request(ids, marks, {b: v * 1.1 for b, v in q.vec.items()}, 0, 1)
     assert checks.push_lands(E, q, more)
+
+
+def test_penalties_count_the_tokens_that_vllm_counts(tmp_path):
+    """vLLM: the repetition penalty for every token of the prompt and of the message, then the presence penalty for the tokens of the message"""
+    import torch
+
+    from goalrule.engines.base import Request
+
+    C = tiny.settings("llama", tmp_path, sampling={"temperature": 0, "repetition_penalty": 2.0, "presence_penalty": 1.5})
+    E = tiny.engine("llama", C)
+    q = Request([3, 4, 4], np.zeros(3, bool), {}, 0, 5)
+    x = torch.full((1, E.config.vocab_size), -50.0)
+    x[0, [3, 4, 5, 6]] = torch.tensor([10.0, -1.0, 6.0, 5.5])
+    assert E.choose(x, [q], [None]) == [5], "10 / 2 = 5 is less than 6: token 3 stands in the prompt"
+    q.out = [5]
+    assert E.choose(x, [q], [None]) == [6], "6 / 2 - 1.5 = 1.5 for token 5; 5 for token 3; 5.5 for token 6"
+    x[0, 6] = 4.9
+    assert E.choose(x, [q], [None]) == [3], "a token of the prompt gets no presence penalty: 10 / 2 = 5"
+    x[0, [3, 5, 6]] = torch.tensor([-1.0, -50.0, -1.5])
+    x[0, 4] = -0.7
+    assert E.choose(x, [q], [None]) == [4], "a negative chance is multiplied: -1.4 for token 4, -2 for token 3"

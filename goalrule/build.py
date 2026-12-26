@@ -33,8 +33,10 @@ def read(E, say=print, only=None):
     if only:
         T = T[:only]
     rows, X, long = [], [], []
-    for n, (r, text) in enumerate(T):
-        ids = E.tok(text, add_special_tokens=False)["input_ids"]
+    tokens = [E.tok(text, add_special_tokens=False)["input_ids"] for _, text in T]
+    if max(map(len, tokens)) > E.longest:
+        raise ValueError(f"the longest story has {max(map(len, tokens))} tokens, and this model reads {E.longest} at once. GOAL and RULE cannot be built for it")
+    for n, ((r, _), ids) in enumerate(zip(T, tokens)):
         places = list(range(EVERY, len(ids), EVERY)) or [len(ids) - 1]
         s = E.states(ids, [*places, len(ids) - 1])
         X.append(s[:, -1])

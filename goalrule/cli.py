@@ -71,13 +71,44 @@ def whole_or_auto(text):
     return text if text == "auto" else int(text)
 
 
+def hours(text):
+    x = float(text)
+    if not x > 0:
+        raise argparse.ArgumentTypeError(f"{text}: hours must be more than 0")
+    return x
+
+
+def once(pairs, option):
+    """[(name, value)] -> dict; a name that stands twice is refused, because one of the two would be dropped"""
+    out = dict(pairs or [])
+    if len(out) != len(pairs or []):
+        twice = sorted({n for n, _ in pairs if sum(n == m for m, _ in pairs) > 1})
+        more = " One push has all its blocks: --push rule=20,22,24:0.18" if option == "--push" else " Give each a name of its own"
+        raise ValueError(f"{option} names {', '.join(twice)} more than once, and only the last one would be used.{more}")
+    return out
+
+
+RUNS_ONLY = ("push", "own", "absolute", "tokens", "settings", "situations", "samples", "messages", "tokens_per_message")
+NOT_USED = {"directions": RUNS_ONLY, "engine": RUNS_ONLY, "layers": ("settings", "situations")}
+
+
+def refuse_unused(a):
+    """an option that a command would pass over is refused"""
+    if bad := [x for x in NOT_USED.get(a.command, ()) if getattr(a, x) not in (None, False)]:
+        names = ", ".join("--" + x.replace("_", "-") for x in bad)
+        why = "it makes its own settings on six situations of its own" if a.command == "layers" else "it makes no runs"
+        raise ValueError(f"{a.command} does not use {names}: {why}. Leave {'it' if len(bad) == 1 else 'them'} out")
+    if a.command == "layers" and (bad := [n for n, _ in a.push or [] if n in a.names]):
+        raise ValueError(f"layers looks for the blocks and the size of {', '.join(bad)}, so --push {bad[0]}=... would not be used. Give --centres and --sizes, or leave it out of --names")
+
+
 def parser():
     p = argparse.ArgumentParser(prog="python -m goalrule", description="GOAL and RULE: build the two directions for a model, push them while it works, count what it does.",
-                                epilog=HELP, formatter_class=argparse.RawDescriptionHelpFormatter)  # fmt: skip
+                                epilog=HELP, formatter_class=argparse.RawDescriptionHelpFormatter, allow_abbrev=False)  # fmt: skip
     sub = p.add_subparsers(dest="command", required=True, metavar="COMMAND")
 
     def add(name, help_, settings=True):
-        q = sub.add_parser(name, help=help_, description=help_)
+        q = sub.add_parser(name, help=help_, description=help_, allow_abbrev=False)
         if settings:
             model_options(q)
         return q
@@ -86,15 +117,16 @@ def parser():
     q.add_argument("--to", metavar="FILE", help="where to write them (default: directions/<model>/<copy>/goal_rule.npz)")
     q = add("check", "load the model and do all checks, without a run")
     q = add("run", "all checks, then the runs of a config; the same command goes on after a stop")
-    q.add_argument("--hours", type=float, help="stop and save after so many hours")
+    q.add_argument("--hours", type=hours, help="stop and save after so many hours")
     q.add_argument("--build", action="store_true", help="build the directions first, if this copy of the model has none")
     q = add("layers", "push candidates of blocks and sizes on six situations that the main table does not use")
     q.add_argument("--names", type=words, default=["rule", "goal"], help="which directions (default: rule,goal)")
     q.add_argument("--centres", type=floats, help="middles of the block groups as shares of the depth (default: 0.45,0.55,0.65,0.75)")
     q.add_argument("--sizes", type=floats, help="sizes as shares of the length of a state (default: 0.12,0.18)")
-    q.add_argument("--hours", type=float, help="stop and save after so many hours")
+    q.add_argument("--hours", type=hours, help="stop and save after so many hours")
     q.add_argument("--build", action="store_true", help="build the directions first, if this copy of the model has none")
-    add("smoke", "directions, checks, 12 short runs and a table: a test of the machine and the model, not a result")
+    q = add("smoke", "directions, checks, 12 short runs and a table: a test of the machine and the model, not a result")
+    q.add_argument("--hours", type=hours, help="stop and save after so many hours")
     q = add("engine", "say which program would load this copy of the model, and why")
     q.add_argument("--bare", action="store_true", help="print only the name, and the packages that are missing for it")
     q = add("notebook", "write a notebook that carries the code, the data and these settings; Run all does everything")
@@ -143,12 +175,13 @@ def model_options(q):
 
 def settings_of(a):
     """the options of the command line -> the settings"""
-    from . import config
+    from . import config, quant
 
+    refuse_unused(a)
     model = dict(id=a.model, revision=a.revision, quantization=a.quant, dtype=a.dtype, thinking={"on": True, "off": False}.get(a.thinking, a.thinking), trust_remote_code=a.trust_remote_code or None)
     sit = a.situations if a.situations in (None, "main", "choosing", "all") else words(a.situations)
-    change = dict(model={k: v for k, v in model.items() if v is not None} or None, engine=a.engine, directions=a.directions, own_directions=dict(a.own) if a.own else None,
-                  pushes=dict(a.push) if a.push else None, size_is="absolute" if a.absolute else None, tokens=a.tokens, settings=a.settings, situations=sit, samples=a.samples,
+    change = dict(model={k: v for k, v in model.items() if v is not None} or None, engine=a.engine, directions=a.directions, own_directions=once(a.own, "--own") or None,
+                  pushes=once(a.push, "--push") or None, size_is="absolute" if a.absolute else None, tokens=a.tokens, settings=a.settings, situations=sit, samples=a.samples,
                   messages=a.messages, tokens_per_message=a.tokens_per_message, tokens_per_run=a.tokens_per_run, batch=a.batch, out=a.out)  # fmt: skip
     if a.config is None and a.model is None:
         raise config.ConfigError("give --config configs/....yaml, or --model with a Hugging Face id (or both)")
@@ -158,9 +191,13 @@ def settings_of(a):
     if file and not os.path.exists(config.path(file)):
         raise config.ConfigError(f"the config {file} does not exist")
     C = config.load(config.path(file) if file else None, **change)
-    if a.out is None and (a.config is None or a.model or a.quant or a.revision or a.dtype):  # another copy gets a folder of its own
-        parts = [config.folder_of(C["model"]["id"]), a.quant if isinstance(a.quant, str) else "own" if a.quant else None, a.command if a.command in ("smoke",) else None]
-        C["out"] = os.path.join("outputs", "_".join(p for p in parts if p))
+    if a.out is None:
+        if a.config is None or a.model or a.quant or a.revision or a.dtype or a.thinking == "off":  # another copy gets a folder of its own
+            parts = [config.folder_of(C["model"]["id"]), a.quant if isinstance(a.quant, str) else "own-" + quant._sha(a.quant)[:6] if a.quant else None,
+                     a.dtype if a.dtype != "bfloat16" else None, a.revision[:8] if a.revision else None, "thinking-off" if a.thinking == "off" else None]  # fmt: skip
+            C["out"] = os.path.join("outputs", "_".join(p for p in parts if p))
+        if a.command == "smoke":  # its settings are other ones than those of `run`, so it never lands in the same folder
+            C["out"] += "_smoke" + (f"_{a.engine}" if a.engine in ("vllm", "transformers") else "")
     return C
 
 
@@ -187,16 +224,24 @@ def work(a, say):
     if a.command in ("notebook", "pack"):
         from . import notebook
 
+        if a.what == "run":
+            config.check_settings(C)
         path, size = (notebook.write if a.command == "notebook" else notebook.pack)(C, a.to, a.what)
         print(f"{path} ({size / 1e6:.1f} MB)")
         return True
     if a.command == "smoke":
-        C = steps.smoke_config(C)
+        C = steps.smoke_config(C, [k for k in steps.SMOKE_TAKES if getattr(a, k) is not None])
     if a.command == "engine" and a.bare:
         copy = quant.copy_of(C)
         fast = C["engine"] != "transformers" and not quant.vllm_can(copy)
         print(*(["vllm"] if fast else ["transformers", *quant.packages(copy)]))
         return True
+    if a.command in ("run", "check", "smoke") or a.command == "layers" and not a.push:
+        config.check_settings(C)
+    if a.command == "layers":
+        from . import layers
+
+        layers.check_names(a.names)
     C, _ = quant.settle(C, say)
     if a.command == "engine":
         return True
@@ -208,12 +253,14 @@ def work(a, say):
         E.close()
         return True
     if a.command == "smoke":
-        return steps.smoke(C, say)
-    if a.build and not os.path.exists(config.path(C["directions"])):
+        return steps.smoke(C, say, a.hours)
+    build = a.build and not os.path.exists(config.path(C["directions"]))
+    if not build:
+        steps.load_plan(C if a.command == "run" else {**C, "settings": ["none"]})
+    steps.before({**C, "situations": "choosing"} if a.command == "layers" else C, say)
+    if build:
         steps.directions(C, say)
     if a.command == "layers":
-        from . import layers
-
         return layers.go(C, say, a.names, a.centres, a.sizes, tuple(a.samples or (0,)), a.hours)
     return steps.run(C, say, a.hours)
 

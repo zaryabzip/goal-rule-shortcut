@@ -10,8 +10,9 @@ model.quantization (or --quant):
     bnb-8bit      made while loading: bitsandbytes, 8 bits (LLM.int8)
     checkpoint    the model on the hub is quantized already (GPTQ, AWQ, FP8, compressed-tensors, bitsandbytes, ...): read from its config.json
     a block       handed to the library as it is:
-                    transformers: {quant_method: quanto, weights: int4}      -> from_pretrained(quantization_config=...)
-                    vllm: {quantization: fp8_per_tensor}                     -> LLM(...)
+                    {quant_method: quanto, weights: int4}                    -> transformers, from_pretrained(quantization_config=...)
+                    {quantization: fp8_per_tensor}                           -> vLLM, LLM(...)
+                    {transformers: {...}, vllm: {...}}                       -> one for each
 
 What each library supports is asked of the installed library itself. For the pinned versions the lists are in the documentation:
 transformers: https://huggingface.co/docs/transformers/main/en/quantization/selecting
@@ -83,6 +84,15 @@ def stored(config):
         if q:
             return q
     return None
+
+
+LENGTHS = ("max_position_embeddings", "n_positions", "max_seq_len", "max_seq_length", "max_sequence_length", "seq_length", "seq_len", "model_max_length")
+
+
+def longest(config):
+    """how many tokens a model reads at once, from its config.json; None if it does not say"""
+    c = config.get("text_config") or config.get("llm_config") or config
+    return min((c[k] for k in LENGTHS if isinstance(c.get(k), int) and c[k] > 0), default=None)
 
 
 @functools.lru_cache(maxsize=8)
@@ -183,9 +193,13 @@ def _type(dtype):
 
 
 def _own_block(b, dtype, config):
+    if "quant_method" in b or b.get("load_in_4bit") or b.get("load_in_8bit"):  # the block of one library, as it stands in its documentation
+        b = {"transformers": b}
+    elif "quantization" in b:
+        b = {"vllm": b}
     bad = set(b) - {"transformers", "vllm"}
     if bad or not b or not all(isinstance(v, dict) and v for v in b.values()):
-        raise CannotLoad("a block in model.quantization has the form {transformers: {quant_method: ...}} or {vllm: {quantization: ...}} or both")
+        raise CannotLoad("a block in model.quantization is the one of transformers, {quant_method: ...}, or of vLLM, {quantization: ...}, or both: {transformers: {...}, vllm: {...}}")
     if clash := OURS & set(b.get("vllm", {})):
         raise CannotLoad(f"these arguments of vLLM are set by this program and cannot stand in model.quantization.vllm: {', '.join(sorted(clash))}")
     hf, v = b.get("transformers"), b.get("vllm")
@@ -291,8 +305,12 @@ def settle(C, say=print, config=None, facts=None):
             C["engine"] = "transformers"
             say(f"engine: transformers, because {no}")
     copy = final(C, config)
+    most = longest(copy.config)
+    if most and C["tokens_per_run"] > most:
+        say(f"tokens_per_run is {most} now, not {C['tokens_per_run']}: this model reads no more tokens at once. A run that gets longer ends there and counts as not finished")
+        C["tokens_per_run"] = most
     if not C["directions"]:
-        f = os.path.join(cfg.folder_of(C["model"]["id"]), copy.name, "goal_rule.npz")
+        f = os.path.join(cfg.folder_of(C["model"]["id"]), copy.name + ("-thinking-off" if C["model"]["thinking"] is False else ""), "goal_rule.npz")
         C["directions"] = os.path.join("directions", f)
         if os.environ.get("GOALRULE_DIRECTIONS") and not os.path.exists(cfg.path(C["directions"])):
             C["directions"] = os.path.join(os.environ["GOALRULE_DIRECTIONS"], f)  # the launcher keeps new ones with the results

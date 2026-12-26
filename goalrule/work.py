@@ -25,7 +25,6 @@ from .engines.base import Request
 from .jobs.commands import finish_row
 from .paths import ROOT
 
-SMALLEST = 256  # a message needs room for at least so many tokens
 SAVE = 30  # seconds
 KEEP_FREE = 0.3  # GB
 
@@ -120,16 +119,18 @@ class Store:
                 old = json.load(f)
         except FileNotFoundError:
             old = None
-        if old:
+        if old and not self.finished() and not self.going():  # only checks so far, or a stop before the first message: nothing is mixed
+            old = {"started": old.get("started", [])}
+        elif old:
             same = dict(fingerprint=old["fingerprint"] == now["fingerprint"], engine=old["engine"] == now["engine"],
                         directions=sorted(old["direction_files"].values()) == sorted(now["direction_files"].values()))  # fmt: skip
             if not all(same.values()):
                 paths = ("directions", "more_directions", "own_directions")
                 what = [k for k in config.DEFAULTS if old["config"].get(k) != C[k] and k not in ("out", "batch", "sandbox", "settings", "samples", "situations", *paths)]
                 what += ["what is in the directions"] * (not same["directions"])
-                raise Stop(f"{self.dir} holds runs of other settings ({', '.join(what)}). Give another folder with --out, or go back to those settings")
+                raise Stop(f"{self.dir} holds runs of other settings ({', '.join(what)}). Give another folder (--out; in the notebook the field NAME), or go back to those settings")
             if old["about"]["revision"] != more["revision"]:
-                raise Stop(f"{self.dir} holds runs of another version of the model ({old['about']['revision']}). Set model.revision to it, or give another --out")
+                raise Stop(f"{self.dir} holds runs of another version of the model ({old['about']['revision']}). Set model.revision to it, or give another folder (--out; in the notebook the field NAME)")
             if old["code"] != now["code"]:
                 self.say("the code has changed since the first runs in this folder; about.json lists the versions")
         times = (old or {}).get("started", []) + [[time.strftime("%Y-%m-%d %H:%M:%S UTC", time.gmtime()), now["code"]]]
@@ -174,6 +175,7 @@ class Work:
         self.live, self.ready, self.wrong = {}, queue.Queue(), []
         self.pool, self.busy = ThreadPoolExecutor(threads), 0
         self.end = time.time() + 3600 * hours if hours else None
+        self.room = C["tokens_per_run"]  # the longest text; go() lowers it to what the model reads
         self.t0 = self.saved = self.told = time.time()
         self.written, self.out_of_time = 0, False
         for k, r in old.items():
@@ -203,8 +205,8 @@ class Work:
     def request(self, run):
         with self.words:
             ids, marks = runs.marked(self.tok, run, self.C["tokens"])
-        most = min(self.C["tokens_per_message"], self.C["tokens_per_run"] - len(ids))
-        if most < SMALLEST:
+        most = min(self.C["tokens_per_message"], self.room - len(ids))
+        if most < config.SMALLEST:
             run.update(stop="token_cap", no_room=True)
             self.finish(run)
             return None
@@ -285,6 +287,7 @@ class Work:
 def go(C, E, plan, store, say=print, hours=None):
     """make the runs -> True when all are there"""
     w = Work(C, E.chat, E.tok, plan, store, say, hours)
+    w.room = min(w.room, E.longest)  # a text that gets too long ends its own run, never the others
     n = len(w.rows)
     say(f"{n} runs: {len(C['settings'])} settings, {len(config.situations(C))} situations, {len(C['samples'])} samples; {w.first} are there already, {len(w.live)} under way")
     try:

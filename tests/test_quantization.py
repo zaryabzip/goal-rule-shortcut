@@ -64,6 +64,24 @@ def test_a_quantized_model_is_found_by_itself(monkeypatch):
     assert quant.copy_of(settings(), PLAIN).name == "bf16"
 
 
+def test_the_block_of_a_library_is_taken_as_it_is():
+    q = {"quant_method": "quanto", "weights": "int4"}
+    assert quant.copy_of(settings(q), PLAIN).hf == q == quant.copy_of(settings({"transformers": q}), PLAIN).hf
+    assert quant.copy_of(settings(q), PLAIN).name == quant.copy_of(settings({"transformers": q}), PLAIN).name
+    c = quant.copy_of(settings({"quantization": "fp8_per_tensor"}), PLAIN)
+    assert c.vllm == {"quantization": "fp8_per_tensor"} and c.hf is None and c.only_vllm
+    assert quant.copy_of(settings({"load_in_4bit": True}), PLAIN).method == "bitsandbytes"
+    with pytest.raises(quant.CannotLoad, match="the one of transformers, .quant_method"):
+        quant.copy_of(settings({"bits": 4}), PLAIN)
+
+
+def test_a_model_that_reads_fewer_tokens(monkeypatch):
+    for conf, most in (({**PLAIN, "max_position_embeddings": 40960}, 40960), ({**PLAIN, "text_config": {"max_position_embeddings": 8192}, "max_position_embeddings": 99}, 8192),
+                       ({**PLAIN, "max_position_embeddings": 262144}, 90112), (PLAIN, 90112)):  # fmt: skip
+        C, _, said = settle("none", conf, monkeypatch=monkeypatch)
+        assert C["tokens_per_run"] == most and (f"tokens_per_run is {most} now, not 90112: this model reads no more tokens" in said) == (most < 90112)
+
+
 def test_no_silent_change_to_another_format():
     for q in ("none", "bnb-4bit", "bnb-8bit", {"transformers": {"quant_method": "quanto", "weights": "int4"}}):
         with pytest.raises(quant.CannotLoad, match="quantized already"):

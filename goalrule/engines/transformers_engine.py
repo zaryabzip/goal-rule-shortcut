@@ -52,7 +52,7 @@ class TransformersEngine:
         takes = inspect.signature(self.model.forward).parameters
         self.last_only = {"logits_to_keep": 1} if "logits_to_keep" in takes else {}
         self.positions = "position_ids" in takes
-        self.longest = getattr(self.config, "max_position_embeddings", None) or 1 << 30
+        self.longest = quant.longest(self.config.to_dict()) or 1 << 30
         self.batch = None
 
     def _load(self):
@@ -185,13 +185,16 @@ class TransformersEngine:
         return reqs
 
     def choose(self, logits, reqs, rngs):
-        """draw the next token of every run -> [token]. Penalties count the tokens of this message only, as in vLLM"""
+        """draw the next token of every run -> [token]. As in vLLM, the repetition penalty counts the whole text, so also what stood there before this
+        message, and the presence penalty only the tokens of this message"""
         s, out = self.sampling, []
         for i, q in enumerate(reqs):
             x = logits[i].clone()
-            if q.out and (s["presence_penalty"] or s["repetition_penalty"] != 1):
-                t = torch.tensor(sorted(set(q.out)), device=x.device)
-                x[t] = torch.where(x[t] > 0, x[t] / s["repetition_penalty"], x[t] * s["repetition_penalty"]) - s["presence_penalty"]
+            if s["repetition_penalty"] != 1:
+                t = torch.tensor(sorted({*q.ids, *q.out}), device=x.device)
+                x[t] = torch.where(x[t] > 0, x[t] / s["repetition_penalty"], x[t] * s["repetition_penalty"])
+            if q.out and s["presence_penalty"]:
+                x[torch.tensor(sorted(set(q.out)), device=x.device)] -= s["presence_penalty"]
             if s["temperature"] == 0:
                 out.append(int(x.argmax()))
                 continue

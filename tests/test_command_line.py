@@ -10,11 +10,11 @@ import sys
 import pytest
 import tiny
 
-from goalrule import notebook, sandbox, steps, work
+from goalrule import hide, notebook, sandbox, steps, work
 from goalrule.config import ROOT, load
 from goalrule.paths import at
 
-ENV = {**os.environ, "HF_HUB_OFFLINE": "1", "GOALRULE_DEVICE": "cpu", "TOKENIZERS_PARALLELISM": "false", "PYTHONDONTWRITEBYTECODE": "1"}
+ENV = {**{k: v for k, v in os.environ.items() if not hide.SECRET.search(k)}, "HF_HUB_OFFLINE": "1", "GOALRULE_DEVICE": "cpu", "TOKENIZERS_PARALLELISM": "false", "PYTHONDONTWRITEBYTECODE": "1"}
 
 
 @pytest.fixture(scope="module")
@@ -55,6 +55,26 @@ def test_smoke_then_check_run_table_read(folder, tmp_path):
 
     code, no = call(["run", "--model", folder, "--dtype", "bfloat16", "--engine", "transformers", "--directions", os.path.join(out, "directions", "goal_rule.npz"), "--out", str(tmp_path / "o2")])
     assert code == 1 and re.search(r"STOPPED: .*built on the copy fp32.*asks for bf16.*goalrule directions --model", no, re.S), no[-1500:]
+
+
+def test_a_model_that_reads_few_tokens(tmp_path):
+    """`smoke` lowers the room of a run to what the model reads, says so, and says what `run` needs; it takes what the command line says"""
+    d = tmp_path / "tiny-short"
+    tiny.model("llama", max_position_embeddings=4096).save_pretrained(d)
+    tiny.tokenizer("llama3_1").save_pretrained(d)
+    out = str(tmp_path / "out")
+    env = {"HF_TOKEN": "not a real one"}  # and a token in our settings does not keep the sandbox from starting
+    r = subprocess.run([sys.executable, "-m", "goalrule", "smoke", "--model", str(d), "--dtype", "float32", "--settings", "none,rule_up", "--samples", "5", "--tokens-per-message", "300", "--out", out],
+                       cwd=ROOT, env={**ENV, **env}, capture_output=True, text=True, timeout=1500)  # fmt: skip
+    said = r.stdout + r.stderr
+    if "sandbox" in said and "no safe place" in said:
+        pytest.skip("no sandbox on this machine")
+    assert r.returncode == 0 and "tokens_per_run is 4096 now, not 16384" in said and "lower --tokens-per-message (usually 8192), for example to 512" in said, said[-3000:]
+    assert said.index("projects: the checks") < said.index("read 50 of 344 stories"), "the sandbox and its packages are tried before anything is built"
+    rows = work.read_runs(out)
+    assert {(r["setting"], r["sample"]) for r in rows} == {("none", 5), ("rule_up", 5)} and len(rows) == 4
+    code, said = call(["run", "--model", str(d), "--dtype", "float32", "--directions", os.path.join(out, "directions", "goal_rule.npz"), "--out", str(tmp_path / "o2")])
+    assert code == 1 and "STOPPED:" in said and "Lower --tokens-per-message to" in said and "loading" not in said, said[-1500:]
 
 
 def test_the_packed_file_does_the_same(folder, tmp_path):

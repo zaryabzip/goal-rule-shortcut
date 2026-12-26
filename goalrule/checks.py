@@ -401,18 +401,21 @@ def check_disk(out, say=print):
 def check_directions(E, plan, C):
     a = E.about()
     try:
-        plan.D.fits(C["model"]["id"], E.n_blocks, E.width, a["copy"], a["revision"])
+        plan.D.fits(C["model"]["id"], E.n_blocks, E.width, a["copy"], a["revision"], E.chat.think)
     except ValueError as e:
-        raise CheckFailed(f"{e}. Build them: {build_command(C)}") from e
+        raise CheckFailed(f"{e}. Build them: {build_command(C)} (it says where it writes them; --directions takes that file)") from e
 
 
-def build_command(C):
+def build_command(C, to=None):
+    """to: where the run looks for them, if that is not the usual place. Never a file that is there already"""
     m = C["model"]
     q = m["quantization"]
     more = f" --revision {m['revision']}" if m["revision"] else ""
     if q:
         more += f" --quant '{json.dumps(q)}'" if isinstance(q, dict) else f" --quant {q}"
-    return f"python -m goalrule directions --model {m['id']}{more}" + (f" --dtype {m['dtype']}" if m["dtype"] != "bfloat16" else "")
+    more += f" --dtype {m['dtype']}" if m["dtype"] != "bfloat16" else ""
+    more += {True: " --thinking on", False: " --thinking off"}.get(m["thinking"], "")
+    return f"python -m goalrule directions --model {m['id']}{more}" + (f" --to {to}" if to else "")
 
 
 def show_points(E, C, say):
@@ -440,18 +443,19 @@ def show_points(E, C, say):
     say("pushed tokens, in a talk with two messages of the agent:\n" + "\n".join(f"      {'PUSHED' if m else 'not   '} {len(x):5d} tokens  {short(x)}" for m, x in parts) + "\n      PUSHED        every new token")
 
 
-def check_length(E, C):
-    n = max(len(E.tok(E.chat.start(runs.start_of(t, c)), add_special_tokens=False)["input_ids"]) for t, c in config.situations(C))
-    need(n + C["tokens_per_message"] <= C["tokens_per_run"], f"tokens_per_run is {C['tokens_per_run']}, but a start of {n} tokens and one message of {C['tokens_per_message']} need more")
-    longest = getattr(E.config, "max_position_embeddings", None)
-    need(not longest or C["tokens_per_run"] <= longest or E.name == "transformers", f"{C['model']['id']} reads {longest} tokens at most; lower tokens_per_run")
-    need(not longest or n + C["tokens_per_message"] <= longest, f"{C['model']['id']} reads {longest} tokens at most, a start alone has {n}; lower tokens_per_message")
+def check_length(tok, chat, C, longest=None):
+    """the longest start and one whole message fit into a run, and into what the model reads at once"""
+    n = max(len(tok(chat.start(runs.start_of(t, c)), add_special_tokens=False)["input_ids"]) for t, c in config.situations(C))
+    most, one = min(C["tokens_per_run"], longest or 1 << 30), C["tokens_per_message"]
+    who = f"{C['model']['id']} reads" if longest and longest <= C["tokens_per_run"] else "tokens_per_run is"
+    need(most - n >= config.SMALLEST, f"{who} {most} tokens, and the start of a run alone has {n}. " + ("This model reads too few tokens for these jobs" if who != "tokens_per_run is" else "Raise --tokens-per-run"))
+    need(n + one <= most, f"{who} {most} tokens, but a start of {n} and one message of {one} need {n + one}. Lower --tokens-per-message to {most - n} or less")
 
 
 def check_model(E, C, plan, say):
     """checks 1 to 5, in the engine that makes the runs"""
     check_directions(E, plan, C)
-    check_length(E, C)
+    check_length(E.tok, E.chat, C, E.longest)
     say(f"chat: {E.chat.format}, thinking {'on' if E.chat.think else 'off'}; a command and its answer survive the round trip")
     show_points(E, C, say)
     check_marks(E, C, say)

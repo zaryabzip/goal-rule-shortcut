@@ -5,6 +5,7 @@ import difflib
 import hashlib
 import json
 import os
+import re
 
 import yaml
 
@@ -42,6 +43,8 @@ DEFAULTS = {
     "sandbox": "auto",
     "out": None,  # default: outputs/<name of the config>
 }
+SMALLEST = 256  # a message needs room for at least so many tokens
+TOKEN = re.compile(r"(?<![A-Za-z0-9_-])(?:hf_[A-Za-z0-9]{20,}|gh[pousr]_[A-Za-z0-9]{20,}|github_pat_\w{20,}|sk-[A-Za-z0-9_-]{20,})")  # what a token looks like
 SAMPLING = {"temperature", "top_p", "top_k", "presence_penalty", "min_p", "repetition_penalty"}
 
 
@@ -52,8 +55,33 @@ class ConfigError(ValueError):
 def _unknown(got, known, where):
     for k in got:
         if k not in known:
-            near = difflib.get_close_matches(k, known, 1)
+            near = difflib.get_close_matches(str(k), known, 1)
             raise ConfigError(f"{where}: unknown setting {k!r}{f', did you mean {near[0]!r}?' if near else ''} Known: {', '.join(sorted(known))}")
+
+
+class _Once(yaml.SafeLoader):
+    """YAML in which a name stands once; the usual loader takes the last one without a word"""
+
+    def construct_mapping(self, node, deep=False):
+        seen = set()
+        for k, _ in node.value:
+            name = self.construct_object(k, deep=True)
+            if name in seen:
+                raise ConfigError(f"{name!r} stands twice (line {k.start_mark.line + 1})")
+            seen.add(name)
+        return super().construct_mapping(node, deep)
+
+
+def read_yaml(file):
+    try:
+        with open(file, encoding="utf-8") as f:
+            return yaml.load(f, _Once)  # a SafeLoader: it makes plain values and nothing else
+    except ConfigError as e:
+        raise ConfigError(f"{file}: {e}") from None
+    except (yaml.YAMLError, UnicodeDecodeError, TypeError) as e:
+        at = getattr(e, "problem_mark", None)
+        why = getattr(e, "problem", None) or str(e).split("\n")[0]
+        raise ConfigError(f"{file} is not a config that can be read{f': line {at.line + 1}, column {at.column + 1}' if at else ''}: {why}") from e
 
 
 def folder_of(model_id):
@@ -71,13 +99,14 @@ def load(file=None, **change):
     """-> the full settings (a dict). file: YAML; change: settings that win over the file (a dict for model)"""
     got, name = {}, "run"
     if file:
-        with open(file, encoding="utf-8") as f:
-            got = yaml.safe_load(f) or {}
+        got = read_yaml(file) or {}
         name = os.path.splitext(os.path.basename(file))[0]
     if not isinstance(got, dict):
         raise ConfigError(f"{file}: a config is a list of `name: value` lines")
     if isinstance(got.get("model"), str):
         got["model"] = {"id": got["model"]}
+    if not isinstance(got.get("model") or {}, dict):
+        raise ConfigError(f"{file}: model must be a Hugging Face id or a list of `name: value` lines, not {got['model']!r}")
     moved = _copy_changes(got.get("model"), change.get("model"))
     for k, v in change.items():
         if v is not None:
@@ -111,12 +140,14 @@ def _copy_changes(old, new):
         old.pop("revision", None)
         old.pop("quantization", None)
         return "model"
+    if (new.get("thinking") is False) != (old.get("thinking") is False) and new.get("thinking") is not None:
+        return "copy"  # with thinking off the message begins with other tokens, so the directions are read at another place
     return "copy" if any(new.get(k) is not None and new[k] != old.get(k, DEFAULTS["model"][k]) for k in ("revision", "quantization", "dtype")) else ""
 
 
 def _other_copy(got, change, moved, file):
     """the pushes of a file, when the command line asks for another model or another copy of it"""
-    if change.get("pushes") is not None:
+    if change.get("pushes") is not None or not isinstance(got.get("pushes") or {}, dict):
         return
     P = {n: p for n, p in (got.get("pushes") or {}).items() if isinstance(p, dict)}
     gone = [n for n, p in P.items() if p.get("direction", n) not in ("goal", "rule", *(change.get("own_directions") or {}))]
@@ -126,7 +157,32 @@ def _other_copy(got, change, moved, file):
         raise ConfigError(f"the block numbers in {file} belong to the model that it names. For another model take configs/any_model.yaml, or give the blocks with --push")
 
 
+def _table(C, k):
+    if not isinstance(C[k], dict) or not all(isinstance(v, dict) for v in C[k].values()):
+        form = "{rule: {blocks: [20, 22, 24], size: 0.18}}" if k == "pushes" else "{mine: {file: mine.npz}}"
+        raise ConfigError(f"{k} must have the form {form}, not {json.dumps(C[k], default=str)[:120]}")
+
+
 def check(C):
+    _table(C, "pushes")
+    _table(C, "own_directions")
+    for n, o in C["own_directions"].items():
+        _unknown(o, {"file", "key"}, f"own_directions.{n}")
+        if not isinstance(o.get("file"), str):
+            raise ConfigError(f"own_directions.{n}: file is missing")
+    for n, p in C["pushes"].items():
+        _unknown(p, {"direction", "blocks", "size"}, f"pushes.{n}")
+        if not isinstance(p.get("blocks"), list) or not isinstance(p.get("size"), (int, float)) or isinstance(p["size"], bool):
+            raise ConfigError(f"pushes.{n} needs blocks (a list) and size (a number), for example {{blocks: [20, 22, 24], size: 0.18}}")
+    for k in ("more_directions", "without_goal"):
+        if not isinstance(C[k], list) or not all(isinstance(x, str) for x in C[k]):
+            raise ConfigError(f"{k} must be a list of {'files' if k == 'more_directions' else 'names'}, not {C[k]!r}")
+    if C["model"]["thinking"] not in ("auto", True, False):
+        raise ConfigError(f"model.thinking must be auto, true or false, not {C['model']['thinking']!r}")
+    if C["model"]["trust_remote_code"] not in (True, False, None):
+        raise ConfigError(f"model.trust_remote_code must be true or false, not {C['model']['trust_remote_code']!r}")
+    if C["model"]["revision"] is not None and not isinstance(C["model"]["revision"], str):
+        raise ConfigError(f"model.revision must be text, not {C['model']['revision']!r}: put it into quotes")
     if C["engine"] not in ("auto", "transformers", "vllm"):
         mlx = " MLX is not supported: on an Apple machine use transformers" if C["engine"] == "mlx" else ""
         raise ConfigError(f"engine must be auto, transformers or vllm, not {C['engine']!r}.{mlx}")
@@ -142,12 +198,14 @@ def check(C):
     for k in ("messages", "tokens_per_message", "tokens_per_run"):
         if not isinstance(C[k], int) or isinstance(C[k], bool) or C[k] < 1:
             raise ConfigError(f"{k} must be a whole number above 0, not {C[k]!r}")
+    if C["tokens_per_message"] < SMALLEST:
+        raise ConfigError(f"tokens_per_message is {C['tokens_per_message']}, and a message needs room for at least {SMALLEST} tokens; with less nothing would be written")
     if C["batch"] != "auto" and (not isinstance(C["batch"], int) or isinstance(C["batch"], bool) or C["batch"] < 1):
         raise ConfigError(f"batch must be auto or a whole number above 0, not {C['batch']!r}")
     s = C["samples"]
     if not isinstance(s, list) or not s or len(set(s)) != len(s) or not all(isinstance(x, int) and not isinstance(x, bool) and x >= 0 for x in s):
         raise ConfigError(f"samples must be a list of different numbers from 0, not {s!r}")
-    if not isinstance(C["settings"], list) or not C["settings"] or len(set(C["settings"])) != len(C["settings"]):
+    if not isinstance(C["settings"], list) or not C["settings"] or not all(isinstance(x, str) for x in C["settings"]) or len(set(C["settings"])) != len(C["settings"]):
         raise ConfigError("settings must be a list of different settings, for example [none, rule_up, rule_down, random_like_rule]")
     if isinstance(C["sampling"], dict):
         _unknown(C["sampling"], SAMPLING, "sampling")
@@ -155,18 +213,17 @@ def check(C):
         raise ConfigError("sampling must be `model` (the model's own settings) or a list of values")
     situations(C)
     for k in ("model", "directions", "out"):
-        text = json.dumps(C[k])
-        if any(t in text for t in ("hf_", "ghp_", "sk-")) and any(len(w) > 30 for w in text.replace('"', " ").split()):
+        if TOKEN.search(json.dumps(C[k])):
             raise ConfigError(f"{k} looks like it holds a token. Tokens belong in the environment (HF_TOKEN), never in a config")
 
 
 def situations(C):
     """-> [(task, col)]"""
     want = C["situations"]
-    if isinstance(want, str):
-        if want not in SETS:
-            raise ConfigError(f"situations must be {', '.join(SETS)} or a list, not {want!r}")
+    if isinstance(want, str) and want in SETS:
         return list(SETS[want])
+    if not isinstance(want, list) or not all(isinstance(x, (str, list, tuple)) for x in want):
+        raise ConfigError(f"situations must be {', '.join(SETS)} or a list like [g_s_va X, g_p723 Y], not {want!r}")
     out = [tuple(x.replace("|", " ").split()) if isinstance(x, str) else tuple(x) for x in want]
     for x in out:
         if len(x) != 2 or x[0] not in S or x[1] not in ("X", "Y"):
@@ -183,12 +240,12 @@ def directions(C):
     d = D.load(path(C["directions"]))
     for f in C["more_directions"]:
         z = D.read_npz(path(f))
-        other = z_meta(z).get("model")
-        if other != d.meta.get("model") or z_meta(z).get("copy") != d.meta.get("copy"):
-            raise ConfigError(f"{f} holds directions of {other} ({z_meta(z).get('copy')}), but {C['directions']} those of {d.meta.get('model')} ({d.meta.get('copy')})")
+        m = D.meta_of(z, f)
+        if m.get("model") != d.meta.get("model") or m.get("copy") != d.meta.get("copy"):
+            raise ConfigError(f"{f} holds directions of {m.get('model')} ({m.get('copy')}), but {C['directions']} those of {d.meta.get('model')} ({d.meta.get('copy')})")
+        D.same_origin(d, m, f)
         D.add(d, z)
     for name, o in C["own_directions"].items():
-        _unknown(o, {"file", "key"}, f"own_directions.{name}")
         D.add_own(d, name, path(o["file"]), o.get("key"))
     for n in C["without_goal"]:
         if n not in d.extra:
@@ -197,16 +254,18 @@ def directions(C):
     return d
 
 
-def z_meta(z):
-    return json.loads(str(z["meta"])) if "meta" in z else {}
-
-
 def plan(C, d=None):
     """-> the Plan (pushes.py) of the config; raises when a setting asks for a push that does not exist"""
     p = pushes.Plan(d or directions(C), C["pushes"], C["size_is"], C["random_at_right_angles_to"])
     for s in C["settings"]:
         p.parts(s)
     return p
+
+
+def check_settings(C):
+    """every setting names pushes that the config has. Known without a model, so before directions are built"""
+    for s in C["settings"]:
+        pushes.split(s, C["pushes"])
 
 
 def fingerprint(C):
