@@ -28,9 +28,14 @@ WHAT = "WHAT_DEFAULT"  #@param ["smoke", "layers", "run"]
 PUSHES = ""  #@param {type:"string"}
 #@markdown SETTINGS like none,rule_up,rule_down,goal_up+rule_down,random_like_rule
 SETTINGS = ""  #@param {type:"string"}
+#@markdown The longest text of a run and the longest message, in tokens. Lower them if the program says that the model reads fewer tokens or the card is full.
+TOKENS_PER_RUN = ""  #@param {type:"string"}
+TOKENS_PER_MESSAGE = ""  #@param {type:"string"}
 HOURS = ""  #@param {type:"string"}
 SAVE_TO_DRIVE = True  #@param {type:"boolean"}
+#@markdown FOLDER: where everything is saved. NAME: the folder of these runs in it. Give a new NAME for other pushes or another dose, because runs of different settings never share a folder. Empty: made from the model and the quantization.
 FOLDER = "goalrule_results"  #@param {type:"string"}
+NAME = ""  #@param {type:"string"}
 #@markdown Kaggle only: the output of an earlier start, added as input, to go on from it
 TAKE_UP = ""  #@param {type:"string"}
 #@markdown For a model that asks for a permission: put your token into the Colab secret HF_TOKEN and tick this. It never lands in this file.
@@ -52,9 +57,10 @@ if USE_HF_TOKEN:
     else:
         from google.colab import userdata
         os.environ["HF_TOKEN"] = userdata.get("HF_TOKEN")
-options = ["--what", WHAT] + (["--save", save] if save else []) + (["--take-up", TAKE_UP] if TAKE_UP else [])
+options = ["--what", WHAT] + (["--save", save] if save else []) + (["--take-up", TAKE_UP] if TAKE_UP else []) + (["--name", NAME] if NAME.strip() else [])
 for name, value in dict(model=MODEL, quant=QUANTIZATION, engine=ENGINE, settings=SETTINGS, hours=HOURS).items():
     options += ["--set", f"{name}={value}"]
+options += ["--set", f"tokens-per-run={TOKENS_PER_RUN}", "--set", f"tokens-per-message={TOKENS_PER_MESSAGE}"]
 for push in PUSHES.split():
     options += ["--push", push]
 p = subprocess.Popen([sys.executable, "-u", LAUNCHER, *options], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
@@ -79,8 +85,10 @@ def payload(C, name):
     inside = {os.path.relpath(p, config.ROOT): p for p in paths}
     settings = json.loads(json.dumps(C))
     for i, p in enumerate(want):
-        if p is None or not os.path.exists(config.path(p)):
+        if p is None:
             continue
+        if not os.path.exists(config.path(p)):
+            raise ValueError(f"the file {p} is named in the settings and does not exist, so nothing was written. Leave `directions` out, and the packed file builds GOAL and RULE itself")
         p, full = str(p), os.path.abspath(config.path(p))
         rel = os.path.relpath(full, config.ROOT)
         rel = rel if not rel.startswith("..") else f"directions/own/{i}_{os.path.basename(full)}"
@@ -164,7 +172,7 @@ def _plain(x):
 
 
 def _write(path, text):
-    if found := re.findall(r"\b(?:hf_[A-Za-z0-9]{20,}|ghp_[A-Za-z0-9]{20,}|sk-[A-Za-z0-9-]{20,})", text):
+    if found := config.TOKEN.search(text):
         raise ValueError(f"this file would hold something that looks like a token ({found[0][:6]}...). Nothing was written")
     os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
     with open(path, "w", encoding="utf-8") as f:

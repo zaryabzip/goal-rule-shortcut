@@ -13,6 +13,7 @@ import hashlib
 import io
 import lzma
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -23,7 +24,8 @@ import time
 PAYLOAD = None  # base64 of a tar.xz with the code and the data
 SHA = None
 WHAT, NAME, CONFIG = "run", "run", "configs/any_model.yaml"
-KEYS = ("model", "revision", "quant", "dtype", "engine", "settings", "situations", "samples", "tokens", "hours", "batch", "thinking")  # options of goalrule
+KEYS = ("model", "revision", "quant", "dtype", "engine", "settings", "situations", "samples", "tokens", "hours", "batch", "thinking", "messages", "tokens-per-run",
+        "tokens-per-message")  # options of goalrule
 ORDER = ("about.json", "going.json", "runs.jsonl")  # a run that has just finished must not be missing in both: runs.jsonl goes last
 
 
@@ -127,6 +129,7 @@ def main(argv=None):
     p.add_argument("--what", choices=("run", "layers", "smoke"), default=WHAT)
     p.add_argument("--work", default="/kaggle/tmp/goalrule" if kaggle else "/content/goalrule" if os.path.isdir("/content") else os.path.abspath("goalrule_work"), help="a local folder")
     p.add_argument("--save", default="/kaggle/working/goalrule_results" if kaggle else None, help="where the results are kept (default: only in --work)")
+    p.add_argument("--name", default="", help="the folder of these runs in --save. Another dose needs another name (default: made from the model and the quantization)")
     p.add_argument("--take-up", help="results of an earlier start in another folder (Kaggle: /kaggle/input/...)")
     p.add_argument("--set", action="append", default=[], metavar="NAME=VALUE", help=f"one of {', '.join(KEYS)}; empty values are ignored")
     p.add_argument("--push", action="append", default=[], metavar="NAME=BLOCKS:SIZE")
@@ -136,13 +139,17 @@ def main(argv=None):
     got = dict(x.split("=", 1) for x in a.set)
     if bad := set(got) - set(KEYS):
         sys.exit(f"STOPPED: --set knows {', '.join(KEYS)}, not {', '.join(sorted(bad))}")
+    if len(got) != len(a.set):
+        sys.exit("STOPPED: --set names the same setting twice")
     got = {k: v.strip() for k, v in got.items() if v.strip()}
-    got = {k: v for k, v in got.items() if not (k == "hours" and a.what == "smoke")}
 
     os.makedirs(a.work, exist_ok=True)
     root = unpack(a.work)
-    name = "_".join([NAME, a.what if a.what != "run" else "", *(x.rstrip("/").split("/")[-1] for k, x in got.items() if k in ("model", "quant"))]).strip("_").replace("__", "_")
-    here = os.path.join(a.work, "results", name)
+    copy_ = [x.rstrip("/").split("/")[-1] for k, x in got.items() if k in ("model", "revision", "quant", "dtype")] + ["thinking-off"] * (got.get("thinking") == "off")
+    name = clean(a.name) if a.name.strip() else clean("_".join([NAME, a.what if a.what != "run" else "", *copy_]))
+    # every --save has local results of its own: a changed folder starts empty instead of getting the runs of the other one
+    group = clean(os.path.basename(a.save.rstrip("/"))) + "_" + hashlib.sha256(os.path.abspath(a.save).encode()).hexdigest()[:8] if a.save else "local"
+    here = os.path.join(a.work, "results", group, name)
     os.makedirs(here, exist_ok=True)
     for there in (a.take_up, a.save and os.path.join(a.save, name)):
         if there:
@@ -154,7 +161,8 @@ def main(argv=None):
     env["GOALRULE_DIRECTIONS"] = os.path.join(here, "directions")  # new ones are saved with the results: runs that go on need the very same file
     if a.save:
         os.makedirs(a.save, exist_ok=True)
-        env["GOALRULE_CLOSED"] = os.path.abspath(a.save)  # the agent's commands must not see it
+    # the agent's commands must not see the results, neither these nor those of another name
+    env["GOALRULE_CLOSED"] = os.pathsep.join(os.path.abspath(p) for p in (os.path.join(a.work, "results"), a.save) if p)
     options = [y for k, v in got.items() for y in ("--" + k, v)] + [y for x in a.push for y in ("--push", x)]
     model = [y for k, v in got.items() if k in ("model", "revision", "quant", "dtype", "engine") for y in ("--" + k, v)]
     # another model than the one of the config: its block numbers and directions do not fit, so the settings for any model are taken
@@ -186,6 +194,13 @@ def main(argv=None):
     if code == 3:
         print("not finished: start the same thing again, it goes on from here", flush=True)
     return code
+
+
+def clean(name):
+    out = re.sub(r"_+", "_", re.sub(r"[^A-Za-z0-9._-]+", "_", name)).strip("._")
+    if not out:
+        sys.exit(f"STOPPED: {name!r} cannot be the name of a folder")
+    return out[:80]
 
 
 def same_model(root, model):
