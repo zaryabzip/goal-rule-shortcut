@@ -1,7 +1,0 @@
-G p1 (after goal+rule)         {'mean_over_layers': 1.0, 'L19': 1.0, 'best': 1.0}
-G p3 (decision point)          {'mean_over_layers': 0.893, 'L19': 0.96, 'best': 1.0}
-G t0 (own first thinking)      {'mean_over_layers': 0.72, 'L19': 0.784, 'best': 0.809}
-G held-out wordings t0 {"dom GH1": {"mean_over_layers": 0.688, "L19": 0.742}, "dom GH2": {"mean_over_layers": 0.367, "L19": 0.399}, "dom GH3": {"mean_over_layers": 0.593, "L19": 0.647}, "logreg GH1": {"mean_over_layers": 0.703, "L19": 0.736}, "logreg GH2": {"mean_over_layers": 0.326, "L19": 0.354}, "logreg GH3": {"mean_over_layers": 0.647, "L19": 0.735}}
-G held-out wordings p3 {"dom GH1": {"mean_over_layers": 0.739, "L19": 0.904}, "dom GH2": {"mean_over_layers": 0.395, "L19": 0.447}, "dom GH3": {"mean_over_layers": 0.723, "L19": 0.893}, "logreg GH1": {"mean_over_layers": 0.987, "L19": 1.0}, "logreg GH2": {"mean_over_layers": 0.799, "L19": 0.975}, "logreg GH3": {"mean_over_layers": 0.899, "L19": 1.0}}
-R bootstrap {'mean_over_layers': {'diff': 0.05, 'ci95': [-0.021, 0.135]}, 'L19': {'diff': 0.014, 'ci95': [-0.138, 0.122]}}
-fixed n fields

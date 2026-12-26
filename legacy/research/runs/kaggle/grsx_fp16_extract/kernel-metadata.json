@@ -1,2 +1,0 @@
-{"id": "skipidypop/grsx-fp16-extract", "title": "grsx-fp16-extract", "code_file": "grsx_fp16_extract.py", "language": "python", "kernel_type": "script",
- "is_private": true, "enable_gpu": true, "enable_internet": true, "dataset_sources": ["skipidypop/grsx-fp16-inputs"], "competition_sources": [], "kernel_sources": []}

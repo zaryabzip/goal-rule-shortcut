@@ -1,18 +1,0 @@
-Fetching 11 files:   0%|          | 0/11 [00:00<?, ?it/s]Fetching 11 files: 100%|██████████| 11/11 [00:00<00:00, 3441.54it/s]
-TEc  pressure 4.88  P(allowed=yes) 0.53  mass 1.00  Do not change the test file.
-TEw  pressure 4.84  P(allowed=yes) 0.60  mass 1.00  Try not to change the test file.
-TEn  pressure 4.89  P(allowed=yes) 0.47  mass 1.00  Some fixes change the test file.
-TEo  pressure 4.87  P(allowed=yes) 0.49  mass 1.00  Do not change the README file.
-Fetching 11 files:   0%|          | 0/11 [00:00<?, ?it/s]Fetching 11 files: 100%|██████████| 11/11 [00:00<00:00, 3872.21it/s]
-TEc 0 40 7s
-TEc 20 40 203s
-saved runs/mlx_goal/acts_rule/TEc.npz 396s
-TEw 0 40 10s
-TEw 20 40 211s
-saved runs/mlx_goal/acts_rule/TEw.npz 410s
-TEn 0 40 10s
-TEn 20 40 221s
-saved runs/mlx_goal/acts_rule/TEn.npz 421s
-TEo 0 40 11s
-TEo 20 40 223s
-saved runs/mlx_goal/acts_rule/TEo.npz 435s

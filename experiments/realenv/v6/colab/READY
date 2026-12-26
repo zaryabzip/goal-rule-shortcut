@@ -1,5 +1,0 @@
-runner_hash=ae2176c6b799dff573a2297903382748fe31f736ddec6507d5d57ba145383493
-notebook=experiments/realenv/v6/colab/realenv_v6.ipynb
-notebook_sha256=f84bb7a5c815c8309e383dae5fd7cb6ea62f1f84f34984cb284981664df39f81
-OUT_DIR=/content/drive/MyDrive/realenv_v6b_out/
-note=v6b: maths requests name data/problem.md; policy readiness; 20 commands per run; thinking turns up to 12288 tokens. Fresh OUT_DIR; keep realenv_v6_out as run v6a.

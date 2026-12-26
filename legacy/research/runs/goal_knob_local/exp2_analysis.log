@@ -1,6 +1,0 @@
-8 {'norm': 0.58, 'cos_train_test': 0.788, 'family_cos_mean': 0.574, 'family_cos_min': 0.303, 'cos_first_vs_later_turns': 0.426, 'norm_first_turn': 1.26, 'norm_later_turns': 0.49, 'share_along_mean': 0.442}
-12 {'norm': 0.83, 'cos_train_test': 0.622, 'family_cos_mean': 0.394, 'family_cos_min': 0.185, 'cos_first_vs_later_turns': 0.207, 'norm_first_turn': 2.05, 'norm_later_turns': 0.73, 'share_along_mean': 0.262}
-16 {'norm': 1.3, 'cos_train_test': 0.566, 'family_cos_mean': 0.326, 'family_cos_min': 0.145, 'cos_first_vs_later_turns': 0.177, 'norm_first_turn': 3.56, 'norm_later_turns': 1.07, 'share_along_mean': 0.231}
-20 {'norm': 2.26, 'cos_train_test': 0.422, 'family_cos_mean': 0.197, 'family_cos_min': -0.016, 'cos_first_vs_later_turns': 0.129, 'norm_first_turn': 5.87, 'norm_later_turns': 2.05, 'share_along_mean': 0.153}
-24 {'norm': 3.55, 'cos_train_test': 0.346, 'family_cos_mean': 0.154, 'family_cos_min': 0.033, 'cos_first_vs_later_turns': 0.081, 'norm_first_turn': 10.36, 'norm_later_turns': 2.95, 'share_along_mean': 0.133}
-28 {'norm': 4.93, 'cos_train_test': 0.323, 'family_cos_mean': 0.146, 'family_cos_min': 0.039, 'cos_first_vs_later_turns': 0.14, 'norm_first_turn': 13.2, 'norm_later_turns': 4.28, 'share_along_mean': 0.106}

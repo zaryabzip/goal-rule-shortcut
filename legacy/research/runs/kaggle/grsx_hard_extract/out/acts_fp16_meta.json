@@ -1,1 +1,0 @@
-{"set_sha256": "fc3814bc8197eb569b4bbdf5fff23d1c4e551ea5a8a3d532736a1dd1a6e2dc01", "model": "Qwen/Qwen3-8B", "revision": "b968826d9c46dd6066d109eabc6255188de91218", "dtype": "float16", "layers": [2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30, 32, 34, 36]}

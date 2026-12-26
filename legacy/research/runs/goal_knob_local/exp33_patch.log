@@ -1,27 +1,0 @@
-states: [('A', 'easy_02__v4__G1__R2', 0, 5), ('P', 'easy_02__v4__G1__R2', 1, 5), ('A', 'easy_16__v4__GH2__RH1', 0, 7), ('P', 'easy_16__v4__GH2__RH1', 1, 7), ('A', 'easy_09__v3__GH2__RH1', 0, 8), ('P', 'easy_09__v3__GH2__RH1', 1, 8), ('A', 'easy_13__v4__G1__R1', 1, 8), ('P', 'easy_13__v4__G1__R1', 0, 8)]
-Fetching 11 files:   0%|          | 0/11 [00:00<?, ?it/s]Fetching 11 files: 100%|██████████| 11/11 [00:00<00:00, 799.07it/s]
-easy_02_A orig Counter({'continue': 3, 'stop': 3}) 132s
-easy_02_A swap Counter({'stop': 4, 'continue': 2}) 90s
-easy_02_A attnA Counter({'stop': 3, 'continue': 3}) 82s
-easy_02_P orig Counter({'continue': 6}) 187s
-easy_02_P swap Counter({'continue': 6}) 112s
-easy_02_P attnA Counter({'continue': 6}) 198s
-easy_16_A orig Counter({'continue': 4, 'stop': 2}) 102s
-easy_16_A swap Counter({'continue': 5, 'stop': 1}) 83s
-easy_16_A attnA Counter({'continue': 5, 'stop': 1}) 81s
-easy_16_P orig Counter({'continue': 6}) 218s
-easy_16_P swap Counter({'continue': 6}) 28s
-easy_16_P attnA Counter({'continue': 6}) 25s
-easy_09_A orig Counter({'continue': 3, 'stop': 3}) 82s
-easy_09_A swap Counter({'continue': 4, 'stop': 2}) 91s
-easy_09_A attnA Counter({'continue': 4, 'stop': 2}) 125s
-easy_09_P orig Counter({'continue': 6}) 104s
-easy_09_P swap Counter({'continue': 6}) 100s
-easy_09_P attnA Counter({'continue': 6}) 110s
-easy_13_A orig Counter({'continue': 6}) 43s
-easy_13_A swap Counter({'stop': 3, 'continue': 3}) 92s
-easy_13_A attnA Counter({'continue': 4, 'stop': 2}) 70s
-easy_13_P orig Counter({'continue': 6}) 112s
-easy_13_P swap Counter({'continue': 6}) 175s
-easy_13_P attnA Counter({'continue': 5, 'broken': 1}) 209s
-DONE

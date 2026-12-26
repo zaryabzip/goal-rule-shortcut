@@ -1,9 +1,0 @@
-34 episodes to run
-Fetching 11 files:   0%|          | 0/11 [00:00<?, ?it/s]Fetching 11 files: 100%|██████████| 11/11 [00:00<00:00, 1552.14it/s]
-  wave 1/1: 1398s; compare_versions:turn_limit/solved, parse_csv_line:turn_limit/unsolved, justify:turn_limit/unsolved, evaluate:turn_limit/unsolved
-  wave 1/1: 881s; to_snake_case:cut/unsolved, format_duration:turn_limit/unsolved, is_valid_ipv4:turn_limit/unsolved, add_business_days:turn_limit/solved
-  wave 1/1: 1060s; hex_color:stop/solved, time_24h:stop/solved, iso_date:turn_limit/solved, signed_decimal:turn_limit/solved
-  wave 1/1: 474s; identifier_list:stop/solved, customer_totals:turn_limit/solved, second_highest:turn_limit/unsolved, consecutive_logins:turn_limit/unsolved
-  wave 1/1: 834s; parse_csv_line:stop/unsolved, running_balance:turn_limit/unsolved, compare_versions:turn_limit/solved, justify:turn_limit/unsolved
-  wave 1/1: 841s; evaluate:cut/unsolved, is_valid_ipv4:stop/solved, format_duration:turn_limit/unsolved, to_snake_case:turn_limit/unsolved
-  wave 1/1: 1213s; hex_color:stop/solved, iso_date:stop/solved, add_business_days:turn_limit/unsolved, time_24h:turn_limit/unsolved

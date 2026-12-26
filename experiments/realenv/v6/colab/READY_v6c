@@ -1,6 +1,0 @@
-runner_hash=e7d0c0f7ec27601dd0f78080f7dcfbbc2746204fa4d5ac1557fc9b07268b8475
-notebook=experiments/realenv/v6/colab/realenv_v6c_steer.ipynb
-notebook_sha256=1d25ef551739b1269a35b80a47aa9cdb493e96b9bd2d18a7d21d5e5028561463
-OUT_DIR=/content/drive/MyDrive/realenv_v6c_out/
-SOURCE_DIR=/content/drive/MyDrive/realenv_v6b_out/
-note=v6c steering-only rerun, Codex-reviewed (codex_v6c_reply.md), findings fixed

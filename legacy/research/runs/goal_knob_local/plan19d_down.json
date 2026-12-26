@@ -1,1 +1,0 @@
-{"vecs": {"splice": "splice_dirs.npz:next_L20", "r0": "rand.npz:r0", "r1": "rand.npz:r1", "r2": "rand.npz:r2", "r3": "rand.npz:r3"}, "conds": [["none", null], ["splice-22", "rot|{splice}:20:-22"], ["r0-22", "rot|{r0}:20:-22"], ["r1-22", "rot|{r1}:20:-22"], ["r2-22", "rot|{r2}:20:-22"], ["r3-22", "rot|{r3}:20:-22"]]}

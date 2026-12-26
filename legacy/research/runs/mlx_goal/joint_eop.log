@@ -1,23 +1,0 @@
-Fetching 11 files:   0%|          | 0/11 [00:00<?, ?it/s]Fetching 11 files: 100%|██████████| 11/11 [00:00<00:00, 2491.62it/s]
-eop cases: 960
-0 960 699 tokens 4s
-50 960 688 tokens 211s
-100 960 688 tokens 462s
-150 960 695 tokens 739s
-200 960 710 tokens 1003s
-250 960 697 tokens 1272s
-300 960 699 tokens 1540s
-350 960 693 tokens 1806s
-400 960 698 tokens 2070s
-450 960 686 tokens 2338s
-500 960 699 tokens 2607s
-550 960 705 tokens 2878s
-600 960 711 tokens 3151s
-650 960 497 tokens 3403s
-700 960 498 tokens 3597s
-750 960 504 tokens 3821s
-800 960 513 tokens 4051s
-850 960 501 tokens 4295s
-900 960 502 tokens 4515s
-950 960 508 tokens 4736s
-saved acts_joint/eop.npz 4779s

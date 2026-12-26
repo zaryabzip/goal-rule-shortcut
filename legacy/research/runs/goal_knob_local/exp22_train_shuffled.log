@@ -1,19 +1,0 @@
-Fetching 11 files:   0%|          | 0/11 [00:00<?, ?it/s]Fetching 11 files: 100%|██████████| 11/11 [00:00<00:00, 2302.72it/s]
-51 training states (puzzles), 46 held-out states (math) SHUFFLED LABELS
-step 0 loss 1.415 (start 1.386 = no effect)
-step 10 loss 60.214 (start 1.386 = no effect)
-step 20 loss 64.497 (start 1.386 = no effect)
-step 30 loss 53.380 (start 1.386 = no effect)
-step 40 loss 57.071 (start 1.386 = no effect)
-step 50 loss 51.950 (start 1.386 = no effect)
-step 60 loss 39.592 (start 1.386 = no effect)
-step 70 loss 43.912 (start 1.386 = no effect)
-step 80 loss 39.846 (start 1.386 = no effect)
-step 90 loss 22.463 (start 1.386 = no effect)
-step 100 loss 39.407 (start 1.386 = no effect)
-step 110 loss 31.542 (start 1.386 = no effect)
-step 120 loss 27.904 (start 1.386 = no effect)
-step 130 loss 26.650 (start 1.386 = no effect)
-step 140 loss 13.292 (start 1.386 = no effect)
-held-out math states: s=+1 changes log p(retry) - log p(quit) by +1.35, s=-1 by -1.36
-saved rank1_L16_shuffled.npz; |a| 43.298 |b| 22.754; on the training states: s=+1 changes log p(retry) - log p(quit) by +25.25, s=-1 by -13.74

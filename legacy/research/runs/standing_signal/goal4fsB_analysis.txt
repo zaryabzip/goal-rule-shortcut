@@ -1,4 +1,0 @@
-WARNING: source hash differs from goal4fs_src.py
-mode B: 6 complete tasks
-branches: 6/20 tasks reached their check within 8 commands; met at the branch 0; commands before the branch mean 3.0
-INVALID (6 usable tasks, at least 12 needed)

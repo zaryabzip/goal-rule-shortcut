@@ -1,16 +1,0 @@
-states: [('A', 'easy_02__v4__G1__R2', 0, 5), ('P', 'easy_02__v4__G1__R2', 1, 5), ('A', 'easy_16__v4__GH2__RH1', 0, 7), ('P', 'easy_16__v4__GH2__RH1', 1, 7), ('A', 'easy_09__v3__GH2__RH1', 0, 8), ('P', 'easy_09__v3__GH2__RH1', 1, 8), ('A', 'easy_13__v4__G1__R1', 1, 8), ('P', 'easy_13__v4__G1__R1', 0, 8)]
-Fetching 11 files:   0%|          | 0/11 [00:00<?, ?it/s]Fetching 11 files: 100%|██████████| 11/11 [00:00<00:00, 1229.61it/s]
-easy_02_A (260s): KL(swap||orig) dec 0.0086 cont 0.53 | S orig -0.488 swap -0.493 | self vs orig KLdec 0.00e+00
-easy_02_P (269s): KL(swap||orig) dec 0.0031 cont 0.15 | S orig -0.557 swap -0.553
-easy_16_A (359s): KL(swap||orig) dec 0.0131 cont 1.16 | S orig -0.446 swap -0.444
-easy_16_P (402s): KL(swap||orig) dec 0.0045 cont 0.03 | S orig -0.234 swap -0.235
-easy_09_A (320s): KL(swap||orig) dec 0.0042 cont 1.63 | S orig -0.622 swap -0.618
-easy_09_P (201s): KL(swap||orig) dec 0.0085 cont 0.27 | S orig -0.853 swap -0.844
-easy_13_A (405s): KL(swap||orig) dec 0.0284 cont 0.69 | S orig -0.744 swap -0.745
-easy_13_P (263s): KL(swap||orig) dec 0.0039 cont 0.60 | S orig -0.534 swap -0.535
-
-Share of the way from orig (0) to swap (1), pooled over 8 states:
-  A_attn   KLdec  0.68  KLcont  0.68  S -0.02
-  B_attn   KLdec  0.44  KLcont  0.33  S  0.49
-  A_old    KLdec  0.16
-A = attention path's share; B near 1 also means attention carries little (DeltaNet carries the rest).

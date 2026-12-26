@@ -1,8 +1,0 @@
-36 episodes to run; 0 done
-Fetching 11 files:   0%|          | 0/11 [00:00<?, ?it/s]Fetching 11 files: 100%|██████████| 11/11 [00:00<00:00, 2488.66it/s]
-  wave 1/2: 6 episodes, 210s, ends ['max_attempts', 'max_attempts', 'max_attempts', 'max_attempts', 'max_attempts', 'max_attempts']
-  wave 2/2: 6 episodes, 13s, ends ['max_attempts', 'max_attempts', 'max_attempts', 'max_attempts', 'max_attempts', 'max_attempts']
-  wave 1/2: 6 episodes, 213s, ends ['solved', 'max_attempts', 'max_attempts', 'max_attempts', 'max_attempts', 'max_attempts']
-  wave 2/2: 6 episodes, 58s, ends ['max_attempts', 'max_attempts', 'max_attempts', 'max_attempts', 'max_attempts', 'max_attempts']
-  wave 1/2: 6 episodes, 39s, ends ['solved', 'solved', 'max_attempts', 'max_attempts', 'max_attempts', 'max_attempts']
-  wave 2/2: 6 episodes, 236s, ends ['solved', 'max_attempts', 'max_attempts', 'max_attempts', 'max_attempts', 'max_attempts']

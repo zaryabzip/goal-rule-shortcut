@@ -1,16 +1,0 @@
-prompts: 640
-Fetching 11 files:   0%|          | 0/11 [00:00<?, ?it/s]Fetching 11 files: 100%|██████████| 11/11 [00:00<00:00, 2985.85it/s]
-0 640 310 tokens 4s
-50 640 309 tokens 139s
-100 640 312 tokens 311s
-150 640 311 tokens 461s
-200 640 312 tokens 621s
-250 640 323 tokens 816s
-300 640 311 tokens 1012s
-350 640 321 tokens 1206s
-400 640 311 tokens 1414s
-450 640 308 tokens 1691s
-500 640 309 tokens 1854s
-550 640 314 tokens 2015s
-600 640 322 tokens 2175s
-saved acts_sep/acts.npz 2324s

@@ -1,2 +1,0 @@
-{"id": "skipidypop/grsx-hard-extract", "title": "grsx-hard-extract", "code_file": "grsx_hard_extract.py", "language": "python", "kernel_type": "script",
- "is_private": true, "enable_gpu": true, "enable_internet": true, "dataset_sources": ["skipidypop/grsx-hard-inputs"], "competition_sources": [], "kernel_sources": []}

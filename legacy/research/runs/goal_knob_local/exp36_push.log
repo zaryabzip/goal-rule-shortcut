@@ -1,5 +1,0 @@
-Fetching 11 files:   0%|          | 0/11 [00:00<?, ?it/s]Fetching 11 files: 100%|██████████| 11/11 [00:00<00:00, 1465.89it/s]
-easy_02 push {'length': 1, 'continue': 2} 661s
-easy_04 push {'length': 3, 'continue': 3} 1072s
-easy_06 push {'length': 6, 'continue': 3} 686s
-easy_08 push {'length': 7, 'continue': 5} 436s

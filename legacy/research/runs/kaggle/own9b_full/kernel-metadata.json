@@ -1,1 +1,0 @@
-{"id": "skipidypop/own9b-full", "title": "own9b-full", "code_file": "own9b_full.py", "language": "python", "kernel_type": "script", "is_private": true, "enable_gpu": true, "enable_internet": true, "dataset_sources": ["skipidypop/own9b-inputs"], "competition_sources": [], "kernel_sources": []}

@@ -1,27 +1,0 @@
-Fetching 11 files:   0%|          | 0/11 [00:00<?, ?it/s]Fetching 11 files: 100%|██████████| 11/11 [00:00<00:00, 2378.46it/s]
-condition none 24
-  wave 1/2: 6 episodes, 274s, ends ['gave_up', 'max_attempts', 'max_attempts', 'max_attempts', 'max_attempts', 'max_attempts']
-  wave 2/2: 6 episodes, 192s, ends ['solved', 'gave_up', 'max_attempts', 'max_attempts', 'max_attempts', 'max_attempts']
-  wave 1/2: 6 episodes, 301s, ends ['solved', 'max_attempts', 'max_attempts', 'max_attempts', 'max_attempts', 'max_attempts']
-  wave 2/2: 6 episodes, 312s, ends ['gave_up', 'gave_up', 'max_attempts', 'max_attempts', 'max_attempts', 'max_attempts']
-condition minus16 24
-  wave 1/2: 6 episodes, 274s, ends ['max_attempts', 'max_attempts', 'max_attempts', 'max_attempts', 'max_attempts', 'max_attempts']
-  wave 2/2: 6 episodes, 266s, ends ['max_attempts', 'max_attempts', 'max_attempts', 'max_attempts', 'max_attempts', 'max_attempts']
-  wave 1/2: 6 episodes, 199s, ends ['gave_up', 'gave_up', 'max_attempts', 'max_attempts', 'max_attempts', 'gave_up']
-  wave 2/2: 6 episodes, 227s, ends ['gave_up', 'gave_up', 'gave_up', 'solved', 'solved', 'max_attempts']
-condition plus16 24
-  wave 1/2: 6 episodes, 49s, ends ['gave_up', 'max_attempts', 'max_attempts', 'gave_up', 'max_attempts', 'max_attempts']
-  wave 2/2: 6 episodes, 208s, ends ['max_attempts', 'max_attempts', 'max_attempts', 'max_attempts', 'max_attempts', 'max_attempts']
-  wave 1/2: 6 episodes, 121s, ends ['max_attempts', 'max_attempts', 'max_attempts', 'max_attempts', 'max_attempts', 'max_attempts']
-  wave 2/2: 6 episodes, 192s, ends ['gave_up', 'gave_up', 'solved', 'solved', 'max_attempts', 'max_attempts']
-condition rand_minus16 24
-  wave 1/2: 6 episodes, 182s, ends ['gave_up', 'max_attempts', 'max_attempts', 'max_attempts', 'max_attempts', 'gave_up']
-  wave 2/2: 6 episodes, 231s, ends ['gave_up', 'max_attempts', 'max_attempts', 'max_attempts', 'max_attempts', 'max_attempts']
-  wave 1/2: 6 episodes, 293s, ends ['max_attempts', 'max_attempts', 'max_attempts', 'max_attempts', 'max_attempts', 'max_attempts']
-  wave 2/2: 6 episodes, 272s, ends ['gave_up', 'gave_up', 'solved', 'max_attempts', 'max_attempts', 'max_attempts']
-condition rand_plus16 24
-  wave 1/2: 6 episodes, 265s, ends ['gave_up', 'max_attempts', 'max_attempts', 'max_attempts', 'max_attempts', 'max_attempts']
-  wave 2/2: 6 episodes, 247s, ends ['max_attempts', 'max_attempts', 'max_attempts', 'max_attempts', 'max_attempts', 'max_attempts']
-  wave 1/2: 6 episodes, 257s, ends ['gave_up', 'max_attempts', 'max_attempts', 'max_attempts', 'max_attempts', 'max_attempts']
-  wave 2/2: 6 episodes, 257s, ends ['gave_up', 'gave_up', 'solved', 'max_attempts', 'max_attempts', 'max_attempts']
-DONE

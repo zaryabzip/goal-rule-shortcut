@@ -1,4 +1,0 @@
-dose: 4/20 states | 30.6 min, ~123 min left
-dose: 6/8 states | 18.1 min, ~18 min left
-dose: 8/8 states | 38.6 min, ~0 min left
-dose pick: r = 0.1 x norm (none broken+cut 0.06); {0.1: {'+rand1@0.10': np.float64(0.125), '+rand2@0.10': np.float64(0.0625), '+v@0.10': np.float64(0.0625), '-rand1@0.10': np.float64(0.0), '-rand2@0.10': np.float64(0.0625), '-v@0.10': np.float64(0.0625)}, 0.25: {'+rand1@0.25': np.float64(0.125), '+rand2@0.25': np.float64(0.25), '+v@0.25': np.float64(0.5), '-rand1@0.25': np.float64(0.0), '-rand2@0.25': np.float64(0.0625), '-v@0.25': np.float64(0.0)}, 0.5: {'+rand1@0.50': np.float64(0.375), '+rand2@0.50': np.float64(0.375), '+v@0.50': np.float64(0.8125), '-rand1@0.50': np.float64(0.0), '-rand2@0.50': np.float64(0.0625), '-v@0.50': np.float64(0.0)}}

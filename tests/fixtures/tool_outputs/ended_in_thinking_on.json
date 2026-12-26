@@ -1,9 +1,0 @@
-{
- "think": true,
- "ended": true,
- "v6_malformed": true,
- "v6_calls": [],
- "source": "runs/realenv_v6b/steer_prompt_on.jsonl",
- "key": "prompt|on|aime2025_6|d_W+",
- "turn": 2
-}

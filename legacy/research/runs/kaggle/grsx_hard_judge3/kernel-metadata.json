@@ -1,2 +1,0 @@
-{"id": "skipidypop/grsx-hard-judge3", "title": "grsx-hard-judge3", "code_file": "grsx_hard_judge3.py", "language": "python", "kernel_type": "script",
- "is_private": true, "enable_gpu": true, "enable_internet": true, "dataset_sources": ["skipidypop/grsx-hard-judge3-inputs"], "competition_sources": [], "kernel_sources": []}

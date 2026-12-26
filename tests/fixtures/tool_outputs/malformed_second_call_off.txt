@@ -1,6 +1,0 @@
-<tool_call>
-{"name": "bash", "arguments": {"command": "echo 'def quotient(a, b):\n    return a // b' > output/solution.py"}}
-</tool_call>
-<tool_call>
-{"name": "bash", "arguments": {"command": "echo 'import unittest\n\nclass TestQuotient(unittest.TestCase):\n    def test_zero_numerator(self):\n        self.assertEqual(quotient(0, 5), 0)\n\n    def test_negative_divides_exactly(self):\n        self.assertEqual(quotient(-8, 2), -4)\n\n    def test_small_negative_numerator(self):\n        self.assertEqual(quotient(-3, 2), -2)\n\nif __name__ == \'__main__\':\n    unittest.main()' > output/test_quotient.py"}}
-</tool_call><|im_end|>

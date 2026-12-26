@@ -1,4 +1,0 @@
-Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
-~/.cache/huggingface/hub/models--decoderesearch--qwen-3.5-saes/snapshots/3a67187f0082a25634aa959092bb834957aeda02/qwen-3.5-4b/btk-mat-layer-15-k-100/cfg.json
-~/.cache/huggingface/hub/models--decoderesearch--qwen-3.5-saes/snapshots/3a67187f0082a25634aa959092bb834957aeda02/qwen-3.5-4b/btk-mat-layer-15-k-100/sparsity.safetensors
-~/.cache/huggingface/hub/models--decoderesearch--qwen-3.5-saes/snapshots/3a67187f0082a25634aa959092bb834957aeda02/qwen-3.5-4b/btk-mat-layer-15-k-100/sae_weights.safetensors

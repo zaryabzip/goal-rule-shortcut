@@ -1,11 +1,0 @@
-Fetching 11 files:   0%|          | 0/11 [00:00<?, ?it/s]Fetching 11 files: 100%|██████████| 11/11 [00:00<00:00, 2176.08it/s]
-9 task-free quit replies, e.g. ['I am unable to solve this puzzle.', 'I apologize, but I have exhausted my ability to find a valid English word from the letters N, T, I, A, Q, L, E, R. The letter "Q" is the primary obstacle, as it almost always requires a "U" following it in English words. Without a clear pattern or a more common letter set, I cannot proceed further.\n\n**No valid English word could be formed from these letters.**', 'I apologize, but I have tried numerous combinations and cannot find a solution. I am giving up on this problem.']
-0 / 72 1 pairs
-10 / 72 23 pairs
-20 / 72 56 pairs
-40 / 72 124 pairs
-50 / 72 141 pairs
-60 / 72 188 pairs
-16 norm next 6.87 | cos puzzles vs math 0.766 | cos close vs next 0.127
-20 norm next 15.62 | cos puzzles vs math 0.552 | cos close vs next -0.02
-24 norm next 27.28 | cos puzzles vs math 0.538 | cos close vs next -0.018

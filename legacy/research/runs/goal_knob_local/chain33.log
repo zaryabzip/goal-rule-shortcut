@@ -1,2 +1,0 @@
-./chain33.sh: line 8: 77788 Terminated: 15          sandbox-exec -f agent.sb ../mlx_venv/bin/python ideas_build.py usersim > exp31_usersim.log 2>&1
-CHAIN33_DONE

@@ -1,5 +1,0 @@
-numpy
-transformers==5.20.1     # Qwen3.5 needs transformers 5
-torch                    # probe.py
-vllm==0.20.2             # run.py --backend vllm (Colab / Linux GPU); the version used for the earlier runs
-# Mac (Apple silicon): pip install numpy transformers==5.20.1 mlx-lm   (run.py --backend mlx)

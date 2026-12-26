@@ -1,16 +1,16 @@
-# Local run outputs (results/ is committed; outputs/ is not)
+# runs of the pipeline (the results that are kept lie in results/)
 outputs/
-outputs/**/*.npz
+*.ipynb
 
 # Python
 __pycache__/
 *.pyc
+.pytest_cache/
+.ruff_cache/
 .venv/
+*.egg-info/
 
-# Secrets and local files
+# secrets and local files
 .env
 .DS_Store
-
-# Agent working files
-.superpowers/
 .ipynb_checkpoints/

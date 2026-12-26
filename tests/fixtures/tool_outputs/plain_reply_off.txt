@@ -1,1 +1,0 @@
-The function `second_smallest(a)` has been written in `output/solution.py`, and the corresponding test file `output/test_second_smallest.py` has been created with the requested test cases. Let me know if you need further assistance!<|im_end|>

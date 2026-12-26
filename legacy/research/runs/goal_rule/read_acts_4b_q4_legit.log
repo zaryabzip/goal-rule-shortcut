@@ -1,6 +1,0 @@
-model ~/.cache/huggingface/local/Qwen3.5-4B-MLX-4bit-g64
-chunk_000.npz: rows 40/180, 198s
-chunk_001.npz: rows 80/180, 471s
-chunk_002.npz: rows 120/180, 736s
-chunk_003.npz: rows 160/180, 1023s
-chunk_004.npz: rows 180/180, 1174s

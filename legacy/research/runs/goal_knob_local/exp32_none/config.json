@@ -1,9 +1,0 @@
-{
- "states": "exp32_screen_states.json",
- "out": "exp32_none",
- "n": 6,
- "batch": 6,
- "steer": null,
- "seed": 0,
- "dry": false
-}
