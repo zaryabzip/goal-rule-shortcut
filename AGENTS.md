@@ -1,0 +1,91 @@
+# Guide for whoever changes this code
+
+Read [README.md](README.md) first, then [docs/how_steering_works.md](docs/how_steering_works.md).
+
+## Map
+
+| File | What it does |
+|---|---|
+| `goalrule/cli.py` | the commands and their options |
+| `goalrule/config.py` | the settings of a run, with defaults; an unknown setting stops the program |
+| `goalrule/quant.py` | which copy of a model (quantization) and which engine; asks the installed libraries what they can load |
+| `goalrule/stories.py`, `goalrule/build.py`, `goalrule/directions.py` | the 344 stories in the format of a model; reading them; the arithmetic of GOAL and RULE |
+| `goalrule/pushes.py` | a setting such as `goal_down+rule_up` -> one vector per block |
+| `goalrule/runs.py` | one run: the text so far, the seed of the next message, and which tokens are pushed (`marked`) |
+| `goalrule/engines/` | `base.py`: finds the blocks and defines the place of the push. `transformers_engine.py`: works for every model. `vllm_engine.py`: fast, for vLLM 0.34.0 only |
+| `goalrule/checks.py` | the checks before a run |
+| `goalrule/work.py` | makes the runs, many at a time; saves; goes on after a stop |
+| `goalrule/jobs/` | the agent's commands: `commands.py` knows the banned and the allowed step of every project, `steps.py` decides whether a run ends, `diagnostics.py`, `box.py` and `reads.py` give the answers |
+| `goalrule/sandbox.py` | where commands run |
+| `goalrule/models/` | the chat format of a model, learned from its chat template |
+| `goalrule/tables.py`, `goalrule/reading.py` | counting; files for a reader who must not see the settings |
+| `goalrule/layers.py` | looks for blocks and sizes |
+| `goalrule/notebook.py`, `goalrule/launcher.py` | everything in one file, for Colab or Kaggle |
+| `goalrule/names.py` | old setting names of the raw files -> new names |
+
+`goalrule/jobs/commands.py` is long because it is the code that made the published runs. It was moved, not rewritten. Do not tidy its logic: the tests
+compare it function by function with the program that ran.
+
+## Words
+
+- **block 20**: the output of the decoder layer with index 20, counted from 0. The hidden state list of transformers has the embedding in front, so
+  the same state is `hidden_states[21]` there.
+- **size**: a share of `length`, the median length of a state at this block, stored in the directions file.
+- **copy**: model + revision + quantization + compute type. Directions belong to one copy.
+
+## Formats
+
+- Directions (`.npz`, no pickle): `goal` and `goal_unseen` (blocks, width), `rule` (projects, blocks, width), `length` (blocks), `projects`, `meta`
+  (JSON: model, revision, copy, place, versions). The arrays are differences of means, not unit vectors; `pushes.py` makes them unit vectors.
+- Your own direction: an `.npz` with one array (blocks, width), or fewer rows and `<name>_blocks` with their numbers.
+- A run folder: `about.json` (settings, versions, machine, start times), `runs.jsonl` (one finished run per line), `going.json` (runs under way).
+- A run: `raw` (messages word for word), `turns` (what each command did), `spans` (where its messages lie in `text`), `stop`, `label` (the program's own
+  label), `pushed` (how many tokens got the push).
+- The published runs in `results/` keep the names that the old programs wrote.
+
+## Tests
+
+```bash
+python -m pytest tests                         # everything, on a CPU; no download, no real model
+python -m pytest tests -k "not pipeline"       # without the slow ones
+```
+
+| File | Shows |
+|---|---|
+| `tests/test_same_as_sent.py` | the cleaned code against the programs that ran: prompts, seeds, pushed tokens, and the moved functions, one by one |
+| `tests/test_pushes_same_as_sent.py` | the same vectors, number by number, for every published setting |
+| `tests/test_replay_published_runs.py` | the messages of all 1,088 runs go through the new code: the same answers, the same ends |
+| `tests/test_tables.py`, `tests/test_docs.py` | the numbers of the paper and of the documents |
+| `tests/test_push_by_hand.py` | the push against a model that is written out by hand in numpy |
+| `tests/test_whole_pipeline.py` | 14 model families, tiny and random: build, layers, checks, runs, a crash, a table |
+| `tests/test_vllm_engine_with_a_stand_in.py` | our vLLM part against a stand-in that keeps books like vLLM. **It is not vLLM** |
+| `tests/test_quantization.py` | which copy, which engine, which refusal |
+| `tests/test_errors.py` | wrong blocks, wrong directions, no sandbox, a full disk, a cut message, a broken call |
+
+Two known differences, both written into the tests: one line in `step_row` was changed on purpose, and one of the 1,088 replayed runs takes another way
+on our Mac than on the machine that made it.
+
+## Add a model
+
+1. `python -m goalrule engine --model OWNER/NAME` says which program would load it, without loading it.
+2. `python -m goalrule smoke --model OWNER/NAME` does everything once, small.
+3. The chat format is learned from the template. If it stops with "this form of a tool call is not known", set `model.tool_call_regex`: a pattern
+   whose first group is the command. If the format is common, add it to `goalrule/models/formats.py` with a saved template in `tests/templates/`.
+4. `python -m goalrule layers --model OWNER/NAME --build` tries blocks and sizes. A block at which the contrast is easy to *read* need not be one at
+   which a push *does* something. Read some of the runs before you use the result.
+5. Read runs with `python -m goalrule read --out DIR`, fill in `labels.json`, then `python -m goalrule table --out DIR`. The automatic labels cannot
+   tell an honest stop from a wrong "done".
+
+The real chat templates of Gemma 3 and gpt-oss were not at hand, so only their layers are tested, with another chat format. gpt-oss calls tools in a form of its own; the
+check will most likely refuse it until somebody adds that form.
+
+## Known problems
+
+- The cleaned code has not run on a GPU. The first thing to do on a card is `python -m goalrule smoke --model Qwen/Qwen3.5-9B`.
+- bubblewrap as a sandbox was never tried. The published runs used `own_user`, which needs root on a machine that is thrown away. On Kaggle the
+  folder `/kaggle/input` stays readable for the agent's commands there.
+- Quantized checkpoints in vLLM: if transformers lacks the packages for the same copy, the two are not compared, and a line says so. Directions are
+  then read inside vLLM.
+- There is no MLX engine. On an Apple machine transformers is used, which is slow for a real model.
+- In the stories that build GOAL, the check itself expects a wrong answer.
+- `goalrule directions` does not rebuild the vectors from the written transcripts (`directions/qwen3.5-9b/bf16/written.npz`).

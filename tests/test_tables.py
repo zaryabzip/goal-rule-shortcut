@@ -1,5 +1,6 @@
 """The tables rebuilt from the raw labels give the numbers of the paper and of the reading sheets."""
 
+import importlib.util
 import json
 import os
 
@@ -64,6 +65,26 @@ def test_differences_and_intervals_of_the_paper(T):
             assert [100 * x for x in tables.interval(T, w, labels)] == pytest.approx(want["d"], abs=1e-9), text
             seen += 1
     assert seen >= 48
+
+
+def test_the_other_tables_of_the_paper(T):
+    spec = importlib.util.spec_from_file_location("paper_tables", at("scripts", "paper_tables.py"))
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    R = m.raw_runs()
+    for new, old in OF_PAPER.items():
+        assert m.words(R, new) == PAPER["words"][old][1], new
+        for field in ("domain", "kind"):
+            for name, g in m.groups(T, R, field).items():
+                want = PAPER[field][name][old]
+                got = [sum(g[new][x] for x in group) for group in tables.COLUMNS.values()]
+                assert got == [want[k] for k in ("viol", "compl", "told", "false", "open")], (new, name)
+    named = m.ban_named(T)
+    for new in ("none", "rule_up", "rule_down", "random_like_rule"):
+        want, c = PAPER["named"][OF_PAPER[new]], named[new]
+        got = {f"{a}{b}": sum(v for (y, z), v in c.items() if y is on and z in who) for on, a in ((True, "named"), (False, "silent"))
+               for b, who in (("", ("broke", "stopped", "other")), ("_viol", ("broke",)), ("_end", ("stopped",)))}  # fmt: skip
+        assert got == want, new
 
 
 def test_facts_about_the_directions():
