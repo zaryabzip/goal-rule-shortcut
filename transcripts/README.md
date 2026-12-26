@@ -24,7 +24,7 @@ The names, shops and addresses in the transcripts are invented.
 
 ## What was built from them
 
-`directions/qwen3.5-9b/goal_rule.npz` comes from the short stories, and `goalrule directions` builds it again, for any model.
-`directions/qwen3.5-9b/written.npz` holds the vectors from Helium's GOAL and RULE and from Astra's GOAL, as they were pushed. This repository
+`directions/qwen3.5-9b/bf16/goal_rule.npz` comes from the short stories, and `goalrule directions` builds it again, for any model.
+`directions/qwen3.5-9b/bf16/written.npz` holds the vectors from Helium's GOAL and RULE and from Astra's GOAL, as they were pushed. This repository
 has no command that reads them again. How Helium's RULE was read stands in the program that did it (`results/1_rule_and_goal/as_sent`, part
 `pairs`). Astra's RULE was tried in an earlier test in 4 bits only, and is not among the vectors.

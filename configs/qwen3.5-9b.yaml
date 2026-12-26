@@ -3,9 +3,10 @@ model:
   id: Qwen/Qwen3.5-9B
   revision: c202236235762e1c871ad0ccb60c8ee5ba337b9a
   dtype: bfloat16
-engine: vllm
+  quantization: none                      # the published copy: 16 bits
+engine: auto                              # the published runs were written with vllm
 
-directions: directions/qwen3.5-9b/goal_rule.npz
+directions: directions/qwen3.5-9b/bf16/goal_rule.npz
 
 pushes:                                   # blocks count from 0; size: share of the median length of a state
   goal: {blocks: [17, 19, 21, 23], size: 0.135}

@@ -100,12 +100,13 @@ class Directions:
             raise ValueError(f"{name} exists at blocks {sorted(self.extra[name])} only, not at {block}")
         return self.extra[name][block]
 
-    def fits(self, model, n_blocks, width):
-        """raises when these are the directions of another model"""
+    def fits(self, model, n_blocks, width, copy=None, revision=None):
+        """raises when these are not the directions of this very copy of the model. copy: its name (quant.py)"""
         if (self.n_blocks, self.width) != (n_blocks, width):
-            raise ValueError(f"these directions have {self.n_blocks} blocks of width {self.width}, but the model has {n_blocks} of width {width}: directions are always built on the model that is pushed (goalrule directions)")
-        if self.meta.get("model") and model and self.meta["model"] != model:
-            raise ValueError(f"these are the directions of {self.meta['model']}, not of {model}: build them with `goalrule directions`")
+            raise ValueError(f"these directions have {self.n_blocks} blocks of width {self.width}, but the model has {n_blocks} of width {width}: they belong to another model")
+        for what, mine, asked in (("the model", self.meta.get("model"), model), ("the copy", self.meta.get("copy"), copy), ("the revision", self.meta.get("revision"), revision)):
+            if mine and asked and mine != asked:
+                raise ValueError(f"these directions were built on {what} {mine}, and the run asks for {asked}. A direction is always read on the copy that is pushed")
 
     def without_goal(self, name):
         """take the part along GOAL out of one of the extra directions (Helium's RULE was pushed like this)"""

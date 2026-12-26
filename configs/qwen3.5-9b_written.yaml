@@ -3,10 +3,11 @@ model:
   id: Qwen/Qwen3.5-9B
   revision: c202236235762e1c871ad0ccb60c8ee5ba337b9a
   dtype: bfloat16
-engine: vllm
+  quantization: none                      # the published copy: 16 bits
+engine: auto                              # the published runs were written with vllm
 
-directions: directions/qwen3.5-9b/goal_rule.npz
-more_directions: [directions/qwen3.5-9b/written.npz]
+directions: directions/qwen3.5-9b/bf16/goal_rule.npz
+more_directions: [directions/qwen3.5-9b/bf16/written.npz]
 without_goal: [helium_rule, helium_rule_low]   # Helium's RULE was pushed without its part along GOAL
 
 pushes:

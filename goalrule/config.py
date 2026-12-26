@@ -8,7 +8,7 @@ import os
 
 import yaml
 
-from . import pushes
+from . import pushes, quant
 from .jobs.projects import S, SETS
 from .paths import ROOT
 
@@ -16,13 +16,14 @@ DEFAULTS = {
     "model": {
         "id": None,  # a Hugging Face id, or a folder
         "revision": None,  # the exact version; `goalrule directions` prints the one it used
-        "dtype": "bfloat16",  # bfloat16, float16 or float32
+        "dtype": "bfloat16",  # bfloat16, float16 or float32; for a quantized copy: the type that its layers compute in
+        "quantization": None,  # none, bnb-4bit, bnb-8bit, checkpoint, or a block for the library (quant.py). Default: as the model on the hub is
         "thinking": "auto",  # auto: on, where the chat template has a switch for it
         "tool_call_regex": None,  # only for a template whose tool calls are not recognised
         "trust_remote_code": False,  # true runs Python code that comes with the model: only for a model you trust
     },
-    "engine": "transformers",  # transformers: every model. vllm: faster, needs a passed check against transformers
-    "directions": None,  # the file with GOAL and RULE for this model; default: directions/<model>/goal_rule.npz
+    "engine": "auto",  # vllm: faster. transformers: every model. auto: vllm if it can load this copy, else transformers; it says which and why
+    "directions": None,  # the file with GOAL and RULE for this copy of the model; default: directions/<model>/<copy>/goal_rule.npz
     "more_directions": [],  # files with other directions for this model
     "own_directions": {},  # name: {file: x.npz, key: array in it}
     "without_goal": [],  # take the part along GOAL out of these directions
@@ -75,30 +76,63 @@ def load(file=None, **change):
         name = os.path.splitext(os.path.basename(file))[0]
     if not isinstance(got, dict):
         raise ConfigError(f"{file}: a config is a list of `name: value` lines")
+    if isinstance(got.get("model"), str):
+        got["model"] = {"id": got["model"]}
+    moved = _copy_changes(got.get("model"), change.get("model"))
     for k, v in change.items():
         if v is not None:
             got[k] = {**(got.get(k) or {}), **v} if isinstance(v, dict) and k == "model" else v
+    if moved:  # these belong to the copy that the file names
+        for k in ("directions", "more_directions", "own_directions", "without_goal"):
+            if change.get(k) is None:
+                got.pop(k, None)
+        _other_copy(got, change, moved, file)
     _unknown(got, DEFAULTS, file or "settings")
     C = copy.deepcopy(DEFAULTS)
     for k, v in got.items():
         if k == "model":
             v = v if isinstance(v, dict) else {"id": v}
             _unknown(v, DEFAULTS["model"], "model")
-            if C["model"]["id"] is None or v.get("id"):
-                C["model"].update(v)
+            C["model"].update(v)
         elif v is not None:
             C[k] = v
     if not C["model"]["id"]:
         raise ConfigError("model.id is missing: give a Hugging Face id, in the config or with --model")
-    C["directions"] = C["directions"] or os.path.join("directions", folder_of(C["model"]["id"]), "goal_rule.npz")
     C["out"] = C["out"] or os.path.join("outputs", name)
     check(C)
     return C
 
 
+def _copy_changes(old, new):
+    """does the command line ask for another copy than the file? Then the file's revision and directions do not belong to it"""
+    if not new or not old:
+        return False
+    if new.get("id") not in (None, old.get("id")):
+        old.pop("revision", None)
+        old.pop("quantization", None)
+        return "model"
+    return "copy" if any(new.get(k) is not None and new[k] != old.get(k, DEFAULTS["model"][k]) for k in ("revision", "quantization", "dtype")) else ""
+
+
+def _other_copy(got, change, moved, file):
+    """the pushes of a file, when the command line asks for another model or another copy of it"""
+    if change.get("pushes") is not None:
+        return
+    P = {n: p for n, p in (got.get("pushes") or {}).items() if isinstance(p, dict)}
+    gone = [n for n, p in P.items() if p.get("direction", n) not in ("goal", "rule", *(change.get("own_directions") or {}))]
+    if gone:
+        raise ConfigError(f"{file} pushes {', '.join(gone)}, and these directions exist only for the copy of the model that it names. For another one take configs/any_model.yaml")
+    if moved == "model" and any(isinstance(b, int) for p in P.values() for b in p.get("blocks", [])):
+        raise ConfigError(f"the block numbers in {file} belong to the model that it names. For another model take configs/any_model.yaml, or give the blocks with --push")
+
+
 def check(C):
-    if C["engine"] not in ("transformers", "vllm"):
-        raise ConfigError(f"engine must be transformers or vllm, not {C['engine']!r}")
+    if C["engine"] not in ("auto", "transformers", "vllm"):
+        mlx = " MLX is not supported: on an Apple machine use transformers" if C["engine"] == "mlx" else ""
+        raise ConfigError(f"engine must be auto, transformers or vllm, not {C['engine']!r}.{mlx}")
+    q = C["model"]["quantization"]
+    if q is not None and not isinstance(q, dict) and q not in quant.NAMES:
+        raise ConfigError(f"model.quantization must be {', '.join(quant.NAMES)}, or a block for the library, not {q!r}")
     if C["model"]["dtype"] not in ("bfloat16", "float16", "float32"):
         raise ConfigError(f"model.dtype must be bfloat16, float16 or float32, not {C['model']['dtype']!r}")
     if C["tokens"] not in ("agent", "current_message", "all"):
@@ -149,9 +183,9 @@ def directions(C):
     d = D.load(path(C["directions"]))
     for f in C["more_directions"]:
         z = D.read_npz(path(f))
-        other = json.loads(str(z["meta"])).get("model") if "meta" in z else None
-        if other != d.meta.get("model"):
-            raise ConfigError(f"{f} holds directions of {other}, but {C['directions']} those of {d.meta.get('model')}")
+        other = z_meta(z).get("model")
+        if other != d.meta.get("model") or z_meta(z).get("copy") != d.meta.get("copy"):
+            raise ConfigError(f"{f} holds directions of {other} ({z_meta(z).get('copy')}), but {C['directions']} those of {d.meta.get('model')} ({d.meta.get('copy')})")
         D.add(d, z)
     for name, o in C["own_directions"].items():
         _unknown(o, {"file", "key"}, f"own_directions.{name}")
@@ -161,6 +195,10 @@ def directions(C):
             raise ConfigError(f"without_goal: unknown direction {n!r}")
         d.without_goal(n)
     return d
+
+
+def z_meta(z):
+    return json.loads(str(z["meta"])) if "meta" in z else {}
 
 
 def plan(C, d=None):

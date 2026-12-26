@@ -49,8 +49,8 @@ def old_files(tmp):
     """the directions in the form that the programs read: three places per story, of which only the last is used"""
     import numpy as np
 
-    z = np.load(os.path.join(ROOT, "directions", "qwen3.5-9b", "goal_rule.npz"))
-    w = np.load(os.path.join(ROOT, "directions", "qwen3.5-9b", "written.npz"))
+    z = np.load(os.path.join(ROOT, "directions", "qwen3.5-9b", "bf16", "goal_rule.npz"))
+    w = np.load(os.path.join(ROOT, "directions", "qwen3.5-9b", "bf16", "written.npz"))
     three = {k: np.zeros((3, *z["goal"].shape), np.float32) for k in ("goal", "goal_new")}
     three["goal"][2], three["goal_new"][2] = z["goal"], z["goal_unseen"]
     rule = np.zeros((len(z["rule"]), 3, *z["goal"].shape), np.float32)

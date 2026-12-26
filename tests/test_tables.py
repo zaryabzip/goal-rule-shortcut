@@ -67,7 +67,7 @@ def test_differences_and_intervals_of_the_paper(T):
 
 
 def test_facts_about_the_directions():
-    d = D.load(at("directions", "qwen3.5-9b", "goal_rule.npz"))
+    d = D.load(at("directions", "qwen3.5-9b", "bf16", "goal_rule.npz"))
     cos = lambda a, b: float(D.unit(a) @ D.unit(b))  # noqa: E731
     for b, want in PAPER["vec"]["goal unseen cos"].items():
         assert cos(d.goal[int(b)], d.goal_unseen[int(b)]) == pytest.approx(want, abs=1e-5)
