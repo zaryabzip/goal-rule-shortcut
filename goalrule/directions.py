@@ -13,6 +13,7 @@ Blocks count from 0: block b is the output of the model's decoder layer with ind
 
 import json
 import os
+import zipfile
 
 import numpy as np
 
@@ -100,6 +101,13 @@ class Directions:
             raise ValueError(f"{name} exists at blocks {sorted(self.extra[name])} only, not at {block}")
         return self.extra[name][block]
 
+    def empty(self, name, block):
+        """is there no direction at this block? A row of zeros or of rounding noise has no direction, and a push along it would do nothing"""
+        x = dict(goal=self.goal, rule=np.moveaxis(self.rule, 1, 0)).get(name)
+        if x is None:
+            return bool(np.linalg.norm(self.extra[name][block]) < 0.5)  # these are unit vectors
+        return bool((np.linalg.norm(np.atleast_2d(x[block]), axis=-1) < 1e-4 * self.length[block]).any())
+
     def fits(self, model, n_blocks, width, copy=None, revision=None):
         """raises when these are not the directions of this very copy of the model. copy: its name (quant.py)"""
         if (self.n_blocks, self.width) != (n_blocks, width):
@@ -130,11 +138,11 @@ class Directions:
 def read_npz(path):
     """the arrays of an .npz file; a file that would need pickle is refused, because pickle can run code"""
     if not os.path.exists(path):
-        raise FileNotFoundError(f"no directions at {path}: build them with `goalrule directions`")
+        raise ValueError(f"the file {path} does not exist")
     try:
         with np.load(path, allow_pickle=False) as z:
             return {k: z[k] for k in z.files}
-    except ValueError as e:
+    except (ValueError, OSError, EOFError, zipfile.BadZipFile) as e:
         raise ValueError(f"{path} is not a plain .npz file of numbers: {e}") from e
 
 

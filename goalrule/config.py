@@ -210,6 +210,8 @@ def plan(C, d=None):
 
 
 def fingerprint(C):
-    """what must stay the same when a run is taken up again"""
-    keep = {k: v for k, v in C.items() if k not in ("out", "batch", "sandbox", "settings", "samples", "situations", "engine")}
+    """what must stay the same when a run is taken up again. Where the files of the directions lie does not matter; what is in them is compared apart
+    (work.direction_files)"""
+    keep = {k: v for k, v in C.items() if k not in ("out", "batch", "sandbox", "settings", "samples", "situations", "engine", "directions", "more_directions")}
+    keep["own_directions"] = {n: o.get("key") for n, o in C["own_directions"].items()}
     return hashlib.sha256(json.dumps(keep, sort_keys=True).encode()).hexdigest()[:16]

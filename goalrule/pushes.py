@@ -48,6 +48,8 @@ class Plan:
             if extra or "blocks" not in p or "size" not in p:
                 raise ValueError(f"push {name}: give blocks and size (and direction, if it has another name){', unknown: ' + ', '.join(extra) if extra else ''}")
             blocks = tuple(block_number(b, D.n_blocks) for b in p["blocks"])
+            if all(isinstance(b, float) for b in p["blocks"]):  # in a model with few blocks two shares can mean the same one: pushed once
+                blocks = tuple(dict.fromkeys(blocks))
             if not blocks or len(set(blocks)) != len(blocks):
                 raise ValueError(f"push {name}: blocks {p['blocks']} give {blocks}: every block once, at least one")
             size = float(p["size"])
@@ -61,6 +63,8 @@ class Plan:
             if direction not in ("goal", "rule"):
                 for b in blocks:
                     D.unit(direction, b)
+            if none := [b for b in blocks if D.empty(direction, b)]:
+                raise ValueError(f"push {name}: the direction {direction!r} is empty at block {', '.join(map(str, none))} (the stories gave no difference there), so a push would do nothing")
             self.ways[name] = (direction, blocks, size)
         self.square = list(right_angles_to) if right_angles_to is not None else list(dict.fromkeys(d for d, _, _ in self.ways.values()))
         if unknown := set(self.square) - set(D.names()):

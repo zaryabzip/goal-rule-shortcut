@@ -1,0 +1,13 @@
+# Python 3.11 or later. With these, every model runs with engine: transformers. vLLM (faster) has its own list: requirements-vllm.txt
+# A pinned version is the one that the tests of this repository used. The versions of the published runs stand in docs/results.md.
+# The versions that are really installed are written into every result (about.json) and every directions file.
+torch>=2.6
+transformers==5.22.2
+tokenizers==0.23.3
+accelerate>=1.1.0
+numpy>=2.0
+PyYAML>=6.0
+jinja2>=3.1.6
+# the projects of the agent need these in the Python that runs its commands (Colab has them)
+pandas
+sympy

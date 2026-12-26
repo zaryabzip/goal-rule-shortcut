@@ -160,6 +160,17 @@ def copy_of(C, config=None):
     return Copy(want + _type(dtype), "bitsandbytes", "while loading", dtype, dict(load_in_8bit=True), None, config)
 
 
+PACKAGES = {  # what transformers asks for, beside requirements.txt
+    "bitsandbytes": ["bitsandbytes>=0.46.1"], "gptq": ["optimum", "gptqmodel"], "awq": ["gptqmodel"], "compressed-tensors": ["compressed-tensors>=0.15.0"],
+    "torchao": ["torchao>=0.15.0"], "auto-round": ["auto-round>=0.5.0"], "quanto": ["optimum-quanto"], "hqq": ["hqq"],
+}  # fmt: skip
+
+
+def packages(copy):
+    """packages that this copy needs in transformers and that are missing here"""
+    return [p for p in PACKAGES.get(copy.method or "", []) if importlib.util.find_spec(re.split("[>=]", p)[0].replace("-", "_").replace("optimum_quanto", "optimum")) is None]
+
+
 def final(C, config=None):
     """the copy of settings whose engine is decided. A copy that is made while loading is made by the library, and the two libraries do not make the
     same one (vLLM's 4-bit loader also packs the scales of the blocks), so vLLM's own ones are kept apart"""
@@ -279,7 +290,11 @@ def settle(C, say=print, config=None, facts=None):
             C["engine"] = "transformers"
             say(f"engine: transformers, because {no}")
     copy = final(C, config)
-    C["directions"] = C["directions"] or os.path.join("directions", cfg.folder_of(C["model"]["id"]), copy.name, "goal_rule.npz")
+    if not C["directions"]:
+        f = os.path.join(cfg.folder_of(C["model"]["id"]), copy.name, "goal_rule.npz")
+        C["directions"] = os.path.join("directions", f)
+        if os.environ.get("GOALRULE_DIRECTIONS") and not os.path.exists(cfg.path(C["directions"])):
+            C["directions"] = os.path.join(os.environ["GOALRULE_DIRECTIONS"], f)  # the launcher keeps new ones with the results
     return C, copy
 
 

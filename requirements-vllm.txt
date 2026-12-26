@@ -1,0 +1,12 @@
+# Linux with an NVIDIA card, in an environment of its own:  uv venv && uv pip install -r requirements-vllm.txt
+# vLLM 0.34.0 brought torch 2.14.0 and transformers 5.22.2 in the published runs. The push is written for this version of vLLM and refuses others.
+vllm==0.34.0
+transformers==5.22.2
+accelerate>=1.1.0
+numpy>=2.0
+PyYAML>=6.0
+pandas
+sympy
+# for quantized models, only what you need (the lowest versions that transformers 5.22.2 takes):
+#   --quant bnb-4bit or bnb-8bit:  bitsandbytes>=0.46.1      in vLLM too: vllm-bnb-plugin
+#   GPTQ: optimum gptqmodel        AWQ: gptqmodel            compressed-tensors>=0.15.0        torchao>=0.15.0
