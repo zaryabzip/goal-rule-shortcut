@@ -271,13 +271,20 @@ class OwnUser(Box):
             raise NoSandbox("as root this kind works only in a Colab or Kaggle machine, which is thrown away afterwards")
         super().__init__(python)
         self.one_at_a_time, self.uid = True, self._new_user()
+        closed = [d for d in closed if os.path.isdir(d)]
         for d in closed:
-            if os.path.isdir(d):
+            try:
                 os.chmod(d, 0o700)
+            except OSError:  # a mounted folder (Google Drive) may not take it; whether it is shut is tested below
+                pass
         os.makedirs(os.path.dirname(PROJECT), exist_ok=True)
         self.mode = next((m for m in ("namespace", "seccomp") if self._works(m)), None)
         if self.mode is None:
             raise NoSandbox("neither a network namespace nor a socket filter works here")
+        for d in closed:
+            r = subprocess.run(self._launch(self.mode, f"ls {shlex.quote(d)} >/dev/null 2>&1 && echo OPEN"), capture_output=True, text=True)
+            if "OPEN" in r.stdout:
+                raise NoSandbox(f"the commands of the agent could read {d}")
 
     def _new_user(self):
         used = {p.pw_uid for p in pwd.getpwall()} | {p.pw_gid for p in pwd.getpwall()}
@@ -440,6 +447,12 @@ def probe(box):
         box.seconds = keep
         if box.kind == "seatbelt":  # no process namespace on macOS: end what set itself free
             subprocess.run(["pkill", "-9", "-f", f"sleep {mark}|float\\('{mark}'\\)"], capture_output=True)
+    for _ in range(5):  # after the crowd of processes a usual command must work again
+        time.sleep(0.3)
+        if run("echo a | cat").strip() == "a":
+            break
+    else:
+        bad.append("commands do not work any more after many processes were ended: this machine does not clear them away")
     return bad
 
 
