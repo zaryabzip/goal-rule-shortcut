@@ -29,6 +29,7 @@ def environment(tmp_path):
     """an environment with a package that the Python behind it does not have"""
     venv.create(tmp_path / "env", with_pip=False, symlinks=True)
     site = sysconfig.get_path("purelib", scheme="venv", vars={"base": str(tmp_path / "env")})
+    assert site.startswith(str(tmp_path)) and os.path.isdir(site), "never write into the Python of this machine"
     with open(os.path.join(site, "only_here.py"), "w") as f:
         f.write("x = 6 * 7\n")
     return str(tmp_path / "env" / "bin" / "python3")
