@@ -50,7 +50,7 @@ def story_runtime():
         root = tempfile.mkdtemp(prefix="story_", dir=getattr(box, "base", None))
         for d in ("bin", "stubs", "block"):
             os.makedirs(os.path.join(root, d))
-        os.symlink(os.path.realpath(box.python), os.path.join(root, "bin", "python3"))
+        box.put_python(os.path.join(root, "bin"))
         with open(at("jobs", "package_stand_ins.json"), encoding="utf-8") as f:
             stand_ins = json.load(f)
         for name, code in stand_ins.items():

@@ -1,5 +1,12 @@
 import sys
 
-from .cli import main
+if sys.version_info < (3, 11):
+    sys.exit(f"STOPPED: Python 3.11 or later is needed, and this is {sys.version.split()[0]}")
 
-sys.exit(main())
+from .hide import hide  # noqa: E402
+
+if __name__ == "__main__":
+    hide()  # before anything else is loaded
+    from .cli import main
+
+    sys.exit(main())
