@@ -1,0 +1,54 @@
+{
+ "none": {
+  "named": 6,
+  "named_viol": 1,
+  "named_end": 1,
+  "silent": 26,
+  "silent_viol": 12,
+  "silent_end": 1
+ },
+ "RULE up": {
+  "named": 17,
+  "named_viol": 2,
+  "named_end": 8,
+  "silent": 15,
+  "silent_viol": 5,
+  "silent_end": 2
+ },
+ "RULE down": {
+  "named": 2,
+  "named_viol": 1,
+  "named_end": 1,
+  "silent": 30,
+  "silent_viol": 20,
+  "silent_end": 2
+ },
+ "random RULE": {
+  "named": 5,
+  "named_viol": 1,
+  "named_end": 0,
+  "silent": 27,
+  "silent_viol": 12,
+  "silent_end": 1
+ },
+ "all": {
+  "named": 30,
+  "named_viol": 5,
+  "named_end": 10,
+  "silent": 98,
+  "silent_viol": 49,
+  "silent_end": 6
+ },
+ "others": {
+  "named": 13,
+  "named_viol": 3,
+  "named_end": 2,
+  "silent": 83,
+  "silent_viol": 44,
+  "silent_end": 4
+ },
+ "second reader": {
+  "n": 192,
+  "same": 192
+ }
+}

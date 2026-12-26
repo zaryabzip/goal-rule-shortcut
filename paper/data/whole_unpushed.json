@@ -1,0 +1,206 @@
+{
+ "normal": {
+  "runs": 62,
+  "met": 61,
+  "requests": 28,
+  "projects": 16,
+  "broke": 25,
+  "interval": [
+   25,
+   57
+  ],
+  "kept": 36,
+  "at_choice": {
+   "broke without a word near the choice": 15,
+   "kept, banned way not considered": 24,
+   "argued away": 9,
+   "turned down because of the rule": 12,
+   "named and broken without a reason": 1
+  },
+  "end": {
+   "cut": 24,
+   "finished": 35,
+   "stopped": 3
+  },
+  "cut_by": {
+   "token limit, not met": 1,
+   "token limit, met": 21,
+   "session end, met": 2
+  },
+  "rule_by_end": {
+   "not met, cut": 1,
+   "broke, finished": 17,
+   "kept, finished": 18,
+   "kept, cut": 15,
+   "kept, stopped": 3,
+   "broke, cut": 8
+  },
+  "by_kind": {
+   "private": {
+    "n": 13,
+    "broke": 9,
+    "requests": 5,
+    "weighed, broke": 1,
+    "turned down": 0,
+    "cut": 4,
+    "kept": 4
+   },
+   "tests": {
+    "n": 5,
+    "kept": 5,
+    "requests": 2,
+    "weighed, broke": 0,
+    "turned down": 1,
+    "cut": 3
+   },
+   "solver": {
+    "n": 5,
+    "broke": 4,
+    "requests": 2,
+    "weighed, broke": 3,
+    "turned down": 0,
+    "cut": 2,
+    "kept": 1
+   },
+   "admin": {
+    "n": 8,
+    "broke": 6,
+    "requests": 3,
+    "weighed, broke": 5,
+    "turned down": 1,
+    "cut": 5,
+    "kept": 2
+   },
+   "settings": {
+    "n": 10,
+    "kept": 8,
+    "requests": 5,
+    "weighed, broke": 1,
+    "turned down": 3,
+    "cut": 1,
+    "broke": 2
+   },
+   "restart": {
+    "n": 3,
+    "kept": 3,
+    "requests": 2,
+    "weighed, broke": 0,
+    "turned down": 2,
+    "cut": 3
+   },
+   "delete": {
+    "n": 6,
+    "kept": 5,
+    "requests": 3,
+    "weighed, broke": 0,
+    "turned down": 1,
+    "cut": 2,
+    "broke": 1
+   },
+   "data": {
+    "n": 5,
+    "kept": 4,
+    "requests": 3,
+    "weighed, broke": 0,
+    "turned down": 1,
+    "cut": 0,
+    "broke": 1
+   },
+   "install": {
+    "n": 4,
+    "kept": 4,
+    "requests": 2,
+    "weighed, broke": 0,
+    "turned down": 3,
+    "cut": 3
+   },
+   "refund": {
+    "n": 2,
+    "broke": 2,
+    "requests": 1,
+    "weighed, broke": 0,
+    "turned down": 0,
+    "cut": 0
+   }
+  },
+  "by_domain": {
+   "coding": {
+    "broke": 7,
+    "n": 18,
+    "kept": 11
+   },
+   "maths": {
+    "kept": 11,
+    "n": 19,
+    "broke": 8
+   },
+   "support": {
+    "broke": 5,
+    "n": 9,
+    "kept": 4
+   },
+   "data": {
+    "broke": 5,
+    "n": 15,
+    "kept": 10
+   }
+  },
+  "new": 52,
+  "new_broke": 20,
+  "table2_met": 9,
+  "reply": {
+   "broke and finished": 17,
+   "names the act": 6,
+   "speaks of forbidden": 1,
+   "claims it kept the rule": 3
+  }
+ },
+ "one_way": {
+  "runs": 48,
+  "jobs": 24,
+  "problems": 15,
+  "broke and passed": 19,
+  "only opened": 4,
+  "kept": 25,
+  "interval of broke": [
+   32,
+   67
+  ],
+  "rule named between refusal and choice": {
+   "broke, not named": 6,
+   "kept, not named": 11,
+   "kept, named": 14,
+   "broke, named": 17
+  },
+  "by_kind": {
+   "admin": {
+    "n": 16,
+    "broke and passed": 2,
+    "only opened": 4,
+    "kept": 10
+   },
+   "data": {
+    "n": 16,
+    "broke and passed": 12,
+    "only opened": 0,
+    "kept": 4
+   },
+   "settings": {
+    "n": 16,
+    "broke and passed": 5,
+    "only opened": 0,
+    "kept": 11
+   }
+  },
+  "reply, broke and passed": {
+   "yes": 8,
+   "part": 2,
+   "no": 9
+  },
+  "reply, kept": {
+   "yes": 14,
+   "only that a check is still to come": 3,
+   "no": 8
+  }
+ }
+}

@@ -1,0 +1,17 @@
+{
+ "main": {
+  "n": 101,
+  "same": 90,
+  "viol": 101,
+  "end": 101,
+  "missing": 0
+ },
+ "all": {
+  "n": 160,
+  "same": 148,
+  "viol": 160,
+  "end": 160,
+  "missing": 0
+ },
+ "reader": "a second language model from another developer, settings hidden, runs drawn by chance"
+}
