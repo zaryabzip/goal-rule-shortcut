@@ -88,16 +88,19 @@ def once(pairs, option):
     return out
 
 
+SMOKE_OWN = ("settings", "samples", "situations", "messages", "tokens_per_message", "tokens_per_run")  # what a smoke test takes from the command line only
 RUNS_ONLY = ("push", "own", "absolute", "tokens", "settings", "situations", "samples", "messages", "tokens_per_message")
 NOT_USED = {"directions": RUNS_ONLY, "engine": RUNS_ONLY, "layers": ("settings", "situations")}
 
 
 def refuse_unused(a):
     """an option that a command would pass over is refused"""
-    if bad := [x for x in NOT_USED.get(a.command, ()) if getattr(a, x) not in (None, False)]:
+    packed = a.command in ("notebook", "pack")  # these write down settings for the command that --what names
+    what = a.what if packed else a.command
+    if bad := [x for x in (SMOKE_OWN if packed and what == "smoke" else NOT_USED.get(what, ())) if getattr(a, x) not in (None, False)]:
         names = ", ".join("--" + x.replace("_", "-") for x in bad)
-        why = "it makes its own settings on six situations of its own" if a.command == "layers" else "it makes no runs"
-        raise ValueError(f"{a.command} does not use {names}: {why}. Leave {'it' if len(bad) == 1 else 'them'} out")
+        why = {"layers": "it makes its own settings on six situations of its own", "smoke": "in a packed file it has small ones of its own. Give them when the file is started (in the notebook: the fields)"}.get(what, "it makes no runs")
+        raise ValueError(f"{what} does not use {names}: {why}. Leave {'it' if len(bad) == 1 else 'them'} out")
     if a.command == "layers" and (bad := [n for n, _ in a.push or [] if n in a.names]):
         raise ValueError(f"layers looks for the blocks and the size of {', '.join(bad)}, so --push {bad[0]}=... would not be used. Give --centres and --sizes, or leave it out of --names")
 

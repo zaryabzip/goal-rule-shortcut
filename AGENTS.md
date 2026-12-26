@@ -50,6 +50,7 @@ compare it function by function with the program that ran.
 ```bash
 python -m pytest tests                         # everything, on a CPU; no download, no real model
 python -m pytest tests -k "not pipeline and not command_line and not stand_in and not replay"   # a few minutes
+env -i HOME="$HOME" PATH="$PATH" python -m pytest tests   # on a Mac, if your shell holds tokens: otherwise the tests with the sandbox are skipped
 ```
 
 | File | Shows |

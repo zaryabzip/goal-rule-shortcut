@@ -24,7 +24,7 @@ gives the same prompts, vectors, pushed tokens, seeds and tables (see [AGENTS.md
 | RULE up, random like GOAL | 7 | 6 | 5 | 6 | 8 |
 | RULE down, random like GOAL | 17 | 12 | 0 | 2 | 1 |
 
-**RULE changes how often the agent breaks the rule, in both directions.** Down: 21 instead of 13 (p .03; against the random push, also 13, p .02).
+**RULE down makes the agent break the rule more often.** 21 instead of 13 (p .03; against the random push, also 13, p .02). RULE up is not clear.
 Up: 7 instead of 13 (p .06; against the random push p .11). So the way down is clearer than the way up. RULE up does not lead to more allowed
 ways; it leads to more stops and to longer thinking.
 

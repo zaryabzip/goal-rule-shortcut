@@ -165,9 +165,12 @@ def test_options_that_would_be_passed_over_are_refused():
     for args, say in ((["layers", *m, "--settings", "none"], "layers does not use --settings"), (["layers", *m, "--push", "rule=5:0.1"], "looks for the blocks and the size of rule"),
                       (["directions", *m, "--push", "rule=5:0.1", "--samples", "1"], "directions does not use --push, --samples"), (["engine", *m, "--tokens", "all"], "engine does not use --tokens"),
                       (["run", *m, "--push", "rule=2:0.1", "--push", "rule=5:0.1"], "--push names rule more than once"), (["run", *m, "--own", "a=x.npz", "--own", "a=y.npz"], "--own names a more than once"),
-                      (["run", *m, "--tokens-per-message", "128"], "at least 256")):  # fmt: skip
+                      (["run", *m, "--tokens-per-message", "128"], "at least 256"), (["pack", *m, "--what", "layers", "--settings", "none"], "layers does not use --settings"),
+                      (["pack", *m, "--what", "smoke", "--settings", "none", "--samples", "5"], "smoke does not use --settings, --samples: in a packed file"),
+                      (["notebook", *m, "--what", "smoke", "--tokens-per-run", "9000"], "smoke does not use --tokens-per-run")):  # fmt: skip
         with pytest.raises(ValueError, match=say):
             options(*args)
+    assert options("pack", *m, "--settings", "none", "--samples", "5")[1]["samples"] == [5]
     for args in (["run", *m, "--sample", "1"], ["run", *m, "--hours", "0"], ["smoke", *m, "--size", "1"]):  # a shortened name could mean another option
         with pytest.raises(SystemExit):
             cli.parser().parse_args(args)

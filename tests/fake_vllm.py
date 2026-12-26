@@ -126,6 +126,6 @@ class Engine:
 
 class LLM:
     def __init__(self, model, **k):
-        global LAST
-        self.arguments = k
+        global LAST, LAST_ARGUMENTS
+        LAST_ARGUMENTS = k
         self.llm_engine = LAST = Engine(MODELS[model], **k)

@@ -51,6 +51,16 @@ def small_directions(monkeypatch, C, E):
     return config.plan(C)
 
 
+def test_no_more_room_than_the_model_reads(fake, monkeypatch):
+    """vLLM refuses a length above the one of the model, so the 64 tokens on top must not go beyond it"""
+    fake.fast()
+    assert fake_vllm.LAST_ARGUMENTS["max_model_len"] == 20064
+    for most in (20000, 20030):
+        monkeypatch.setattr(quant, "model_config", lambda C, most=most: {**fake.m.config.to_dict(), "max_position_embeddings": most})
+        E = fake.fast()
+        assert E.longest == fake_vllm.LAST_ARGUMENTS["max_model_len"] == most
+
+
 def test_states_and_directions_are_those_of_transformers(fake, monkeypatch):
     A, B = fake.slow(), fake.fast()
     plan = small_directions(monkeypatch, fake.C, A)
