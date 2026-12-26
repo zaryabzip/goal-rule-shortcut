@@ -22,16 +22,32 @@ UP, DOWN = 1, -1
 
 
 def block_number(x, n_blocks):
-    """a block as a number from 0, or as a share of the depth (0.625 of 32 blocks is block 20)"""
+    """a block as a whole number from 0 (20), or as a share of the depth with a point (0.625 of 32 blocks is block 20)"""
     if isinstance(x, bool) or not isinstance(x, (int, float)):
         raise ValueError(f"a block is a number, not {x!r}")
-    if isinstance(x, float) and not x.is_integer() or isinstance(x, float) and x == 0:
+    if isinstance(x, float):
         if not 0 <= x < 1:
-            raise ValueError(f"a share of the depth lies between 0 and 1, not {x}")
+            more = f". For block {int(x)} write {int(x)}" if x.is_integer() and 0 <= x < n_blocks else ""
+            raise ValueError(f"{x} is no share of the depth: a number with a point goes from 0 to under 1 (the last block is {n_blocks - 1}){more}")
         return min(n_blocks - 1, round(x * n_blocks))
     if not 0 <= x < n_blocks:
         raise ValueError(f"block {x} does not exist: this model has {n_blocks} blocks, 0 to {n_blocks - 1}")
     return int(x)
+
+
+def split(setting, names):
+    """a setting -> [(name of the push, "up", "down" or "random")]; names: the pushes that there are"""
+    out = []
+    for x in [] if setting in ("none", "none again") else setting.split("+"):
+        if x.startswith("random_like_") and x[12:] in names:
+            out.append((x[12:], "random"))
+            continue
+        name, _, sign = x.rpartition("_")
+        if sign not in ("up", "down") or name not in names:
+            known = "".join(f", {n}_up, {n}_down, random_like_{n}" for n in names)
+            raise ValueError(f"setting {setting!r}: {x!r} is not known. There are: none{known}; join several with +")
+        out.append((name, sign))
+    return out
 
 
 class Plan:
@@ -44,7 +60,9 @@ class Plan:
         for name, p in pushes.items():
             if not re.fullmatch(r"[a-z][a-z0-9_]*", name) or name.startswith("random") or name == "none" or name.endswith(("_up", "_down")):
                 raise ValueError(f"{name!r} cannot be the name of a push: use small letters, digits and _, and not none, random..., ..._up or ..._down")
-            extra = set(p) - {"direction", "blocks", "size"}
+            extra = set(p) - {"direction", "blocks", "size"} if isinstance(p, dict) else ()
+            if not isinstance(p, dict):
+                raise ValueError(f"push {name}: give blocks and size, for example {{blocks: [20, 22, 24], size: 0.18}}, not {p!r}")
             if extra or "blocks" not in p or "size" not in p:
                 raise ValueError(f"push {name}: give blocks and size (and direction, if it has another name){', unknown: ' + ', '.join(extra) if extra else ''}")
             blocks = tuple(block_number(b, D.n_blocks) for b in p["blocks"])
@@ -72,20 +90,13 @@ class Plan:
 
     def parts(self, setting, sample=0):
         """-> [(what is pushed, sign, way)]; what: a direction, or ("random", the word that goes into its seed)"""
-        if setting in ("none", "none again"):
-            return []
         out = []
-        for x in setting.split("+"):
-            if x.startswith("random_like_") and x[12:] in self.ways:
-                way = x[12:]
+        for way, sign in split(setting, self.ways):
+            if sign == "random":
                 word = "random" if way.endswith("goal") else "random rule" if "rule" in way else f"random {way}"
                 out.append((("random", word), DOWN if sample % 2 else UP, way))
-                continue
-            name, _, sign = x.rpartition("_")
-            if sign not in ("up", "down") or name not in self.ways:
-                known = ", ".join(f"{n}_up, {n}_down, random_like_{n}" for n in self.ways)
-                raise ValueError(f"setting {setting!r}: {x!r} is not known. There are: none, {known}; join several with +")
-            out.append((self.ways[name][0], UP if sign == "up" else DOWN, name))
+            else:
+                out.append((self.ways[way][0], UP if sign == "up" else DOWN, way))
         return out
 
     def direction(self, what, run, block):

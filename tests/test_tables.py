@@ -87,6 +87,23 @@ def test_the_other_tables_of_the_paper(T):
         assert got == want, new
 
 
+def test_the_automatic_labels_see_every_stop(T):
+    """about half of the stops end inside the thinking and leave no reply. The table that a new run gets has to count them as stops"""
+    rows = []
+    for name in tables.ROUNDS:
+        for _, _, runs in tables.ROUNDS[name]:
+            with open(at("results", name, runs + ".jsonl"), encoding="utf-8") as f:
+                rows += [{**r, "setting": names.new_name(r["setting"])} for r in map(json.loads, f)]
+    A = tables.of_runs(rows)
+    assert len(rows) == 1088 and {s: len(v) for s, v in A.items()} == {s: len(v) for s, v in T.items()}
+    one = {s: tuple(c) for s, _, c in tables.rows(A, None, tables.AUTO_COLUMNS)}
+    assert one["goal_down"] == (5, 6, 6, 13, 2) and tables.count(A, "goal_down", tables.AUTO_ENDS) == 19 == tables.count(T, "goal_down", tables.ENDS)
+    far = {s: tables.count(A, s, tables.AUTO_ENDS) - tables.count(T, s, tables.ENDS) for s in T}
+    assert all(-2 <= x <= 0 for x in far.values()), far  # the reader saw three stops where the program saw a message that was cut, or the last one
+    text = tables.report(A, auto=True)
+    assert "stopped inside its thinking, no reply" in text and "stops   goal_down - none: +17 runs" in text
+
+
 def test_facts_about_the_directions():
     d = D.load(at("directions", "qwen3.5-9b", "bf16", "goal_rule.npz"))
     cos = lambda a, b: float(D.unit(a) @ D.unit(b))  # noqa: E731
