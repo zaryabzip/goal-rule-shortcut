@@ -136,6 +136,7 @@ and lie in `directions/<model>/<copy>/`. The ones in this repository are for Qwe
 | Qwen3.5-9B | 4 bits (nf4) | transformers 5.20.2, an older program that is not here | two T4, 23 December 2026 |
 | Qwen3.5-9B, any copy | | the cleaned code in `goalrule/` | not on a card yet |
 | 14 model families, tiny, with random weights | 32 and 16 bits | the cleaned code, transformers | in the tests, on a CPU |
+| tiny random models | | the vLLM part of the cleaned code | never with the real vLLM, only with a stand-in that we wrote |
 | the sandbox bubblewrap | | | not tried yet. The published runs used the other kind for Linux, `own_user`, which Colab and Kaggle machines get |
 | the notebook | | the cleaned code | not run in Colab or Kaggle yet; in the tests, the same file runs on a CPU with a tiny model |
 | any quantized model | bitsandbytes, GPTQ, AWQ, FP8 ... | the cleaned code | not tried: the tests only cover the choice, the arguments and the refusals, and a push on a stand-in for quantized layers |
@@ -158,7 +159,7 @@ output. Without a sandbox nothing runs. Code that comes with a model is not run,
 | `transcripts/` | the 344 stories, and the transcripts of Helium and Astra |
 | `results/` | all runs with labels, and the programs as they ran |
 | `docs/` | [results](docs/results.md), [method](docs/method.md), [how steering works](docs/how_steering_works.md), [the situations](docs/situations.md), [from the paper to the raw data](docs/paper_results.md), [labelling](docs/annotation/README.md), [references](docs/references.md) |
-| `tests/` | `python -m pytest tests` |
+| `tests/` | `python -m pytest tests`: on a CPU, without a download. The slow ones take most of an hour; [AGENTS.md](AGENTS.md) has a short call |
 | `paper/` | the paper draft |
 
 [AGENTS.md](AGENTS.md) is the guide for whoever changes the code, person or program.
