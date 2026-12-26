@@ -275,6 +275,7 @@ def settle(C, say=print, config=None, facts=None):
     if want == "transformers":
         if no := transformers_can(copy):
             raise CannotLoad(f"transformers cannot load this copy: {no}. {_other(copy, 'vllm', facts)}")
+        say("engine: transformers, as the settings say")
     elif want == "vllm":
         if no := vllm_can(copy, facts):
             raise CannotLoad(f"vLLM cannot load this copy: {no}. {_other(copy, 'transformers', facts)}")
