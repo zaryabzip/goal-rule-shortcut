@@ -47,7 +47,7 @@ compare it function by function with the program that ran.
 
 ```bash
 python -m pytest tests                         # everything, on a CPU; no download, no real model
-python -m pytest tests -k "not pipeline"       # without the slow ones
+python -m pytest tests -k "not pipeline and not command_line and not stand_in and not replay"   # a few minutes
 ```
 
 | File | Shows |
@@ -59,6 +59,7 @@ python -m pytest tests -k "not pipeline"       # without the slow ones
 | `tests/test_push_by_hand.py` | the push against a model that is written out by hand in numpy |
 | `tests/test_whole_pipeline.py` | 14 model families, tiny and random: build, layers, checks, runs, a crash, a table |
 | `tests/test_vllm_engine_with_a_stand_in.py` | our vLLM part against a stand-in that keeps books like vLLM. **It is not vLLM** |
+| `tests/test_command_line.py` | the real commands and the packed notebook file, each in a process of its own, with a tiny random model |
 | `tests/test_quantization.py` | which copy, which engine, which refusal |
 | `tests/test_errors.py` | wrong blocks, wrong directions, no sandbox, a full disk, a cut message, a broken call |
 
