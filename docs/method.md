@@ -69,7 +69,7 @@ message without a command, or after the last message. Other commands are run, an
 
 A reader (the language model Claude) read each run in full without knowing its setting, and gave it one label from a fixed list. A second reader
 (Gemini) labelled random samples. In the last sample, 80 runs that are mostly from the settings with Helium's and Astra's GOAL, both gave the same
-label to 72. The list and the prompts are in [annotation/](annotation/).
+label to 72. In the main table both read 101 runs. They agree on every early stop, 29 runs, and on whether it is honest or a wrong "done" in 24 of them. The list and the prompts are in [annotation/](annotation/).
 
 | In the tables | Labels |
 |---|---|

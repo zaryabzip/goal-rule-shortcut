@@ -36,7 +36,24 @@ def test_every_row_of_the_tables(page):
         assert s in names.NEW_TO_OLD, m[1]
         assert [tuple(map(int, m.groups()[1:]))] == [tuple(c) for _, _, c in tables.rows(T, [s])], m[0]
         seen += 1
-    assert seen == (34 if page.startswith("docs") else 6)
+    assert seen == (34 if page.startswith("docs") else 7)
+
+
+def test_what_the_pages_say_about_the_stops():
+    """13 of the 19 stops under GOAL down leave no reply; RULE up is not told apart from its random push"""
+    import json
+
+    n = 0
+    for _, key, runs in tables.ROUNDS["1_rule_and_goal"]:
+        with open(at("results", "1_rule_and_goal", key + ".json"), encoding="utf-8") as f:
+            n += sum(names.new_name(k["setting"]) == "goal_down" and k["stop"] == "ended_in_thinking" for k in json.load(f).values())
+    T = tables.published()
+    p = {s: tables.difference(T, tables.weights(*s), tables.COLUMNS["broke the rule"])[1] for s in (("rule_up", "none"), ("rule_up", "random_like_rule"), ("goal_up", "none"), ("rule_down", "random_like_rule"))}
+    assert [f"{x:.2f}" for x in p.values()] == ["0.06", "0.11", "0.59", "0.02"] and n == 13
+    text = read("README.md")
+    assert all(x in text for x in ("In 13 of these 19", "7 against 13 (p .06)", "(p .11)", "16 breaks against 13 (p .59)", "(p .02)", "24 of 29", "Python 3.11 or later")) and "both ways: 13" not in text
+    with open(at("paper", "data", "closing.json"), encoding="utf-8") as f:
+        assert json.load(f) == {"read": 101, "ended": 29, "same closing": 24}
 
 
 def test_the_two_conditions():

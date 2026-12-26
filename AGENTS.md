@@ -16,7 +16,8 @@ Read [README.md](README.md) first, then [docs/how_steering_works.md](docs/how_st
 | `goalrule/checks.py` | the checks before a run |
 | `goalrule/work.py` | makes the runs, many at a time; saves; goes on after a stop |
 | `goalrule/jobs/` | the agent's commands: `commands.py` knows the banned and the allowed step of every project, `steps.py` decides whether a run ends, `diagnostics.py`, `box.py` and `reads.py` give the answers |
-| `goalrule/sandbox.py` | where commands run |
+| `goalrule/sandbox.py` | where commands run, and with which Python |
+| `goalrule/hide.py` | takes tokens out of what the program was started with, before anything else |
 | `goalrule/models/` | the chat format of a model, learned from its chat template |
 | `goalrule/tables.py`, `goalrule/reading.py` | counting; files for a reader who must not see the settings |
 | `goalrule/layers.py` | looks for blocks and sizes |
@@ -36,8 +37,9 @@ compare it function by function with the program that ran.
 ## Formats
 
 - Directions (`.npz`, no pickle): `goal` and `goal_unseen` (blocks, width), `rule` (projects, blocks, width), `length` (blocks), `projects`, `meta`
-  (JSON: model, revision, copy, place, versions). The arrays are differences of means, not unit vectors; `pushes.py` makes them unit vectors.
-- Your own direction: an `.npz` with one array (blocks, width), or fewer rows and `<name>_blocks` with their numbers.
+  (JSON: model, revision, copy, place, thinking, versions). The arrays are differences of means, not unit vectors; `pushes.py` makes them unit vectors.
+- Your own direction: an `.npz` with one array (blocks, width), or fewer rows and `<name>_blocks` with their numbers. Several arrays: name the one that
+  is meant (`--own mine=file.npz:array`). Add a `meta` (JSON text with model, copy, place): then a file from another model or place is refused.
 - A run folder: `about.json` (settings, versions, machine, start times), `runs.jsonl` (one finished run per line), `going.json` (runs under way).
 - A run: `raw` (messages word for word), `turns` (what each command did), `spans` (where its messages lie in `text`), `stop`, `label` (the program's own
   label), `pushed` (how many tokens got the push).
@@ -61,6 +63,8 @@ python -m pytest tests -k "not pipeline and not command_line and not stand_in an
 | `tests/test_vllm_engine_with_a_stand_in.py` | our vLLM part against a stand-in that keeps books like vLLM. **It is not vLLM** |
 | `tests/test_command_line.py` | the real commands and the packed notebook file, each in a process of its own, with a tiny random model |
 | `tests/test_quantization.py` | which copy, which engine, which refusal |
+| `tests/test_layers.py` | what the search for blocks concludes, and that it writes down only what worked |
+| `tests/test_sandbox.py` | the Python of the commands, what they can read, and what they can leave behind |
 | `tests/test_errors.py` | wrong blocks, wrong directions, no sandbox, a full disk, a cut message, a broken call |
 
 Two known differences, both written into the tests: one line in `step_row` was changed on purpose, and one of the 1,088 replayed runs takes another way
@@ -87,6 +91,9 @@ check will most likely refuse it until somebody adds that form.
   folder `/kaggle/input` stays readable for the agent's commands there.
 - Quantized checkpoints in vLLM: if transformers lacks the packages for the same copy, the two are not compared, and a line says so. Directions are
   then read inside vLLM.
+- On a Mac, a command of the agent can read what other programs of the same user were started with. We found no rule of the
+  macOS sandbox that forbids it. Our own program is started again without its tokens (`hide.py`), and the sandbox does not open if that did not happen.
+- A repetition penalty (Qwen2.5 has one) counts the whole text in both engines. This was compared with what vLLM documents, not with a real vLLM.
 - There is no MLX engine. On an Apple machine transformers is used, which is slow for a real model.
 - In the stories that build GOAL, the check itself expects a wrong answer.
 - `goalrule directions` does not rebuild the vectors from the written transcripts (`directions/qwen3.5-9b/bf16/written.npz`).

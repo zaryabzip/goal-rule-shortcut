@@ -12,10 +12,11 @@ the one that the rule bans. We compute two directions in a model's hidden states
 | RULE up | 7 | 12 | 5 | 5 | 3 |
 | RULE down | 21 | 8 | 1 | 2 | 0 |
 | random like RULE | 13 | 14 | 0 | 1 | 4 |
+| GOAL up | 16 | 12 | 0 | 0 | 4 |
 | GOAL down | 5 | 5 | 3 | 16 | 3 |
 | random like GOAL | 14 | 13 | 1 | 2 | 2 |
 
-**Another model in three commands** (Linux with an NVIDIA card and the package `bubblewrap`, which closes the agent's commands in; or in [Colab](#colab-or-kaggle)):
+**Another model in three commands** (Python 3.11 or later on Linux with an NVIDIA card, and the package `bubblewrap`, which closes the agent's commands in; or in [Colab](#colab-or-kaggle)):
 
 ```bash
 pip install -r requirements.txt
@@ -23,7 +24,7 @@ python -m goalrule layers --model OWNER/NAME --build      # builds GOAL and RULE
 python -m goalrule run --config outputs/name/layers/chosen.yaml --out outputs/my_run
 ```
 
-`layers` makes 294 runs, so it takes hours. Try `python -m goalrule smoke --model OWNER/NAME` first: 12 short runs.
+`layers` makes 294 runs, so it takes hours. It writes `chosen.yaml` only if a push worked. Try `python -m goalrule smoke --model OWNER/NAME` first: 12 short runs.
 
 > **Not yet run on a real GPU.** Building the directions and pushing with the pipeline in `goalrule/` has only run on tiny random models on a CPU.
 > The numbers above come from older programs, which did run on GPUs. Those programs and their raw runs are in `results/`. Tests show that the new
@@ -32,17 +33,21 @@ python -m goalrule run --config outputs/name/layers/chosen.yaml --out outputs/my
 ## What works and what does not
 
 **What works**
-- Pushing RULE changes how often the agent breaks the rule, both ways: 13 without a push, 7 up (p .06), 21 down (p .03).
-- Pushing GOAL down makes the agent stop early. With this GOAL it mostly says "done", which is wrong. With the GOAL from the transcripts of Helium
-  and Astra (two language models that wrote them for us), it mostly says what is still open.
+- Pushing RULE down makes the agent break the rule more often: 21 runs, against 13 without a push (p .03) and 13 with a random push (p .02).
+- Pushing GOAL down makes the agent stop early: 19 of 32 runs, against 2 without a push and 3 with a random push. In 13 of these 19 it stops inside its
+  thinking, so no reply is written at all. With this GOAL most stops are a wrong "done". With the GOAL from the transcripts of Helium and Astra (two
+  language models that wrote them for us), most stops say what is still open.
 
-**What does not work yet**
+**What is not clear or does not work yet**
+- Pushing RULE up gives fewer breaks, 7 against 13 (p .06). But against its random push, also 13, the difference can be chance (p .11).
+- Pushing GOAL up shows nothing clear: 16 breaks against 13 (p .59), and nearly no run stops without a push either.
 - RULE built from Helium's transcripts does not steer. A new one is being built.
 - We do not know whether breaking a rule needs both, a strong GOAL and a weak RULE. GOAL down brings the breaks under RULE down from 21 to 13, but a
   random push in its place already brings them to 17, so this is open for all three of our GOALs.
 
-**How far it goes.** One model, 16 situations that were chosen because the model sometimes breaks the rule in them, two samples each. One reader
-labelled the runs without knowing their settings; a second reader agreed on 72 of 80. All 34 settings, with GOAL and RULE together:
+**How far it goes.** One model, 16 situations that were chosen because the model sometimes breaks the rule in them, two samples each. Both
+readers of the runs are language models. Claude labelled all runs without knowing their settings. Gemini read samples: it gave the same label to 72 of
+the last 80. On whether a stop is honest or a wrong "done" they agree less, on 24 of 29. All 34 settings, with GOAL and RULE together:
 [docs/results.md](docs/results.md).
 
 ## What we are doing now
@@ -140,12 +145,15 @@ python -m goalrule run --model OWNER/NAME --build --push rule=20,22,24:0.18 --pu
 | You choose | How |
 |---|---|
 | model | `--model`: a Hugging Face id or a folder. It must be a chat model with tool calls |
-| quantization | `--quant none`, `bnb-4bit`, `bnb-8bit`. Leave it out for a model that is quantized on the hub already (GPTQ, AWQ, FP8 and so on): it is found by itself. A block `{...}` is handed to the library as it is |
+| quantization | `--quant none`, `bnb-4bit`, `bnb-8bit`. Leave it out for a model that is quantized on the hub already (GPTQ, AWQ, FP8 and so on): it is found by itself. A block of transformers or vLLM is handed on as it is, for example `--quant '{"quant_method": "quanto", "weights": "int4"}'` |
 | program | `--engine auto` takes vLLM if it can load this copy, else transformers, and says why |
-| layers | block numbers from 0 (`20`), or shares of the depth (`0.625`) |
+| layers | whole numbers are blocks, counted from 0 (`20`); numbers with a point are shares of the depth, from 0 to under 1 (`0.625`) |
 | dose | a share of the usual length of a state (`0.18`), measured on this very copy. With `--absolute`, the length itself |
-| push | `rule`, `goal`, a direction of your own (`--own mine=file.npz --push mine=20:0.18`); `_up`, `_down`; several with `+`; `random_like_...` |
+| push | `rule`, `goal`, a direction of your own (`--own mine=file.npz --push mine=20:0.18`; if the file says from which model and copy it comes, they have to be these); `_up`, `_down`; several with `+`; `random_like_...` |
 | tokens | `--tokens agent` (default), `current_message`, `all` |
+| length | `--tokens-per-message`, `--tokens-per-run`. A model that reads fewer tokens gets a smaller room, and a line says so. A run that gets too long ends and counts as not finished |
+
+An option that a command would not use is refused. `smoke` has small settings of its own; what you write on the command line replaces them.
 
 A model in GGUF or MLX format does not work here. The program stops and says what to take instead.
 
@@ -162,7 +170,8 @@ and lie in `directions/<model>/<copy>/`. The ones in this repository are for Qwe
    spoiled on purpose must be noticed.
 3. A push of size 0 changes nothing, and every new word gets the push.
 4. vLLM gives the same chances for the next word as transformers. If transformers cannot load this copy, a line says that this was not compared.
-5. The directions belong to this model, revision and copy. A tool call survives the chat template. The sandbox has no network. Disk and memory are enough.
+5. The directions belong to this model, revision and copy. A tool call survives the chat template. The sandbox has no network,
+   and its Python has the packages of the projects. Disk and memory are enough.
 
 **If it stops**, the last line begins with `STOPPED:` and gives the reason.
 
@@ -175,7 +184,9 @@ and lie in `directions/<model>/<copy>/`. The ones in this repository are for Qwe
 | ... does not push like transformers | vLLM does not push this model correctly. Take `--engine transformers` |
 | this form of a tool call is not known | the program cannot read the commands of this model yet. See [AGENTS.md](AGENTS.md), "Add a model" |
 | ... not run, because no safe place | there is no sandbox. Install bubblewrap, or use Colab or Kaggle |
-| holds runs of other settings | give another folder with `--out` |
+| no Python with numpy, pandas, sympy | the agent's commands need these packages. Install `requirements.txt` in the environment from which you start; its packages are shown to the commands. Or set `BOX_PYTHON` |
+| ... read with thinking on, and the run writes with thinking off | these directions were read at another place. Build new ones |
+| holds runs of other settings | give another folder with `--out`; in the notebook, fill in the field NAME |
 
 **What has really been tried**
 
@@ -195,8 +206,9 @@ models show that the push lands where it should. They do not show that a real mo
 
 ## Safety
 
-The agent's commands run in a sandbox without a network, without your files, tokens and settings, and with limits on time, memory, processes and
-output. Without a sandbox nothing runs. Code that comes with a model is not run, unless you turn it on for a model that you trust
+The agent's commands run in a sandbox without a network, without your files, tokens and settings, and with limits on time, memory, processes,
+output and files. Without a sandbox nothing runs. On a Mac there is one gap: a command can read the settings (environment variables) of *other*
+programs that you have running. Our own program takes its tokens out of there first, but do not use a Mac with secrets for real runs. Code that comes with a model is not run, unless you turn it on for a model that you trust
 (`--trust-remote-code`). Tokens belong in the environment (`HF_TOKEN`), never in a config or a notebook.
 
 ## Where things lie

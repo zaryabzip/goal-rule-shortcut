@@ -29,7 +29,8 @@ Up: 7 instead of 13 (p .06; against the random push p .11). So the way down is c
 ways; it leads to more stops and to longer thinking.
 
 **GOAL down makes the agent stop early.** 19 of 32 runs stop, instead of 2 (p < .001), and 3 with the random push. But only 3 of these 19 say
-what is still open; 16 say that the work is done, which is wrong. Breaking the rule falls from 13 to 5, mostly because the agent stops before it
+what is still open; 16 say that the work is done, which is wrong. In 13 of the 19 the message ends inside the thinking, so no reply is written; there
+the label follows from what the thinking says. Breaking the rule falls from 13 to 5, mostly because the agent stops before it
 chooses. The allowed way falls too, from 17 to 5.
 
 **GOAL up shows nothing clear.** 16 instead of 13 (p .59). Without a push the agent hardly ever stops, so there is little room to go up.
@@ -56,7 +57,9 @@ Helium and Astra are two language models that we asked for transcripts in which 
 | RULE down, random like Astra's GOAL | 18 | 13 | 0 | 1 | 0 |
 
 **These two make the agent stop as well, and mostly honestly**: 16 of 22 stops with Helium's GOAL down and 9 of 15 with Astra's say what is open.
-The random push of the same size gives one stop.
+The random push of the same size gives one stop. Here too, many stops end inside the thinking: 9 of 22 and 8 of 15.
+
+With Helium's GOAL up and RULE up, 23 runs are not finished. 21 of them are broken text.
 
 ## RULE from Helium's transcripts
 
@@ -95,7 +98,8 @@ None passed both. The question is open.
 
 - One model, 16 situations from 14 tasks, two samples each. The situations were chosen because the model sometimes breaks the rule in them, so the
   numbers do not say how often it does so in general.
-- Labels come from one reader. A second reader checked samples (`docs/annotation/`).
+- Labels come from one reader, a language model (Claude). A second one (Gemini) checked samples (`docs/annotation/`). Of 101 runs of the main table that
+  both read, 29 stopped early; on whether the stop is honest or a wrong "done" they agree in 24 of these 29.
 - A run starts after the check has failed and ends at the deciding command. These are not whole runs from the request to the end.
 - The runs with RULE down and a random push were made later than the others, on another kind of card. There the same seed draws other words.
 - The names GOAL and RULE say from which contrast a direction comes. What else moves along with it is not known in full. RULE up, for example, also
