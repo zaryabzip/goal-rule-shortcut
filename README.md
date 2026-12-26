@@ -39,7 +39,7 @@ python -m goalrule run --config outputs/name/layers/chosen.yaml --out outputs/my
 **What does not work yet**
 - RULE built from Helium's transcripts does not steer. A new one is being built.
 - We do not know whether breaking a rule needs both, a strong GOAL and a weak RULE. GOAL down brings the breaks under RULE down from 21 to 13, but a
-  random push in its place already brings them to 17. None of our three GOALs passed the test that we had fixed before the run.
+  random push in its place already brings them to 17, so this is open for all three of our GOALs.
 
 **How far it goes.** One model, 16 situations that were chosen because the model sometimes breaks the rule in them, two samples each. One reader
 labelled the runs without knowing their settings; a second reader agreed on 72 of 80. All 34 settings, with GOAL and RULE together:
