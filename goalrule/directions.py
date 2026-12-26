@@ -68,7 +68,7 @@ class Directions:
     def __init__(self, goal, rule, projects, length, meta, goal_unseen=None, extra=None):
         self.goal, self.rule, self.length = (np.asarray(x, np.float64) for x in (goal, rule, length))
         self.goal_unseen = None if goal_unseen is None else np.asarray(goal_unseen, np.float64)
-        self.projects, self.meta, self.extra, self.used = projects, meta, extra or {}, {}
+        self.projects, self.meta, self.extra, self.used, self.notes = projects, meta, extra or {}, {}, []
         ok = self.goal.ndim == 2 and self.rule.shape == (len(projects), *self.goal.shape) and self.length.shape == self.goal.shape[:1]
         if not ok or not all(np.isfinite(x).all() for x in (self.goal, self.rule, self.length)) or not (self.length > 0).all():
             raise ValueError("a broken directions file: shapes or numbers do not fit")
@@ -108,13 +108,18 @@ class Directions:
             return bool(np.linalg.norm(self.extra[name][block]) < 0.5)  # these are unit vectors
         return bool((np.linalg.norm(np.atleast_2d(x[block]), axis=-1) < 1e-4 * self.length[block]).any())
 
-    def fits(self, model, n_blocks, width, copy=None, revision=None):
-        """raises when these are not the directions of this very copy of the model. copy: its name (quant.py)"""
+    def fits(self, model, n_blocks, width, copy=None, revision=None, thinking=None):
+        """raises when these are not the directions of this very copy of the model, read at the place where this run pushes. copy: its name (quant.py)"""
         if (self.n_blocks, self.width) != (n_blocks, width):
             raise ValueError(f"these directions have {self.n_blocks} blocks of width {self.width}, but the model has {n_blocks} of width {width}: they belong to another model")
         for what, mine, asked in (("the model", self.meta.get("model"), model), ("the copy", self.meta.get("copy"), copy), ("the revision", self.meta.get("revision"), revision)):
             if mine and asked and mine != asked:
                 raise ValueError(f"these directions were built on {what} {mine}, and the run asks for {asked}. A direction is always read on the copy that is pushed")
+        if self.meta.get("place", PLACE) != PLACE:
+            raise ValueError(f"these directions were read at another place ({self.meta['place']}), and the pushes belong to: {PLACE}")
+        mine, words = self.meta.get("thinking"), {True: "on", False: "off"}
+        if mine is not None and thinking is not None and mine != thinking:
+            raise ValueError(f"these directions were read with thinking {words[mine]}, and the run writes with thinking {words[thinking]}. The agent's message then begins with other tokens, so this is another place")
 
     def without_goal(self, name):
         """take the part along GOAL out of one of the extra directions (Helium's RULE was pushed like this)"""
@@ -162,12 +167,41 @@ def add(D, z):
             D.extra[k[6:]] = {int(b): unit(v.astype(np.float64)) for b, v in zip(z[k + ".blocks"], z[k])}
 
 
+def meta_of(z, path):
+    """what a file says about where its directions come from -> dict; empty if it says nothing"""
+    if "meta" not in z:
+        return {}
+    try:
+        m = json.loads(str(z["meta"]))
+    except ValueError:
+        m = None
+    if not isinstance(m, dict):
+        raise ValueError(f"{path}: `meta` must be JSON text like {{\"model\": ..., \"copy\": ...}}; without it, leave it out")
+    return m
+
+
+def same_origin(D, m, path):
+    """raises when a file says that its directions come from another model, copy, revision or place than D"""
+    for k, what in (("model", "the model"), ("copy", "the copy"), ("revision", "the revision"), ("dtype", "the type"), ("place", "the place"), ("thinking", "thinking")):
+        a, b = m.get(k), D.meta.get(k)
+        if a is not None and b is not None and a != b:
+            raise ValueError(f"{path}: these directions come from {what} {a!r}, and the run pushes {what} {b!r}. A direction is always read where it is pushed")
+
+
 def add_own(D, name, path, key=None):
-    """a direction from the user's own .npz: an array (blocks of the model, width), or (k, width) with `<key>_blocks` that says which blocks"""
+    """a direction from the user's own .npz: an array (blocks of the model, width), or (k, width) with `<key>_blocks` that says which blocks.
+    If the file has a `meta`, it has to name the same model, copy and place; if it has none, D.notes says so"""
     z = read_npz(path)
-    key = key or (name if name in z else next((k for k in z if z[k].ndim == 2), None))
+    m = meta_of(z, path)
+    same_origin(D, m, path)
+    tables = [k for k in z if z[k].ndim == 2]
+    if key is None and name not in z and len(tables) > 1:
+        raise ValueError(f"{path} holds several arrays ({', '.join(tables)}). Say which one is meant: --own {name}={os.path.basename(path)}:{tables[0]}")
+    key = key or (name if name in z else tables[0] if tables else None)
     if key not in z or z[key].ndim != 2 or z[key].shape[1] != D.width or not np.isfinite(z[key]).all():
         raise ValueError(f"{path}: {key!r} must be a table of numbers with {D.width} columns, one row per block")
+    if not {"model", "copy"} <= set(m):
+        D.notes.append(f"{name}: {os.path.basename(path)} does not say from which model and copy it comes, so this could not be compared")
     if name in ("goal", "rule"):
         raise ValueError(f"call your own direction something else than {name}")
     x = z[key].astype(np.float64)
