@@ -36,16 +36,16 @@ def call(args, cwd=ROOT, first=(sys.executable, "-m", "goalrule")):
 
 def test_smoke_then_check_run_table_read(folder, tmp_path):
     out = str(tmp_path / "out")
-    code, said = call(["smoke", "--model", folder, "--engine", "transformers", "--dtype", "float32", "--out", out])
+    code, said = call(["smoke", "--model", folder, "--dtype", "float32", "--out", out])
     assert code == 0, said[-3000:]
-    for x in ("engine: transformers", "read point: the last token of the prompt", "PUSHED", "5 spoiled pushes were noticed", "every new word is pushed", "smoke test passed"):
+    for x in ("engine: cached, our own", "engine cached: before every word it sees", "read point: the last token of the prompt", "PUSHED", "5 spoiled pushes were noticed", "every new word is pushed", "smoke test passed"):
         assert x in said, x
     rows = work.read_runs(out)
     assert len(rows) == 12 and len({r["key"] for r in rows}) == 12 and all((r["pushed"] > 0) == (r["setting"] != "none") for r in rows)
     about = json.load(open(os.path.join(out, "about.json")))
     assert about["about"]["copy"] == "fp32" and about["about"]["versions"]["torch"] and about["direction_files"]
 
-    code, again = call(["smoke", "--model", folder, "--engine", "transformers", "--dtype", "float32", "--out", out])
+    code, again = call(["smoke", "--model", folder, "--dtype", "float32", "--out", out])
     assert code == 0 and "12 are there already" in again and work.read_runs(out) == rows
 
     code, table = call(["table", "--out", out])
@@ -53,7 +53,7 @@ def test_smoke_then_check_run_table_read(folder, tmp_path):
     code, text = call(["read", "--out", out])
     assert code == 0 and os.path.exists(os.path.join(out, "reading", "key.json")), text
 
-    code, no = call(["run", "--model", folder, "--dtype", "bfloat16", "--engine", "transformers", "--directions", os.path.join(out, "directions", "goal_rule.npz"), "--out", str(tmp_path / "o2")])
+    code, no = call(["run", "--model", folder, "--dtype", "bfloat16", "--directions", os.path.join(out, "directions", "goal_rule.npz"), "--out", str(tmp_path / "o2")])
     assert code == 1 and re.search(r"STOPPED: .*built on the copy fp32.*asks for bf16.*goalrule directions --model", no, re.S), no[-1500:]
 
 
@@ -64,7 +64,7 @@ def test_a_model_that_reads_few_tokens(tmp_path):
     tiny.tokenizer("llama3_1").save_pretrained(d)
     out = str(tmp_path / "out")
     env = {"HF_TOKEN": "not a real one"}  # and a token in our settings does not keep the sandbox from starting
-    r = subprocess.run([sys.executable, "-m", "goalrule", "smoke", "--model", str(d), "--dtype", "float32", "--settings", "none,rule_up", "--samples", "5", "--tokens-per-message", "300", "--out", out],
+    r = subprocess.run([sys.executable, "-m", "goalrule", "smoke", "--model", str(d), "--dtype", "float32", "--engine", "transformers", "--settings", "none,rule_up", "--samples", "5", "--tokens-per-message", "300", "--out", out],
                        cwd=ROOT, env={**ENV, **env}, capture_output=True, text=True, timeout=1500)  # fmt: skip
     said = r.stdout + r.stderr
     if "sandbox" in said and "no safe place" in said:
@@ -78,7 +78,7 @@ def test_a_model_that_reads_few_tokens(tmp_path):
 
 
 def test_the_packed_file_does_the_same(folder, tmp_path):
-    C = load(at("configs", "any_model.yaml"), model={"id": folder, "dtype": "float32", "quantization": "none"}, engine="transformers", out=str(tmp_path / "packed"))
+    C = load(at("configs", "any_model.yaml"), model={"id": folder, "dtype": "float32", "quantization": "none"}, out=str(tmp_path / "packed"))
     path, _ = notebook.pack(C, str(tmp_path / "p.py"), "smoke")
     args = ["--work", str(tmp_path / "w"), "--save", str(tmp_path / "drive"), "--python", sys.executable]
     code, said = call(args, tmp_path, (sys.executable, path))

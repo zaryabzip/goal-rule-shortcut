@@ -82,6 +82,10 @@ class Store:
             if e.errno in (errno.EWOULDBLOCK, errno.EACCES):
                 raise Stop(f"another program is working in {self.dir}") from e  # some network folders cannot lock at all: go on
 
+    def close(self):
+        """another program may work in the folder now"""
+        self.lock.close()
+
     def file(self, name):
         return os.path.join(self.dir, name)
 

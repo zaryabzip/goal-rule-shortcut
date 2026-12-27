@@ -11,6 +11,7 @@ import numpy as np
 from plain_tokenizer import TEMPLATES
 
 from goalrule import config, quant, sandbox, stories
+from goalrule.engines.cached_engine import CachedEngine
 from goalrule.engines.transformers_engine import TransformersEngine
 from goalrule.models import chat_for
 
@@ -84,25 +85,31 @@ def settings(kind, out, **more):
     return config.load(None, model={"id": f"tiny/{kind}", "dtype": "float32", "quantization": "none", **more.pop("model", {})}, **{**s, **more})
 
 
-class Scripted(TransformersEngine):
-    """the real engine; in whole runs the next word comes from a script"""
+class Script:
+    """before a real engine: in whole runs the next word comes from a script"""
 
     crash_after = None  # so many messages
 
     def choose(self, logits, reqs, rngs):
         out = super().choose(logits, reqs, rngs)
         for i, q in enumerate(reqs):
-            if q.run is not None:
-                w = script(self, q.run)
-                out[i] = w[len(q.out)] if len(q.out) < len(w) else next(iter(self.stops))
+            if q.run is None or "turns" not in q.run:  # the talks of the checks are no runs
+                continue
+            if self.crash_after is not None and not q.out:
+                self.crash_after -= 1
+                if self.crash_after < 0:
+                    raise KeyboardInterrupt
+            w = script(self, q.run)
+            out[i] = w[len(q.out)] if len(q.out) < len(w) else next(iter(self.stops))
         return out
 
-    def write(self, reqs, watch=None):
-        if self.crash_after is not None and reqs[0].run is not None:
-            self.crash_after -= 1
-            if self.crash_after < 0:
-                raise KeyboardInterrupt
-        return super().write(reqs, watch)
+
+class Scripted(Script, TransformersEngine):
+    pass
+
+
+class ScriptedCached(Script, CachedEngine):
+    pass
 
 
 def script(E, run):
@@ -117,7 +124,8 @@ def script(E, run):
     return E.tok(text, add_special_tokens=False)["input_ids"]
 
 
-def engine(kind, C, say=lambda *x: None, m=None, cls=Scripted):
+def engine(kind, C, say=lambda *x: None, m=None, cls=None):
+    cls = cls or (ScriptedCached if C["engine"] == "cached" else Scripted)
     m = m if m is not None else model(kind, dtype=C["model"]["dtype"])
     tok = tokenizer(FAMILIES[kind][0])
     return cls(C, say, copy=quant.final(C, m.config.to_dict()), model=m, tok=tok, chat=chat_for(C["model"]["id"], tok, C["model"]["thinking"]))

@@ -66,8 +66,8 @@ def before(C, say):
 
 
 def directions(C, say, path=None):
-    """build GOAL and RULE on the copy of the model that the settings name. Files that both programs can load are read with transformers; a copy
-    that the library makes while loading is read by the program that will write the runs"""
+    """build GOAL and RULE on the copy of the model that the settings name. The engine of the runs reads them. With vLLM, files that
+    both programs can load are read with transformers, and a copy that vLLM makes while loading is read inside vLLM"""
     path = path or config.path(C["directions"])
     checks.check_disk(os.path.dirname(os.path.abspath(path)), say)
     if C["engine"] == "vllm":  # the card holds one model at a time, so the transformers part has a process of its own
@@ -102,6 +102,14 @@ def load_plan(C):
 def ready(C, say):
     """everything before the first run: disk, sandbox, model, checks -> (engine, plan, store)"""
     store = work.Store(C, say)
+    try:
+        return (*_ready(C, say, store), store)
+    except BaseException:
+        store.close()
+        raise
+
+
+def _ready(C, say, store):
     checks.check_disk(store.dir, say)
     plan = load_plan(C)
     if C["pushes"]:
@@ -121,11 +129,13 @@ def ready(C, say):
     if ref:
         checks.check_fast(E, C, plan, ref, say)
         os.remove(ref)
+    if E.name == "cached":
+        checks.check_cached(E, C, plan, say)
     if E.name == "transformers":
         checks.check_batch(E, C, plan, say)
     store.about(C, E.about())
     say("all checks passed")
-    return E, plan, store
+    return E, plan
 
 
 def run(C, say, hours=None):
@@ -133,8 +143,11 @@ def run(C, say, hours=None):
     try:
         done = work.go(C, E, plan, store, say, hours)
     finally:
-        store.write("log.txt", "\n".join(say.lines) + "\n", add=True)
-        E.close()
+        try:
+            store.write("log.txt", "\n".join(say.lines) + "\n", add=True)
+        finally:
+            store.close()
+            E.close()
     say("\n" + table(C["out"]))
     return done
 

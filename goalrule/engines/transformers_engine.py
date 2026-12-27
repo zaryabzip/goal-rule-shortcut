@@ -1,6 +1,7 @@
 """The model through Hugging Face transformers. It works for every causal language model; vLLM is checked against it.
 
-A message is written in two steps: the whole text of the run is read once, then one new token at a time. A forward hook on each pushed block adds
+This is the plain way (engine: transformers), and the ground on which cached_engine.py stands. A message is written in two steps: the whole text of
+the run is read once, then one new token at a time. A forward hook on each pushed block adds
 the vector to the block's output, at the marked tokens of the text and at every new token. Nothing is kept from one message to the next."""
 
 import gc
@@ -12,7 +13,7 @@ import numpy as np
 import torch
 
 from .. import quant
-from .base import NotEnoughMemory, Request, find_blocks, first_line, hidden, hint, load_tokenizer, revision_of, sampling_of, text_config, versions
+from .base import NotEnoughMemory, Request, find_blocks, first_line, hidden, hint, load_tokenizer, revision_of, sampling_of, text_config, turning, versions
 
 DTYPES = {"bfloat16": torch.bfloat16, "float16": torch.float16, "float32": torch.float32}
 
@@ -54,6 +55,8 @@ class TransformersEngine:
         self.positions = "position_ids" in takes
         self.longest = quant.longest(self.config.to_dict()) or 1 << 30
         self.batch = None
+        # some models count the places of all tokens anew when a text gets longer than this. Then what was read before is worth nothing any more
+        self.turning = turning(self.config)
 
     def _load(self):
         from transformers import AutoModelForCausalLM
@@ -155,6 +158,8 @@ class TransformersEngine:
             self.push = None
 
     def _write(self, reqs, watch):
+        if self.turning and len(reqs) > 1:
+            raise ValueError("this model writes one run at a time only")  # room() and check_batch() see to it
         ids, marks, mask = self._layout(reqs)
         rngs = [torch.Generator().manual_seed(q.seed) for q in reqs]
         for q in reqs:
@@ -180,6 +185,14 @@ class TransformersEngine:
             on = np.array([[bool(q.vec) and a] for q, a in zip(reqs, live)])  # a new token is pushed when it is read
             for i, q in enumerate(reqs):
                 q.pushed += int(on[i, 0])
+            if self.turning and mask.shape[1] == self.turning:  # the first token beyond: the whole text is read once more, as one pass would read it
+                q = reqs[0]
+                self.push, out = None, None
+                x = Request([*q.ids, *q.out], np.concatenate([q.marks, np.ones(len(q.out), bool)]), q.vec, 0, 1)
+                ids, marks, mask = self._layout([x])
+                out = self._pass([x], ids, marks, mask, None, **self.last_only)
+                self.push = None
+                continue
             mask = torch.cat([mask, torch.ones_like(mask[:, :1])], 1)
             out = self._pass(reqs, new, on, mask, out.past_key_values)
         return reqs
@@ -268,7 +281,7 @@ class TransformersEngine:
     def room(self):
         """how many runs can write at the same time, from the memory that is free"""
         c = self.config
-        if self.dev.type != "cuda":
+        if self.dev.type != "cuda" or self.turning:
             return 1
         heads = getattr(c, "num_key_value_heads", None) or c.num_attention_heads
         size = getattr(c, "head_dim", None) or c.hidden_size // c.num_attention_heads

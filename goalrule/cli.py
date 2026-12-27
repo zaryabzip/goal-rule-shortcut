@@ -152,13 +152,15 @@ def parser():
 
 
 def model_options(q):
+    from .quant import ENGINES
+
     g = q.add_argument_group("settings (each one goes before the same setting in the config)")
     g.add_argument("--config", metavar="FILE", help="a file from configs/")
     g.add_argument("--model", help="a Hugging Face id (owner/name) or a folder")
     g.add_argument("--revision", help="the exact version of the model")
     g.add_argument("--quant", type=quantization, help="none, bnb-4bit, bnb-8bit, checkpoint, or a JSON block for the library (default: as the model on the hub is)")
     g.add_argument("--dtype", choices=("bfloat16", "float16", "float32"), help="the type that the layers compute in")
-    g.add_argument("--engine", choices=("auto", "vllm", "transformers"))
+    g.add_argument("--engine", choices=ENGINES, help="auto (default): `cached`, our own, or `transformers`, the plain way, for models that it does not know; vllm only by name")
     g.add_argument("--directions", metavar="FILE", help="the .npz with GOAL and RULE for this copy of the model")
     g.add_argument("--push", type=push, action="append", metavar="NAME=BLOCKS:SIZE", help="for example rule=20,22,24:0.18 or goal=0.53,0.59:0.135; again for another push")
     g.add_argument("--own", type=own, action="append", metavar="NAME=FILE.npz", help="a direction of your own: one unit vector per block (blocks x width)")
@@ -200,7 +202,7 @@ def settings_of(a):
                      a.dtype if a.dtype != "bfloat16" else None, a.revision[:8] if a.revision else None, "thinking-off" if a.thinking == "off" else None]  # fmt: skip
             C["out"] = os.path.join("outputs", "_".join(p for p in parts if p))
         if a.command == "smoke":  # its settings are other ones than those of `run`, so it never lands in the same folder
-            C["out"] += "_smoke" + (f"_{a.engine}" if a.engine in ("vllm", "transformers") else "")
+            C["out"] += "_smoke" + (f"_{a.engine}" if a.engine in ("cached", "transformers", "vllm") else "")
     return C
 
 
@@ -236,8 +238,8 @@ def work(a, say):
         C = steps.smoke_config(C, [k for k in steps.SMOKE_TAKES if getattr(a, k) is not None])
     if a.command == "engine" and a.bare:
         copy = quant.copy_of(C)
-        fast = C["engine"] != "transformers" and not quant.vllm_can(copy)
-        print(*(["vllm"] if fast else ["transformers", *quant.packages(copy)]))
+        name = C["engine"] if C["engine"] != "auto" else "transformers" if quant.cached_cannot(copy) else "cached"
+        print(name, *(quant.packages(copy) if name != "vllm" else []))
         return True
     if a.command in ("run", "check", "smoke") or a.command == "layers" and not a.push:
         config.check_settings(C)
@@ -252,7 +254,8 @@ def work(a, say):
         steps.directions(C, say, a.to)
         return True
     if a.command == "check":
-        E, _, _ = steps.ready(C, say)
+        E, _, store = steps.ready(C, say)
+        store.close()
         E.close()
         return True
     if a.command == "smoke":

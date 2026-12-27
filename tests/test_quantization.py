@@ -1,5 +1,6 @@
 """Which copy of a model is used, which program loads it, and what is refused. No model and no library for quantization is needed here."""
 
+import importlib.util
 import json
 
 import pytest
@@ -76,7 +77,7 @@ def test_the_block_of_a_library_is_taken_as_it_is():
 
 
 def test_a_model_that_reads_fewer_tokens(monkeypatch):
-    for conf, most in (({**PLAIN, "max_position_embeddings": 40960}, 40960), ({**PLAIN, "text_config": {"max_position_embeddings": 8192}, "max_position_embeddings": 99}, 8192),
+    for conf, most in (({**PLAIN, "max_position_embeddings": 40960}, 40960), ({"model_type": "gemma3", "text_config": {"max_position_embeddings": 8192}, "max_position_embeddings": 99}, 8192),
                        ({**PLAIN, "max_position_embeddings": 262144}, 90112), (PLAIN, 90112)):  # fmt: skip
         C, _, said = settle("none", conf, monkeypatch=monkeypatch)
         assert C["tokens_per_run"] == most and (f"tokens_per_run is {most} now, not 90112: this model reads no more tokens" in said) == (most < 90112)
@@ -108,38 +109,59 @@ def test_files_of_other_programs_are_refused_with_what_to_use_instead(tmp_path):
 
 
 def test_which_program_and_why(monkeypatch):
-    def engine(q, conf, **more):
-        C, copy, said = settle(q, conf, monkeypatch=monkeypatch, **more)
+    def engine(q, conf, can="", **more):
+        C, copy, said = settle(q, conf, monkeypatch=monkeypatch, can=can, **more)
         return C["engine"], said.split("engine: ")[1], copy.name
 
-    assert engine("none", PLAIN)[0] == "vllm"
-    assert engine(None, FP8)[0] == "vllm"
-    e, why, name = engine("bnb-4bit", PLAIN)
-    assert e == "transformers" and "vllm-bnb-plugin" in why and name == "bnb-4bit"
-    e, why, name = engine("bnb-4bit", PLAIN, facts={**VLLM, "bnb": True})
-    assert e == "vllm" and name == "bnb-4bit-vllm", "what vLLM makes while loading is another copy than the one of transformers"
-    e, why, _ = engine("bnb-8bit", PLAIN, facts={**VLLM, "bnb": True})
-    assert e == "transformers" and "only 4-bit" in why
-    e, why, _ = engine(None, stored(quant_method="hqq"))
-    assert e == "transformers" and "does not know the format hqq" in why
-    e, why, _ = engine(None, {**PLAIN, "architectures": ["NewForCausalLM"]})
-    assert e == "transformers" and "NewForCausalLM" in why
-    e, why, _ = engine("none", PLAIN, facts="vLLM is not installed")
-    assert e == "transformers" and "not installed" in why
-    e, why, name = engine({"vllm": {"quantization": "fp8_per_tensor"}}, PLAIN)
-    assert e == "vllm" and name.startswith("own-fp8-per-tensor-")
+    both = {**VLLM, "bnb": True}
+    for q, conf, name in (("none", PLAIN, "bf16"), (None, FP8, "checkpoint-fp8"), ("bnb-4bit", PLAIN, "bnb-4bit"), ("bnb-8bit", PLAIN, "bnb-8bit"), (None, stored(quant_method="hqq"), "checkpoint-hqq")):
+        assert engine(q, conf, facts=both)[::2] == ("cached", name), "our own engine, for every quantization that transformers loads, also where vLLM would do"
+    e, why, _ = engine("none", {**PLAIN, "model_type": "mamba"})
+    assert e == "transformers" and "our engine `cached` is not for this model: it has no attention" in why
+    e, why, _ = engine("none", {**PLAIN, "layer_types": ["full_attention", "chunked_attention"], "num_hidden_layers": 2})
+    assert e == "transformers" and "it has blocks of the kind chunked_attention" in why
+    e, why, _ = engine("none", {**PLAIN, "model_type": "nobody_knows"})
+    assert e == "transformers" and "no class of its own" in why
+    import transformers
+
+    long = {"short_factor": [1.0] * 4, "long_factor": [2.0] * 4}
+    long |= {"rope_type": "longrope", "original_max_position_embeddings": 4096} if transformers.__version__ >= "5" else {"type": "longrope"}
+    e, why, _ = engine("none", {"model_type": "phi3", "hidden_size": 32, "num_attention_heads": 4, "original_max_position_embeddings": 4096, "max_position_embeddings": 131072, "rope_parameters": long, "rope_scaling": long, "pad_token_id": 0})
+    assert e == "transformers" and "counts the places of all tokens anew when a text gets long (longrope)" in why
+    # vLLM only by name; then what it makes while loading is a copy of its own
+    e, why, name = engine("bnb-4bit", PLAIN, facts=both, engine="vllm")
+    assert e == "vllm" and name == "bnb-4bit-vllm" and "as the settings say" in why
+    assert engine({"vllm": {"quantization": "fp8_per_tensor"}}, PLAIN, engine="vllm")[2].startswith("own-fp8-per-tensor-")
+    for e in ("cached", "transformers"):
+        assert engine("bnb-4bit", PLAIN, engine=e)[0] == e
+
+
+def test_the_short_answer_for_the_packed_file(monkeypatch, capsys):
+    from goalrule import cli
+
+    def bare(conf, *more):
+        monkeypatch.setattr(quant, "model_config", lambda C: conf)
+        cli.work(cli.parser().parse_args(["engine", "--bare", "--model", "owner/model", *more]), print)
+        return capsys.readouterr().out.split()
+
+    assert bare(PLAIN) == ["cached"] and bare({**PLAIN, "model_type": "mamba"}) == ["transformers"] and bare(PLAIN, "--engine", "vllm") == ["vllm"]
+    if importlib.util.find_spec("hqq") is None:
+        assert bare(stored(quant_method="hqq")) == ["cached", "hqq"], "the engine, and the package that is missing for this quantization"
 
 
 def test_what_cannot_work_stops_at_once(monkeypatch):
-    with pytest.raises(quant.CannotLoad, match="no program here can load this copy.*bnb-4bit"):
+    with pytest.raises(quant.CannotLoad, match="transformers cannot load this copy: unknown format. engine: vllm cannot either.*bnb-4bit"):
         settle(None, stored(quant_method="nobody"), can="unknown format", monkeypatch=monkeypatch)
+    with pytest.raises(quant.CannotLoad, match="transformers cannot load this copy: no gptqmodel. engine: vllm can: --engine vllm"):
+        settle(None, GPTQ, can="no gptqmodel", monkeypatch=monkeypatch)  # said, and not taken without being asked
     with pytest.raises(quant.CannotLoad, match="vLLM cannot load this copy.*engine: transformers can"):
         settle("bnb-8bit", PLAIN, engine="vllm", monkeypatch=monkeypatch)
-    with pytest.raises(quant.CannotLoad, match="transformers cannot load this copy: no gptqmodel.*engine: vllm can"):
-        settle(None, GPTQ, engine="transformers", can="no gptqmodel", monkeypatch=monkeypatch)
+    with pytest.raises(quant.CannotLoad, match="the engine cached is not for this model.*engine: transformers can"):
+        settle("none", {**PLAIN, "model_type": "mamba"}, engine="cached", monkeypatch=monkeypatch)
     monkeypatch.undo()
-    with pytest.raises(quant.CannotLoad, match="for vLLM only"):
-        quant.settle(settings({"vllm": {"quantization": "fp8_per_tensor"}}, "transformers"), print, PLAIN, VLLM)
+    for e in ("transformers", "cached", "auto"):
+        with pytest.raises(quant.CannotLoad, match="for vLLM only"):
+            quant.settle(settings({"vllm": {"quantization": "fp8_per_tensor"}}, e), print, PLAIN, VLLM)
     with pytest.raises(quant.CannotLoad, match="set by this program"):
         quant.copy_of(settings({"vllm": {"quantization": "fp8", "max_num_seqs": 4}}), PLAIN)
     with pytest.raises(config.ConfigError, match="MLX is not supported"):

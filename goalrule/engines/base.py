@@ -34,6 +34,34 @@ def text_config(config):
     return get() if get else getattr(config, "text_config", None) or config
 
 
+def ropes(config):
+    """how the places of the tokens are counted: the names of the ropes in a model's config. longrope and dynamic change for all tokens of a text
+    when it gets longer than `original_max_position_embeddings`"""
+    return {x[k] for x in _rope_blocks(config) for k in ("rope_type", "type") if isinstance(x.get(k), str)}
+
+
+def turning(config):
+    """the length of a text beyond which a model with longrope counts all its tokens in another way; None for every other model"""
+    if "longrope" not in ropes(config):
+        return None
+    found = {x["original_max_position_embeddings"] for x in _rope_blocks(config) if x.get("original_max_position_embeddings")}
+    found = found or {getattr(config, "original_max_position_embeddings", None)}
+    if len(found) != 1 or None in found:
+        raise ValueError(f"the places of this model turn at a length that its config does not say clearly ({sorted(map(str, found))}), so its runs would be wrong")
+    return int(found.pop())
+
+
+def _rope_blocks(config):
+    """the settings of the ropes; some models have one for each kind of block"""
+    out, todo = [], [getattr(config, k, None) for k in ("rope_parameters", "rope_scaling")]
+    while todo:
+        x = todo.pop()
+        if isinstance(x, dict):
+            out.append(x)
+            todo += x.values()
+    return out
+
+
 def find_blocks(model, config=None):
     """-> (the decoder blocks in order, their name). A model may hold other stacks (pictures, sound); those are passed over"""
     c = text_config(config if config is not None else model.config)

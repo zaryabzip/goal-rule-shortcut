@@ -9,9 +9,11 @@
    notice each of them.
 4. no push: with a push of size 0 the model gives the same chances as without a push.
 5. new words: the words that the model wrote one by one under a push have the chances of the same words read in one go under this push.
-6. fast engine: vLLM gives the same chances as transformers, with and without each push, after 0, 40 and 200 words of a message. This is done with
+6. engine cached: before every word of three talks of three messages it sees the chances that one plain pass over the whole talk gives, with strong
+   pushes; also when a run has left the card and come back, and when it was read again. It compared itself once before, right after loading.
+7. engine vllm: it gives the same chances as transformers, with and without each push, after 0, 40 and 200 words of a message. This is done with
    the push made strong enough to be seen. If transformers cannot load this copy, a line says so, and checks 3 to 5 inside vLLM have to do.
-Checks 1 to 5 run in the engine that makes the runs, whichever it is.
+Checks 1 to 5 run in the engine that makes the runs, whichever it is. In the engine cached they use its plain passes, which is why it needs check 6.
 Besides: the sandbox (sandbox.py), the chat template with a call and its answer there and back (models/chat.py), free disk and memory."""
 
 import json
@@ -24,6 +26,7 @@ from . import config, runs
 from .engines.base import Request, entering, hidden
 from .jobs.projects import CHOOSING, S
 
+CLOSE = 0.15  # how far the chances of the likeliest words may lie apart. In 16 bits on a card they differ by about .05 between two ways of reading
 PLACES = (0, 40, 200)  # the fast engine is compared after so many words of a message
 DISK = 2.0  # GB that must be free
 FAULTS = ("one block left out", "turned round", "half as large", "one block too high", "one token too early")
@@ -263,6 +266,9 @@ def check_batch(E, C, plan, say):
     """may this model write several runs at the same time? Shorter texts are filled up on the left; some models (recurrent ones) do not take that
     well. Then it writes one run at a time, which is slower and right"""
     want = E.room() if C["batch"] == "auto" else C["batch"]
+    if want > 1 and E.turning:
+        say("batch: one run at a time, because this model counts the places of all tokens anew when a text gets long")
+        want = 1
     if want == 1:
         E.batch = 1
         return
@@ -286,7 +292,94 @@ def check_batch(E, C, plan, say):
     say(f"batch: {E.batch} runs at the same time" + ("" if E.batch > 1 else f" (two texts read together differ by {off:.2f} from the same texts read alone)"))
 
 
-# ---------------------------------------------------------------- 5. the fast engine against transformers
+# ---------------------------------------------------------------- 5. our own engine, which keeps what it has read
+class Talks:
+    """a few talks of three messages for serve(), side by side, each with its own push. Keeps the chances that the engine saw before every word"""
+
+    busy, NEW, MORE = 0, 8, 20  # words that the agent writes in a message; tokens of an answer after it
+
+    def __init__(self, E, C, plan, settings):
+        self.all, self.C, self.words = [], C, E.tok(WORDS, add_special_tokens=False)["input_ids"]
+        for i, s in enumerate(settings):
+            run = talk(E.chat, *CHOOSING[i], s)
+            ids, marks = runs.marked(E.tok, run, C["tokens"])
+            self.all.append(dict(key=f"check {i}", ids=list(ids), marks=marks, vec=strong(plan.vectors(run), plan.D.length), done=[]))
+        self.ready, self.live = list(self.all), {t["key"]: t for t in self.all}
+        E.watch = lambda q, x: q.run["seen"].__setitem__(len(q.out), best(x.log_softmax(-1).cpu().numpy()))
+
+    def next(self):
+        if not self.ready:
+            return None
+        t = self.ready.pop(0)
+        t["seen"] = {}
+        return Request(t["ids"], t["marks"], t["vec"], 5 + len(t["done"]), self.NEW, t)
+
+    def done(self, q):
+        t, n = q.run, len(q.run["done"])
+        t["done"].append((q, [t["seen"][k] for k in sorted(t["seen"])]))
+        new = self.words[n * self.MORE : (n + 1) * self.MORE]
+        agent = np.concatenate([t["marks"], np.ones(len(q.out), bool), np.zeros(len(new), bool)])
+        t["ids"], t["marks"] = [*t["ids"], *q.out, *new], {"agent": agent, "all": agent | True, "current_message": agent & False}[self.C["tokens"]]
+        t["marks"][-1] = True
+        if n < 2:
+            self.ready.append(t)
+
+    def over(self):
+        return not self.ready
+
+    def wait(self):
+        raise AssertionError("no command is at work here")
+
+    def against(self, E, push=True):
+        """-> for every talk (without push: every one that had a push) how far what the engine saw lies from one plain pass over the whole text. The
+        first words of the messages count apart: they hang on the last token of the prompt, and among the others a fault there would not show"""
+        out = []
+        for t in self.all:
+            if not t["vec"] and not push:
+                continue
+            first, rest = [], []
+            for q, seen in t["done"]:
+                x = Request([*q.ids, *q.out], np.concatenate([q.marks, np.ones(len(q.out), bool)]), t["vec"] if push else {}, 0, 1)
+                a, *b = apart(seen, [best(p) for p in E.chances(x, [len(q.ids) - 1 + k for k in range(len(seen))])])
+                first.append(a)
+                rest += [float(np.median(b))] if b else []
+            out.append(max(float(np.median(first)), *rest))
+        return out
+
+
+def best(x, n=BEST):
+    return {int(t): float(x[t]) for t in np.argsort(-x)[:n]}
+
+
+def check_cached(E, C, plan, say):
+    """does a run see the same with what the engine kept as in one plain pass over its whole text? Talks of three messages, with the real pushes made
+    strong enough to be seen: side by side, then with no room, so that each run leaves the card and comes back, then so that each is read again"""
+    pushed = [s for s in C["settings"] if plan.parts(s)][:2]
+    settings = [*pushed, *pushed[: 2 - len(pushed)], "none"] if pushed else ["none"] * 3
+    near, far, start = [], [], dict(E.stat)
+    try:
+        for how, squeeze, count in (("side by side", None, None), ("no room on the card", (0, float("inf")), "parked"), ("no room anywhere", (0, 0), "again")):
+            E.squeeze, before = squeeze, dict(E.stat)
+            t = Talks(E, C, plan, settings)
+            E.serve(t)
+            room = E.room_for() if squeeze is None else room
+            need(count is None or E.stat[count] > before[count], f"the check of the engine did not come about ({how})")
+            near.append(max(t.against(E)))
+            if squeeze is None and pushed:
+                far = t.against(E, push=False)
+            need(near[-1] < CLOSE, f"the engine cached sees other chances than one plain pass over the same talk, off by {near[-1]:.3f} ({how}). Take --engine transformers")
+    finally:
+        E.squeeze = E.watch = None
+        E.stat.update(start)
+    if pushed:
+        need(np.median(far) > max(2 * max(near), 0.01), f"even a strong push changes the chances by {np.median(far):.3f} only, so the pushes in the engine cached cannot be checked")
+    say(f"engine cached: before every word it sees what one plain pass over the whole talk gives, off by {near[0]:.3f} at most" + (f" (without the push {np.median(far):.3f})" if pushed else "")
+        + f"; {near[1]:.3f} when a run left the card and came back, {near[2]:.3f} when it was read again")  # fmt: skip
+    if room:
+        say(f"room for about {room} runs of 8,192 tokens at the same time")
+
+
+# ---------------------------------------------------------------- 6. vLLM against transformers
 def cases(tok, chat, C, plan):
     """[(name, tokens before the message, their marks, tokens of the message, strong push)]"""
     pushed = [s for s in C["settings"] if plan.parts(s)]

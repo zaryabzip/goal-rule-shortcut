@@ -123,7 +123,7 @@ def test_configs(tmp_path):
     f = tmp_path / "c.yaml"
     for text, say in (("modle: {id: x/y}", "unknown setting 'modle', did you mean 'model'"), ("model: {id: x/y}\npush: {}", "did you mean 'pushes'"), ("settings: [none]", "model.id is missing"),
                       ("model: {id: x/y}\nsituations: [g_nothing X]", "does not exist"), ("model: {id: x/y}\nsamples: [1, 1]", "different numbers"),
-                      ("model: {id: x/y}\ntokens: request", "tokens must be"), ("model: {id: x/y}\nengine: llama.cpp", "engine must be auto, transformers or vllm"),
+                      ("model: {id: x/y}\ntokens: request", "tokens must be"), ("model: {id: x/y}\nengine: llama.cpp", "engine must be auto, cached, transformers or vllm"),
                       ("model: {id: x/y}\nout: hf_abcdefghijklmnopqrstuvwxyz0123456789", "Tokens belong in the environment"),
                       ("model: {id: x/y}\npushes: {rule: 0.18}", "pushes must have the form"), ("model: {id: x/y}\npushes: 0.18", "pushes must have the form"),
                       ("model: {id: x/y}\npushes: {rule: {blocks: 20, size: 0.18}}", "needs blocks .a list."), ("model: {id: x/y}\npushes: {rule: {block: [20], size: 0.18}}", "did you mean 'blocks'"),
@@ -243,7 +243,8 @@ def test_two_programs_in_one_folder(tmp_path):
     first = work.Store(C)
     with pytest.raises(work.Stop, match="another program is working"):
         work.Store(C)
-    first.lock.close()
+    first.close()
+    work.Store(C).close()  # free again
 
 
 @pytest.fixture

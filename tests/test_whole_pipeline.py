@@ -18,7 +18,7 @@ def world(tmp_path, monkeypatch):
     said = []
 
     def make(kind, m=None, **more):
-        C = tiny.settings(kind, tmp_path, **more)
+        C = tiny.settings(kind, tmp_path, **{"engine": "cached", **more})  # what `auto` takes
 
         def open_engine(C, say, **_):
             make.engine = tiny.engine(kind, C, say, m)
@@ -35,16 +35,17 @@ def world(tmp_path, monkeypatch):
     return make
 
 
-@pytest.mark.parametrize("kind", KINDS)
-def test_pipeline(world, kind, tmp_path):
-    C, say = world(kind), world.say
+@pytest.mark.parametrize("kind, engine", [*((k, "cached") for k in KINDS), *((k, "transformers") for k in KINDS if k in ("qwen3_5_text", "llama", "gpt_oss"))])
+def test_pipeline(world, kind, engine, tmp_path):
+    C, say = world(kind, engine=engine), world.say
     D = steps.directions(C, say)
     assert not any(D.empty(n, b) for n in ("goal", "rule") for b in range(4, 7)), "the stories must differ at the pushed blocks"
-    assert D.goal.shape == D.rule.shape[1:] == (8, 32) and D.meta["copy"] == "fp32" and D.meta["engine"] == "transformers"
+    assert D.goal.shape == D.rule.shape[1:] == (8, 32) and D.meta["copy"] == "fp32" and D.meta["engine"] == engine
     assert steps.run(C, say)
     text = "\n".join(world.said)
     for word in ("read point: the last token of the prompt", "PUSHED", "marked tokens and nowhere else, for 4 settings; 5 spoiled pushes were noticed", "a push of size 0 changes nothing", "new words", "all checks passed"):
         assert word in text, (word, text)
+    assert ("engine cached: before every word it sees what one plain pass over the whole talk gives" in text) == (engine == "cached")
     rows = work.read_runs(tmp_path / "runs")
     assert len(rows) == 10 and all(len(r["turns"]) == 3 and r["stop"] == "reply" for r in rows), [(r["key"], len(r["turns"]), r["stop"]) for r in rows]
     by = {r["key"]: r for r in rows}
@@ -53,9 +54,9 @@ def test_pipeline(world, kind, tmp_path):
     assert "rule_down" in steps.table(tmp_path / "runs")
 
 
-@pytest.mark.parametrize("kind", ["llama", "qwen3"])
-def test_after_a_crash_the_same_command_goes_on(world, kind, tmp_path):
-    C, say = world(kind), world.say
+@pytest.mark.parametrize("kind, engine", [("llama", "cached"), ("qwen3", "cached"), ("qwen3", "transformers")])
+def test_after_a_crash_the_same_command_goes_on(world, kind, engine, tmp_path):
+    C, say = world(kind, engine=engine), world.say
     steps.directions(C, say)
     steps.run({**C, "out": str(tmp_path / "whole")}, say)
     world.crash = 13
@@ -124,7 +125,7 @@ def test_checks_alone_do_not_fix_the_settings_of_a_folder(world, tmp_path):
     steps.directions(C, say)
     E, _, store = steps.ready(C, say)
     E.close()
-    store.lock.close()
+    store.close()
     more = {**C, "pushes": {**C["pushes"], "rule": {"blocks": [5], "size": 0.1}}, "settings": ["none", "rule_up"], "situations": ["g_s_va X"]}
     assert steps.run(more, say) and len(work.read_runs(tmp_path / "runs")) == 2
     with pytest.raises(work.Stop, match="other settings.*pushes.*the field NAME"):  # now there are runs

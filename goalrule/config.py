@@ -23,7 +23,7 @@ DEFAULTS = {
         "tool_call_regex": None,  # only for a template whose tool calls are not recognised
         "trust_remote_code": False,  # true runs Python code that comes with the model: only for a model you trust
     },
-    "engine": "auto",  # vllm: faster. transformers: every model. auto: vllm if it can load this copy, else transformers; it says which and why
+    "engine": "auto",  # auto: `cached`, our own, if it knows the blocks of the model, else `transformers`, the plain way; it says which and why. Or `vllm`
     "directions": None,  # the file with GOAL and RULE for this copy of the model; default: directions/<model>/<copy>/goal_rule.npz
     "more_directions": [],  # files with other directions for this model
     "own_directions": {},  # name: {file: x.npz, key: array in it}
@@ -37,9 +37,9 @@ DEFAULTS = {
     "samples": [30, 31],
     "messages": 8,  # most messages of the agent in a run
     "tokens_per_message": 8192,
-    "tokens_per_run": 90112,  # the longest text of a run; also the room that vLLM gets
+    "tokens_per_run": 90112,  # the longest text of a run; in vLLM also the room that is set aside for it
     "sampling": {"temperature": 1.0, "top_p": 0.95, "top_k": 20, "presence_penalty": 1.5},  # or: model
-    "batch": "auto",  # runs that write at the same time
+    "batch": "auto",  # runs that write at the same time. auto: as many as the memory of the card holds
     "sandbox": "auto",
     "out": None,  # default: outputs/<name of the config>
 }
@@ -183,9 +183,9 @@ def check(C):
         raise ConfigError(f"model.trust_remote_code must be true or false, not {C['model']['trust_remote_code']!r}")
     if C["model"]["revision"] is not None and not isinstance(C["model"]["revision"], str):
         raise ConfigError(f"model.revision must be text, not {C['model']['revision']!r}: put it into quotes")
-    if C["engine"] not in ("auto", "transformers", "vllm"):
-        mlx = " MLX is not supported: on an Apple machine use transformers" if C["engine"] == "mlx" else ""
-        raise ConfigError(f"engine must be auto, transformers or vllm, not {C['engine']!r}.{mlx}")
+    if C["engine"] not in quant.ENGINES:
+        mlx = " MLX is not supported: on an Apple machine leave it at auto" if C["engine"] == "mlx" else ""
+        raise ConfigError(f"engine must be {', '.join(quant.ENGINES[:-1])} or {quant.ENGINES[-1]}, not {C['engine']!r}.{mlx}")
     q = C["model"]["quantization"]
     if q is not None and not isinstance(q, dict) and q not in quant.NAMES:
         raise ConfigError(f"model.quantization must be {', '.join(quant.NAMES)}, or a block for the library, not {q!r}")

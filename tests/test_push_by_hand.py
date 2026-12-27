@@ -167,3 +167,51 @@ def test_penalties_count_the_tokens_that_vllm_counts(tmp_path):
     x[0, [3, 5, 6]] = torch.tensor([-1.0, -50.0, -1.5])
     x[0, 4] = -0.7
     assert E.choose(x, [q], [None]) == [4], "a negative chance is multiplied: -1.4 for token 4, -2 for token 3"
+
+
+def test_where_the_places_turn():
+    import types
+
+    from goalrule.engines.base import turning
+
+    def of(**k):
+        return turning(types.SimpleNamespace(**k))
+
+    long = dict(rope_type="longrope", original_max_position_embeddings=4096)
+    assert of(rope_parameters=dict(rope_type="default")) is None and of(rope_parameters=long) == 4096 == of(rope_parameters=dict(full_attention=long, sliding_attention=dict(rope_type="default")))
+    assert of(rope_scaling=dict(type="longrope"), original_max_position_embeddings=2048) == 2048
+    with pytest.raises(ValueError, match="does not say clearly"):
+        of(rope_scaling=dict(type="longrope"))
+
+
+def test_a_model_that_counts_its_places_anew(tmp_path):
+    """longrope (Phi-3 with 128k): beyond a length the places of all tokens are counted in another way, so what was read before is worth nothing"""
+    import transformers
+
+    from goalrule.engines.base import Request
+
+    if transformers.__version__ < "5":
+        pytest.skip("the settings of this rope had another form then")
+    rope = {"rope_type": "longrope", "rope_theta": 10000.0, "short_factor": [1.0] * 4, "long_factor": [1.0, 2.0, 4.0, 8.0], "original_max_position_embeddings": 100}
+    m = tiny.model.__wrapped__("phi3", rope_parameters=rope, original_max_position_embeddings=100)
+    C = tiny.settings("phi3", tmp_path)
+    E, r = tiny.engine("phi3", C, m=m), np.random.default_rng(0)
+    assert E.turning == 100 and E.room() == 1
+    ids, marks = r.integers(5, 900, 90).tolist(), r.random(90) < 0.3
+    q = Request(ids, marks, {5: r.standard_normal(32).astype(np.float32) * 2}, 3, 30)
+    seen = E.write_watched(q)
+    assert len(seen) == 30 and q.pushed == marks.sum() + 29
+    for k in (0, 10, 11, 12, 25, 29):  # 10: the text has 100 tokens; 11: the first beyond
+        whole = E.after([*ids, *q.out[:k]], [*marks, *[True] * k], q.vec, [89 + k])
+        assert max(checks.apart([seen[k]], whole)) < 1e-3, k
+    short = E.after([*ids, *q.out[:25]], [*marks, *[True] * 25], q.vec, [89 + 5])[0]
+    assert checks.apart([seen[5]], [short])[0] > 0.01, "the two ways of counting differ"
+    E.turning = None  # without reading the text again, the words beyond get other chances
+    p = Request(ids, marks, q.vec, 3, 30)
+    old = E.write_watched(p)
+    assert p.out[:11] == q.out[:11] and checks.apart([old[11]], [seen[11]])[0] > 1e-3
+    E.turning, said = 100, []
+    checks.check_batch(E, {**C, "batch": 4}, None, said.append)
+    assert E.batch == 1 and "one run at a time" in said[0]
+    with pytest.raises(ValueError, match="one run at a time"):
+        E.write([Request(ids, marks, {}, 0, 3), Request(ids, marks, {}, 0, 3)])

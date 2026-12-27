@@ -29,6 +29,7 @@ import os
 import re
 import sys
 
+ENGINES = ("auto", "cached", "transformers", "vllm")
 NAMES = ("none", "bnb-4bit", "bnb-8bit", "checkpoint")
 SHORT = {"bfloat16": "bf16", "float16": "fp16", "float32": "fp32"}
 VLLM = "0.34.0"
@@ -286,24 +287,23 @@ def settle(C, say=print, config=None, facts=None):
         C["model"]["quantization"] = "none" if copy.method is None else "checkpoint"
     say(f"model: {C['model']['id']}, {copy}")
     want = C["engine"]
-    if want == "transformers":
-        if no := transformers_can(copy):
+    if want != "vllm":
+        if no := transformers_can(copy):  # `cached` too gets its model from transformers
             raise CannotLoad(f"transformers cannot load this copy: {no}. {_other(copy, 'vllm', facts)}")
-        say("engine: transformers, as the settings say")
-    elif want == "vllm":
+        no = cached_cannot(copy)
+        if want == "cached" and no:
+            raise CannotLoad(f"the engine cached is not for this model: {no}. engine: transformers can")
+        C["engine"] = "transformers" if want == "transformers" or no else "cached"
+        if want != "auto":
+            say(f"engine: {want}, as the settings say")
+        elif no:
+            say(f"engine: transformers, which reads the whole text again for every message, because our engine `cached` is not for this model: {no}")
+        else:
+            say("engine: cached, our own: transformers loads the model, a run keeps what was read, and as many runs write at once as the memory holds")
+    else:
         if no := vllm_can(copy, facts):
             raise CannotLoad(f"vLLM cannot load this copy: {no}. {_other(copy, 'transformers', facts)}")
         say("engine: vllm, as the settings say")
-    else:
-        no = vllm_can(copy, facts)
-        if not no:
-            C["engine"] = "vllm"
-            say("engine: vllm, because it can load this copy and writes many runs at the same time")
-        elif no2 := transformers_can(copy):
-            raise CannotLoad(f"no program here can load this copy. vLLM: {no}. transformers: {no2}. {INSTEAD}")
-        else:
-            C["engine"] = "transformers"
-            say(f"engine: transformers, because {no}")
     copy = final(C, config)
     most = longest(copy.config)
     if most and C["tokens_per_run"] > most:
@@ -317,9 +317,16 @@ def settle(C, say=print, config=None, facts=None):
     return C, copy
 
 
+def cached_cannot(copy):
+    """-> "" or the reason why our own engine is not for this model"""
+    from .engines.cached_engine import cannot
+
+    return cannot(copy.config)
+
+
 def _other(copy, engine, facts):
     no = vllm_can(copy, facts) if engine == "vllm" else transformers_can(copy)
-    return f"engine: {engine} cannot either: {no}. {INSTEAD}" if no else f"engine: {engine} can"
+    return f"engine: {engine} cannot either: {no}. {INSTEAD}" if no else f"engine: {engine} can: --engine {engine}"
 
 
 # ---------------------------------------------------------------- what was really loaded
