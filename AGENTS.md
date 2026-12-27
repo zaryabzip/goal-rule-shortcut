@@ -91,8 +91,10 @@ check will most likely refuse it until somebody adds that form.
 - The cleaned code has not run on a GPU. The first thing to do on a card is `python -m goalrule smoke --model Qwen/Qwen3.5-9B`.
 - bubblewrap as a sandbox was never tried. The published runs used `own_user`, which needs root on a machine that is thrown away. On Kaggle the
   folder `/kaggle/input` stays readable for the agent's commands there.
-- `cached` has never run on a card, nor with a real model. Things to look at in its first run: the line "off by" of its check (it stops at .15; two ways
-  of reading in 16 bits should differ by about .05), "room for about N runs", and whether "the card was full" comes often.
+- `cached` has never run on a card, nor with a real model. Things to look at in its first run: the line "off by" of its check, "room for about N
+  runs", and whether "the card was full" comes often. The check stops at .15. We expect about .08 in 16 bits, from the differences between vLLM and
+  transformers on a card (`checks.py`); for a quantized copy we have no number. If it stops at .15 to .2 with no other sign of a fault, look at the
+  limit before you look for an error. But a fault that a test puts in on purpose showed only .16 in a tiny model.
 - `cached` leans on how transformers calls a cache, and this changes between versions (5.20 and 5.22 differ for Qwen3.5). So the version is pinned,
   and the engine compares itself with a plain pass each time a model is loaded.
 - For Qwen3.5, transformers says that it falls back to slower code when `causal_conv1d` and `flash-linear-attention` are not installed. The results are

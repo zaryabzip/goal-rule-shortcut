@@ -212,7 +212,8 @@ and lie in `directions/<model>/<copy>/`. The ones in this repository are for Qwe
 | Qwen3.5-9B | 16 bits | vLLM 0.34.0, the programs in `results/<round>/as_sent/` | A100 and L4, 26 December 2026: the results above |
 | Qwen3.5-9B | 4 bits (nf4) | transformers 5.20.2, an older program that is not here | two T4, 23 December 2026 |
 | Qwen3.5-9B, any copy | | the cleaned code in `goalrule/` | not on a card yet |
-| 14 model families, tiny, with random weights | 32 and 16 bits | the cleaned code, engines `cached` and `transformers` | in the tests, on a CPU: both write the same words, `cached` also with little memory and after memory errors |
+| 14 model families, tiny, with random weights | 32 bits | the cleaned code, engines `cached` and `transformers` | in the tests, on a CPU: both write the same words. With little memory: tried for 3 families; after memory errors: for 2 |
+| 2 families, tiny | 16 bits, and a stand-in for quantized layers | the same | in the tests, on a CPU: the checks before a run pass |
 | any real model, on any card | | our engine `cached` | not yet |
 | tiny random models | | the vLLM part of the cleaned code | never with the real vLLM, only with a stand-in that we wrote |
 | the sandbox bubblewrap | | | not tried yet. The published runs used the other kind for Linux, `own_user`, which Colab and Kaggle machines get |

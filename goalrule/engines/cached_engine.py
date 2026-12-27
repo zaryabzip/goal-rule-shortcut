@@ -30,7 +30,7 @@ PIECE = 2048  # tokens read in one pass at most
 AREA = 2**25  # tokens read times tokens seen, the size of the mask
 MOST = 64  # runs at the same time on a card
 FEW = 4  # and on a machine without a card, where nothing says how much memory is left
-CLOSE = 0.15  # how far the chances of the 20 best words may lie from those of one plain pass. In 16 bits on a card: about .05
+CLOSE = 0.15  # how far the chances of the 20 best words may lie from those of one plain pass; where it comes from: checks.py
 GB = 2**30
 KINDS = {"full_attention", "sliding_attention", "linear_attention"}
 

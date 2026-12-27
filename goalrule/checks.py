@@ -26,7 +26,10 @@ from . import config, runs
 from .engines.base import Request, entering, hidden
 from .jobs.projects import CHOOSING, S
 
-CLOSE = 0.15  # how far the chances of the likeliest words may lie apart. In 16 bits on a card they differ by about .05 between two ways of reading
+# How far the chances of the likeliest words may lie from those of one plain pass. The engine `cached` was not measured on a card yet. Between vLLM and
+# transformers, for Qwen3.5-9B in 16 bits on a card with strong pushes, 66 places differed by .055 (median), .19 at most; a check that counts like
+# check_cached would have shown about .08 there, and .15 or more in less than 1 of 100 cases
+CLOSE = 0.15
 PLACES = (0, 40, 200)  # the fast engine is compared after so many words of a message
 DISK = 2.0  # GB that must be free
 FAULTS = ("one block left out", "turned round", "half as large", "one block too high", "one token too early")

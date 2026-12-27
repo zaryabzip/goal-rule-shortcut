@@ -1,5 +1,6 @@
 """Our own engine (cached_engine.py) writes what the plain one writes, for every model family, with short memory and after memory errors too."""
 
+import re
 import types
 
 import numpy as np
@@ -229,6 +230,18 @@ def test_a_model_with_other_blocks_is_refused():
         assert why in cannot(types.SimpleNamespace(**{**vars(c), **more})), more
 
 
+def test_the_model_of_this_repository_gets_this_engine():
+    """its config.json has the language model in a part of its own"""
+    from transformers import CONFIG_MAPPING
+
+    if "qwen3_5" not in CONFIG_MAPPING:
+        pytest.skip("this transformers does not know Qwen3.5")
+    c = CONFIG_MAPPING["qwen3_5"]().to_dict()
+    assert "text_config" in c and cannot(c) == "" and set(cached_engine.kinds_of(cached_engine.full_config(c))) == {"full_attention", "linear_attention"}
+    c["text_config"].pop("layer_types")  # what an old file leaves out, transformers adds
+    assert cannot(c) == ""
+
+
 @pytest.mark.parametrize("how", ["other chances", "an error"])
 def test_another_kind_of_attention_stops_the_program_when_it_loads(how, tmp_path, monkeypatch):
     """a model that does something of its own in its attention: here gpt-oss, when this engine does not know its sinks, and one that asks the cache for more"""
@@ -295,6 +308,33 @@ def test_the_check_before_the_runs_notices(how, tmp_path, monkeypatch):
             assert sum("before every word it sees what one plain pass" in x for x in said) == 3
             print(*said[-3:], sep="\n")
         assert E.watch is None and E.squeeze is None and E.stat["steps"] == 0, "nothing of the check is left"
+    finally:
+        TransformersEngine.close(E)
+
+
+@pytest.mark.parametrize("kind", ["qwen3_5_text", "llama"])
+@pytest.mark.parametrize("bits", ["16 bits", "few bits"])
+def test_the_checks_pass_in_low_precision(kind, bits, tmp_path, monkeypatch):
+    """in 16 bits, and with layers that keep whole numbers and compute in 16 bits, as quantized ones do. On a CPU the two ways of
+    reading give the same numbers even so; how far they lie apart on a card is not known from here"""
+    from test_push_by_hand import in_few_bits
+
+    m = tiny.model(there(kind), dtype="bfloat16")
+    m = in_few_bits(m, torch) if bits == "few bits" else m
+    tiny.short_stories(monkeypatch)
+    C = tiny.settings(kind, tmp_path, engine="cached", settings=["none", "rule_up", "goal_down"], model={"dtype": "bfloat16", **({"quantization": "bnb-4bit"} if bits == "few bits" else {})})
+    E, said = tiny.engine(kind, C, m=m), []
+    monkeypatch.setattr(steps, "open_engine", lambda C, say, **_: E)
+    monkeypatch.setattr(E, "close", lambda: None)
+    try:
+        steps.directions(C, said.append)
+        plan = steps.load_plan(C)
+        checks.check_model(E, C, plan, said.append)
+        checks.check_cached(E, C, plan, said.append)
+        line = next(x for x in said if "before every word it sees" in x)
+        near = [float(x) for x in re.findall(r"(?:by |; |back, )([0-9.]+)", line)]
+        assert len(near) == 3 and max(near) < checks.CLOSE and "engine cached" in line
+        assert E.model.lm_head.weight.dtype == torch.bfloat16 and E.chances(Request([5, 6], np.zeros(2, bool), {}, 0, 1), [1]).dtype == np.float32
     finally:
         TransformersEngine.close(E)
 
