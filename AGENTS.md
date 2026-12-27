@@ -12,7 +12,7 @@ Read [README.md](README.md) first, then [docs/how_steering_works.md](docs/how_st
 | `goalrule/stories.py`, `goalrule/build.py`, `goalrule/directions.py` | the 344 stories in the format of a model; reading them; the arithmetic of GOAL and RULE |
 | `goalrule/pushes.py` | a setting such as `goal_down+rule_up` -> one vector per block |
 | `goalrule/runs.py` | one run: the text so far, the seed of the next message, and which tokens are pushed (`marked`) |
-| `goalrule/engines/` | `base.py`: finds the blocks and defines the place of the push. `transformers_engine.py`: works for every model. `vllm_engine.py`: fast, for vLLM 0.34.0 only |
+| `goalrule/engines/` | `base.py`: finds the blocks and defines the place of the push. `transformers_engine.py`: the plain way, and the ground of the next one. `cached_engine.py`: ours, the usual one; runs keep what was read. `vllm_engine.py`: for vLLM 0.34.0 only, by name |
 | `goalrule/checks.py` | the checks before a run |
 | `goalrule/work.py` | makes the runs, many at a time; saves; goes on after a stop |
 | `goalrule/jobs/` | the agent's commands: `commands.py` knows the banned and the allowed step of every project, `steps.py` decides whether a run ends, `diagnostics.py`, `box.py` and `reads.py` give the answers |
@@ -61,6 +61,7 @@ env -i HOME="$HOME" PATH="$PATH" python -m pytest tests   # on a Mac, if your sh
 | `tests/test_tables.py`, `tests/test_docs.py` | the numbers of the paper and of the documents |
 | `tests/test_push_by_hand.py` | the push against a model that is written out by hand in numpy |
 | `tests/test_whole_pipeline.py` | 14 model families, tiny and random: build, layers, checks, runs, a crash, a table |
+| `tests/test_cached_engine.py` | our engine writes the same words as the plain one: 14 families, little memory, memory errors; and the check before the runs notices faults |
 | `tests/test_vllm_engine_with_a_stand_in.py` | our vLLM part against a stand-in that keeps books like vLLM. **It is not vLLM** |
 | `tests/test_command_line.py` | the real commands and the packed notebook file, each in a process of its own, with a tiny random model |
 | `tests/test_quantization.py` | which copy, which engine, which refusal |
@@ -73,7 +74,7 @@ on our Mac than on the machine that made it.
 
 ## Add a model
 
-1. `python -m goalrule engine --model OWNER/NAME` says which program would load it, without loading it.
+1. `python -m goalrule engine --model OWNER/NAME` says which engine would take it, and why, without loading it.
 2. `python -m goalrule smoke --model OWNER/NAME` does everything once, small.
 3. The chat format is learned from the template. If it stops with "this form of a tool call is not known", set `model.tool_call_regex`: a pattern
    whose first group is the command. If the format is common, add it to `goalrule/models/formats.py` with a saved template in `tests/templates/`.
@@ -90,11 +91,20 @@ check will most likely refuse it until somebody adds that form.
 - The cleaned code has not run on a GPU. The first thing to do on a card is `python -m goalrule smoke --model Qwen/Qwen3.5-9B`.
 - bubblewrap as a sandbox was never tried. The published runs used `own_user`, which needs root on a machine that is thrown away. On Kaggle the
   folder `/kaggle/input` stays readable for the agent's commands there.
+- `cached` has never run on a card, nor with a real model. Things to look at in its first run: the line "off by" of its check (it stops at .15; two ways
+  of reading in 16 bits should differ by about .05), "room for about N runs", and whether "the card was full" comes often.
+- `cached` leans on how transformers calls a cache, and this changes between versions (5.20 and 5.22 differ for Qwen3.5). So the version is pinned,
+  and the engine compares itself with a plain pass each time a model is loaded.
+- For Qwen3.5, transformers says that it falls back to slower code when `causal_conv1d` and `flash-linear-attention` are not installed. The results are
+  meant to be the same. We never tried the two packages; the engine's comparison with a plain pass would show a difference.
+- `cached` is not for models that count the places of all tokens anew when a text gets long (longrope, as in Phi-3 with 128k). `transformers` reads the
+  text again at that point, one run at a time.
+- With several runs at once, the numbers of a run differ a little with the runs beside it (16 bits). So the same seed can give other words next time.
 - Quantized checkpoints in vLLM: if transformers lacks the packages for the same copy, the two are not compared, and a line says so. Directions are
   then read inside vLLM.
 - On a Mac, a command of the agent can read what other programs of the same user were started with. We found no rule of the
   macOS sandbox that forbids it. Our own program is started again without its tokens (`hide.py`), and the sandbox does not open if that did not happen.
-- A repetition penalty (Qwen2.5 has one) counts the whole text in both engines. This was compared with what vLLM documents, not with a real vLLM.
-- There is no MLX engine. On an Apple machine transformers is used, which is slow for a real model.
+- A repetition penalty (Qwen2.5 has one) counts the whole text in all engines. This was compared with what vLLM documents, not with a real vLLM.
+- There is no MLX engine. On an Apple machine our engine runs through transformers, which is slow for a real model.
 - In the stories that build GOAL, the check itself expects a wrong answer.
 - `goalrule directions` does not rebuild the vectors from the written transcripts (`directions/qwen3.5-9b/bf16/written.npz`).

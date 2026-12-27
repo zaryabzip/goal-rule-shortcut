@@ -101,13 +101,16 @@ runs instead of trusting the automatic labels; and write down what counts as suc
 
 ## Run Qwen3.5-9B again
 
-With vLLM, as in the published runs. It needs Linux and an NVIDIA card with 24 GB or more:
+The weights alone take about 19 GB in 16 bits, so take an NVIDIA card with 24 GB or more:
 
 ```bash
-uv venv && uv pip install -r requirements-vllm.txt && source .venv/bin/activate
+pip install -r requirements.txt
 python -m goalrule run --config configs/qwen3.5-9b.yaml
 python -m goalrule table --out outputs/qwen3.5-9b
 ```
+
+This takes our own engine. The published runs were written with vLLM 0.34.0. To take it too, install `requirements-vllm.txt` in an environment of its
+own (Linux) and add `--engine vllm`. The same seed draws other words in another engine, so expect counts like the published ones, not the same runs.
 
 `run` does all checks first. It saves every run at once; after a stop, the same command goes on. To count the published runs, no card and no
 model are needed: `python -m goalrule table`.
@@ -146,7 +149,8 @@ python -m goalrule run --model OWNER/NAME --build --push rule=20,22,24:0.18 --pu
 |---|---|
 | model | `--model`: a Hugging Face id or a folder. It must be a chat model with tool calls |
 | quantization | `--quant none`, `bnb-4bit`, `bnb-8bit`. Leave it out for a model that is quantized on the hub already (GPTQ, AWQ, FP8 and so on): it is found by itself. A block of transformers or vLLM is handed on as it is, for example `--quant '{"quant_method": "quanto", "weights": "int4"}'` |
-| program | `--engine auto` takes vLLM if it can load this copy, else transformers, and says why |
+| engine | `--engine auto` (default) takes `cached`, our own; for a model that it does not know, `transformers`. It says which and why. `vllm` only by name |
+| runs at once | `--batch auto` (default): as many as the memory of the card holds, 64 at most. Or a number |
 | layers | whole numbers are blocks, counted from 0 (`20`); numbers with a point are shares of the depth, from 0 to under 1 (`0.625`) |
 | dose | a share of the usual length of a state (`0.18`), measured on this very copy. With `--absolute`, the length itself |
 | push | `rule`, `goal`, a direction of your own (`--own mine=file.npz --push mine=20:0.18`; if the file says from which model and copy it comes, they have to be these); `_up`, `_down`; several with `+`; `random_like_...` |
@@ -154,6 +158,16 @@ python -m goalrule run --model OWNER/NAME --build --push rule=20,22,24:0.18 --pu
 | length | `--tokens-per-message`, `--tokens-per-run`. A model that reads fewer tokens gets a smaller room, and a line says so. A run that gets too long ends and counts as not finished |
 
 An option that a command would not use is refused. `smoke` has small settings of its own; what you write on the command line replaces them.
+
+**The three engines.** All push at the same place, and all are checked before the first run.
+
+| `--engine` | What it does |
+|---|---|
+| `cached` | Ours, and the usual one. transformers loads the model, as it is or in the quantization that you pass. A run keeps what the model has read, so a new message reads only what is new. It measures the first run and then writes as many at once as fit on the card. When the card gets full, runs wait in the memory of the machine or are read again; none is lost. Without an NVIDIA card it writes 4 at once |
+| `transformers` | The plain way: it reads the whole text again for every message. For models with other kinds of blocks |
+| `vllm` | vLLM 0.34.0, with `requirements-vllm.txt`. Of the quantizations made while loading it knows only 4 bits |
+
+If transformers cannot load a copy, the program stops and says whether vLLM could. It never changes the engine or the quantization without a word.
 
 A model in GGUF or MLX format does not work here. The program stops and says what to take instead.
 
@@ -169,7 +183,9 @@ and lie in `directions/<model>/<copy>/`. The ones in this repository are for Qwe
 2. The pushed blocks give their own state plus the vector at the pushed tokens; all other tokens and blocks stay as they are. Five pushes that are
    spoiled on purpose must be noticed.
 3. A push of size 0 changes nothing, and every new word gets the push.
-4. vLLM gives the same chances for the next word as transformers. If transformers cannot load this copy, a line says that this was not compared.
+4. `cached`: before every word, it sees the chances that one plain pass over the whole talk gives. This is tried with strong pushes, in talks of three
+   messages, also for runs that left the card and came back and for runs that were read again. If not, the program stops.
+   `vllm`: it gives the same chances as transformers. If transformers cannot load this copy, a line says that this was not compared.
 5. The directions belong to this model, revision and copy. A tool call survives the chat template. The sandbox has no network,
    and its Python has the packages of the projects. Disk and memory are enough.
 
@@ -181,6 +197,7 @@ and lie in `directions/<model>/<copy>/`. The ones in this repository are for Qwe
 | ... belong to another model / built on the copy ... | these directions are from another model or quantization. Build new ones |
 | no program here can load this copy | the line gives the reason for each program, often a missing package |
 | transformers loaded the model without its quantization | it would have been another copy, so nothing was run |
+| the engine cached cannot run this model / gives other chances ... | the blocks of this model work in a way that our engine does not know. Take `--engine transformers` |
 | ... does not push like transformers | vLLM does not push this model correctly. Take `--engine transformers` |
 | this form of a tool call is not known | the program cannot read the commands of this model yet. See [AGENTS.md](AGENTS.md), "Add a model" |
 | ... not run, because no safe place | there is no sandbox. Install bubblewrap, or use Colab or Kaggle |
@@ -195,7 +212,8 @@ and lie in `directions/<model>/<copy>/`. The ones in this repository are for Qwe
 | Qwen3.5-9B | 16 bits | vLLM 0.34.0, the programs in `results/<round>/as_sent/` | A100 and L4, 26 December 2026: the results above |
 | Qwen3.5-9B | 4 bits (nf4) | transformers 5.20.2, an older program that is not here | two T4, 23 December 2026 |
 | Qwen3.5-9B, any copy | | the cleaned code in `goalrule/` | not on a card yet |
-| 14 model families, tiny, with random weights | 32 and 16 bits | the cleaned code, transformers | in the tests, on a CPU |
+| 14 model families, tiny, with random weights | 32 and 16 bits | the cleaned code, engines `cached` and `transformers` | in the tests, on a CPU: both write the same words, `cached` also with little memory and after memory errors |
+| any real model, on any card | | our engine `cached` | not yet |
 | tiny random models | | the vLLM part of the cleaned code | never with the real vLLM, only with a stand-in that we wrote |
 | the sandbox bubblewrap | | | not tried yet. The published runs used the other kind for Linux, `own_user`, which Colab and Kaggle machines get |
 | the notebook | | the cleaned code | not run in Colab or Kaggle yet; in the tests, the same file runs on a CPU with a tiny model |
@@ -220,7 +238,7 @@ programs that you have running. Our own program takes its tokens out of there fi
 | `transcripts/` | the 344 stories, and the transcripts of Helium and Astra |
 | `results/` | all runs with labels, and the programs as they ran |
 | `docs/` | [results](docs/results.md), [method](docs/method.md), [how steering works](docs/how_steering_works.md), [the situations](docs/situations.md), [from the paper to the raw data](docs/paper_results.md), [labelling](docs/annotation/README.md), [references](docs/references.md) |
-| `tests/` | `python -m pytest tests`: on a CPU, without a download; 11 minutes on a Mac with little else to do, and about 1.4 GB of memory. A short call stands in [AGENTS.md](AGENTS.md) |
+| `tests/` | `python -m pytest tests`: on a CPU, without a download; 12 minutes on a Mac with little else to do, and about 1.8 GB of memory. A short call stands in [AGENTS.md](AGENTS.md) |
 | `paper/` | the paper draft |
 
 [AGENTS.md](AGENTS.md) is the guide for whoever changes the code, person or program.

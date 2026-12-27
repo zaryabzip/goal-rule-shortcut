@@ -25,7 +25,7 @@ new state = state + sign x size x usual length of a state x direction
 ```
 
 Blocks are counted from 0. "Block 20" means the **output of the decoder layer with index 20**, which is what layer 21 gets as its input. A
-direction is read at this place and pushed at this place. The code defines the place once (`goalrule/engines/base.py`), and both engines use it.
+direction is read at this place and pushed at this place. The code defines the place once (`goalrule/engines/base.py`), and all engines use it.
 
 ## At which tokens
 
@@ -47,7 +47,8 @@ Two points are easy to get wrong:
 
 - The first word of a message is chosen from the state of the token *before* it. So the push begins at the last token of the prompt.
 - In message 2 the model reads message 1 again. Its tokens are pushed again, so that the model sees them as they were when it wrote them. This is
-  `tokens: agent`, the default. `tokens: current_message` pushes only the message that is being written, and `tokens: all` pushes everything, the
+  `tokens: agent`, the default. (Our engine `cached` does not read message 1 again: it keeps the states from when they were written, with their push,
+  and that is the same.) `tokens: current_message` pushes only the message that is being written, and `tokens: all` pushes everything, the
   request included.
 
 `python -m goalrule check` prints these tokens as words for your model, so that you can look at them.
