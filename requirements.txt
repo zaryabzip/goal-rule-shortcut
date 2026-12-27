@@ -1,4 +1,4 @@
-# Python 3.11 or later. With these, every model runs with engine: transformers. vLLM (faster) has its own list: requirements-vllm.txt
+# Python 3.11 or later. This is all that our own engine needs. Only for --engine vllm there is another list: requirements-vllm.txt
 # A pinned version is the one that the tests of this repository used. The versions of the published runs stand in docs/results.md.
 # The versions that are really installed are written into every result (about.json) and every directions file.
 torch>=2.6

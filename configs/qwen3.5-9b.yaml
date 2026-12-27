@@ -4,7 +4,7 @@ model:
   revision: c202236235762e1c871ad0ccb60c8ee5ba337b9a
   dtype: bfloat16
   quantization: none                      # the published copy: 16 bits
-engine: auto                              # the published runs were written with vllm
+engine: auto                              # our own (cached). The published runs were written with vllm: --engine vllm
 
 directions: directions/qwen3.5-9b/bf16/goal_rule.npz
 

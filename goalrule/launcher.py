@@ -50,7 +50,7 @@ def environment(work, root, engine, more):
     """an environment with the pinned packages -> its python. It is kept, so a second start is quick"""
     if not shutil.which("nvidia-smi"):
         sys.exit("STOPPED: there is no NVIDIA card. In Colab: Runtime > Change runtime type > a GPU. Or give --python with an environment of your own")
-    which = "requirements.txt" if engine == "transformers" else "requirements-vllm.txt"
+    which = "requirements-vllm.txt" if engine == "vllm" else "requirements.txt"
     env = os.path.join(work, "env_" + which.split(".")[0])
     py, done = os.path.join(env, "bin", "python"), os.path.join(env, "ready")
     with open(os.path.join(root, which)) as f:
@@ -169,7 +169,7 @@ def main(argv=None):
     config = CONFIG if "model" not in got or os.path.basename(CONFIG) == "any_model.yaml" or same_model(root, got["model"]) else "configs/any_model.yaml"
     if config != CONFIG:
         print(f"{got['model']} is another model than the one in {CONFIG}: {config} is used instead", flush=True)
-    py = a.python or environment(a.work, root, got.get("engine"), a.packages.split())
+    py = a.python or environment(a.work, root, got.get("engine") or engine_in(os.path.join(root, config)), a.packages.split())
 
     def goalrule(*args, **more):
         return subprocess.run([py, "-m", "goalrule", *args], cwd=root, env=env, **more)
@@ -201,6 +201,12 @@ def clean(name):
     if not out:
         sys.exit(f"STOPPED: {name!r} cannot be the name of a folder")
     return out[:80]
+
+
+def engine_in(config):
+    """the engine that a config names; this file runs before a package that reads YAML is there"""
+    with open(config, encoding="utf-8") as f:
+        return next((line.split("#")[0].split(":")[1].strip() for line in f if line.startswith("engine:")), "auto")
 
 
 def same_model(root, model):

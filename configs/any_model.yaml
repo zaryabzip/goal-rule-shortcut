@@ -7,7 +7,8 @@ model:
   revision: null                          # the exact version; the program prints the one it used
   quantization: null                      # none, bnb-4bit, bnb-8bit, checkpoint; null: as the model on the hub is
   dtype: bfloat16                         # the type that the layers compute in
-engine: auto                              # vllm, transformers, or auto: it says which one and why
+engine: auto                              # auto: our own (cached), or transformers for a model that it does not know; or vllm
+batch: auto                               # runs at the same time: as many as the memory of the card holds, or a number
 
 pushes:                                   # size: share of the median length of a state, measured on this very copy of the model
   rule: {blocks: [0.625, 0.6875, 0.75], size: 0.18}

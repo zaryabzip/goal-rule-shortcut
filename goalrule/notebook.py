@@ -21,7 +21,8 @@ FIELDS = '''#@title Settings. An empty field takes what the config says. Then: R
 MODEL = ""  #@param {type:"string"}
 #@markdown A Hugging Face id, for example Qwen/Qwen3.5-9B. QUANTIZATION: none, bnb-4bit or bnb-8bit (made while loading), checkpoint (the model on the hub is quantized already). Empty: as the model on the hub is.
 QUANTIZATION = ""  #@param ["", "none", "bnb-4bit", "bnb-8bit", "checkpoint"] {allow-input: true}
-ENGINE = ""  #@param ["", "auto", "vllm", "transformers"]
+#@markdown ENGINE: auto takes our own one (cached), which writes as many runs at once as the memory of the card holds, or the plain transformers one for a model that it does not know. vllm only if you choose it.
+ENGINE = ""  #@param ["", "auto", "cached", "transformers", "vllm"]
 #@markdown smoke: the whole pipeline once, small, for a new model or quantization. layers: look for good blocks and sizes. run: the runs of the config.
 WHAT = "WHAT_DEFAULT"  #@param ["smoke", "layers", "run"]
 #@markdown PUSHES like rule=20,22,24:0.18 goal=17,19,21,23:0.135 (blocks from 0 or shares of the depth, then the size), with a space between two.
@@ -143,10 +144,10 @@ def write(C, path, what="run"):
 
 This notebook carries the code, the data and the settings (code version `{work.code_version()}`). It does this:
 
-1. it makes an environment with pinned packages and loads the model (it says with which program, and why);
+1. it makes an environment with pinned packages and loads the model as it is, or in the quantization that you choose (it says with which engine, and why);
 2. it builds the two directions on this very copy of the model, if they are not in the notebook;
 3. it checks where it reads and where it pushes, and stops with a reason if something is off;
-4. it makes the runs. The agent's commands run in a closed sandbox without a network;
+4. it makes the runs, as many at once as the memory of the card holds. The agent's commands run in a closed sandbox without a network;
 5. it saves every minute, and prints a table with automatic labels.
 
 Choose a GPU (Runtime > Change runtime type), fill in the fields, then Runtime > Run all. Start with `smoke` for a new model or quantization.

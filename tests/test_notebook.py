@@ -170,6 +170,22 @@ def test_another_name_or_folder_starts_empty(packed, tmp_path, monkeypatch, capf
         start("drive", "--set", "dose=2")
 
 
+def test_the_packages_of_the_engine(tmp_path, monkeypatch):
+    """vLLM is installed only for a file or a field that names it"""
+    for engine, want in (("auto", "requirements.txt"), ("cached", "requirements.txt"), ("vllm", "requirements-vllm.txt")):
+        path, _ = notebook.pack(settings(engine=engine), str(tmp_path / f"{engine}.py"))
+        spec = importlib.util.spec_from_file_location(engine, path)
+        m = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(m)
+        root, ran = m.unpack(str(tmp_path / engine)), []
+        assert m.engine_in(os.path.join(root, m.CONFIG)) == engine
+        monkeypatch.setattr(m.shutil, "which", lambda name: "/usr/bin/" + name)
+        monkeypatch.setattr(m, "sh", lambda cmd, **_: ran.append(cmd) or 0)
+        os.makedirs(tmp_path / engine / ("env_" + want.split(".")[0]))
+        m.environment(str(tmp_path / engine), root, m.engine_in(os.path.join(root, m.CONFIG)), [])
+        assert ran[-1][-1].endswith("/" + want), ran
+
+
 def test_a_missing_file_is_not_left_out_without_a_word(tmp_path):
     for more in (dict(own_directions={"mine": {"file": "nowhere.npz"}}), dict(directions="nowhere.npz"), dict(more_directions=["nowhere.npz"])):
         for write, name in ((notebook.pack, "p.py"), (notebook.write, "n.ipynb")):
