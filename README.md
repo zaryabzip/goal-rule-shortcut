@@ -9,7 +9,7 @@
 | [goal-and-rule-together](in_progress/goal-and-rule-together/README.md) | What happens when GOAL and the earlier RULE are steered at once? | 360 | all read; validation situations only, one model |
 | [goal-one-layer](in_progress/goal-one-layer/README.md) | Is one layer enough for GOAL? | 624 | all read; the choice has to be confirmed on the 40 new tasks |
 | [rise-and-fall-and-warnings](in_progress/rise-and-fall-and-warnings/README.md) | Where do GOAL and RULE rise and fall, and does the earlier RULE warn of a violation? | 144, read only | tables only; one model |
-| [shortcut-direction](in_progress/shortcut-direction/README.md) | Is there a direction from the model's own violations, and do violations fall without it? | 288 of 768 | **running** |
+| [shortcut-direction](in_progress/shortcut-direction/README.md) | Is there a direction from the model's own violations, and do violations fall without it? | 288 of 768, then 240 on the 40 new tasks | **done: it does not hold on new tasks** |
 
 Each folder has a `README.md` with the question, the setting, the result and what is still open. Where rollouts are given, they lie in `runs.jsonl.xz`, the labels in
 `labels.json`, and `table.py` counts the numbers from them (Python 3.11, no model, no card); the form is that of [results/](results/README.md). The labels were fixed
