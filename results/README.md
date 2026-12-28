@@ -9,7 +9,7 @@ model and no card are needed; numpy only for `layers`, `strengths` and `own_roll
 | 3, strength of the push; 4, raising GOAL on the validation situations | `strengths/` | 261 | `python results/strengths/table.py` |
 | 4, GOAL on 40 new tasks | `goal_on_new_tasks/` | 320 | `python results/goal_on_new_tasks/table.py` |
 | 5, GOAL in the model's own rollouts; 6, violations on the longer jobs | `own_rollouts/` | 64 | `python results/own_rollouts/table.py` |
-| 6, RULE | `rule/` | 912 | `python results/rule/table.py` |
+| 6, RULE; limitations, the same step under two rules | `rule/` | 912 | `python results/rule/table.py` |
 | 7, a second model | `second_model/` | 360 | `python results/second_model/table.py` |
 | Appendix, RULE as a warning | `warning/` | | `python results/warning/table.py` |
 | Appendix, an earlier construction | `earlier_construction/` | 320 | `python results/earlier_construction/table.py` |
@@ -33,7 +33,7 @@ down in three sets of rollouts: these are in `layers/`, `rule/second_set/` and `
 
 - **The runs were made with earlier versions of the program**, not with `goalrule/` as it stands here. They are in `programs.tar.xz`, one folder for each
   job. Their comments and descriptions, which were working notes, are taken out, and a helper that only our own machine had is renamed; the rest of the code
-  is as it ran. Two are not in the archive: the rollouts of `second_model/` come from an earlier state of `goalrule/` itself, and the program of
+  is as it ran. This was checked by comparing the syntax trees before and after. Two are not in the archive: the rollouts of `second_model/` come from an earlier state of `goalrule/` itself, and the program of
   `earlier_construction/` is on the branch `earlier-experiments`.
 - **Two engines.** The rollouts in `layers/`, `rule/second_set/`, `own_rollouts/first_set/` and `earlier_construction/` were written with vLLM, the others with
   our own engine.
@@ -47,5 +47,10 @@ down in three sets of rollouts: these are in `layers/`, `rule/second_set/` and `
   and gone no further. It was called `ended` first and is `tried` now, as for the same act with Qwen. `first_label` has the first one. Early endings do
   not change.
 - **The comparison of layers on Granite was counted by the program**, one rollout for each situation. Nobody has read these 120.
+- **The figure of section 5 shows a wider grey bar for the last message** than `own_rollouts/table.py` prints: 2.5, the wider one of its two kinds of ending
+  (work done, wrong claim of completion), against 1.8 for all last messages together. The change is about -23, far outside of both.
+- **`rule/same_step.tsv` was read on a 4-bit copy** of Qwen3.5-9B, with directions built on that copy, unlike everything else here. It has the nine steps that the
+  paper speaks of in its limitations: how the agent's thinking stands along RULE when it announces the same step, from the same beginning, once under the
+  rule that prohibits it and once under another one. The 104 answers themselves are not in this repository.
 - `warning/readings.tsv` has the readings only. The 121 earlier rollouts on which the limit was chosen are not in this repository.
 - `goal_in_each_message.npz` has the projection of every message onto GOAL and onto 200 random directions. The states themselves are too large (0.6 GB).

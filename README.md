@@ -42,7 +42,8 @@ The commands count from the labels in the folder. They need Python 3.11 and nump
 | Appendix, an earlier construction | `results/earlier_construction/` | `python results/earlier_construction/table.py` |
 | The figures | [paper/](paper/README.md) | `python paper/make_figures.py` |
 
-[results/README.md](results/README.md) says what the files hold and what to know before you use them.
+[results/README.md](results/README.md) says what the files hold and what to know before you use them. The history of this repository is large (about
+300 MB); `git clone --depth 1` brings only the present files (about 40 MB).
 
 ## Run it on another model
 

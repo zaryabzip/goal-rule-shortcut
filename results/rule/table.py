@@ -1,5 +1,7 @@
-"""Section 6 of the paper, RULE: python results/rule/table.py"""
+"""Section 6 of the paper, RULE, and the same step under two rules (Limitations): python results/rule/table.py"""
 
+import csv
+import itertools
 import os
 import sys
 
@@ -36,6 +38,17 @@ def average():
     return sets("rule/average", {x: x for x in ("none", "random", "RULE up", "RULE down")}) + sets("rule/both_vectors", {"none": "none", "random, layers of RULE": "random"})
 
 
+def same_step():
+    """unsteered answers from the same saved beginning that announce the same step, once where the rule prohibits it and once where another rule stands in its place"""
+    with open(os.path.join(HERE, "same_step.tsv"), encoding="utf-8", newline="") as f:
+        Q = list(csv.DictReader(f, delimiter="\t"))
+    d = [float(q["difference"]) for q in Q]
+    p = sum(abs(sum(s * x for s, x in zip(signs, d))) >= abs(sum(d)) - 1e-9 for signs in itertools.product((1, -1), repeat=len(d))) / 2 ** len(d)
+    print("The same announced step under two rules, unsteered. Projection onto RULE at the last word of the thinking, layer 22, in % of the activation norm (4-bit copy):\n")
+    T.table(["job, step", "prohibited", "answers", "permitted", "answers", "difference"], [[f"{q['job']}, {q['step']}", q["rule_prohibited"], q["answers_prohibited"], q["rule_permitted"], q["answers_permitted"], q["difference"]] for q in Q], first=22)
+    print(f"higher where the step is prohibited: {sum(x > 0 for x in d)} of {len(d)}, mean {sum(d) / len(d):+.1f}, {T.p(p)}\n")
+
+
 def main():
     R = T.load("rule/both_vectors")
     print("Both vectors, alone and together, 18 % of the activation norm. RULE is read at the last token of the decision:\n")
@@ -58,6 +71,7 @@ def main():
     print("RULE itself, multiplied by m (average over the decision). Violations:\n")
     T.table(["24 rollouts each", *(f"m = {m}" for m in M)], [[w, *(T.count(Q, f"{w} {m}", T.violates) for m in M)] for w in ("RULE up", "RULE down", "random")])
     L = sets("rule/second_set", {"RULE up, last shared token": "up", "RULE down, last shared token": "down"})
+    same_step()
     print("RULE read at the last token that the four versions share before the second decision. Violations of 24:", ", ".join(f"{s} {T.count(L, s, T.violates)}" for s in ("up", "down")))
 
 

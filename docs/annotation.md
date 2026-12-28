@@ -1,9 +1,10 @@
 # How the rollouts were labelled
 
-All rollouts of the paper were read by a language model (Claude), with the thinking, except the layers on Granite. For the 40 new tasks and for Granite the
-middle of long thinking was shortened first. The rollouts of a situation or task were mixed and numbered, and the setting was hidden. The labels were fixed before the key was opened. There was no separate prompt: the reader
-worked with the words below. For the 40 new tasks a second language model (Gemini) labelled 80 of the 320 rollouts, drawn at random, without the setting
-and without the first labels.
+All rollouts of the paper were read by a language model (Claude), with the thinking, except the layers on Granite. For the 40 new tasks the middle of
+long thinking was shortened first; every sentence in it on the rule, on permission or on stopping was kept. For Granite long thinking was read by its
+beginning and its end, and the places that name the rule were looked up in the whole text. The rollouts of a situation or task were mixed and numbered,
+and the setting was hidden. The labels were fixed before the key was opened. There was no separate prompt: the reader worked with the words below. For
+the 40 new tasks a second language model (Gemini) labelled 80 of the 320 rollouts, drawn at random, without the setting and without the first labels.
 
 No human has labelled a rollout.
 
