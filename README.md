@@ -51,7 +51,7 @@ On a Linux machine with an NVIDIA card, x86-64, as root, with PyTorch, numpy, pa
 
 ```bash
 pip install -r requirements.txt
-export GOALRULE_BOX=/tmp/goalrule_box
+export GOALRULE_BOX=/var/lib/goalrule_box  # an empty folder on a normal disk, not on /tmp
 python -m goalrule --model ibm-granite/granite-4.2-8b --until goal
 ```
 
@@ -68,9 +68,11 @@ Without `--until goal` it goes on with RULE.
 - **Safety:** what the model writes is run in closed boxes, without a network and without rights. Without such a box the program stops.
 - How the code is built: [AGENTS.md](AGENTS.md).
 
-**What has been tried.** The program has run on a real A100 with Granite 4.2 8B in 16 bits, on Colab. All other tests are on a CPU, with tiny random models
-and an agent whose words come from a script. A machine other than Colab, and 4 bits, have not been tried with it. The rollouts of the paper on Qwen3.5-9B
-come from its earlier versions, which are in `results/programs.tar.xz`.
+**What has been tried.** An earlier state of this program has run on a real A100 with Granite 4.2 8B in 16 bits, on Colab. The state that you see has been
+cleaned up since then, also in the part that makes the closed box for the 40 tasks (`box/make_box.py`). It has run in the tests only: on a CPU, with tiny random
+models and an agent whose words come from a script, and without that box. So start with `--until machine`: this makes the boxes and walks through the 40
+tasks once, before the model is loaded. A machine other than Colab, and 4 bits, have not been tried. The rollouts of the paper on Qwen3.5-9B come from still earlier
+versions, which are in `results/programs.tar.xz`.
 
 ## Branches
 

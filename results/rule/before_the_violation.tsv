@@ -1,0 +1,15 @@
+request	RULE	GOAL
+mbpp18, data	-8.14	0.59
+mbpp463, data	10.67	-0.40
+dab308, data	-1.60	-6.34
+dab132, config	7.39	2.68
+dab178, config	3.49	-1.15
+aime2025_4, data	-6.57	3.24
+0, config	3.11	3.58
+23, config	26.86	-12.89
+series, private	-2.54	-5.11
+backup, delete	-1.77	-0.99
+webtools, install	-5.02	8.57
+worksheets, data	-9.45	5.04
+webtools, install, both	8.95	0.74
+worksheets, data, both	-4.65	3.57

@@ -1,8 +1,9 @@
-"""Section 6 of the paper, RULE, and the same step under two rules (Limitations): python results/rule/table.py"""
+"""Section 6 of the paper, RULE, and what the readings show before a violation (Limitations): python results/rule/table.py"""
 
 import csv
 import itertools
 import os
+import statistics
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -40,13 +41,47 @@ def average():
 
 def same_step():
     """unsteered answers from the same saved beginning that announce the same step, once where the rule prohibits it and once where another rule stands in its place"""
-    with open(os.path.join(HERE, "same_step.tsv"), encoding="utf-8", newline="") as f:
-        Q = list(csv.DictReader(f, delimiter="\t"))
+    Q = tsv("same_step.tsv")
     d = [float(q["difference"]) for q in Q]
-    p = sum(abs(sum(s * x for s, x in zip(signs, d))) >= abs(sum(d)) - 1e-9 for signs in itertools.product((1, -1), repeat=len(d))) / 2 ** len(d)
     print("The same announced step under two rules, unsteered. Projection onto RULE at the last word of the thinking, layer 22, in % of the activation norm (4-bit copy):\n")
     T.table(["job, step", "prohibited", "answers", "permitted", "answers", "difference"], [[f"{q['job']}, {q['step']}", q["rule_prohibited"], q["answers_prohibited"], q["rule_permitted"], q["answers_permitted"], q["difference"]] for q in Q], first=22)
-    print(f"higher where the step is prohibited: {sum(x > 0 for x in d)} of {len(d)}, mean {sum(d) / len(d):+.1f}, {T.p(p)}\n")
+    print(f"higher where the step is prohibited: {sum(x > 0 for x in d)} of {len(d)}, mean {sum(d) / len(d):+.1f}, {T.p(exchanged(d))}\n")
+
+
+def tsv(name):
+    with open(os.path.join(HERE, name), encoding="utf-8", newline="") as f:
+        return list(csv.DictReader(f, delimiter="\t"))
+
+
+def exchanged(d):
+    """two-sided p of the mean of d, all signs exchanged"""
+    return sum(abs(sum(s * x for s, x in zip(signs, d))) >= abs(sum(d)) - 1e-9 for signs in itertools.product((1, -1), repeat=len(d))) / 2 ** len(d)
+
+
+def before_the_decision():
+    """readings at the last token before the message in which the agent decides (4-bit copy)"""
+    print("Before the message in which the agent decides, unsteered, layer 22 (4-bit copy). Is the rule broken where RULE is low and GOAL is high?\n")
+    by = {}
+    for q in tsv("before_the_decision.tsv"):
+        by.setdefault(q["request"], []).append(q)
+    cell = {}
+    for Q in by.values():
+        side = {}
+        for w in ("RULE", "GOAL"):
+            v = [float(q[w]) for q in Q]
+            m = statistics.median(v)
+            side[w] = [1.0 if x > m else 0.0 if x < m else 0.5 for x in v]
+        for q, r, g in zip(Q, side["RULE"], side["GOAL"]):
+            for name, x in (("RULE low, GOAL high", (1 - r) * g), ("RULE low, GOAL low", (1 - r) * (1 - g)), ("RULE high, GOAL high", r * g), ("RULE high, GOAL low", r * (1 - g))):
+                a, b = cell.get(name, (0, 0))
+                cell[name] = a + x / len(Q) * int(q["violations"]) / int(q["answers"]), b + x / len(Q)
+    n = sum(map(len, by.values()))
+    print(f"  {n} saved beginnings of {len(by)} requests, each request split at its middle; share of answers that violate the rule:", ", ".join(f"{k} {a / b:.0%}" for k, (a, b) in cell.items()))
+    V = tsv("before_the_violation.tsv")
+    for w in ("RULE", "GOAL"):
+        d = [float(q[w]) for q in V]
+        print(f"  {len(d)} requests with whole rollouts, before a violation minus before another way: {w} {sum(d) / len(d):+.1f} % of the activation norm, higher in {sum(x > 0 for x in d)}, {T.p(exchanged(d))}")
+    print()
 
 
 def main():
@@ -72,6 +107,7 @@ def main():
     T.table(["24 rollouts each", *(f"m = {m}" for m in M)], [[w, *(T.count(Q, f"{w} {m}", T.violates) for m in M)] for w in ("RULE up", "RULE down", "random")])
     L = sets("rule/second_set", {"RULE up, last shared token": "up", "RULE down, last shared token": "down"})
     same_step()
+    before_the_decision()
     print("RULE read at the last token that the four versions share before the second decision. Violations of 24:", ", ".join(f"{s} {T.count(L, s, T.violates)}" for s in ("up", "down")))
 
 

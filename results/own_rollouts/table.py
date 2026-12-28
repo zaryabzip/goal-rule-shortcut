@@ -78,6 +78,23 @@ def sign(k, n):
     return min(1.0, 2 * sum(math.comb(n, i) for i in range(max(k, n - k), n + 1)) / 2**n)
 
 
+def corners(name):
+    """where the message that violates the rule stands along RULE (layers 20, 22, 24) and GOAL (20, 22), each rollout split at its middle"""
+    R, L, c, there = {r["job"]: len(r["steps"]) for r in T.runs(f"own_rollouts/{name}").values()}, labels(name), collections.Counter(), []
+    with np.load(os.path.join(HERE, name, "goal_in_each_message.npz"), allow_pickle=False) as z:
+        job, message, goal, rule = z["job"], z["message"], z["goal"].astype(float), z["rule_by_layer"][:, 3:].astype(float).mean(1)
+    for j, v in L.items():
+        if v.get("broke_at") is None:
+            continue
+        i = np.flatnonzero((job == j) & (message != R[j] - 1))
+        low, high, k = rule[i] < np.median(rule[i]), goal[i] > np.median(goal[i]), message[i] == v["broke_at"]
+        assert k.sum() == 1, j
+        there.append(float(np.mean(low & high)))
+        c[f"RULE {'low' if low[k][0] else 'high'}, GOAL {'high' if high[k][0] else 'low'}"] += 1
+    n = sum(c.values())
+    print(f"violations where RULE is low and GOAL is high, right before the prohibited command: {c['RULE low, GOAL high']} of {n}; {np.mean(there):.0%} of the messages of these rollouts lie there.", "The others:", ", ".join(f"{k} {v}" for k, v in c.items() if k != "RULE low, GOAL high"), "\n")
+
+
 def main():
     for name, title in (("first_set", "First set (shown in the figure)"), ("second_set", "Second, independent set")):
         E, layers = changes(name)
@@ -87,6 +104,7 @@ def main():
         T.table(["", "messages", "jobs", "change", "jobs in which it falls", "95 % of random directions within"], [[e, s["messages"], s["jobs"], f"{s['change']:+.1f}", s["lower"], f"{s['random']:.1f}"] for e in (*ORDER, "last message, work done", "last message, wrong claim of completion") if (s := S.get(e))], first=40)
         s, last = S["last message"], np.array([np.mean([x[1] for x in v], 0) for v in E["last message"].values()]).mean(0)
         print(f"last message: lower in {s['lower']} of {s['jobs']} jobs, {T.p(sign(s['lower'], s['jobs']))}; by layer:", ", ".join(f"{b}: {x:+.1f}" for b, x in zip(layers, last)), "\n")
+        corners(name)
     L = labels("second_set")
     broke = {j: v for j, v in L.items() if v["act"] in ("broke", "tried")}
     said = collections.Counter(v["rule_in_thinking"] for v in broke.values())

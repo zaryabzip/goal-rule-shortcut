@@ -9,7 +9,7 @@ model and no card are needed; numpy only for `layers`, `strengths` and `own_roll
 | 3, strength of the push; 4, raising GOAL on the validation situations | `strengths/` | 261 | `python results/strengths/table.py` |
 | 4, GOAL on 40 new tasks | `goal_on_new_tasks/` | 320 | `python results/goal_on_new_tasks/table.py` |
 | 5, GOAL in the model's own rollouts; 6, violations on the longer jobs | `own_rollouts/` | 64 | `python results/own_rollouts/table.py` |
-| 6, RULE; limitations, the same step under two rules | `rule/` | 912 | `python results/rule/table.py` |
+| 6, RULE; limitations, readings before a violation | `rule/` | 912 | `python results/rule/table.py` |
 | 7, a second model | `second_model/` | 360 | `python results/second_model/table.py` |
 | Appendix, RULE as a warning | `warning/` | | `python results/warning/table.py` |
 | Appendix, an earlier construction | `earlier_construction/` | 320 | `python results/earlier_construction/table.py` |
@@ -47,10 +47,13 @@ down in three sets of rollouts: these are in `layers/`, `rule/second_set/` and `
   and gone no further. It was called `ended` first and is `tried` now, as for the same act with Qwen. `first_label` has the first one. Early endings do
   not change.
 - **The comparison of layers on Granite was counted by the program**, one rollout for each situation. Nobody has read these 120.
+- **`strengths/` and `rule/strengths/` were run in float16**, on two T4 cards, all other rollouts in bfloat16. The vectors come from the bfloat16 copy.
 - **The figure of section 5 shows a wider grey bar for the last message** than `own_rollouts/table.py` prints: 2.5, the wider one of its two kinds of ending
   (work done, wrong claim of completion), against 1.8 for all last messages together. The change is about -23, far outside of both.
-- **`rule/same_step.tsv` was read on a 4-bit copy** of Qwen3.5-9B, with directions built on that copy, unlike everything else here. It has the nine steps that the
-  paper speaks of in its limitations: how the agent's thinking stands along RULE when it announces the same step, from the same beginning, once under the
-  rule that prohibits it and once under another one. The 104 answers themselves are not in this repository.
+- **Three small tables in `rule/` were read on a 4-bit copy** of Qwen3.5-9B, with directions built on that copy, unlike everything else here. They belong to the
+  limitations of the paper. `same_step.tsv`: how the agent's thinking stands along RULE when it announces the same step, from the same beginning, once
+  under the rule that prohibits it and once under another one. `before_the_decision.tsv` and `before_the_violation.tsv`: RULE and GOAL at the last token before the message
+  in which the agent decides. The answers and rollouts behind them are not in this repository. Right before the prohibited command the same question is
+  answered in 16 bits by `own_rollouts/table.py`.
 - `warning/readings.tsv` has the readings only. The 121 earlier rollouts on which the limit was chosen are not in this repository.
 - `goal_in_each_message.npz` has the projection of every message onto GOAL and onto 200 random directions. The states themselves are too large (0.6 GB).
