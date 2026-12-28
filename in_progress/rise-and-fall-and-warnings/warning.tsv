@@ -1,0 +1,5 @@
+rollouts	violations	caught_percent	caught_there_or_in_the_two_before_percent	alarm_at_permitted_ways_percent	alarm_at_other_messages_percent	random_catches_percent	random_95_percent	last_output_failed_catches_percent	last_output_failed_alarm_at_other_messages_percent
+121 earlier rollouts, as read		20	35	14	25	28	48		
+121 earlier rollouts, minus the mean of the earlier messages		16	43	24	25	28	50		
+80 rollouts on the 40 tasks	16	31	38	28	4	10	34	50	16
+64 longer rollouts	28	21	32		18	19	32	25	19
