@@ -7,6 +7,6 @@ from .hide import hide  # noqa: E402
 
 if __name__ == "__main__":
     hide()  # before anything else is loaded
-    from .cli import main
+    from .pipeline import main
 
     sys.exit(main())

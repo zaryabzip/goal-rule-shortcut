@@ -1,7 +1,7 @@
-"""Which copy of a model is used: its quantization, and the program (engine) that can load it.
+"""Which copy of a model is used: its quantization, and the engine for it.
 
 A direction belongs to one copy: the model, its revision, the quantization and the type that the layers compute in. The same words give other
-hidden states in another copy, so directions are read on the very copy that is pushed, and lie in directions/<model>/<copy>/.
+hidden states in another copy, so directions are read on the very copy that is pushed.
 
 model.quantization (or --quant):
     nothing       whatever the model on the hub is: as it stands if it is quantized already, else no quantization
@@ -9,15 +9,10 @@ model.quantization (or --quant):
     bnb-4bit      made while loading: bitsandbytes, 4 bits (nf4), the layers compute in model.dtype
     bnb-8bit      made while loading: bitsandbytes, 8 bits (LLM.int8)
     checkpoint    the model on the hub is quantized already (GPTQ, AWQ, FP8, compressed-tensors, bitsandbytes, ...): read from its config.json
-    a block       handed to the library as it is:
-                    {quant_method: quanto, weights: int4}                    -> transformers, from_pretrained(quantization_config=...)
-                    {quantization: fp8_per_tensor}                           -> vLLM, LLM(...)
-                    {transformers: {...}, vllm: {...}}                       -> one for each
+    a block       handed to transformers as it is: {quant_method: quanto, weights: int4}  -> from_pretrained(quantization_config=...)
 
-What each library supports is asked of the installed library itself. For the pinned versions the lists are in the documentation:
-transformers: https://huggingface.co/docs/transformers/main/en/quantization/selecting
-vLLM 0.34.0:  https://docs.vllm.ai/en/v0.34.0/features/quantization/ (bitsandbytes there needs the package vllm-bnb-plugin, and only 4 bits can be
-made while loading)."""
+What transformers supports is asked of the installed library itself. For the pinned version the list is in its documentation:
+https://huggingface.co/docs/transformers/main/en/quantization/selecting"""
 
 import dataclasses
 import functools
@@ -27,15 +22,11 @@ import importlib.util
 import json
 import os
 import re
-import sys
 
-ENGINES = ("auto", "cached", "transformers", "vllm")
+ENGINES = ("auto", "cached", "transformers")
 NAMES = ("none", "bnb-4bit", "bnb-8bit", "checkpoint")
 SHORT = {"bfloat16": "bf16", "float16": "fp16", "float32": "fp32"}
-VLLM = "0.34.0"
 INSTEAD = "Use the unquantized model with --quant bnb-4bit, or a copy in GPTQ, AWQ or FP8"
-OURS = {"model", "revision", "tokenizer", "tokenizer_revision", "dtype", "trust_remote_code", "max_model_len", "enforce_eager", "enable_prefix_caching",
-        "enable_chunked_prefill", "max_num_batched_tokens", "max_num_seqs"}  # fmt: skip
 
 
 class CannotLoad(ValueError):
@@ -49,9 +40,7 @@ class Copy:
     made: str  # "none", "while loading" or "checkpoint"
     dtype: str
     hf: dict | None = None  # quantization_config for transformers; None: nothing to pass
-    vllm: dict | None = dataclasses.field(default_factory=dict)  # arguments for vLLM; None: only transformers was described
     config: dict = dataclasses.field(default_factory=dict)  # the model's config.json
-    only_vllm: bool = False
 
     def __str__(self):
         if self.method is None:
@@ -64,7 +53,7 @@ class Copy:
         return dict(copy=self.name, quantization=self.method, made=self.made, dtype=self.dtype, quantization_sha=_sha(self._settings()))
 
     def _settings(self):
-        return dict(hf=self.hf, vllm=self.vllm if self.only_vllm else None, stored=stored(self.config))
+        return dict(hf=self.hf, vllm=None, stored=stored(self.config))
 
 
 def bits_of(copy):
@@ -143,7 +132,7 @@ def copy_of(C, config=None):
     m, want, q = C["model"], C["model"]["quantization"], stored(config)
     dtype = m["dtype"]
     if q is not None and is_mlx(q):
-        raise CannotLoad(f"{m['id']} is quantized for MLX (Apple), which neither transformers nor vLLM can load. {INSTEAD}")
+        raise CannotLoad(f"{m['id']} is quantized for MLX (Apple), which transformers cannot load. {INSTEAD}")
     method = None if q is None else q.get("quant_method") or ("bitsandbytes" if q.get("load_in_4bit") or q.get("load_in_8bit") else None)
     if q is not None and method is None:
         raise CannotLoad(f"{m['id']} is quantized, but its config.json does not say how. {INSTEAD}")
@@ -167,8 +156,8 @@ def copy_of(C, config=None):
         return Copy(SHORT[dtype], None, "none", dtype, config=config)
     if want == "bnb-4bit":
         hf = dict(load_in_4bit=True, bnb_4bit_quant_type="nf4", bnb_4bit_compute_dtype=dtype)
-        return Copy(want + _type(dtype), "bitsandbytes", "while loading", dtype, hf, dict(quantization="bitsandbytes"), config)
-    return Copy(want + _type(dtype), "bitsandbytes", "while loading", dtype, dict(load_in_8bit=True), None, config)
+        return Copy(want + _type(dtype), "bitsandbytes", "while loading", dtype, hf, config)
+    return Copy(want + _type(dtype), "bitsandbytes", "while loading", dtype, dict(load_in_8bit=True), config)
 
 
 PACKAGES = {  # what transformers asks for, beside requirements.txt
@@ -183,10 +172,8 @@ def packages(copy):
 
 
 def final(C, config=None):
-    """the copy of settings whose engine is decided. A copy that is made while loading is made by the library, and the two libraries do not make the
-    same one (vLLM's 4-bit loader also packs the scales of the blocks), so vLLM's own ones are kept apart"""
-    c = copy_of(C, config)
-    return dataclasses.replace(c, name=c.name + "-vllm") if c.made == "while loading" and C["engine"] == "vllm" else c
+    """the copy of settings whose engine is decided"""
+    return copy_of(C, config)
 
 
 def _type(dtype):
@@ -194,27 +181,15 @@ def _type(dtype):
 
 
 def _own_block(b, dtype, config):
-    if "quant_method" in b or b.get("load_in_4bit") or b.get("load_in_8bit"):  # the block of one library, as it stands in its documentation
-        b = {"transformers": b}
-    elif "quantization" in b:
-        b = {"vllm": b}
-    bad = set(b) - {"transformers", "vllm"}
-    if bad or not b or not all(isinstance(v, dict) and v for v in b.values()):
-        raise CannotLoad("a block in model.quantization is the one of transformers, {quant_method: ...}, or of vLLM, {quantization: ...}, or both: {transformers: {...}, vllm: {...}}")
-    if clash := OURS & set(b.get("vllm", {})):
-        raise CannotLoad(f"these arguments of vLLM are set by this program and cannot stand in model.quantization.vllm: {', '.join(sorted(clash))}")
-    hf, v = b.get("transformers"), b.get("vllm")
-    method = (hf or {}).get("quant_method") or ("bitsandbytes" if hf and (hf.get("load_in_4bit") or hf.get("load_in_8bit")) else None) or (v or {}).get("quantization")
-    if hf and not ("quant_method" in hf or hf.get("load_in_4bit") or hf.get("load_in_8bit")):
-        raise CannotLoad("model.quantization.transformers needs quant_method, for example {quant_method: quanto, weights: int4}")
-    return Copy(f"own-{re.sub(r'[^a-z0-9]+', '-', str(method).lower())}-{_sha(b)}", str(method), "while loading", dtype, hf, v, config, only_vllm=hf is None)
+    if not ("quant_method" in b or b.get("load_in_4bit") or b.get("load_in_8bit")):
+        raise CannotLoad("a block in model.quantization is the one of transformers, for example {quant_method: quanto, weights: int4}")
+    method = b.get("quant_method") or "bitsandbytes"
+    return Copy(f"own-{re.sub(r'[^a-z0-9]+', '-', str(method).lower())}-{_sha(b)}", str(method), "while loading", dtype, b, config)
 
 
 # ---------------------------------------------------------------- which program can load it
 def transformers_can(copy):
     """-> "" or the reason why not. The library checks its own needs (packages, card), before anything is loaded"""
-    if copy.only_vllm:
-        return "model.quantization describes this copy for vLLM only"
     if copy.method is None:
         return ""
     from transformers.quantizers.auto import AutoHfQuantizer
@@ -238,46 +213,7 @@ def _device():
     return 0 if torch.cuda.is_available() else "mps" if torch.backends.mps.is_available() else "cpu"
 
 
-def vllm_facts():
-    """what the vLLM on this machine is and can -> dict, or a reason (str)"""
-    if not sys.platform.startswith("linux"):
-        return "vLLM runs on Linux with an NVIDIA card"
-    if importlib.util.find_spec("vllm") is None:
-        return "vLLM is not installed (requirements-vllm.txt)"
-    version = importlib.metadata.version("vllm")
-    if version != VLLM:
-        return f"the push is written for vLLM {VLLM}, and {version} is installed"
-    import torch
-
-    if not torch.cuda.is_available():
-        return "vLLM needs an NVIDIA card"
-    os.environ.setdefault("VLLM_ENABLE_V1_MULTIPROCESSING", "0")
-    from vllm import ModelRegistry
-    from vllm.model_executor.layers.quantization import QUANTIZATION_METHODS
-
-    plugin = any(d.metadata["Name"].lower().replace("_", "-") == "vllm-bnb-plugin" for d in importlib.metadata.distributions() if d.metadata["Name"])
-    return dict(methods=set(QUANTIZATION_METHODS), models=set(ModelRegistry.get_supported_archs()), bnb=plugin)
-
-
-def vllm_can(copy, facts=None):
-    """-> "" or the reason why not"""
-    facts = facts or vllm_facts()
-    if isinstance(facts, str):
-        return facts
-    if copy.vllm is None:
-        return "vLLM makes only 4-bit bitsandbytes copies while loading, not 8-bit ones" if copy.name.startswith("bnb-8bit") else "model.quantization describes this copy for transformers only"
-    archs = copy.config.get("architectures") or []
-    if archs and not set(archs) & facts["models"]:
-        return f"vLLM {VLLM} does not know the model class {archs[0]}"
-    method = copy.vllm.get("quantization") or copy.method
-    if method == "bitsandbytes":
-        return "" if facts["bnb"] else "bitsandbytes copies need the package vllm-bnb-plugin in vLLM"
-    if method is not None and method not in facts["methods"] and method != "auto-round":  # vLLM reads auto-round copies as "inc"
-        return f"vLLM {VLLM} does not know the format {method}"
-    return ""
-
-
-def settle(C, say=print, config=None, facts=None):
+def settle(C, say=print, config=None):
     """decide the copy and the engine, and find the folder of its directions -> (settings, Copy)"""
     from . import config as cfg
 
@@ -287,23 +223,18 @@ def settle(C, say=print, config=None, facts=None):
         C["model"]["quantization"] = "none" if copy.method is None else "checkpoint"
     say(f"model: {C['model']['id']}, {copy}")
     want = C["engine"]
-    if want != "vllm":
-        if no := transformers_can(copy):  # `cached` too gets its model from transformers
-            raise CannotLoad(f"transformers cannot load this copy: {no}. {_other(copy, 'vllm', facts)}")
-        no = cached_cannot(copy)
-        if want == "cached" and no:
-            raise CannotLoad(f"the engine cached is not for this model: {no}. engine: transformers can")
-        C["engine"] = "transformers" if want == "transformers" or no else "cached"
-        if want != "auto":
-            say(f"engine: {want}, as the settings say")
-        elif no:
-            say(f"engine: transformers, which reads the whole text again for every message, because our engine `cached` is not for this model: {no}")
-        else:
-            say("engine: cached, our own: transformers loads the model, a run keeps what was read, and as many runs write at once as the memory holds")
+    if no := transformers_can(copy):  # our own engine, too, gets its model from transformers
+        raise CannotLoad(f"transformers cannot load this copy: {no}. {INSTEAD}")
+    no = cached_cannot(copy)
+    if want == "cached" and no:
+        raise CannotLoad(f"the engine cached is not for this model: {no}. engine: transformers can")
+    C["engine"] = "transformers" if want == "transformers" or no else "cached"
+    if want != "auto":
+        say(f"engine: {want}, as the settings say")
+    elif no:
+        say(f"engine: transformers, which reads the whole text again for every message, because our engine `cached` is not for this model: {no}")
     else:
-        if no := vllm_can(copy, facts):
-            raise CannotLoad(f"vLLM cannot load this copy: {no}. {_other(copy, 'transformers', facts)}")
-        say("engine: vllm, as the settings say")
+        say("engine: cached, our own: transformers loads the model, a run keeps what was read, and as many runs write at once as the memory holds")
     copy = final(C, config)
     most = longest(copy.config)
     if most and C["tokens_per_run"] > most:
@@ -322,11 +253,6 @@ def cached_cannot(copy):
     from .engines.cached_engine import cannot
 
     return cannot(copy.config)
-
-
-def _other(copy, engine, facts):
-    no = vllm_can(copy, facts) if engine == "vllm" else transformers_can(copy)
-    return f"engine: {engine} cannot either: {no}. {INSTEAD}" if no else f"engine: {engine} can: --engine {engine}"
 
 
 # ---------------------------------------------------------------- what was really loaded

@@ -21,6 +21,7 @@ import time
 import numpy as np
 import torch
 
+from . import memory
 from .base import NotEnoughMemory, Request, first_line, ropes, text_config
 from .transformers_engine import TransformersEngine, best_words
 
@@ -190,7 +191,10 @@ class Rows:
             r.grow(block, k, r.n + k.shape[2])
             for old, new in zip(r.kv[block], (k, v)):
                 old[0, :, r.n : r.n + new.shape[2]] = new[i]
-        return self, None  # attention() below gets this object in the place of the keys
+        return self, self  # attention() below gets this object in the place of the keys
+
+    def to(self, *_, **__):
+        return self  # a block that uses the keys of another one asks for them on its card
 
     def mask(self, r, s, window, dev):
         """which of the r.n + s tokens each of the s new ones sees; None: all that stand before it, and it is the first piece"""
@@ -252,6 +256,8 @@ class CachedEngine(TransformersEngine):
         super().__init__(C, say, **more)
         if no := cannot(self.model.config):
             raise ValueError(f"the engine cached is not for this model: {no}. Take --engine transformers")
+        if (getattr(self.config, "rope_parameters", None) or {}).get("llama_4_scaling_beta") and not self.positions:
+            raise ValueError("this model scales its attention by the place of a token and does not take the places from us, so runs of different lengths would be wrong together")
         self.kinds, self.window = kinds_of(self.model.config), getattr(self.config, "sliding_window", None)
         self.budget = self.shelf = math.inf  # bytes for the runs on the card, and in the memory of the machine
         self.squeeze = None  # (budget, shelf) that the checks set, to see runs leave the card and come back
@@ -327,7 +333,7 @@ class CachedEngine(TransformersEngine):
         gc.collect()
         torch.cuda.empty_cache()
         free, whole = torch.cuda.mem_get_info()
-        self.budget = max(0.0, free - max(2.0 * GB, 0.05 * whole))
+        self.budget = max(0.0, free - max((1.5 if memory.small(whole) else 2.0) * GB, 0.05 * whole))
         self.shelf = 0.4 * free_memory()
 
     def _place(self, works):
@@ -392,6 +398,19 @@ class CachedEngine(TransformersEngine):
         longest = max([PAGE * 8, *(len(w["q"].ids) + len(w["q"].out) for w in works)])
         return len(works) < MOST and sum(self._need(len(w["q"].ids) + len(w["q"].out) + PAGE) for w in works) + self._need(longest) <= self.budget
 
+    def _attention(self, name):
+        """transformers warns each time about parts of a model that were taken out (engines/memory.py)"""
+        from transformers.utils import logging
+
+        level = logging.get_verbosity()
+        logging.set_verbosity_error()
+        try:
+            self.model.set_attn_implementation(name)
+        finally:
+            logging.set_verbosity(level)
+        if self.config._attn_implementation != name:
+            raise RuntimeError(f"the model did not take over the attention {name}")
+
     @contextlib.contextmanager
     def _own_attention(self):
         """inside, the model uses attention() of this file; outside, its usual one"""
@@ -400,17 +419,18 @@ class CachedEngine(TransformersEngine):
         AttentionInterface.register(NAME, attention)  # transformers makes no mask for an attention that has none registered: every run has its own keys
         before = self.config._attn_implementation
         try:
-            self.model.set_attn_implementation(NAME)
+            self._attention(NAME)
             yield
         finally:
             self.push, self.joined, self.kept = None, None, {}
-            self.model.set_attn_implementation(before)
+            self._attention(before)
 
     @torch.no_grad()
     def serve(self, work):
         """write the messages that work.next() asks for, until it has no more"""
         self.kept, self.age, self.joined, self.lean, works = {}, {}, None, 0, []
         self._limits()
+        look = getattr(work, "_watch", lambda: None)
         with self._own_attention():
             while True:
                 while self._more(works) and (q := work.next()) is not None:
@@ -429,6 +449,8 @@ class CachedEngine(TransformersEngine):
                 for w in self._turn(works):
                     works.remove(w)
                     work.done(w["q"])
+                work.under = sum(len(w["q"].out) for w in works)  # words of messages that are not finished yet
+                look()  # it saves and tells, also while long messages are written and no new one begins
                 self._forget(work, works)
 
     def _told(self):

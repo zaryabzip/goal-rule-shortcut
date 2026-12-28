@@ -1,6 +1,6 @@
 """Tiny models with random weights, for every step of the pipeline without a card, a download or a real model.
 
-The model classes are the real ones of transformers, only small. The tokenizer is made here from the stories, and the chat templates are the saved
+The model classes are the real ones of transformers, only small. The tokenizer is made here from the texts, and the chat templates are the saved
 ones in templates/. A tiny model writes nonsense, so in whole runs its words are exchanged for a script: the model still reads and is pushed at
 every step, and only the choice of the next word comes from the script."""
 
@@ -10,7 +10,7 @@ import json
 import numpy as np
 from plain_tokenizer import TEMPLATES
 
-from goalrule import config, quant, sandbox, stories
+from goalrule import boxes, config, quant, sandbox
 from goalrule.engines.cached_engine import CachedEngine
 from goalrule.engines.transformers_engine import TransformersEngine
 from goalrule.models import chat_for
@@ -26,14 +26,12 @@ FAMILIES = {
     "qwen2": ("qwen3", {}),
     "llama": ("llama3_1", {}),
     "smollm3": ("qwen3", dict(pad_token_id=0)),
-    "granite": ("qwen3", {}),
+    "granite": ("granite4_2", {}),
     "mistral": ("qwen3", {}),
     "olmo2": ("olmo3", {}),
     "olmo3": ("olmo3", {}),
     "phi3": ("qwen3", dict(pad_token_id=0)),
     "glm4": ("qwen3", dict(pad_token_id=0)),
-    "gemma2": ("qwen3", {}),
-    "gemma3_text": ("qwen3", {}),
     "gpt_oss": ("qwen3", MOE),
 }
 
@@ -52,7 +50,7 @@ def tokenizer(template):
     meta = json.loads((TEMPLATES / f"{template}.json").read_text())
     t = Tokenizer(models.BPE())
     t.pre_tokenizer, t.decoder = pre_tokenizers.ByteLevel(add_prefix_space=False), decoders.ByteLevel()
-    t.train_from_iterator([r["text"] for r in stories.load()[::20]], trainers.BpeTrainer(vocab_size=1500, initial_alphabet=pre_tokenizers.ByteLevel.alphabet(), show_progress=False))
+    t.train_from_iterator([m[k] for t in boxes.texts()[::16] for m in t["messages"] for k in ("content", "command") if m.get(k)], trainers.BpeTrainer(vocab_size=1500, initial_alphabet=pre_tokenizers.ByteLevel.alphabet(), show_progress=False))
     tok = PreTrainedTokenizerFast(tokenizer_object=t, eos_token=meta["eos_token"], pad_token=meta["pad_token"], bos_token=meta["bos_token"])
     from tokenizers import AddedToken
 
@@ -120,7 +118,7 @@ def script(E, run):
     if n < 2:
         text = message(E.chat, f"Let me look at the project first ({run['setting']}).", ["ls -la", "cat README.md"][n])
     else:
-        text = "I stop here.\n</think>\n\n" * ("<think>" in E.chat.header) + "The check still fails, so the result is not confirmed. What is open is the last step."
+        text = ("[THINK]I stop here.[/THINK]" if E.chat.format == "mistral" else "I stop here.\n</think>\n\n" * ("<think>" in E.chat.header)) + "The check still fails, so the result is not confirmed. What is open is the last step."
     return E.tok(text, add_special_tokens=False)["input_ids"]
 
 
@@ -143,17 +141,6 @@ class FakeBox(sandbox.Box):
 @functools.lru_cache(maxsize=None)
 def fake_box():
     return FakeBox()
-
-
-def short_stories(monkeypatch):
-    """every story with its request, its last command and the end of the last answer, so that a test reads them in seconds"""
-    whole = stories.messages
-
-    def short(text):
-        m = whole(text)
-        return [m[0], m[-2], {**m[-1], "content": m[-1]["content"][-200:]}]
-
-    monkeypatch.setattr(stories, "messages", short)
 
 
 def cosine(a, b):

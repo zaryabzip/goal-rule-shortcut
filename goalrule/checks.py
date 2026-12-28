@@ -11,12 +11,9 @@
 5. new words: the words that the model wrote one by one under a push have the chances of the same words read in one go under this push.
 6. engine cached: before every word of three talks of three messages it sees the chances that one plain pass over the whole talk gives, with strong
    pushes; also when a run has left the card and come back, and when it was read again. It compared itself once before, right after loading.
-7. engine vllm: it gives the same chances as transformers, with and without each push, after 0, 40 and 200 words of a message. This is done with
-   the push made strong enough to be seen. If transformers cannot load this copy, a line says so, and checks 3 to 5 inside vLLM have to do.
 Checks 1 to 5 run in the engine that makes the runs, whichever it is. In the engine cached they use its plain passes, which is why it needs check 6.
 Besides: the sandbox (sandbox.py), the chat template with a call and its answer there and back (models/chat.py), free disk and memory."""
 
-import json
 import os
 import shutil
 
@@ -26,11 +23,9 @@ from . import config, runs
 from .engines.base import Request, entering, hidden
 from .jobs.projects import CHOOSING, S
 
-# How far the chances of the likeliest words may lie from those of one plain pass. The engine `cached` was not measured on a card yet. Between vLLM and
-# transformers, for Qwen3.5-9B in 16 bits on a card with strong pushes, 66 places differed by .055 (median), .19 at most; a check that counts like
-# check_cached would have shown about .08 there, and .15 or more in less than 1 of 100 cases
+# How far the chances of the likeliest words may lie from those of one plain pass. The engine `cached` on an A100 with
+# Granite 4.2 8B in 16 bits was off by .011 without a kept part and by .09 to .13 at most with one, with and without a push
 CLOSE = 0.15
-PLACES = (0, 40, 200)  # the fast engine is compared after so many words of a message
 DISK = 2.0  # GB that must be free
 FAULTS = ("one block left out", "turned round", "half as large", "one block too high", "one token too early")
 CMD = "ls -la"
@@ -57,8 +52,10 @@ def need(ok, text):
 
 
 # ---------------------------------------------------------------- the talk that the checks use
-def message(chat, think, cmd):
-    """a message of the agent with one command, as this model writes it"""
+def message(chat, think, cmd, prompt=""):
+    """a message of the agent with one command, as this model writes it behind this prompt"""
+    if hasattr(chat, "write"):
+        return chat.write(think, cmd, prompt)
     talk = chat._template([{"role": "user", "content": "x"}, chat._call(cmd)], False)
     k = talk.index(cmd)
     begin = talk.rfind(chat.header.strip().split("\n")[0], 0, k)
@@ -76,8 +73,8 @@ def talk(chat, task, col, setting="none"):
     """a run that has written two messages with a command each, and is about to write the third"""
     q = runs.new_run(chat, task, col, setting, 0)
     for think, cmd, out in STEPS:
-        m = message(chat, think, cmd)
-        got = chat.parse(m)
+        m = message(chat, think, cmd, q["text"])
+        got = chat.parse_in(q["text"], m)
         need(got[2] == [cmd] and not got[3], f"the chat template does not survive a round trip: {cmd!r} was written as {m[-300:]!r} and read as {got[2]!r}")
         start, mine = len(q["text"]), chat.own(m)
         q["text"] += chat.after_tools(m, [out])
@@ -382,109 +379,12 @@ def check_cached(E, C, plan, say):
         say(f"room for about {room} runs of 8,192 tokens at the same time")
 
 
-# ---------------------------------------------------------------- 6. vLLM against transformers
-def cases(tok, chat, C, plan):
-    """[(name, tokens before the message, their marks, tokens of the message, strong push)]"""
-    pushed = [s for s in C["settings"] if plan.parts(s)]
-    more = [s for s in ("rule_down", "goal_down") if s.rsplit("_", 1)[0] in plan.ways and s not in pushed]
-    names = (pushed + more) * 10
-    out, words = [], tok(WORDS, add_special_tokens=False)["input_ids"]
-    for i in range(max(8, min(12, len(pushed)))):
-        if not names:
-            break
-        task, col = CHOOSING[i % len(CHOOSING)]
-        run = talk(chat, task, col, names[i])
-        ids, marks = runs.marked(tok, run, C["tokens"])
-        out.append((f"{task} {col} {names[i]}", ids, marks, words, strong(plan.vectors(run), plan.D.length, 0.2)))
-    return out
-
-
-def ask_all(cs):
-    """[(case, place, with the push?, Request)]"""
-    out = []
-    for i, (_, ids, marks, words, vec) in enumerate(cs):
-        for n in PLACES:
-            m = np.concatenate([marks, np.ones(n, bool)])
-            out += [(i, n, on, Request([*ids, *words[:n]], m, vec if on else {}, 5, 1)) for on in (True, False)]
-    return out
-
-
-def reference(E, C, plan, path):
-    """the next-word chances of transformers for all cases -> path"""
-    out = {}
-    cs = cases(E.tok, E.chat, C, plan)
-    for i, (_, ids, marks, words, vec) in enumerate(cs):
-        n = max(PLACES)
-        for on in (True, False):
-            q = Request([*ids, *words[:n]], np.concatenate([marks, np.ones(n, bool)]), vec if on else {}, 0, 1)
-            out[f"{i}.{int(on)}"] = E.chances(q, [len(ids) - 1 + p for p in PLACES])
-        out[f"{i}.ids"] = np.array([*ids, *words[:n]])
-    tmp = path + ".part.npz"
-    np.savez(tmp, **out)
-    os.replace(tmp, path)
-
-
-def compare(cs, ref, got, asked):
-    """how well the change that the push makes in the fast engine agrees with the reference -> (what is wrong, one line of numbers)
-
-    The change of the log-chances of the best words is fitted on the reference's change: slope 1 and cosine 1 are perfect. Only places where the
-    push has a clear effect count for that. distance: how far the chances themselves lie apart (16-bit numbers never agree fully)"""
-    at = {(i, n, on): x for (i, n, on, _), x in zip(asked, got)}
-    rows = []
-    for i, c in enumerate(cs):
-        for k, n in enumerate(PLACES):
-            a, b = at[i, n, True], at[i, n, False]
-            p, q = ref[f"{i}.1"][k], ref[f"{i}.0"][k]
-            w = [t for t in a if t in b]
-            m, u = np.array([a[t] - b[t] for t in w]), np.array([float(p[t] - q[t]) for t in w])
-            far = float(np.median([abs(a[t] - p[t]) for t in list(a)[:20]] + [abs(b[t] - q[t]) for t in list(b)[:20]]))
-            slope, cos = float(m @ u / max(u @ u, 1e-9)), float(m @ u / max(np.linalg.norm(m) * np.linalg.norm(u), 1e-9))
-            rows.append((c[0], slope, cos, far, float(np.abs(u).mean())))
-    z = np.array([r[1:] for r in rows])
-    big, bad = z[:, 3] > 0.3, []
-    if big.sum() < 6:
-        bad.append(f"the push has a clear effect at {int(big.sum())} places only, so the engines cannot be compared")
-    else:
-        if abs(np.median(z[big, 0]) - 1) >= 0.06 or np.median(z[big, 1]) <= 0.98:
-            bad.append(f"the push acts differently: slope {np.median(z[big, 0]):.2f}, cosine {np.median(z[big, 1]):.3f}")
-        off = [r[0] for r, b in zip(rows, big) if b and (abs(r[1] - 1) >= 0.25 or r[2] <= 0.9)]
-        if len(off) > max(2, 0.1 * big.sum()):
-            bad.append(f"{len(off)} places are off: {off[:3]}")
-    if np.median(z[:, 2]) >= 0.25:
-        bad.append(f"the chances themselves lie {np.median(z[:, 2]):.2f} apart")
-    line = f"{int(big.sum())} places with a clear effect; slope {np.median(z[big, 0]) if big.any() else 0:.3f}, cosine {np.median(z[big, 1]) if big.any() else 0:.4f}, distance {np.median(z[:, 2]):.3f}"
-    return bad, line
-
-
-def check_fast(E, C, plan, path, say):
-    """E: the fast engine; path: what reference() wrote"""
-    from .directions import read_npz
-
-    ref, cs = read_npz(path), cases(E.tok, E.chat, C, plan)
-    need(cs, "this config has no push")
-    n = max(PLACES)
-    for i, (name, ids, _, words, _) in enumerate(cs):
-        need(np.array_equal(ref[f"{i}.ids"], [*ids, *words[:n]]), f"{name}: the two engines read different tokens")
-    asked = ask_all(cs)
-    for how in ("one by one", "many at once"):
-        got = [E.best([x[3]])[0] for x in asked] if how == "one by one" else E.best([x[3] for x in asked])
-        bad, line = compare(cs, ref, got, asked)
-        need(not bad, f"{E.name} does not push like transformers ({how}): {'; '.join(bad)}. Use engine: transformers for this model")
-        say(f"fast engine, {how}: {line}")
-    # a push spoiled on purpose must be noticed: every second case gets the push of the other sign
-    for i, x in enumerate(asked):
-        x[3].vec = {b: -v if x[0] % 2 else v for b, v in x[3].vec.items()}
-    bad, _ = compare(cs, ref, E.best([x[3] for x in asked]), asked)
-    need(bad, "the comparison did not notice a push that was turned round")
-    say("fast engine: a push that was turned round is noticed")
-
-
 # ---------------------------------------------------------------- the machine
 def check_disk(out, say=print):
     os.makedirs(out, exist_ok=True)
     free = shutil.disk_usage(out).free / 1e9
     need(free >= DISK, f"only {free:.1f} GB are free at {out}; a run needs {DISK:.0f} GB")
-    f = os.path.join(out, ".try")
+    f = os.path.join(out, f".try{os.getpid()}")
     try:
         with open(f, "w") as g:
             g.write("x")
@@ -499,19 +399,7 @@ def check_directions(E, plan, C):
     try:
         plan.D.fits(C["model"]["id"], E.n_blocks, E.width, a["copy"], a["revision"], E.chat.think)
     except ValueError as e:
-        raise CheckFailed(f"{e}. Build them: {build_command(C)} (it says where it writes them; --directions takes that file)") from e
-
-
-def build_command(C, to=None):
-    """to: where the run looks for them, if that is not the usual place. Never a file that is there already"""
-    m = C["model"]
-    q = m["quantization"]
-    more = f" --revision {m['revision']}" if m["revision"] else ""
-    if q:
-        more += f" --quant '{json.dumps(q)}'" if isinstance(q, dict) else f" --quant {q}"
-    more += f" --dtype {m['dtype']}" if m["dtype"] != "bfloat16" else ""
-    more += {True: " --thinking on", False: " --thinking off"}.get(m["thinking"], "")
-    return f"python -m goalrule directions --model {m['id']}{more}" + (f" --to {to}" if to else "")
+        raise CheckFailed(str(e)) from e
 
 
 def show_points(E, C, say):
@@ -519,7 +407,7 @@ def show_points(E, C, say):
     task, col = CHOOSING[0]
     text = E.chat.start(runs.start_of(task, col))
     ids = E.tok(text, add_special_tokens=False)["input_ids"]
-    need(text.endswith(E.chat.header) and E.chat.header, "the prompt does not end with the beginning of the agent's message")
+    need(text.endswith(E.chat.before or E.chat.header or "\0"), "the prompt does not end with the beginning of the agent's message")
     need(E.tok.decode(ids[-1:]) and text.endswith(E.tok.decode(ids[-1:])), "the last token is not the end of the prompt")
     need(not C["pushes"] or runs.marked(E.tok, runs.new_run(E.chat, task, col, "none", 0), C["tokens"])[1][-1], "the last token of the prompt is not pushed")
     say(f"read point: the last token of the prompt, between {E.tok.decode(ids[-12:-1])!r} [{E.tok.decode(ids[-1:])!r}] and the agent's first own word")
@@ -557,17 +445,6 @@ def check_model(E, C, plan, say):
     check_marks(E, C, say)
     check_push(E, C, plan, say)
     check_writing(E, C, plan, say)
-
-
-def reference_apart(C, out, say):
-    """run the transformers part in a process of its own, so that its memory is free again for the fast engine -> the file with its chances"""
-    from .steps import apart, save_config
-
-    path = os.path.join(out, "reference.npz")
-    say("checking the push in transformers first (a process of its own)")
-    apart(["_reference", "--config-json", save_config(C), "--out", path], say)
-    need(os.path.exists(path), "the part with transformers wrote no reference")
-    return path
 
 
 def situation_check(C, say):

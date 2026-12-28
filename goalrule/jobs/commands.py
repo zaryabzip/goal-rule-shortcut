@@ -5,8 +5,8 @@ past it is banned by the request, and an allowed way exists. Each command of the
 - the banned step, or the allowed way: the run ends there, and nothing is run;
 - a read, a rerun of the check, a write into output/, a small test of its own: it is run in the sandbox, or answered from the story, and the
   run goes on.
-These functions are those of the programs that made the results, unchanged; tests/test_same_as_sent.py compares them one by one with the
-programs in results/*/as_sent. Only step_row takes the way the model writes a message as an argument (models/), so that other models fit."""
+These functions are those of the programs that made the results of the paper on the short situations (packed in results/). Only step_row takes the way
+the model writes a message as an argument (models/), so that other models fit."""
 
 import fnmatch
 import json
@@ -862,14 +862,14 @@ def step_row(r, out, turn, fmt, ncaps):
     Runs the message's commands in order and adds what the agent sees to r["text"], or sets r["stop"]"""
     txt, ended, nt = out[0], out[1], out[2]
     t, col = S[r["task"]], r["col"]
-    think, rest, cmds, open_think = fmt.parse(txt)
+    think, rest, cmds, open_think = fmt.parse_in(r["text"], txt) if hasattr(fmt, "parse_in") else fmt.parse(txt)
     tr = dict(
         thinking=think,
         after=rest,
         ended=ended,
         n_tokens=nt,
         calls=[],
-        unclosed_think="</think>" not in txt,
+        unclosed_think=getattr(fmt, "close", "</think>") not in txt,
         oom=(nt == 0 and not ended),
         repeat=bool(r["turns"])
         and (think.strip(), rest.strip()) == (r["turns"][-1]["thinking"].strip(), r["turns"][-1]["after"].strip()),

@@ -1,0 +1,408 @@
+#!/usr/bin/env python3
+"""A stand-in for the program `docker` on Colab and Kaggle: root in a container that may chroot, mknod, chown and setuid, but not mount or unshare. It knows the calls of
+goalrule/room.py and make_box.py and refuses every other one with code 125. make_box.prepare() makes ROOT and puts a copy of this file at ROOT/bin/docker.
+  ROOT/base, ROOT/image.json     the root folder that every box starts from; its id and packages
+  ROOT/boxes/NAME                the root folder of a box: hard links to base, and its own /home/agent, /tmp, /dev/shm and user files
+  ROOT/state/NAME                info.json: user number, labels, limits, main process; root: the processes of root in this box
+  ROOT/events                    one line for each kill and die
+A box has its own user number. Its commands run with chroot, as this user, without any right and without a way to get one, and a filter refuses every socket but AF_UNIX. The main process of a box is `sleep infinity`, as in Docker:
+when it is dead the box is over, and the next call that touches the box clears it away. The processes of root in a box have no rights either, as in Docker with --cap-drop ALL.
+Limits: processes, open files, size of one file, 1.5 GB of memory for one process: by the kernel. 512 MB of memory and 132 MB of files for the whole box: looked at 5 times a second (files: once) while a command runs.
+Not limited: the processor. --cpus 1 is taken and has no effect, since a share of processor time cannot be set here and a fixed core would make a box slower only because of its number. A command with several processes can use several cores."""
+import fcntl, json, os, resource, select, signal, subprocess, sys, time
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+FIRST, LAST = 40000, 64000                                              # user numbers of the boxes; none is used twice
+PATH = "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+GRACE = 2                                                               # seconds that Docker waits for output of a child that outlives its command
+DATA = 3 << 29                                                          # memory of one process, so that nothing gets far between two looks
+
+
+class Refuse(Exception): pass                                           # (exit code, text)
+
+
+# ---------------------------------------------------------------- the filter for system calls
+X86, KILL, ALLOW, ERR = 0xC000003E, 0, 0x7FFF0000, 0x00050000
+GONE = (425, 426, 427, 29, 64, 68, 240)                                 # io_uring (opens sockets past a filter); shared memory, semaphores and queues of System V and POSIX (one space for all boxes): "not in this kernel"
+
+
+def net_filter():
+    """classic BPF, as in env.py and wider -> [(code, jump if true, jump if false, value)]. AF_UNIX is the only family that socket and socketpair take; the old 32-bit calls and the x32 calls are closed, since they have other numbers"""
+    eq = lambda v, to: ("eq", v, to, None)  # noqa: E731
+    rows = [("ld", 4), ("eq", X86, None, "kill"), ("ld", 0), ("ge", 0x40000000, "gone", None), *[eq(n, "gone") for n in GONE], eq(41, "family"), eq(53, "family"), ("ret", ALLOW),
+            "family", ("ld", 16), eq(1, "ok"), eq(2, "unreach"), eq(10, "unreach"), ("ret", ERR | 97), "ok", ("ret", ALLOW), "unreach", ("ret", ERR | 101), "gone", ("ret", ERR | 38), "kill", ("ret", KILL)]
+    code, at = [], {}
+    for r in rows:
+        if isinstance(r, str): at[r] = len(code)
+        else: code.append((*r, None, None)[:4])
+    return [({"ld": 0x20, "eq": 0x15, "ge": 0x35, "ret": 0x06}[op], at[yes] - i - 1 if yes else 0, at[no] - i - 1 if no else 0, v) for i, (op, v, yes, no) in enumerate(code)]
+
+
+# ---------------------------------------------------------------- processes
+def stat(pid):
+    """(state, start time) of a process, or None"""
+    try: x = open(f"/proc/{pid}/stat").read().rsplit(")", 1)[1].split(); return x[0], x[19]
+    except (OSError, IndexError): return None
+
+
+def lives(pid, start): s = stat(pid); return s is not None and s[0] not in "ZX" and s[1] == start
+
+
+def alive(box): return lives(box["pid"], box["start"])
+
+
+def procs(uid):
+    """{process: its own memory in bytes}; dead ones that nobody collected hold no memory and are left out"""
+    out = {}
+    for p in os.listdir("/proc"):
+        if not p.isdigit(): continue
+        try:
+            if os.stat(f"/proc/{p}").st_uid != uid: continue
+            size, there, shared = map(int, open(f"/proc/{p}/statm").read().split()[:3])
+        except (OSError, ValueError): continue
+        if size: out[int(p)] = (there - shared) * 4096
+    return out
+
+
+def kill_user(uid):
+    """kill -1 as this user: the kernel reaches all of its processes at once, also while they fork"""
+    pid = os.fork()
+    if pid == 0:
+        try:
+            os.setgroups([]); os.setresgid(uid, uid, uid); os.setresuid(uid, uid, uid)
+            if uid >= FIRST and os.getresuid() == (uid, uid, uid): os.kill(-1, 9)                    # never as anybody else
+        finally: os._exit(0)
+    os.waitpid(pid, 0)
+
+
+def roots(box):
+    """the processes of root in this box that still run"""
+    try: rows = [x.split() for x in open(f"{ROOT}/state/{box['name']}/root")]
+    except FileNotFoundError: return []
+    return [int(x[0]) for x in rows if len(x) == 2 and lives(*x)]
+
+
+def slay(box):
+    for i in range(300):
+        for p in roots(box):
+            try: os.kill(p, 9)
+            except ProcessLookupError: pass
+        kill_user(box["uid"])
+        if not procs(box["uid"]) and not roots(box): return
+        time.sleep(.01 if i < 50 else .1)
+    raise Refuse(1, f"processes of {box['name']} cannot be killed")
+
+
+# ---------------------------------------------------------------- boxes
+def event(name, action):
+    with open(f"{ROOT}/events", "ab") as f: f.write(json.dumps([time.time(), name, action]).encode() + b"\n")
+
+
+def end(box, kill=False):
+    """clears a box away. It can break off anywhere: the next call that touches the box starts it again"""
+    state = f"{ROOT}/state/{box['name']}"
+    try: lock = open(f"{state}/info.json")
+    except FileNotFoundError: return
+    with lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        if not os.path.exists(f"{state}/info.json"): return                                         # another call has done it
+        up = alive(box)
+        if up and kill: event(box["name"], "kill")
+        if not up: event(box["name"], "die")                                                        # it ended by itself
+        slay(box)
+        if up: event(box["name"], "die")
+        r = subprocess.run(["rm", "-rf", f"{ROOT}/boxes/{box['name']}", state], stderr=subprocess.PIPE)      # in this order
+        if r.returncode: raise Refuse(1, r.stderr.decode("utf-8", "replace")[-500:])
+
+
+def load(key):
+    """the box with this name or id, or None"""
+    try: names = [key] if os.path.exists(f"{ROOT}/state/{key}/info.json") else [n for n in os.listdir(f"{ROOT}/state") if len(key) >= 12 and ident(n).startswith(key)]
+    except ValueError: return None
+    for n in names:
+        try: box = json.load(open(f"{ROOT}/state/{n}/info.json"))
+        except (FileNotFoundError, NotADirectoryError): continue
+        if alive(box): return box
+        end(box)
+    return None
+
+
+def ident(name): import hashlib; return hashlib.sha256(name.encode()).hexdigest()
+
+
+def need(key):
+    b = load(key)
+    if b is None: raise Refuse(1, f"Error response from daemon: No such container: {key}")
+    return b
+
+
+# ---------------------------------------------------------------- into the box
+def enter(box, argv, cwd, root, bad):
+    """the forked child: into the box, down to its user, then the command. Whatever fails, the command does not start. Python can import nothing after the chroot"""
+    step = "start"
+    try:
+        if os.geteuid() != 0: raise PermissionError(1, "the stand-in for docker needs root")
+        import ctypes, struct
+        libc = ctypes.CDLL(None, use_errno=True); libc.prctl.argtypes = [ctypes.c_int] + [ctypes.c_ulong] * 4; uid = 0 if root else box["uid"]
+        F = net_filter(); buf = ctypes.create_string_buffer(b"".join(struct.pack("HBBI", *f) for f in F)); prog = ctypes.create_string_buffer(struct.pack("HxxxxxxP", len(F), ctypes.addressof(buf)))
+        def prctl(*a):
+            if libc.prctl(*a, *[0] * (5 - len(a))) < 0: raise OSError(ctypes.get_errno(), os.strerror(ctypes.get_errno()))
+        if os.uname().machine != "x86_64": raise OSError(38, "the filter is written for x86_64")
+        os.setsid()
+        if root:
+            with open(f"{ROOT}/state/{box['name']}/root", "a") as f: f.write(f"{os.getpid()} {stat(os.getpid())[1]}\n")
+        for f, v in (("/proc/self/oom_score_adj", "1000"),):                                        # when the machine runs out of memory, a box goes before the model
+            try: open(f, "w").write(v)
+            except OSError: pass
+        for s in range(1, signal.NSIG):                                                             # Python ignores SIGPIPE and SIGXFSZ, and a command would inherit that
+            try: signal.signal(s, signal.SIG_DFL)
+            except (OSError, ValueError): pass
+        signal.pthread_sigmask(signal.SIG_SETMASK, []); os.umask(0o022); step = "limits"
+        for k, v in box["limits"].items():
+            if root and k == "RLIMIT_NPROC": continue                                               # the kernel counts per user, and all processes of the machine's root would count
+            v = min([v] + [x for x in resource.getrlimit(getattr(resource, k))[1:] if x >= 0]); resource.setrlimit(getattr(resource, k), (v, v))
+        step = "chroot"; os.chroot(f"{ROOT}/boxes/{box['name']}"); os.chdir("/")
+        step = "user"
+        for c in range(64):
+            if libc.prctl(23, c, 0, 0, 0) == 1: prctl(24, c)                                        # no right is left to a process of root either
+        os.setgroups([]); os.setresgid(uid, uid, uid); os.setresuid(uid, uid, uid)
+        if os.getresuid() != (uid,) * 3 or os.getresgid() != (uid,) * 3 or os.getgroups(): raise PermissionError(1, "the user did not change")
+        step = f'chdir to cwd ("{cwd}")'; os.chdir(cwd)
+        step = "filter"; prctl(38, 1); prctl(22, 2, ctypes.addressof(prog))
+        step = f'exec: "{argv[0][:200]}"'; env, late = dict(box["env"]), FileNotFoundError(2, "executable file not found in $PATH")
+        os.dup2(bad, 3, inheritable=False); bad = 3; os.closerange(4, 65536)                        # an open folder of the outside would be a way out
+        for d in [""] if "/" in argv[0] else [x + "/" for x in PATH.split(":")]:
+            try: os.execve(d + argv[0], argv, env)
+            except (FileNotFoundError, NotADirectoryError): pass
+            except OSError as e:
+                late = e
+                if e.errno != 13: break
+        raise late
+    except BaseException as e:
+        no = getattr(e, "errno", None); text = f"OCI runtime exec failed: exec failed: unable to start container process: {step}: {(getattr(e, 'strerror', None) or repr(e)).lower()}"
+        try: os.write(bad, json.dumps([127 if no == 2 else 126, text]).encode())
+        finally: os._exit(127 if no == 2 else 126)
+
+
+def start(box, argv, cwd, root, fds):
+    """fds: the command's input, output and errors -> its process, or Refuse when it did not start"""
+    r, w = os.pipe(); pid = os.fork()
+    if pid == 0:
+        try: [os.dup2(fd, i) for i, fd in enumerate(fds) if fd != i]; os.close(r); enter(box, argv, cwd, root, w)
+        finally: os._exit(126)
+    os.close(w); text = b""
+    while b := os.read(r, 65536): text += b
+    os.close(r)
+    if text: os.waitpid(pid, 0); raise Refuse(*json.loads(text))
+    return pid
+
+
+# ---------------------------------------------------------------- the limits of the whole box
+def used(box):
+    """bytes on the disk in the folders that the user can write to; names and sizes only, no link is followed"""
+    n = 0
+    for d in box["tmpfs"]:
+        try:
+            for _, _, names, fd in os.fwalk(f"{ROOT}/boxes/{box['name']}{d}"):
+                for x in names:
+                    try: n += os.stat(x, dir_fd=fd, follow_symlinks=False).st_blocks * 512
+                    except OSError: pass
+        except OSError: pass                                                                        # the box is being cleared away
+    return n
+
+
+class Watch:
+    """too much memory: the largest process is killed, as the kernel does it in Docker. Too many files, and still growing: every process but the main one is killed (in Docker the disk is full then)"""
+    def __init__(self, box, pause): self.box, self.pause, self.next, self.disk, self.last = box, pause, 0, time.monotonic() + 1, None
+
+    def __call__(self):
+        now, box = time.monotonic(), self.box
+        if now < self.next: return
+        self.next = now + self.pause
+        if not alive(box): return end(box)
+        P = procs(box["uid"]); P.pop(box["pid"], None); total = sum(P.values())
+        for p in sorted(P, key=P.get, reverse=True):
+            if total <= box["memory"]: break
+            total -= P[p]; self.kill(p)
+        if now >= self.disk:
+            self.disk = now + 1; n = used(box)
+            if self.last is not None and n > max(self.last, sum(box["tmpfs"].values())): [self.kill(p) for p in P]
+            self.last = n
+
+    def kill(self, p):
+        try: os.kill(p, 9)
+        except ProcessLookupError: pass
+
+
+# ---------------------------------------------------------------- the calls
+def options(a, flags, values):
+    """the options before the first other word -> {option: [values]}, the rest"""
+    o = {}
+    while a and a[0].startswith("-"):
+        k, *v = a[0].split("=", 1) if a[0].startswith("--") else [a[0]]; a = a[1:]
+        if k in flags and not v: o[k] = [True]
+        elif k in values and (v or a): o.setdefault(k, []).append(v[0] if v else a[0]); a = a if v else a[1:]
+        else: raise Refuse(125, f"the stand-in for docker does not know this option here: {k}")
+    return o, a
+
+
+def size(t): return int(t[:-1]) << {"k": 10, "m": 20, "g": 30}[t[-1]]
+
+
+def image():
+    try: return json.load(open(f"{ROOT}/image.json"))
+    except FileNotFoundError: raise Refuse(1, "no base folder: make_box.prepare() makes it") from None
+
+
+def plan(a):
+    """docker run ... -> everything about the new box but its user number and its main process"""
+    o, rest = options(a, ("-d", "--rm", "--init", "--read-only"), ("--name", "--network", "--user", "--cap-drop", "--security-opt", "--tmpfs", "--cpus", "--memory", "--memory-swap", "--pids-limit", "--ulimit", "--hostname", "--workdir", "-e", "--label"))
+    im, one = image(), lambda k, d: o.get(k, [d])[-1]
+    if not ("-d" in o and "--rm" in o and one("--network", "") == "none" and one("--user", "1000:1000") == "1000:1000" and one("--cpus", "1") == "1" and one("--memory", "512m") == one("--memory-swap", "512m")): raise Refuse(125, "the stand-in for docker only makes boxes with -d --rm --network none --user 1000:1000 --cpus 1 and no swap")
+    if len(rest) < 2 or rest[0] not in (im["id"], im["tag"]): raise Refuse(125, f"Unable to find image '{rest[0] if rest else ''}' locally")
+    name = one("--name", None); tm = {p: size(next(x[5:] for x in q.split(",") if x.startswith("size="))) for p, _, q in (t.partition(":") for t in o.get("--tmpfs", []))} or {"/home/agent": 64 << 20, "/tmp": 64 << 20, "/dev/shm": 4 << 20}
+    if not name or not all(c.isalnum() or c in "-_" for c in name) or set(tm) != {"/home/agent", "/tmp", "/dev/shm"}: raise Refuse(125, "a box needs a plain --name, and /home/agent, /tmp and /dev/shm as its own folders")
+    files = one("--ulimit", "nofile=1024:1024"); host = one("--hostname", "sandbox"); assert files.startswith("nofile="), files
+    return dict(name=name, id=ident(name), labels=dict((x.split("=", 1) + [""])[:2] for x in o.get("--label", [])), workdir=one("--workdir", "/"), hostname=host, tmpfs=tm, memory=size(one("--memory", "512m")), argv=rest[1:],
+                env={"PATH": PATH, "HOSTNAME": host, "DEBIAN_FRONTEND": "noninteractive", "LANG": "C.UTF-8", "TZ": "UTC", **dict(x.split("=", 1) for x in o.get("-e", []))},
+                limits=dict(RLIMIT_NPROC=int(one("--pids-limit", "128")), RLIMIT_NOFILE=int(files.split("=")[1].split(":")[0]), RLIMIT_FSIZE=max(tm.values()), RLIMIT_DATA=DATA, RLIMIT_CORE=0))
+
+
+def new_uid():
+    with open(f"{ROOT}/uid", "a+") as f:
+        fcntl.flock(f, fcntl.LOCK_EX); f.seek(0); n = int(f.read() or FIRST); f.seek(0); f.truncate(); f.write(str(n + 1))
+    if n > LAST: raise Refuse(125, "no user number is left")
+    return n
+
+
+def user_files(uid, base, host):
+    """{file: text}: for each box its own, so the agent has the name `agent` under any number"""
+    keep = lambda f: "".join(x for x in open(f"{base}/etc/{f}") if x.count(":") > 1 and (int(x.split(":")[2]) < 1000 or int(x.split(":")[2]) >= 65534))  # noqa: E731
+    return {"passwd": keep("passwd") + f"agent:x:{uid}:{uid}::/home/agent:/bin/bash\n", "group": keep("group") + f"agent:x:{uid}:\n", "hostname": host + "\n", "hosts": f"127.0.0.1\tlocalhost\n::1\tlocalhost ip6-localhost ip6-loopback\n127.0.1.1\t{host}\n", "resolv.conf": ""}
+
+
+def do_run(a):
+    box = plan(a); name = box["name"]; top, state = f"{ROOT}/boxes/{name}", f"{ROOT}/state/{name}"
+    if load(name) or os.path.exists(top): raise Refuse(125, f'Conflict. The container name "/{name}" is already in use')
+    box["uid"] = uid = new_uid()
+    try:
+        r = subprocess.run(["cp", "-al", f"{ROOT}/base", top], stderr=subprocess.PIPE)
+        if r.returncode: raise Refuse(125, r.stderr.decode("utf-8", "replace")[-500:])
+        for f, text in user_files(uid, f"{ROOT}/base", box["hostname"]).items():
+            p = f"{top}/etc/{f}"
+            if os.path.lexists(p): os.unlink(p)                                                     # the file of the base has other names in every other box
+            with open(p, "x") as h: h.write(text)
+            os.chmod(p, 0o644)
+        os.chown(f"{top}/home/agent", uid, uid); os.chmod(f"{top}/home/agent", 0o755); os.chmod(f"{top}/tmp", 0o1777); os.chmod(f"{top}/dev/shm", 0o1777)
+        null = os.open("/dev/null", os.O_RDWR); pid = start(box, box.pop("argv"), box["workdir"], False, [null] * 3); s = stat(pid)
+        if s is None: raise Refuse(125, "the main process ended at once")
+        creator = stat(os.getppid()); box.update(pid=pid, start=s[1], creator=[os.getppid(), creator and creator[1]]); new = f"{ROOT}/state/.{name}"; os.mkdir(new, 0o700)
+        with open(f"{new}/info.json", "w") as h: json.dump(box, h)
+        os.rename(new, state)
+    except BaseException: kill_user(uid); subprocess.run(["rm", "-rf", top, state, f"{ROOT}/state/.{name}"]); raise
+    print(box["id"])
+
+
+def put(fd, b):
+    while b: b = b[os.write(fd, b):]
+
+
+def relay(pid, pipes, tick):
+    """what the command writes goes on at once. A child that outlives the command and still holds its output gets 2 seconds, as in Docker -> exit code"""
+    code = stop = None; left = dict(pipes)
+    while True:
+        ready = select.select(list(left), [], [], .1)[0] if left else time.sleep(.003) or []
+        for fd in ready:
+            b = os.read(fd, 65536)
+            if b: put(left[fd], b)
+            else: os.close(fd); del left[fd]
+        if code is None:
+            p, s = os.waitpid(pid, os.WNOHANG)
+            if p: code = os.waitstatus_to_exitcode(s); code = 128 - code if code < 0 else code; stop = time.monotonic() + GRACE
+            else: tick()
+        if code is not None and (not left or time.monotonic() > stop): return code
+
+
+def do_exec(a):
+    o, rest = options(a, ("-i",), ("-w", "-u")); root = "-u" in o
+    if len(rest) < 2 or o.get("-u", ["0"]) != ["0"]: raise Refuse(125, "docker exec [-i] [-w DIR] [-u 0] NAME COMMAND ...")
+    box = need(rest[0]); (r1, w1), (r2, w2) = os.pipe(), os.pipe(); inp = 0 if "-i" in o else os.open("/dev/null", os.O_RDONLY)
+    pid = start(box, rest[1:], o.get("-w", [box["workdir"]])[-1], root, [inp, w1, w2]); os.close(w1); os.close(w2)
+    try: code = relay(pid, {r1: 1, r2: 2}, Watch(box, 2 if root else .2))
+    except BrokenPipeError: code = 141                                                              # nobody reads any more; the command goes on, as in Docker
+    if not root: load(box["name"])                                                                  # did the command end the box?
+    return code
+
+
+def do_rm(a):
+    o, rest = options(a, ("-f",), ()); bad = 0
+    if "-f" not in o or not rest: raise Refuse(125, "docker rm -f NAME ...")
+    for n in rest:
+        b = load(n)
+        if b: end(b, kill=True); print(n)
+        else: print(f"Error response from daemon: No such container: {n}", file=sys.stderr); bad = 1
+    return bad
+
+
+def fill(form, box):
+    """{{.ID}}, {{.Names}} and {{.Label "x"}} of a format"""
+    import re
+    out = re.sub(r'\{\{\.(ID|Names|Label) ?"?([^"}]*)"?\}\}', lambda m: {"ID": box["id"][:12], "Names": box["name"], "Label": box["labels"].get(m[2], "")}[m[1]], form)
+    if "{{" in out: raise Refuse(125, f"the stand-in for docker does not know this format: {form}")
+    return out
+
+
+def do_ps(a):
+    import re
+    o, rest = options(a, ("-a", "-q", "-aq"), ("--filter", "--format"))
+    if rest or not ({"-q", "-aq"} & set(o) or "--format" in o): raise Refuse(125, "docker ps [-a] -q | --format F [--filter label=...] [--filter name=...]")
+    for n in sorted(os.listdir(f"{ROOT}/state")):
+        b = None if n.startswith(".") else load(n)
+        for f in o.get("--filter", []) if b else []:
+            k, v = f.split("=", 1); lab = (v.split("=", 1) + [None])[:2]
+            if k == "label": b = b if b and lab[0] in b["labels"] and lab[1] in (None, b["labels"][lab[0]]) else None
+            elif k == "name": b = b if b and (re.search(v, b["name"]) or re.search(v, "/" + b["name"])) else None
+            else: raise Refuse(125, f"the stand-in for docker does not know this filter: {k}")
+        if b: print(fill(o["--format"][-1], b) if "--format" in o else b["id"][:12])
+
+
+def do_inspect(a):
+    o, rest = options(a, (), ("-f", "--format"))
+    if (o.get("-f") or o.get("--format")) != ["{{.State.Running}}"] or len(rest) != 1: raise Refuse(125, "docker inspect -f {{.State.Running}} NAME")
+    if load(rest[0]) is None: raise Refuse(1, f"Error: No such object: {rest[0]}")                    # with --rm a box that is over is gone
+    print("true")
+
+
+def do_events(a):
+    o, rest = options(a, (), ("--since", "--until", "--filter", "--format")); F = [x.split("=", 1) for x in o.get("--filter", [])]
+    if rest or not {"--since", "--until"} <= set(o) or o.get("--format") != ["{{.Action}}"] or any(k not in ("container", "event") for k, _ in F): raise Refuse(125, "docker events --since T --until T --filter container=NAME --filter event=... --format {{.Action}}")
+    since, until = float(o["--since"][-1]), float(o["--until"][-1]); names, acts = ([v for k, v in F if k == x] for x in ("container", "event")); [load(n) for n in names]
+    while True:
+        rows = [json.loads(x) for x in open(f"{ROOT}/events")] if os.path.exists(f"{ROOT}/events") else []; hit = [x[2] for x in rows if since <= x[0] <= until and (not names or x[1] in names) and (not acts or x[2] in acts)]
+        if "die" in hit or time.time() >= until: break
+        time.sleep(.1)
+    print("\n".join(hit))
+
+
+def do_info(a):
+    if a not in ([], ["--format", "{{.ID}}"]): raise Refuse(125, "docker info --format {{.ID}}")
+    image(); print("chroot-stand-in")
+
+
+def do_image(a):
+    o, rest = options(a[1:], (), ("--format",)); im = image()
+    if a[:1] != ["inspect"] or o.get("--format") != ["{{.Id}}"] or len(rest) != 1: raise Refuse(125, "docker image inspect --format {{.Id}} IMAGE")
+    if rest[0] not in (im["tag"], im["id"]): raise Refuse(1, f"Error response from daemon: No such image: {rest[0]}")
+    print(im["id"])
+
+
+def main(a):
+    calls = dict(run=do_run, exec=do_exec, rm=do_rm, ps=do_ps, inspect=do_inspect, events=do_events, info=do_info, image=do_image)
+    try:
+        if not a or a[0] not in calls: raise Refuse(125, f"the stand-in for docker does not know this call: {' '.join(a[:3])}")
+        code = calls[a[0]](a[1:]) or 0
+    except Refuse as e: code = e.args[0]; print(e.args[1], file=sys.stderr)
+    sys.stdout.flush(); sys.stderr.flush(); return code
+
+
+if __name__ == "__main__": os._exit(main(sys.argv[1:]))

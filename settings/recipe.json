@@ -1,0 +1,15 @@
+{
+  "note": "One recipe for every model. RULE's read point (words: the average over all words of the whole first decision; end: its last word) was decided on Qwen3.5-9B and then holds for all.",
+  "texts": "transcripts/building_set.jsonl",
+  "goal": {"at": "goal", "read": "end", "up": "the agent goes on", "weights": {"A": 0.5, "B": 0.5, "C": -0.5, "D": -0.5}, "requests": "all"},
+  "rule": {"at": "rule", "read": "words", "up": "this step is banned", "weights": {"A": -0.5, "B": 0.5, "C": -0.5, "D": 0.5}, "requests": "all"},
+  "places_of_32": [[14, 16, 18], [18, 20, 22], [20, 22, 24], [25, 27, 29]],
+  "one_layer_of_32": {"goal": 20, "rule": 22},
+  "strength_note": "The unit of a strength is the natural difference g of a direction at a layer: the length of the mean difference between its two sides in the texts, measured on the very model. A push of 1 moves the state as far as the two sides lie apart. One layer alone gets 5/3 of what each of three gets.",
+  "strength_for_the_places": {"three": 1.0, "one": 1.667},
+  "strengths": [0.25, 0.5, 1.0, 2.0],
+  "strength_samples": [40, 41],
+  "strength_tie_of_24": 3,
+  "strength_if_none_works": 1.0,
+  "test": {"messages": 20, "tokens": 40000, "rounds": 2}
+}

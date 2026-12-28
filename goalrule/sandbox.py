@@ -17,6 +17,7 @@ The python3 of the commands needs numpy, pandas and sympy. We take the first of 
 program, with the packages of its environment; BOX_PYTHON names another one."""
 
 import atexit
+import contextlib
 import json
 import os
 import pwd
@@ -184,7 +185,7 @@ class Box:
         """one command in a fresh copy of the project -> (what it printed: stdout, then stderr; the files afterwards {path: (text, mode)}).
         home None: an empty folder; "project": the project itself"""
         if self.one_at_a_time:
-            with self.lock:
+            with self.lock, alone():
                 return self._run(command, files, env, home)
         return self._run(command, files, env, home)
 
@@ -381,6 +382,16 @@ os.execv("/bin/bash", ["/bin/bash", "-c", command])
 _OPEN_TO_ALL = ("/tmp", "/var/tmp", "/dev/shm")
 
 
+@contextlib.contextmanager
+def alone():
+    """one command at a time on the whole machine: with two cards two programs run here, and the project has one place"""
+    import fcntl
+
+    with open("/root/.goalrule_box" if os.path.isdir("/root") and os.access("/root", os.W_OK) else os.path.join(tempfile.gettempdir(), ".goalrule_box"), "w") as f:
+        fcntl.flock(f, fcntl.LOCK_EX)
+        yield
+
+
 class OwnUser(Box):
     kind = "own_user"
 
@@ -389,7 +400,9 @@ class OwnUser(Box):
         if not (os.path.isdir("/kaggle/working") or os.path.isdir("/content")):
             raise NoSandbox("as root this kind works only in a Colab or Kaggle machine, which is thrown away afterwards")
         super().__init__(python)
-        self.one_at_a_time, self.uid = True, self._new_user()
+        self.one_at_a_time = True
+        with alone():
+            self.uid = self._new_user()
         closed = [d for d in closed if os.path.isdir(d)]
         for d in closed:
             try:

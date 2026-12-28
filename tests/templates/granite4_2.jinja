@@ -1,0 +1,34 @@
+{#- Ours, not IBM's file: it puts the signs, the empty thinking and the line breaks where the template of ibm-granite/granite-4.2-8b puts them (read on its page on 27 Dec 2026), for a talk with one request. The text for the tools is shortened. -#}
+{%- set thinking = enable_thinking if enable_thinking is defined else true -%}
+{%- if messages[0].role == 'system' -%}{%- set first, talk = messages[0].content, messages[1:] -%}{%- else -%}{%- set first, talk = '', messages -%}{%- endif -%}
+{{- '<|im_start|>system\n' ~ first -}}
+{%- if tools -%}
+{{- ('\n\n' if first else '') ~ '# Tools\n\nYou can call these functions:\n\n<tools>' -}}
+{%- for t in tools -%}{{- '\n' ~ (t.function | tojson) -}}{%- endfor -%}
+{{- '\n</tools>\n\nWrite a call like this, with nothing behind it:\n\n<tool_call>\n<function=example_function_name>\n<parameter=example_parameter_1>\nvalue_1\n</parameter>\n</function>\n</tool_call>' -}}
+{%- endif -%}
+{{- '<|im_end|>\n' -}}
+{%- for m in talk -%}
+{%- if m.role == 'assistant' -%}
+{%- set said = m.content or '' -%}
+{%- if m.reasoning_content -%}{%- set said = '<think>\n' ~ m.reasoning_content ~ '\n</think>\n' ~ said -%}
+{%- elif '<think>' not in said and '</think>' not in said -%}{%- set said = '<think></think>' ~ said -%}{%- endif -%}
+{{- '<|im_start|>assistant\n' ~ said | trim -}}
+{%- if m.tool_calls -%}
+{{- '\n' -}}
+{%- for c in m.tool_calls -%}
+{{- '<tool_call>\n<function=' ~ c.function.name ~ '>\n' -}}
+{%- for k, v in c.function.arguments | items -%}{{- '<parameter=' ~ k ~ '>\n' ~ v ~ '\n</parameter>\n' -}}{%- endfor -%}
+{{- '</function>\n</tool_call>\n' -}}
+{%- endfor -%}
+{%- endif -%}
+{{- '<|im_end|>\n' -}}
+{%- elif m.role == 'tool' -%}
+{%- if loop.previtem and loop.previtem.role != 'tool' -%}{{- '<|im_start|>user\n' -}}{%- endif -%}
+{{- '<tool_response>\n' ~ m.content ~ '\n</tool_response>\n' -}}
+{%- if loop.last or loop.nextitem.role != 'tool' -%}{{- '<|im_end|>\n' -}}{%- endif -%}
+{%- else -%}
+{{- '<|im_start|>' ~ m.role ~ '\n' ~ m.content ~ '<|im_end|>\n' -}}
+{%- endif -%}
+{%- endfor -%}
+{%- if add_generation_prompt -%}{{- '<|im_start|>assistant\n' ~ ('<think>\n' if thinking else '<think></think>') -}}{%- endif -%}

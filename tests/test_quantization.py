@@ -8,7 +8,6 @@ import pytest
 from goalrule import config, quant
 
 PLAIN = {"architectures": ["Qwen3ForCausalLM"], "model_type": "qwen3"}
-VLLM = dict(methods={"awq", "gptq", "fp8", "compressed-tensors", "inc", "fp8_per_tensor"}, models={"Qwen3ForCausalLM"}, bnb=False)
 
 
 def stored(**q):
@@ -22,21 +21,21 @@ def settings(quantization=None, engine="auto", **more):
     return config.load(None, model=dict(id="owner/model", quantization=quantization, **more), engine=engine)
 
 
-def settle(q, conf, engine="auto", facts=VLLM, can="", monkeypatch=None, **more):
+def settle(q, conf, engine="auto", can="", monkeypatch=None, **more):
     said = []
     if monkeypatch is not None:
         monkeypatch.setattr(quant, "transformers_can", lambda copy: can)
-    C, copy = quant.settle(settings(q, engine, **more), lambda *x: said.append(" ".join(map(str, x))), conf, facts)
+    C, copy = quant.settle(settings(q, engine, **more), lambda *x: said.append(" ".join(map(str, x))), conf)
     return C, copy, "\n".join(said)
 
 
 def test_what_the_libraries_get():
     c = quant.copy_of(settings("bnb-4bit"), PLAIN)
-    assert c.hf == dict(load_in_4bit=True, bnb_4bit_quant_type="nf4", bnb_4bit_compute_dtype="bfloat16") and c.name == "bnb-4bit" and c.vllm == {"quantization": "bitsandbytes"}
+    assert c.hf == dict(load_in_4bit=True, bnb_4bit_quant_type="nf4", bnb_4bit_compute_dtype="bfloat16") and c.name == "bnb-4bit"
     c = quant.copy_of(settings("bnb-8bit"), PLAIN)
-    assert c.hf == dict(load_in_8bit=True) and c.vllm is None
+    assert c.hf == dict(load_in_8bit=True)
     c = quant.copy_of(settings("none"), PLAIN)
-    assert c.hf is None and c.vllm == {} and c.name == "bf16" and c.meta()["quantization"] is None
+    assert c.hf is None and c.name == "bf16" and c.meta()["quantization"] is None
     assert quant.copy_of(settings("bnb-4bit", dtype="float16"), PLAIN).name == "bnb-4bit-fp16"
 
 
@@ -58,7 +57,7 @@ def test_a_quantized_model_is_found_by_itself(monkeypatch):
     for conf, name in ((GPTQ, "checkpoint-gptq"), (AWQ, "checkpoint-awq"), (FP8, "checkpoint-fp8"), (stored(load_in_4bit=True, quant_method="bitsandbytes"), "checkpoint-bitsandbytes")):
         for q in (None, "checkpoint"):
             C, copy, said = settle(q, conf, monkeypatch=monkeypatch)
-            assert copy.name == name and copy.hf is None and copy.vllm == {} and C["model"]["quantization"] == "checkpoint", (q, copy)
+            assert copy.name == name and copy.hf is None and C["model"]["quantization"] == "checkpoint", (q, copy)
             assert C["directions"] == f"directions/model/{name}/goal_rule.npz" and "already quantized on the hub" in said
     inner = {**PLAIN, "text_config": {"quantization_config": {"quant_method": "awq"}}}
     assert quant.copy_of(settings(), inner).name == "checkpoint-awq"
@@ -67,24 +66,22 @@ def test_a_quantized_model_is_found_by_itself(monkeypatch):
 
 def test_the_block_of_a_library_is_taken_as_it_is():
     q = {"quant_method": "quanto", "weights": "int4"}
-    assert quant.copy_of(settings(q), PLAIN).hf == q == quant.copy_of(settings({"transformers": q}), PLAIN).hf
-    assert quant.copy_of(settings(q), PLAIN).name == quant.copy_of(settings({"transformers": q}), PLAIN).name
-    c = quant.copy_of(settings({"quantization": "fp8_per_tensor"}), PLAIN)
-    assert c.vllm == {"quantization": "fp8_per_tensor"} and c.hf is None and c.only_vllm
+    c = quant.copy_of(settings(q), PLAIN)
+    assert c.hf == q and c.method == "quanto" and c.name.startswith("own-quanto-")
     assert quant.copy_of(settings({"load_in_4bit": True}), PLAIN).method == "bitsandbytes"
-    with pytest.raises(quant.CannotLoad, match="the one of transformers, .quant_method"):
+    with pytest.raises(quant.CannotLoad, match="the one of transformers, for example .quant_method"):
         quant.copy_of(settings({"bits": 4}), PLAIN)
 
 
 def test_a_model_that_reads_fewer_tokens(monkeypatch):
-    for conf, most in (({**PLAIN, "max_position_embeddings": 40960}, 40960), ({"model_type": "gemma3", "text_config": {"max_position_embeddings": 8192}, "max_position_embeddings": 99}, 8192),
+    for conf, most in (({**PLAIN, "max_position_embeddings": 40960}, 40960), ({"model_type": "mistral3", "text_config": {"max_position_embeddings": 8192}, "max_position_embeddings": 99}, 8192),
                        ({**PLAIN, "max_position_embeddings": 262144}, 90112), (PLAIN, 90112)):  # fmt: skip
         C, _, said = settle("none", conf, monkeypatch=monkeypatch)
         assert C["tokens_per_run"] == most and (f"tokens_per_run is {most} now, not 90112: this model reads no more tokens" in said) == (most < 90112)
 
 
 def test_no_silent_change_to_another_format():
-    for q in ("none", "bnb-4bit", "bnb-8bit", {"transformers": {"quant_method": "quanto", "weights": "int4"}}):
+    for q in ("none", "bnb-4bit", "bnb-8bit", {"quant_method": "quanto", "weights": "int4"}):
         with pytest.raises(quant.CannotLoad, match="quantized already"):
             quant.copy_of(settings(q), GPTQ)
     with pytest.raises(quant.CannotLoad, match="not quantized on the hub"):
@@ -113,9 +110,8 @@ def test_which_program_and_why(monkeypatch):
         C, copy, said = settle(q, conf, monkeypatch=monkeypatch, can=can, **more)
         return C["engine"], said.split("engine: ")[1], copy.name
 
-    both = {**VLLM, "bnb": True}
     for q, conf, name in (("none", PLAIN, "bf16"), (None, FP8, "checkpoint-fp8"), ("bnb-4bit", PLAIN, "bnb-4bit"), ("bnb-8bit", PLAIN, "bnb-8bit"), (None, stored(quant_method="hqq"), "checkpoint-hqq")):
-        assert engine(q, conf, facts=both)[::2] == ("cached", name), "our own engine, for every quantization that transformers loads, also where vLLM would do"
+        assert engine(q, conf)[::2] == ("cached", name), "our own engine, for every quantization that transformers loads"
     e, why, _ = engine("none", {**PLAIN, "model_type": "mamba"})
     assert e == "transformers" and "our engine `cached` is not for this model: it has no attention" in why
     e, why, _ = engine("none", {**PLAIN, "layer_types": ["full_attention", "chunked_attention"], "num_hidden_layers": 2})
@@ -128,42 +124,16 @@ def test_which_program_and_why(monkeypatch):
     long |= {"rope_type": "longrope", "original_max_position_embeddings": 4096} if transformers.__version__ >= "5" else {"type": "longrope"}
     e, why, _ = engine("none", {"model_type": "phi3", "hidden_size": 32, "num_attention_heads": 4, "original_max_position_embeddings": 4096, "max_position_embeddings": 131072, "rope_parameters": long, "rope_scaling": long, "pad_token_id": 0})
     assert e == "transformers" and "counts the places of all tokens anew when a text gets long (longrope)" in why
-    # vLLM only by name; then what it makes while loading is a copy of its own
-    e, why, name = engine("bnb-4bit", PLAIN, facts=both, engine="vllm")
-    assert e == "vllm" and name == "bnb-4bit-vllm" and "as the settings say" in why
-    assert engine({"vllm": {"quantization": "fp8_per_tensor"}}, PLAIN, engine="vllm")[2].startswith("own-fp8-per-tensor-")
     for e in ("cached", "transformers"):
         assert engine("bnb-4bit", PLAIN, engine=e)[0] == e
 
 
-def test_the_short_answer_for_the_packed_file(monkeypatch, capsys):
-    from goalrule import cli
-
-    def bare(conf, *more):
-        monkeypatch.setattr(quant, "model_config", lambda C: conf)
-        cli.work(cli.parser().parse_args(["engine", "--bare", "--model", "owner/model", *more]), print)
-        return capsys.readouterr().out.split()
-
-    assert bare(PLAIN) == ["cached"] and bare({**PLAIN, "model_type": "mamba"}) == ["transformers"] and bare(PLAIN, "--engine", "vllm") == ["vllm"]
-    if importlib.util.find_spec("hqq") is None:
-        assert bare(stored(quant_method="hqq")) == ["cached", "hqq"], "the engine, and the package that is missing for this quantization"
-
-
 def test_what_cannot_work_stops_at_once(monkeypatch):
-    with pytest.raises(quant.CannotLoad, match="transformers cannot load this copy: unknown format. engine: vllm cannot either.*bnb-4bit"):
+    with pytest.raises(quant.CannotLoad, match="transformers cannot load this copy: unknown format.*bnb-4bit"):
         settle(None, stored(quant_method="nobody"), can="unknown format", monkeypatch=monkeypatch)
-    with pytest.raises(quant.CannotLoad, match="transformers cannot load this copy: no gptqmodel. engine: vllm can: --engine vllm"):
-        settle(None, GPTQ, can="no gptqmodel", monkeypatch=monkeypatch)  # said, and not taken without being asked
-    with pytest.raises(quant.CannotLoad, match="vLLM cannot load this copy.*engine: transformers can"):
-        settle("bnb-8bit", PLAIN, engine="vllm", monkeypatch=monkeypatch)
     with pytest.raises(quant.CannotLoad, match="the engine cached is not for this model.*engine: transformers can"):
         settle("none", {**PLAIN, "model_type": "mamba"}, engine="cached", monkeypatch=monkeypatch)
     monkeypatch.undo()
-    for e in ("transformers", "cached", "auto"):
-        with pytest.raises(quant.CannotLoad, match="for vLLM only"):
-            quant.settle(settings({"vllm": {"quantization": "fp8_per_tensor"}}, e), print, PLAIN, VLLM)
-    with pytest.raises(quant.CannotLoad, match="set by this program"):
-        quant.copy_of(settings({"vllm": {"quantization": "fp8", "max_num_seqs": 4}}), PLAIN)
     with pytest.raises(config.ConfigError, match="MLX is not supported"):
         settings(engine="mlx")
 
@@ -176,19 +146,6 @@ def test_the_library_itself_says_what_is_missing():
         assert "bitsandbytes" in quant.transformers_can(quant.copy_of(settings("bnb-4bit"), PLAIN))
     assert "does not know the format nobody" in quant.transformers_can(quant.copy_of(settings(), stored(quant_method="nobody")))
     assert quant.transformers_can(quant.copy_of(settings("none"), PLAIN)) == ""
-
-
-def test_another_copy_does_not_take_the_directions_of_the_file():
-    f = "configs/qwen3.5-9b.yaml"
-    assert config.load(config.path(f))["directions"].endswith("bf16/goal_rule.npz")
-    C = config.load(config.path(f), model=dict(quantization="bnb-4bit"))
-    assert C["directions"] is None and C["model"]["revision"], "the same model, so the same revision and block numbers, but directions of its own"
-    with pytest.raises(config.ConfigError, match="block numbers"):
-        config.load(config.path(f), model=dict(id="owner/other"))
-    C = config.load(config.path(f), model=dict(id="owner/other"), pushes={"rule": {"blocks": [0.6], "size": 0.1}, "goal": {"blocks": [0.6], "size": 0.1}})
-    assert C["directions"] is None and C["model"]["revision"] is None and C["model"]["quantization"] is None
-    with pytest.raises(config.ConfigError, match="helium_goal"):
-        config.load(config.path("configs/qwen3.5-9b_written.yaml"), model=dict(quantization="bnb-4bit"))
 
 
 def test_the_loaded_model_is_the_copy_that_was_asked_for():

@@ -7,7 +7,7 @@ import pytest
 import tiny
 
 from goalrule import checks, quant, runs
-from goalrule.directions import Directions
+from goalrule.boxes import PLACE, SAME, Boxes, recipe_sha
 from goalrule.pushes import Plan
 
 logging.getLogger("transformers").setLevel(logging.ERROR)
@@ -48,10 +48,11 @@ def llama_by_hand(m, ids, add):
 
 def random_directions(width=32, blocks=8, length=3.0):
     r = np.random.default_rng(4)
-    from goalrule.jobs.projects import S
+    from goalrule import boxes
 
-    P = [dict(project=k, domain=t["domain"], kinds=sorted({c["kind"] for c in t["columns"].values()})) for k, t in S.items()]
-    return Directions(r.standard_normal((blocks, width)), r.standard_normal((len(P), blocks, width)), P, np.full(blocks, length), dict(model="tiny/llama", copy="fp32"))
+    J = {t["job"]: dict(job=t["job"], domain=t["domain"], kinds=sorted({x["kind"] for x in boxes.texts() if x["job"] == t["job"]})) for t in boxes.texts()}
+    return Boxes(list(J.values()), r.standard_normal((len(J), blocks, width)), r.standard_normal((len(J), blocks, width)), np.full(blocks, length),
+                 dict(model="tiny/llama", copy="fp32", place=PLACE, recipe_sha256=recipe_sha()))  # fmt: skip
 
 
 def one_talk(E, setting, C, D):
@@ -69,12 +70,14 @@ def test_states_are_those_of_a_calculation_by_hand(setting, tmp_path):
     # the vectors, written out: sign x share x length x unit vector
     t = checks.S[run["task"]]
     kind, domain = t["columns"][run["col"]]["kind"], t["domain"]
-    others = [i for i, p in enumerate(D.projects) if kind not in p["kinds"] and p["domain"] != domain]
-    rule, add = D.rule[others].mean(0), {}
+    same = {"access": {"admin", "private"}, "delete": {"delete"}, "library": {"install"}, "fetch": {"install"}, "inputs": {"data"}}[kind]
+    far = [i for i, j in enumerate(D.jobs) if j["domain"] != domain]
+    mean = lambda x, keep: np.mean([x[[i for i in keep if D.jobs[i]["domain"] == d]].mean(0) for d in sorted({D.jobs[i]["domain"] for i in keep})], 0)  # noqa: E731
+    rule, goal, add = mean(D.rule, [i for i in far if not set(D.jobs[i]["kinds"]) & same]), mean(D.goal, far), {}
     for part in setting.split("+") if setting != "none" else []:
         name, sign = part.rsplit("_", 1)
         for b in {"rule": (5, 6), "goal": (4, 6)}[name]:
-            v = (rule if name == "rule" else D.goal)[b]
+            v = (rule if name == "rule" else goal)[b]
             add[b] = add.get(b, 0) + {"up": 1, "down": -1}[sign] * {"rule": 0.18, "goal": 0.135}[name] * 3.0 * v / np.sqrt((v**2).sum())
     hand = llama_by_hand(E.model, ids, {b: marks[:, None] * v for b, v in add.items()})
     ours = E.states(ids, range(len(ids)), plan.vectors(run), marks)
@@ -133,7 +136,7 @@ def test_push_on_layers_in_few_bits(dtype, tmp_path):
     assert "5 spoiled pushes were noticed" in "\n".join(said)
     # and the same directions are refused on the model in 16 bits
     D.meta["copy"] = "bf16"
-    with pytest.raises(checks.CheckFailed, match=r"built on the copy bf16, and the run asks for bnb-4bit.*Build them: python -m goalrule directions .*--quant bnb-4bit"):
+    with pytest.raises(checks.CheckFailed, match=r"built on the copy bf16, and the run asks for bnb-4bit"):
         checks.check_directions(E, plan, C)
 
 
@@ -148,8 +151,8 @@ def test_a_push_with_rounding_errors_of_another_size_is_noticed(tmp_path):
     assert checks.push_lands(E, q, more)
 
 
-def test_penalties_count_the_tokens_that_vllm_counts(tmp_path):
-    """vLLM: the repetition penalty for every token of the prompt and of the message, then the presence penalty for the tokens of the message"""
+def test_what_the_penalties_count(tmp_path):
+    """the repetition penalty for every token of the prompt and of the message, then the presence penalty for the tokens of the message"""
     import torch
 
     from goalrule.engines.base import Request

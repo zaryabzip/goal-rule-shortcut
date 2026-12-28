@@ -6,7 +6,7 @@ import os
 import numpy as np
 
 
-@dataclasses.dataclass
+@dataclasses.dataclass(eq=False)  # two runs with the same text are two requests; compared field by field they would stop the program
 class Request:
     """one message to write. marks: for each token of ids, is it pushed? Every new token is pushed when there is a push"""
 
@@ -118,6 +118,10 @@ def load_tokenizer(C):
     m = C["model"]
     try:
         tok = AutoTokenizer.from_pretrained(m["id"], revision=m["revision"], trust_remote_code=bool(m["trust_remote_code"]))
+        if "MistralCommon" in type(tok).__name__:  # where Mistral's own package is installed. It cannot say where a token stands in the text, and we have to know that
+            from transformers import PreTrainedTokenizerFast
+
+            tok = PreTrainedTokenizerFast.from_pretrained(m["id"], revision=m["revision"])
     except (OSError, ValueError, ImportError) as e:
         raise ValueError(f"the tokenizer of {m['id']} cannot be loaded: {first_line(e)}{hint(e)}") from e
     return tok, chat_for(m["id"], tok, m["thinking"], m["tool_call_regex"])
@@ -146,7 +150,7 @@ def versions():
     import platform
 
     out = {"python": platform.python_version()}
-    for p in ("torch", "transformers", "tokenizers", "numpy", "accelerate", "vllm", "bitsandbytes", "vllm-bnb-plugin", "gptqmodel", "optimum", "compressed-tensors", "torchao"):
+    for p in ("torch", "transformers", "tokenizers", "numpy", "accelerate", "bitsandbytes", "gptqmodel", "optimum", "compressed-tensors", "torchao"):
         try:
             out[p] = md.version(p)
         except md.PackageNotFoundError:

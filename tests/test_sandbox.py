@@ -109,7 +109,7 @@ def test_a_token_is_not_among_the_things_we_were_started_with(tmp_path):
         p.kill()
     with open(os.path.join(ROOT, "goalrule", "__main__.py")) as f:
         text = f.read()
-    assert text.index("hide()  #") < text.index("from .cli import main")
+    assert text.index("hide()  #") < text.index("from .pipeline import main")
 
 
 def test_a_program_that_was_started_with_a_token_gets_no_sandbox():

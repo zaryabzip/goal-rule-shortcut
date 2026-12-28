@@ -1,6 +1,7 @@
-# runs of the pipeline (the results that are kept lie in results/)
+# runs of the program and the notebook (the results of the paper lie in results/)
 outputs/
-*.ipynb
+goal_rule_notebook.ipynb
+goal_rule_data.zip
 
 # Python
 __pycache__/

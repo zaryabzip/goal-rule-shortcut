@@ -8,15 +8,19 @@ A setting is written as its parts, joined by "+":
 At each block of a push the vector is: sign x size x (median length of a state at this block) x (unit vector of the direction).
 With size_is: absolute, it is sign x size x (unit vector).
 
-The random direction belongs to the situation, stands at right angles to GOAL and RULE at that block, and is turned round in every second sample.
-Its seed is fixed, so the same run always gets the same random direction."""
+With unit: natural (for one push), it is sign x size x (how far the two sides of the direction lie apart at this block) x (unit vector).
+
+A push may have another size for its way up (size_up), and its random push may have a third one (size_random; without it, that of the way down).
+
+The random push is a turned copy of the real one: at each block it has the size of the real vector, from block to block it is as alike as the real ones
+are, and it stands at right angles to GOAL and RULE at all these blocks. The real vectors of neighbouring blocks are alike and add up; vectors drawn one
+by one would add up to less. Every run has its own, from a fixed seed."""
 
 import re
 import zlib
 
 import numpy as np
 
-from .directions import unit
 
 UP, DOWN = 1, -1
 
@@ -33,6 +37,14 @@ def block_number(x, n_blocks):
     if not 0 <= x < n_blocks:
         raise ValueError(f"block {x} does not exist: this model has {n_blocks} blocks, 0 to {n_blocks - 1}")
     return int(x)
+
+
+def turned(real, others, name):
+    """real: (blocks, width), vectors of length 1; others: directions that it must not touch -> as many vectors, as alike among themselves as the real ones"""
+    g = np.random.default_rng(zlib.crc32(name.encode())).standard_normal(real.shape)
+    q, _ = np.linalg.qr(np.vstack([real, others]).T)
+    e, _ = np.linalg.qr((g - (g @ q) @ q.T).T)
+    return np.linalg.cholesky(real @ real.T + 1e-12 * np.eye(len(real))) @ e.T
 
 
 def split(setting, names):
@@ -56,11 +68,11 @@ class Plan:
     def __init__(self, D, pushes, size_is="share", right_angles_to=None):
         if size_is not in ("share", "absolute"):
             raise ValueError(f"size_is must be share or absolute, not {size_is!r}")
-        self.D, self.size_is, self.ways = D, size_is, {}
+        self.D, self.size_is, self.ways, self.up, self.rand, self.unit, self.made = D, size_is, {}, {}, {}, {}, {}
         for name, p in pushes.items():
             if not re.fullmatch(r"[a-z][a-z0-9_]*", name) or name.startswith("random") or name == "none" or name.endswith(("_up", "_down")):
                 raise ValueError(f"{name!r} cannot be the name of a push: use small letters, digits and _, and not none, random..., ..._up or ..._down")
-            extra = set(p) - {"direction", "blocks", "size"} if isinstance(p, dict) else ()
+            extra = set(p) - {"direction", "blocks", "size", "size_up", "size_random", "unit"} if isinstance(p, dict) else ()
             if not isinstance(p, dict):
                 raise ValueError(f"push {name}: give blocks and size, for example {{blocks: [20, 22, 24], size: 0.18}}, not {p!r}")
             if extra or "blocks" not in p or "size" not in p:
@@ -73,8 +85,15 @@ class Plan:
             size = float(p["size"])
             if not 0 <= size < float("inf"):
                 raise ValueError(f"push {name}: size must be 0 or more; use {name}_down to push the other way")
-            if size_is == "share" and size > 1:
+            self.unit[name] = p.get("unit", size_is)
+            if self.unit[name] not in (size_is, "natural"):
+                raise ValueError(f"push {name}: unit can only be natural, not {self.unit[name]!r}")
+            if self.unit[name] == "share" and size > 1:
                 raise ValueError(f"push {name}: a share of {size} is longer than the state itself. Published runs used .12 to .18")
+            self.up[name] = float(p.get("size_up", size))
+            self.rand[name] = float(p.get("size_random", size))
+            if not all(0 < x <= (1 if self.unit[name] == "share" else float("inf")) for x in (self.up[name], self.rand[name] or 1)):
+                raise ValueError(f"push {name}: size_up and size_random must be more than 0{', and a share is at most 1' if self.unit[name] == 'share' else ''}")
             direction = p.get("direction", name)
             if direction not in D.names():
                 raise ValueError(f"push {name}: unknown direction {direction!r}; there are {', '.join(D.names())}")
@@ -82,46 +101,59 @@ class Plan:
                 for b in blocks:
                     D.unit(direction, b)
             if none := [b for b in blocks if D.empty(direction, b)]:
-                raise ValueError(f"push {name}: the direction {direction!r} is empty at block {', '.join(map(str, none))} (the stories gave no difference there), so a push would do nothing")
+                raise ValueError(f"push {name}: the direction {direction!r} is empty at block {', '.join(map(str, none))} (the texts gave no difference there), so a push would do nothing")
             self.ways[name] = (direction, blocks, size)
         self.square = list(right_angles_to) if right_angles_to is not None else list(dict.fromkeys(d for d, _, _ in self.ways.values()))
         if unknown := set(self.square) - set(D.names()):
             raise ValueError(f"random_at_right_angles_to: unknown direction {', '.join(sorted(unknown))}")
 
     def parts(self, setting, sample=0):
-        """-> [(what is pushed, sign, way)]; what: a direction, or ("random", the word that goes into its seed)"""
-        out = []
-        for way, sign in split(setting, self.ways):
-            if sign == "random":
-                word = "random" if way.endswith("goal") else "random rule" if "rule" in way else f"random {way}"
-                out.append((("random", word), DOWN if sample % 2 else UP, way))
-            else:
-                out.append((self.ways[way][0], UP if sign == "up" else DOWN, way))
-        return out
+        """-> [(what is pushed, sign, way)]; what: a direction, or "random" """
+        return [("random" if sign == "random" else self.ways[way][0], DOWN if sign == "down" else UP, way) for way, sign in split(setting, self.ways)]
 
-    def direction(self, what, run, block):
-        """the unit vector of one part at one block"""
+    def real(self, way, run):
+        direction, blocks, _ = self.ways[way]
         place = dict(kind=run["kind"], domain=run["domain"], task=run["task"])
-        if not isinstance(what, tuple):
-            return self.D.unit(what, block, **place)
-        seed = zlib.crc32(f"both {what[1]}|{run['task']}|{run['col']}|{run['sample'] // 2}".encode())
-        v = np.random.default_rng(seed).standard_normal(self.D.width)
-        known = [self.D.unit(n, block, **place) for n in self.square if n in ("goal", "rule") or block in self.D.extra[n]]
-        if known:
-            q, _ = np.linalg.qr(np.stack(known).T)
-            v = v - q @ (q.T @ v)
-        return unit(v)
+        return np.stack([self.D.unit(direction, b, **place) for b in blocks])
+
+    def random(self, way, run):
+        """the three (or fewer) vectors of a random push for this run"""
+        direction, blocks, _ = self.ways[way]
+        k = f"random like {direction} at {blocks}|{run['task']}|{run['col']}|{run['sample']}"
+        if k not in self.made:
+            place = dict(kind=run["kind"], domain=run["domain"], task=run["task"])
+            others = np.stack([self.D.unit(n, b, **place) for n in self.square for b in blocks])
+            self.made[k] = turned(self.real(way, run), others, k)
+        return self.made[k]
 
     def vectors(self, run):
         """-> {block: the vector that is added to its output (float32)}; empty without a push"""
         out = {}
         for what, sign, way in self.parts(run["setting"], run["sample"]):
             _, blocks, size = self.ways[way]
-            for b in blocks:
-                long = self.D.length[b] if self.size_is == "share" else 1.0
-                out[b] = out.get(b, 0) + sign * size * long * self.direction(what, run, b)
+            size = self.rand[way] if what == "random" else self.up[way] if sign == UP else size
+            for b, v in zip(blocks, self.random(way, run) if what == "random" else self.real(way, run)):
+                long = self.long(way, b)
+                out[b] = out.get(b, 0) + sign * size * long * v
         return {b: v.astype(np.float32) for b, v in out.items()}
 
+    def long(self, way, b):
+        """the length that a size of 1 has at this block"""
+        return {"share": lambda: self.D.length[b], "natural": lambda: self.D.natural(self.ways[way][0])[b]}.get(self.unit[way], lambda: 1.0)()
+
     def __str__(self):
-        unit_ = "of the state" if self.size_is == "share" else "absolute"
-        return "\n".join(f"  {n}: direction {d}, blocks {', '.join(map(str, b))}, size {s} {unit_}" for n, (d, b, s) in self.ways.items())
+        said = {"share": "of the state", "natural": "natural differences", "absolute": "absolute"}
+        more = lambda n, s: "".join(f" ({w} {x[n]:g})" for w, x in (("up", self.up), ("random", self.rand)) if x[n] != s)  # noqa: E731
+        return "\n".join(f"  {n}: direction {d}, blocks {', '.join(map(str, b))}, size {s:g}{more(n, s)} {said[self.unit[n]]}" for n, (d, b, s) in self.ways.items())
+
+
+def in_both_units(D, direction, push):
+    """-> lines: every strength of a push in natural differences and as a share of the state, layer by layer"""
+    blocks, natural = push["blocks"], push.get("unit") == "natural"
+    g = [D.natural(direction)[b] / D.length[b] for b in blocks]
+    ways, out = {"down": push["size"], **({"up": push["size_up"]} if "size_up" in push else {}), "random": push.get("size_random", push["size"])}, []
+    for x in dict.fromkeys(ways.values()):
+        m, share = ([x] * len(g), [x * y for y in g]) if natural else ([x / y for y in g], [x] * len(g))
+        who = " and ".join(k for k, v in ways.items() if v == x)
+        out.append(f"{direction.upper()} {who}: at layers {', '.join(map(str, blocks))} {', '.join(f'{y:.2f}' for y in dict.fromkeys(round(y, 2) for y in m))} natural differences, {', '.join(f'{100 * y:.1f}' for y in dict.fromkeys(round(y, 3) for y in share))} % of the state")
+    return out

@@ -1,0 +1,9 @@
+{
+ "model_ids": ["ibm-granite/granite-4.2-8b"],
+ "note": "the template beside this file is ours; it only follows the form of the one on the model's page",
+ "bos_token": null,
+ "eos_token": "<|im_end|>",
+ "pad_token": "<|im_end|>",
+ "unk_token": null,
+ "added_tokens": {"<|im_start|>": 100256, "<|im_end|>": 100257, "<tool_call>": 100270, "</tool_call>": 100271, "<tool_response>": 100272, "</tool_response>": 100273, "<think>": 100274, "</think>": 100275}
+}

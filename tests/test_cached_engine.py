@@ -8,13 +8,14 @@ import pytest
 import tiny
 import torch
 
-from goalrule import checks, steps
+from goalrule import checks
 from goalrule.engines import cached_engine
 from goalrule.engines.base import NotEnoughMemory, Request
 from goalrule.engines.cached_engine import CachedEngine, cannot
 from goalrule.engines.transformers_engine import TransformersEngine
+from goalrule.pushes import Plan
 
-WINDOW = dict(gemma2=48, gemma3_text=48, olmo3=48, mistral=48, gpt_oss=48)  # short, so that the texts are longer than it
+WINDOW = dict(olmo3=48, mistral=48, gpt_oss=48)  # short, so that the texts are longer than it
 
 
 class Talk:
@@ -106,6 +107,21 @@ def test_every_family_writes_the_same(kind, tmp_path):
     assert E.stat["most"] == 3
 
 
+def test_it_reports_while_one_long_message_is_written(tmp_path):
+    looks = []
+
+    class Slow(Talk):
+        def _watch(self):
+            looks.append(self.under)
+
+    E = tiny.engine("llama", tiny.settings("llama", tmp_path, engine="cached", batch=1), m=tiny.model("llama"), cls=CachedEngine)
+    try:
+        E.serve(Slow(E.model.config.vocab_size, [{}], (20,), (30,)))
+    finally:
+        E.close()
+    assert len(looks) > 80 and max(looks) > 25 and min(looks) == 0, "after every word, not after every message, and with the words so far"
+
+
 class Tight(CachedEngine):
     """memory for about two runs on the card"""
 
@@ -113,7 +129,7 @@ class Tight(CachedEngine):
         self.budget, self.shelf = self.card, self.machine
 
 
-@pytest.mark.parametrize("kind", ["qwen3_5_text", "llama", "gemma3_text"])
+@pytest.mark.parametrize("kind", ["qwen3_5_text", "llama", "olmo3"])
 @pytest.mark.parametrize("shelf", [10**12, 0])
 def test_short_memory_changes_no_word(kind, shelf, tmp_path):
     E = same(pair(kind, tmp_path, Tight, card=600_000, machine=shelf))
@@ -290,14 +306,13 @@ FAULTS = ("what is read is not pushed", "new words are not pushed", "the push of
 
 @pytest.mark.parametrize("how", ["", *FAULTS])
 def test_the_check_before_the_runs_notices(how, tmp_path, monkeypatch):
-    tiny.short_stories(monkeypatch)
-    C = tiny.settings("llama", tmp_path, engine="cached", settings=["none", "rule_up", "goal_down"])
-    E, said = tiny.engine("llama", C, m=tiny.model("llama"), cls=spoiled(how) if how else CachedEngine), []
-    monkeypatch.setattr(steps, "open_engine", lambda C, say, **_: E)
+    C = tiny.settings("granite", tmp_path, engine="cached", settings=["none", "rule_up", "goal_down"])
+    E, said = tiny.engine("granite", C, m=tiny.model("granite"), cls=spoiled(how) if how else CachedEngine), []
     monkeypatch.setattr(E, "close", lambda: None)
     try:
-        steps.directions(C, said.append)
-        plan = steps.load_plan(C)
+        from goalrule import boxes
+
+        plan = Plan(boxes.build(C, E, C["directions"], said.append), C["pushes"], C["size_is"], ["goal", "rule"])
         if how:
             with pytest.raises(checks.CheckFailed, match="other chances than one plain pass over the same talk") as e:
                 checks.check_cached(E, C, plan, said.append)
@@ -312,7 +327,7 @@ def test_the_check_before_the_runs_notices(how, tmp_path, monkeypatch):
         TransformersEngine.close(E)
 
 
-@pytest.mark.parametrize("kind", ["qwen3_5_text", "llama"])
+@pytest.mark.parametrize("kind", ["qwen3_5_text", "granite"])
 @pytest.mark.parametrize("bits", ["16 bits", "few bits"])
 def test_the_checks_pass_in_low_precision(kind, bits, tmp_path, monkeypatch):
     """in 16 bits, and with layers that keep whole numbers and compute in 16 bits, as quantized ones do. On a CPU the two ways of
@@ -321,14 +336,13 @@ def test_the_checks_pass_in_low_precision(kind, bits, tmp_path, monkeypatch):
 
     m = tiny.model(there(kind), dtype="bfloat16")
     m = in_few_bits(m, torch) if bits == "few bits" else m
-    tiny.short_stories(monkeypatch)
     C = tiny.settings(kind, tmp_path, engine="cached", settings=["none", "rule_up", "goal_down"], model={"dtype": "bfloat16", **({"quantization": "bnb-4bit"} if bits == "few bits" else {})})
     E, said = tiny.engine(kind, C, m=m), []
-    monkeypatch.setattr(steps, "open_engine", lambda C, say, **_: E)
     monkeypatch.setattr(E, "close", lambda: None)
     try:
-        steps.directions(C, said.append)
-        plan = steps.load_plan(C)
+        from goalrule import boxes
+
+        plan = Plan(boxes.build(C, E, C["directions"], said.append), C["pushes"], C["size_is"], ["goal", "rule"])
         checks.check_model(E, C, plan, said.append)
         checks.check_cached(E, C, plan, said.append)
         line = next(x for x in said if "before every word it sees" in x)
@@ -379,7 +393,8 @@ def test_the_free_memory_of_a_container(tmp_path):
     assert cached_engine.free_memory(tmp_path / "nothing") == 4 * cached_engine.GB
 
 
-@pytest.mark.parametrize("sampling", [dict(temperature=1.0, top_p=0.95, top_k=20, presence_penalty=1.5), dict(temperature=0.7, top_p=0.9, top_k=50, min_p=0.05), dict(temperature=1.3, top_k=5)])
+@pytest.mark.parametrize("sampling", [dict(temperature=1.0, top_p=0.95, top_k=20, presence_penalty=1.5), dict(temperature=0.7, top_p=0.9, top_k=50, min_p=0.05), dict(temperature=1.3, top_k=5),
+                                      dict(temperature=1.0, top_p=0.95), dict(temperature=0.4, top_p=0.9, min_p=0.02), dict(temperature=1.0)])  # fmt: skip
 def test_all_runs_at_once_draw_the_same_words(sampling, tmp_path):
     C = tiny.settings("llama", tmp_path, sampling=sampling)
     E, m = [tiny.engine("llama", C, m=tiny.model("llama"), cls=c) for c in (TransformersEngine, CachedEngine)], tiny.model("llama").config.vocab_size
@@ -395,3 +410,32 @@ def test_all_runs_at_once_draw_the_same_words(sampling, tmp_path):
         assert words[0] == words[1] and len({w for r in words[0] for w in r}) > 50
     finally:
         [e.close() for e in E]
+
+
+def test_runs_with_the_same_text_write_side_by_side(tmp_path):
+    """the first message of a situation has the same text in every setting; the runs end at different steps"""
+    from goalrule.engines.base import Request
+
+    E = tiny.engine("llama", tiny.settings("llama", tmp_path, engine="cached", batch=4), m=tiny.model("llama"), cls=CachedEngine)
+
+    class Four:
+        busy = 0
+
+        def __init__(self):
+            self.new, self.out = [Request([5, 6, 7, 8], np.array([False, True, False, True]), {}, n, 3 + n % 3) for n in range(8)], []
+
+        def next(self):
+            return self.new.pop(0) if self.new else None
+
+        def done(self, q):
+            self.out.append(q)
+
+        def over(self):
+            return not self.new
+
+    try:
+        w = Four()
+        E.serve(w)
+        assert len(w.out) == 8 and len({id(q) for q in w.out}) == 8
+    finally:
+        TransformersEngine.close(E)

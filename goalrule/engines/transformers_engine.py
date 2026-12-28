@@ -1,4 +1,4 @@
-"""The model through Hugging Face transformers. It works for every causal language model; vLLM is checked against it.
+"""The model through Hugging Face transformers. It works for every causal language model; our own engine is checked against it.
 
 This is the plain way (engine: transformers), and the ground on which cached_engine.py stands. A message is written in two steps: the whole text of
 the run is read once, then one new token at a time. A forward hook on each pushed block adds
@@ -13,6 +13,7 @@ import numpy as np
 import torch
 
 from .. import quant
+from . import memory
 from .base import NotEnoughMemory, Request, find_blocks, first_line, hidden, hint, load_tokenizer, revision_of, sampling_of, text_config, turning, versions
 
 DTYPES = {"bfloat16": torch.bfloat16, "float16": torch.float16, "float32": torch.float32}
@@ -45,7 +46,7 @@ class TransformersEngine:
         self.config = text_config(self.model.config)
         self.blocks, self.where = find_blocks(self.model)
         self.n_blocks, self.width = len(self.blocks), self.config.hidden_size
-        self.dev = next(self.model.parameters()).device
+        self.dev = next(self.blocks[0].parameters()).device  # the table of the words may lie elsewhere
         self.sampling = sampling_of(C, getattr(self.model, "generation_config", None))
         self.stops = self._stops()
         self.push = None  # what the hooks add in the current pass
@@ -59,7 +60,6 @@ class TransformersEngine:
         self.turning = turning(self.config)
 
     def _load(self):
-        from transformers import AutoModelForCausalLM
         from transformers.quantizers.auto import AutoQuantizationConfig
 
         m, dev = self.C["model"], device()
@@ -68,12 +68,21 @@ class TransformersEngine:
         more = {"device_map": {"": dev}} if there else {}  # with accelerate the weights go straight to the card
         more |= {"quantization_config": AutoQuantizationConfig.from_dict(dict(self.copy.hf))} if self.copy.hf else {}
         try:
-            model = AutoModelForCausalLM.from_pretrained(
+            model = memory.auto_class(m["id"], m["revision"], bool(m["trust_remote_code"])).from_pretrained(
                 m["id"], revision=m["revision"], dtype=DTYPES[m["dtype"]], trust_remote_code=bool(m["trust_remote_code"]), **more
             )
             if not there:
                 model = model.to(dev)
             quant.confirm(model, self.copy, self.say)
+            if wrong := memory.wrong_head(model, memory.names_in_file(m["id"], m["revision"])):
+                raise quant.CannotLoad(f"{m['id']} was not loaded as it lies in its file: {wrong}")
+            if gone := memory.only_text(model):
+                self.say(f"the parts for pictures and sound are taken out ({gone / memory.GB:.1f} GB); our runs hold text only, and nothing else changes")
+            if dev.type == "cuda" and self.copy.method is None and memory.small(torch.cuda.get_device_properties(0).total_memory) and (gone := memory.table_aside(model, dev)):
+                self.say(f"small card: a table of the words lies in the memory of the machine ({gone / memory.GB:.1f} GB); no number changes")
+            gc.collect()
+            if dev.type == "cuda":
+                torch.cuda.empty_cache()
             return model
         except quant.CannotLoad:
             raise
@@ -198,7 +207,7 @@ class TransformersEngine:
         return reqs
 
     def choose(self, logits, reqs, rngs):
-        """draw the next token of every run -> [token]. As in vLLM, the repetition penalty counts the whole text, so also what stood there before this
+        """draw the next token of every run -> [token]. The repetition penalty counts the whole text, so also what stood there before this
         message, and the presence penalty only the tokens of this message"""
         s, out = self.sampling, []
         for i, q in enumerate(reqs):

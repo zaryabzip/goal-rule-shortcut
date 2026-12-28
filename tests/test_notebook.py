@@ -1,201 +1,205 @@
-"""The notebook and the packed file: they carry everything, save in the right order, and hold nothing that must not leave the machine."""
+"""The notebook's cells, run one after the other as Colab and Kaggle would, in a folder that stands for the machine. The card, the browser, Drive and the program
+behind the cells are stand-ins; the cells themselves are the ones that are sent."""
 
-import ast
-import importlib.util
+import base64
+import contextlib
+import io
 import json
 import os
 import re
+import shutil
+import signal
+import stat
 import subprocess
 import sys
+import tarfile
+import types
+import zipfile
 
+import make_notebook
 import pytest
 
-from goalrule import config, notebook
-from goalrule.paths import ROOT, at
-
-OPEN = "configs/any_model.yaml"
-
-
-def settings(**more):
-    return config.load(at(*OPEN.split("/")), model={"id": "owner/some-model"}, **more)
-
-
-@pytest.fixture(scope="module")
-def packed(tmp_path_factory):
-    d = tmp_path_factory.mktemp("packed")
-    path, _ = notebook.pack(settings(), str(d / "run_packed.py"))
-    spec = importlib.util.spec_from_file_location("packed", path)
-    m = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(m)
-    return m
+PROGRAM = '''import io, json, os, sys, tarfile, time
+a = dict(zip(sys.argv[1::2], sys.argv[2::2])); d = os.path.dirname(os.path.abspath(a["--pack"])); os.makedirs(d, exist_ok=True)
+old = {}
+if "--earlier" in a:
+    with tarfile.open(a["--earlier"]) as t: old = {m.name: t.extractfile(m).read() for m in t}
+old["results/steps.txt"] = old.get("results/steps.txt", b"") + a["--until"].encode() + b" "
+old["results/precision.txt"] = a["--quant"].encode() + b"\\n"; old["results/model.txt"] = a["--model"].encode() + b"\\n"
+with tarfile.open(a["--pack"], "w:gz") as t:
+    for n, b in old.items():
+        i = tarfile.TarInfo(n); i.size = len(b); i.mtime = int(time.time()); t.addfile(i, io.BytesIO(b))
+print("the program:", json.dumps(a)); sys.exit(int(os.environ.get("ENDS_" + a["--until"], "0")))
+'''
 
 
-@pytest.fixture(scope="module")
-def cells(tmp_path_factory):
-    path, _ = notebook.write(settings(), str(tmp_path_factory.mktemp("nb") / "run.ipynb"), "smoke")
-    with open(path, encoding="utf-8") as f:
-        nb = json.load(f)
-    assert nb["nbformat"] == 4 and all(isinstance(c["source"], list) and c["id"] and (c["cell_type"] == "markdown" or c["outputs"] == []) for c in nb["cells"])
-    return ["".join(c["source"]) for c in nb["cells"] if c["cell_type"] == "code"]
+FILE = "results_ibm-granite-granite-4.2-8b.tar.gz"
 
 
-def test_the_packed_code_is_this_code(packed, tmp_path):
-    root = packed.unpack(str(tmp_path))
-    found = [os.path.relpath(os.path.join(d, f), root) for d, _, fs in os.walk(root) for f in fs]
-    assert {"goalrule/cli.py", "jobs/projects.json.xz", "transcripts/short_stories.json.xz", "requirements.txt", "requirements-vllm.txt", OPEN} <= set(found)
-    for f in found:
-        if not f.startswith("configs/packed/"):
-            with open(os.path.join(root, f), "rb") as a, open(os.path.join(ROOT, f), "rb") as b:
-                assert a.read() == b.read(), f
-    assert {**config.load(os.path.join(root, packed.CONFIG)), "out": None} == {**settings(), "out": None}
+def results(path, model="ibm-granite/granite-4.2-8b", quant="none", steps="", when=0):
+    with tarfile.open(path, "w:gz") as t:
+        for n, b in {"model.txt": model, "precision.txt": quant, "steps.txt": steps}.items():
+            i = tarfile.TarInfo("results/" + n)
+            i.size, i.mtime = len(b), when
+            t.addfile(i, io.BytesIO(b.encode()))
 
 
-def test_a_damaged_file_stops(packed, tmp_path, monkeypatch):
-    monkeypatch.setattr(packed, "SHA", "0" * 64)
-    with pytest.raises(SystemExit, match="damaged"):
-        packed.unpack(str(tmp_path))
+class Machine:
+    def __init__(self, root, kind, card="NVIDIA A100-SXM4-40GB, 40960", n=1):
+        self.root, self.kind, self.js, self.asked = root, kind, [], []
+        self.home = root / ("content" if kind == "colab" else "kaggle")
+        (self.home if kind == "colab" else self.home / "working").mkdir(parents=True, exist_ok=True)
+        (root / "bin").mkdir(exist_ok=True)
+        smi = root / "bin" / "nvidia-smi"
+        smi.write_text("#!/bin/sh\n" + f"echo '{card}'\n" * n)
+        smi.chmod(smi.stat().st_mode | stat.S_IXUSR)
+
+    def data(self, to):
+        with zipfile.ZipFile(to, "w") as z:
+            z.writestr("goalrule/__init__.py", "")
+            z.writestr("goalrule/__main__.py", PROGRAM)
+            z.writestr("goal_rule_data.txt", "GOAL and RULE, stand-in\n")
+
+    def run(self, monkeypatch, drive=False, bits="auto", model="ibm-granite/granite-4.2-8b", **ends):
+        """all cells -> what they printed"""
+        colab = types.ModuleType("google.colab")
+        colab.output = types.SimpleNamespace(eval_js=lambda s, ignore_result=False: self.js.append(s))
+        colab.files = types.SimpleNamespace(upload=lambda: (self.asked.append(1), self.data(self.home / "goal_rule_data.zip")))
+        colab.drive = types.SimpleNamespace(mount=lambda p: os.makedirs(os.path.join(p, "MyDrive"), exist_ok=True))
+        for n, m in {"google": types.ModuleType("google"), "google.colab": colab}.items():
+            monkeypatch.setitem(sys.modules, n, m)
+        monkeypatch.setenv("PATH", f"{self.root / 'bin'}:{os.environ['PATH']}")
+        [monkeypatch.setenv("ENDS_" + k, str(v)) for k, v in ends.items()]
+        real, out, space = subprocess.run, io.StringIO(), {}
+        monkeypatch.setattr(subprocess, "run", lambda a, *x, **k: types.SimpleNamespace(returncode=0, stderr="") if "pip" in a else types.SimpleNamespace(returncode=1) if a[0] in ("pkill", "pgrep") else real(a, *x, **k))
+        cwd = os.getcwd()
+        with contextlib.redirect_stdout(out):
+            for c in make_notebook.notebook()["cells"]:
+                if c["cell_type"] == "code":
+                    s = "".join(c["source"]).replace("/content", str(self.root / "content")).replace("/kaggle", str(self.root / "kaggle"))
+                    s = s.replace('BITS = "auto"', f'BITS = "{bits}"').replace('"ibm-granite/granite-4.2-8b"', f'"{model}"')
+                    exec(compile(s.replace("SAVE_TO_GOOGLE_DRIVE = False", f"SAVE_TO_GOOGLE_DRIVE = {drive}"), "cell", "exec"), space)
+        monkeypatch.setattr(subprocess, "run", real)
+        assert os.getcwd() == cwd
+        return out.getvalue()
+
+    def steps(self, p=None):
+        with tarfile.open(p or self.home / FILE) as t:
+            return t.extractfile("results/steps.txt").read().decode().split()
 
 
-def test_the_same_sources_give_the_same_file(tmp_path):
-    a, b = (notebook.pack(settings(), str(tmp_path / n))[0] for n in ("a.py", "b.py"))
-    assert open(a).read() == open(b).read()
+ALL = [u for u, _ in make_notebook.CELLS]
 
 
-def test_published_directions_go_along(tmp_path):
-    path, size = notebook.write(config.load(at("configs", "qwen3.5-9b.yaml")), str(tmp_path / "q.ipynb"))
-    text = "".join(json.load(open(path))["cells"][2]["source"])
-    ns = {}
-    os.chdir(tmp_path)
+def test_colab_from_an_empty_machine(tmp_path, monkeypatch):
+    m = Machine(tmp_path, "colab")
+    out = m.run(monkeypatch)
+    assert m.asked == [1] and "16 bits, as in the paper" in out and "STOPPED" not in out, out
+    assert stat.S_IMODE((m.home / "goal_rule_data.zip").stat().st_mode) == 0o600
+    called = [json.loads(x) for x in re.findall(r"the program: (.*)", out)]
+    assert [x["--until"] for x in called] == ALL and {x["--model"] for x in called} == {"ibm-granite/granite-4.2-8b"} and all("--hours" not in x and x["--quant"] == "none" for x in called)
+    if node := shutil.which("node"):  # what the page gets is the file, byte for byte
+        page = "const setTimeout=()=>{};const window={},got=[];const atob=s=>Buffer.from(s,'base64').toString('latin1');class Blob{constructor(p){this.p=p}};const URL={createObjectURL:b=>{got.push(b.p[0]);return ''}};" \
+               "const document={createElement:()=>({click(){}}),body:{append(){}}};"  # fmt: skip
+        r = subprocess.run([node, "-e", page + ";\n".join(m.js) + ";console.log(Buffer.from(got[got.length-1]).toString('base64'))"], capture_output=True, text=True)
+        assert base64.b64decode(r.stdout) == (m.home / FILE).read_bytes(), r.stderr[-500:]
+
+
+def test_after_a_cut_it_goes_on_from_drive(tmp_path, monkeypatch):
+    m = Machine(tmp_path, "colab")
+    out = m.run(monkeypatch, drive=True, goal=3)
+    assert "this step does not run: the time is up" in out and m.steps(m.home / "drive/MyDrive" / FILE) == ["goal"], "the stand-in starts anew each time without an earlier file"
+    for f in m.home.iterdir():  # the machine is gone, Drive is not
+        if f.name != "drive":
+            shutil.rmtree(f) if f.is_dir() else f.unlink()
+    out = m.run(monkeypatch, drive=True, goal=0)
+    assert "going on from" in out and m.steps() == ["goal", "rule"] and out.count("the program:") == 5, out
+
+
+def test_the_precision_is_never_changed_by_itself(tmp_path, monkeypatch):
+    m = Machine(tmp_path, "colab", "Tesla T4, 15360")
+    m.data(m.home / "goal_rule_data (1).zip")
+    out = m.run(monkeypatch)
+    assert not m.asked and "4 BITS" in out and '"--quant": "bnb-4bit"' in out and "STOPPED" not in out
+    (m.home / FILE).unlink()
+    results(m.home / "results_ibm-granite-granite-4.2-8b (2).tar.gz")
+    out = m.run(monkeypatch)
+    assert "STOPPED: 16 bits were asked for" in out and "the program:" not in out
+    out = m.run(monkeypatch, bits="4")
+    assert "never mixed" in out and "the program:" not in out
+
+
+def test_the_right_earlier_file(tmp_path, monkeypatch):
+    """the newest runs win, not the newest upload; results of another model are never touched"""
+    m = Machine(tmp_path, "colab")
+    m.data(m.home / "goal_rule_data.zip")
+    results(m.home / "results_ibm-granite-granite-4.2-8b (1).tar.gz", steps="new ", when=2000)
+    results(m.home / "results_ibm-granite-granite-4.2-8b.tar.gz", steps="old ", when=1000)
+    results(m.home / "results_Qwen-Qwen3.5-9B.tar.gz", "Qwen/Qwen3.5-9B", steps="qwen ", when=3000)
+    os.utime(m.home / "results_ibm-granite-granite-4.2-8b (1).tar.gz", (1, 1))
+    out = m.run(monkeypatch)
+    assert m.steps()[0] == "new" and "another model" in out and "STOPPED" not in out, out
+    assert m.steps(m.home / "results_Qwen-Qwen3.5-9B.tar.gz") == ["qwen"]
+    out = m.run(monkeypatch, model="Qwen/Qwen3.5-9B")
+    assert m.steps(m.home / "results_Qwen-Qwen3.5-9B.tar.gz")[0] == "qwen" and m.steps()[0] == "new"
+
+
+def test_a_newer_data_file_takes_the_place_of_the_old_one(tmp_path, monkeypatch):
+    m = Machine(tmp_path, "colab")
+    m.data(m.home / "goal_rule_data.zip")
+    m.run(monkeypatch)
+    (m.home / "goal_rule/outputs").mkdir()
+    (m.home / "goal_rule/outputs/kept").write_text("x")
+    with zipfile.ZipFile(m.home / "goal_rule_data (1).zip", "w") as z:
+        z.writestr("goalrule/__init__.py", "")
+        z.writestr("goalrule/__main__.py", PROGRAM + "# newer")
+        z.writestr("goal_rule_data.txt", "GOAL and RULE, newer\n")
+    os.utime(m.home / "goal_rule_data (1).zip", (4e9, 4e9))
+    out = m.run(monkeypatch)
+    assert "data: GOAL and RULE, newer" in out and (m.home / "goal_rule/goalrule/__main__.py").read_text().endswith("# newer") and (m.home / "goal_rule/outputs/kept").exists()
+
+
+def test_kaggle_with_two_cards(tmp_path, monkeypatch):
+    m = Machine(tmp_path, "kaggle", "Tesla T4, 15360", 2)
+    out = m.run(monkeypatch)
+    assert "STOPPED: goal_rule_data.zip was not found. Add input > Upload" in out and "the program:" not in out
+    there = m.home / "input" / "datasets" / "goal-rule"  # Kaggle unpacks a zip by itself
+    m.data(tmp_path / "x.zip")
+    zipfile.ZipFile(tmp_path / "x.zip").extractall(there)
+    (m.home / "input" / "last").mkdir()
+    (m.home / "input" / "last" / "results.tar.gz").write_bytes(b"cut off")
+    out = m.run(monkeypatch)
+    assert "passed over" in out and "STOPPED" not in out and out.count("the program:") == 5, out
+    begun = m.home / "tmp" / "session_begun"
+    begun.write_text(str(float(begun.read_text()) - 11.5 * 3600))
+    assert "the time is up" in m.run(monkeypatch), "a second start does not get eleven new hours"
+    assert all(10.5 < float(json.loads(x)["--hours"]) <= 11 for x in re.findall(r"the program: (.*)", out)) and "Tesla T4 (15 GB), Tesla T4 (15 GB)" in out
+
+
+def test_stop_pressed_twice_still_saves(tmp_path, monkeypatch):
+    """the first Stop reaches the program once, the second does not leave the cell"""
+    m = Machine(tmp_path, "colab")
+    with zipfile.ZipFile(m.home / "goal_rule_data.zip", "w") as z:
+        z.writestr("goalrule/__init__.py", "")
+        z.writestr("goalrule/__main__.py", """import os, signal, sys, time
+n = []
+signal.signal(signal.SIGINT, lambda *x: n.append(1))
+print("started", flush=True); os.kill(os.getppid(), signal.SIGINT)
+while not n: time.sleep(.05)
+print("x" * 200000, flush=True); os.kill(os.getppid(), signal.SIGINT); time.sleep(.5)
+open("saved", "w").write(str(len(n))); sys.exit(3)
+""")
+        z.writestr("goal_rule_data.txt", "stand-in\n")
+    before = signal.signal(signal.SIGINT, signal.default_int_handler)  # as in a notebook; a test that was started in the background ignores it
     try:
-        exec(text, ns)  # writes the launcher
+        out = m.run(monkeypatch)
     finally:
-        os.chdir(ROOT)
-    spec = importlib.util.spec_from_file_location("q", tmp_path / "run_packed.py")
-    m = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(m)
-    assert os.path.exists(os.path.join(m.unpack(str(tmp_path / "u")), "directions", "qwen3.5-9b", "bf16", "goal_rule.npz")) and size < 20e6
+        signal.signal(signal.SIGINT, before)
+    assert (m.home / "goal_rule" / "saved").read_text() == "1" and "you stopped it" in out and out.count("this step does not run") == 4, out[-1500:]
 
 
-def test_cells_are_python_and_have_the_fields(cells):
-    for c in cells:
-        ast.parse(c)
-    fields = {t.id: ast.literal_eval(n.value) for n in ast.parse(cells[0]).body for t in n.targets}
-    assert {"MODEL", "QUANTIZATION", "ENGINE", "WHAT", "PUSHES", "SETTINGS", "HOURS", "SAVE_TO_DRIVE", "FOLDER", "TAKE_UP", "USE_HF_TOKEN", "NAME", "TOKENS_PER_RUN",
-            "TOKENS_PER_MESSAGE"} == set(fields)  # fmt: skip
-    assert fields["WHAT"] == "smoke" and fields["USE_HF_TOKEN"] is False
-
-
-def test_the_fields_reach_the_launcher(cells, tmp_path, capsys):
-    stub = tmp_path / "stub.py"
-    stub.write_text("import sys, json; print(json.dumps(sys.argv[1:]))")
-    ns = {"LAUNCHER": str(stub)}
-    exec(cells[0], ns)
-    ns.update(MODEL="owner/x", QUANTIZATION="bnb-4bit", PUSHES="rule=20,22:0.18  goal=0.5:0.1", SAVE_TO_DRIVE=False, WHAT="run", NAME="dose 2", TOKENS_PER_RUN="16000")
-    exec(cells[2], ns)
-    got = json.loads(capsys.readouterr().out)
-    assert got[:4] == ["--what", "run", "--name", "dose 2"] and "--save" not in got and "tokens-per-run=16000" in got and "tokens-per-message=" in got
-    assert ["--set", "model=owner/x"] == got[4:6] and "quant=bnb-4bit" in got and got[-4:] == ["--push", "rule=20,22:0.18", "--push", "goal=0.5:0.1"]
-    stub.write_text("import sys; sys.exit(1)")
-    with pytest.raises(SystemExit, match="The reason stands above"):
-        exec(cells[2], ns)
-
-
-def names_of_a_person(home, text):
-    """does a text name this home folder or its owner? A home folder that is called like an ordinary word says nothing about anybody"""
-    name = os.path.basename(home)
-    ordinary = {"root", "user", "home", "ubuntu", "runner", "app", "code", "test", "content", "agent"}
-    return name not in ordinary and home != "/" and (home in text or name in re.findall(r"[a-z0-9_-]+", text.lower()))
-
-
-def test_a_home_folder_called_like_a_word():
-    text = "the root of the repository; {'/root', '/home'}; a user"
-    assert not names_of_a_person("/home/user", text) and names_of_a_person("/home/someone", text + " /home/someone/x") and names_of_a_person("/home/someone", "by someone")
-    assert not names_of_a_person("/root", "the root of the repository")
-
-
-def test_no_name_no_path_no_token(cells, packed, tmp_path):
-    text = "\n".join(cells) + open(packed.__file__).read()
-    root = packed.unpack(str(tmp_path))
-    for d, _, fs in os.walk(root):
-        for f in fs:
-            if f.endswith((".py", ".yaml", ".txt")):
-                text += open(os.path.join(d, f), encoding="utf-8").read()
-    assert not names_of_a_person(os.path.expanduser("~"), text)
-    with pytest.raises(ValueError, match="looks like a token"):
-        notebook._write(str(tmp_path / "x.py"), "token = 'hf_" + "a1B2" * 8 + "'")
-    assert not (tmp_path / "x.py").exists()
-
-
-def test_saving_and_taking_up(packed, tmp_path):
-    here, there = tmp_path / "here", tmp_path / "there"
-    (here / "layers").mkdir(parents=True)
-    for n in ("runs.jsonl", "going.json", "about.json", "log.txt", ".lock", "half.part"):
-        (here / n).write_text(n)
-    (here / "layers" / "runs.jsonl").write_text("x")
-    assert [f for f in packed.files(str(here)) if "/" not in f] == ["log.txt", "about.json", "going.json", "runs.jsonl"]  # finished runs last
-    seen = {}
-    assert packed.save(str(here), str(there), seen) is None and sorted(packed.files(str(there))) == sorted(packed.files(str(here)))
-    (here / "runs.jsonl").write_text("runs.jsonl, longer")
-    packed.save(str(here), str(there), seen)
-    new = tmp_path / "new"
-    new.mkdir()
-    (new / "runs.jsonl").write_text("short")
-    packed.restore(str(there), str(new))
-    assert (new / "runs.jsonl").read_text() == "runs.jsonl, longer" and (new / "layers" / "runs.jsonl").exists()
-    (new / "runs.jsonl").write_text("runs.jsonl, longer still")
-    packed.restore(str(there), str(new))
-    assert (new / "runs.jsonl").read_text().endswith("still")  # never replaced by an older one
-
-
-def test_another_name_or_folder_starts_empty(packed, tmp_path, monkeypatch, capfd):
-    """a second dose gets a folder of its own, and a changed FOLDER does not get the runs of the old one. The Python here only looks and writes"""
-    py = tmp_path / "python"
-    py.write_text('#!/bin/sh\nwhile [ "$1" != "--out" ]; do last="$last $1"; shift; done\necho "ASKED:$last"\necho "FOUND: $(ls "$2" | tr "\\n" " ")"\necho x > "$2/runs.jsonl"\n')
-    py.chmod(0o755)
-
-    def start(save, *more):
-        args = ["--work", str(tmp_path / "w"), "--save", str(tmp_path / save), "--python", str(py), "--set", "model=owner/m", *more]
-        assert packed.main(args) == 0
-        said = capfd.readouterr().out
-        return said.split("FOUND:")[1].split("\n")[0].split(), said
-
-    assert start("drive")[0] == [] and start("drive")[0] == ["runs.jsonl"], "the same settings go on"
-    found, said = start("drive", "--name", "dose 2", "--set", "tokens-per-run=16000")
-    assert found == [] and "--tokens-per-run 16000" in said and sorted(os.listdir(tmp_path / "drive")) == ["any_model_m", "dose_2"], os.listdir(tmp_path / "drive")
-    assert start("other")[0] == [], "another FOLDER"
-    assert start("drive", "--set", "dtype=float16")[0] == [] and start("drive", "--set", "thinking=off")[0] == []
-    with pytest.raises(SystemExit, match="the same setting twice"):
-        start("drive", "--set", "model=owner/n")
-    with pytest.raises(SystemExit, match="--set knows"):
-        start("drive", "--set", "dose=2")
-
-
-def test_the_packages_of_the_engine(tmp_path, monkeypatch):
-    """vLLM is installed only for a file or a field that names it"""
-    for engine, want in (("auto", "requirements.txt"), ("cached", "requirements.txt"), ("vllm", "requirements-vllm.txt")):
-        path, _ = notebook.pack(settings(engine=engine), str(tmp_path / f"{engine}.py"))
-        spec = importlib.util.spec_from_file_location(engine, path)
-        m = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(m)
-        root, ran = m.unpack(str(tmp_path / engine)), []
-        assert m.engine_in(os.path.join(root, m.CONFIG)) == engine
-        monkeypatch.setattr(m.shutil, "which", lambda name: "/usr/bin/" + name)
-        monkeypatch.setattr(m, "sh", lambda cmd, **_: ran.append(cmd) or 0)
-        os.makedirs(tmp_path / engine / ("env_" + want.split(".")[0]))
-        m.environment(str(tmp_path / engine), root, m.engine_in(os.path.join(root, m.CONFIG)), [])
-        assert ran[-1][-1].endswith("/" + want), ran
-
-
-def test_a_missing_file_is_not_left_out_without_a_word(tmp_path):
-    for more in (dict(own_directions={"mine": {"file": "nowhere.npz"}}), dict(directions="nowhere.npz"), dict(more_directions=["nowhere.npz"])):
-        for write, name in ((notebook.pack, "p.py"), (notebook.write, "n.ipynb")):
-            with pytest.raises(ValueError, match="nowhere.npz is named in the settings and does not exist, so nothing was written"):
-                write(settings(**more), str(tmp_path / name))
-            assert not (tmp_path / name).exists()
-
-
-def test_without_a_card_it_says_so(packed, tmp_path):
-    if os.path.exists("/usr/bin/nvidia-smi"):
-        pytest.skip("this machine has a card")
-    r = subprocess.run([sys.executable, packed.__file__, "--work", str(tmp_path / "w")], capture_output=True, text=True)
-    assert r.returncode != 0 and "no NVIDIA card" in r.stderr + r.stdout and "Traceback" not in r.stderr
+def test_no_card(tmp_path, monkeypatch):
+    m = Machine(tmp_path, "colab")
+    (tmp_path / "bin" / "nvidia-smi").write_text("#!/bin/sh\nexit 9\n")
+    out = m.run(monkeypatch)
+    assert "STOPPED: no card" in out and not m.asked and "the program:" not in out

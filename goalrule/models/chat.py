@@ -36,6 +36,25 @@ class CannotUse(ValueError):
 
 class Chat:
     ids = True  # give every call an id
+    close = F.THINK_CLOSE  # the sign that ends the thinking
+    before = ()  # only for a model whose message has no words that open it: with what the prompt ends then
+
+    def parse_in(self, prompt, text):
+        """parse, for a caller that knows the text before the message"""
+        return self.parse(text)
+
+    def talk(self, messages):
+        """a talk with the agent's visible words before its commands, as this model's template writes it; no thinking"""
+        out = []
+        for m in messages:
+            if m["role"] == "assistant" and m.get("command"):
+                c = self._call(m["command"])
+                out.append({**c, "content": m["content"] + ("\n\n" + c["content"] if self.in_text else "")})
+            elif m["role"] == "tool":
+                out.append(self._result(m["content"]))
+            else:
+                out.append({"role": m["role"], "content": m["content"]})
+        return self._template(out, False)
 
     def __init__(self, tok, thinking="auto", tool_call_regex=None, name=""):
         if not getattr(tok, "is_fast", True):
@@ -206,7 +225,7 @@ class Chat:
         talk = self._template(a + [self._result(str(x)) for x in outputs], True)
         end = max(i + len(CMD) for i in range(len(talk)) if talk.startswith(CMD, i))
         cut = talk.find(self.tail, end)
-        if cut < 0 or not talk.endswith(self.header):
+        if cut < 0 or not talk.endswith(self.header or self.before or "\0"):
             raise CannotUse(f"{self.name}: the place where the answer of a tool goes was not found in the chat template")
         return self.own(text) + talk[cut:]
 
@@ -242,7 +261,7 @@ def _marked_calls(text, mark):
 
 
 class Qwen35Chat(Chat):
-    """Qwen3.5 as in the published runs. parse, own and after_tools are the functions of that program (tests/test_same_as_sent.py)"""
+    """Qwen3.5 as in the published runs. parse, own and after_tools are the functions of that program"""
 
     ids = False
 
@@ -284,7 +303,83 @@ class Qwen35Chat(Chat):
         return self.own(text) + "<|im_end|>\n<|im_start|>user\n" + answers + "<|im_end|>\n" + self.header
 
 
+class MistralChat(Chat):
+    """Mistral's form (Ministral 3): [THINK]thoughts[/THINK]words[TOOL_CALLS]bash[ARGS]{"command": "..."}</s>, then [TOOL_RESULTS]output[/TOOL_RESULTS].
+
+    No words open the agent's message: it begins right behind the request or the output, and the model writes [THINK] itself. There is no switch for
+    thinking; the template puts Mistral's own instruction to think before everything, as its model card asks for, and nothing of ours is added to it."""
+
+    OPEN, close, CALL, ARGS = "[THINK]", "[/THINK]", "[TOOL_CALLS]", "[ARGS]"
+    before = ("[/INST]", "[/TOOL_RESULTS]")
+
+    def _thinking(self, want):
+        if want not in ("auto", True, False):
+            raise ValueError(f"thinking must be auto, true or false, not {want!r}")
+        self.switch, self.think = False, self.OPEN in self._template([{"role": "user", "content": USER}], True)
+        if want is False or want is True and not self.think:
+            raise CannotUse(f"{self.name}: the chat template has no switch for thinking; use thinking: auto")
+
+    def _format(self, talk):
+        self.mark, self.format = None, "mistral"
+        want = f"{self.CALL}bash{self.ARGS}" + json.dumps({"command": CMD})
+        if want not in talk or not talk.split(CMD)[0].split(USER)[-1].startswith("[/INST]") or f"[TOOL_RESULTS]{OUT}[/TOOL_RESULTS]" not in talk:
+            raise CannotUse(f"{self.name}: its template looks like Mistral's and writes a call in another way: {talk[-300:]!r}")
+        for s in (self.OPEN, self.close, self.CALL, self.ARGS, *self.before):
+            if len(self.tok.encode(s, add_special_tokens=False)) != 1:
+                raise CannotUse(f"{self.name}: {s} is not one token of this tokenizer, so what the model writes cannot be read for certain")
+
+    def write(self, think, cmd, prompt=""):
+        """a message with one command, as the model writes it"""
+        return f"{self.OPEN}{think}{self.close}{self.CALL}bash{self.ARGS}" + json.dumps({"command": cmd}, ensure_ascii=False)
+
+    def _calls(self, rest):
+        """-> (commands, None for a call that cannot be read; does the text hold anything else than calls?)"""
+        calls, i, last, more = [], 0, 0, False
+        while (i := rest.find(self.CALL, i)) >= 0:
+            more |= bool(rest[last:i].strip())
+            i += len(self.CALL)
+            m = re.compile(r"\s*([^\s\[\]{}]+)\s*\[ARGS\]\s*").match(rest, i)
+            try:
+                value, n = json.JSONDecoder().raw_decode(rest[m.end() :]) if m else (None, 0)
+            except ValueError:
+                m = None
+            calls += _commands({"name": m[1], "arguments": value}) if m else [None]
+            i = last = m.end() + n if m else i
+        return calls, more or bool(rest[last:].strip())
+
+    def _halves(self, text):
+        """-> (where the thinking begins, where it ends, where the rest goes on); None: the message ended while thinking"""
+        a, k = text.find(self.OPEN), text.find(self.CALL)
+        if a < 0 or 0 <= k < a:
+            return 0, 0, 0
+        if (z := text.find(self.close, a)) >= 0:
+            return a, z, z + len(self.close)
+        # a message that goes from its thinking straight into a call and ends there has called a tool, as with Qwen3.5. A call that is only thought of has words behind it
+        while k >= 0:
+            calls, more = self._calls(text[k:])
+            if not more and None not in calls:
+                return a, k, k
+            k = text.find(self.CALL, k + 1)
+        return None
+
+    def parse(self, text):
+        at = self._halves(text)
+        if at is None:
+            return text.replace(self.OPEN, "", 1).strip(), "", [], True
+        a, z, on = at
+        rest = text[:a] + text[on:]
+        return text[a:z].replace(self.OPEN, "", 1).strip(), rest, self._calls(rest)[0], False
+
+    def own(self, text):
+        """a message that calls a tool without closing its thinking gets the closing sign before the call"""
+        at = self._halves(text)
+        return text[: at[1]] + self.close + text[at[2] :] if at and at[1] == at[2] > 0 else text
+
+
 def chat_for(model_id, tok, thinking="auto", tool_call_regex=None):
     """the Chat of a model"""
+    template = tok.chat_template if isinstance(getattr(tok, "chat_template", None), str) else ""
+    if tool_call_regex is None and all(s in template for s in ("[TOOL_CALLS]", "[ARGS]", "[TOOL_RESULTS]", "[THINK]")):
+        return MistralChat(tok, thinking, None, name=str(model_id))
     kind = Qwen35Chat if re.search(r"(^|/)Qwen3\.5-", str(model_id)) and tool_call_regex is None and thinking in ("auto", True) else Chat
     return kind(tok, thinking, tool_call_regex, name=str(model_id))

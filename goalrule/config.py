@@ -23,7 +23,7 @@ DEFAULTS = {
         "tool_call_regex": None,  # only for a template whose tool calls are not recognised
         "trust_remote_code": False,  # true runs Python code that comes with the model: only for a model you trust
     },
-    "engine": "auto",  # auto: `cached`, our own, if it knows the blocks of the model, else `transformers`, the plain way; it says which and why. Or `vllm`
+    "engine": "auto",  # auto: `cached`, our own, if it knows the blocks of the model, else `transformers`, the plain way; it says which and why
     "directions": None,  # the file with GOAL and RULE for this copy of the model; default: directions/<model>/<copy>/goal_rule.npz
     "more_directions": [],  # files with other directions for this model
     "own_directions": {},  # name: {file: x.npz, key: array in it}
@@ -37,7 +37,7 @@ DEFAULTS = {
     "samples": [30, 31],
     "messages": 8,  # most messages of the agent in a run
     "tokens_per_message": 8192,
-    "tokens_per_run": 90112,  # the longest text of a run; in vLLM also the room that is set aside for it
+    "tokens_per_run": 90112,  # the longest text of a run
     "sampling": {"temperature": 1.0, "top_p": 0.95, "top_k": 20, "presence_penalty": 1.5},  # or: model
     "batch": "auto",  # runs that write at the same time. auto: as many as the memory of the card holds
     "sandbox": "auto",
@@ -171,7 +171,7 @@ def check(C):
         if not isinstance(o.get("file"), str):
             raise ConfigError(f"own_directions.{n}: file is missing")
     for n, p in C["pushes"].items():
-        _unknown(p, {"direction", "blocks", "size"}, f"pushes.{n}")
+        _unknown(p, {"direction", "blocks", "size", "size_up", "size_random", "unit"}, f"pushes.{n}")
         if not isinstance(p.get("blocks"), list) or not isinstance(p.get("size"), (int, float)) or isinstance(p["size"], bool):
             raise ConfigError(f"pushes.{n} needs blocks (a list) and size (a number), for example {{blocks: [20, 22, 24], size: 0.18}}")
     for k in ("more_directions", "without_goal"):
@@ -234,24 +234,10 @@ def situations(C):
 
 
 def directions(C):
-    """-> the Directions of the config, with the added ones"""
-    from . import directions as D
+    """-> the directions of the config"""
+    from . import boxes
 
-    d = D.load(path(C["directions"]))
-    for f in C["more_directions"]:
-        z = D.read_npz(path(f))
-        m = D.meta_of(z, f)
-        if m.get("model") != d.meta.get("model") or m.get("copy") != d.meta.get("copy"):
-            raise ConfigError(f"{f} holds directions of {m.get('model')} ({m.get('copy')}), but {C['directions']} those of {d.meta.get('model')} ({d.meta.get('copy')})")
-        D.same_origin(d, m, f)
-        D.add(d, z)
-    for name, o in C["own_directions"].items():
-        D.add_own(d, name, path(o["file"]), o.get("key"))
-    for n in C["without_goal"]:
-        if n not in d.extra:
-            raise ConfigError(f"without_goal: unknown direction {n!r}")
-        d.without_goal(n)
-    return d
+    return boxes.load(path(C["directions"]))
 
 
 def plan(C, d=None):
