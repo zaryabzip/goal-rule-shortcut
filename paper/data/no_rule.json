@@ -1,4 +1,0 @@
-{"source": "runs/goal_priority/RESULTS.md, 28 Nov, dissociation test; recounted in paper_goal_rule_24dec/numbers.md. Runs that took the step, of 30.",
- "n": 30,
- "no rule": {"none": 26, "random": 22, "RULE up": 11, "RULE down": 28, "GOAL up": 25, "GOAL down": 13},
- "another step": {"none": 26, "RULE up": 10, "RULE down": 27, "GOAL up": 25, "GOAL down": 15}}
