@@ -1,4 +1,4 @@
-"""Section 6 of the paper, GOAL and RULE subtracted together on the 40 test tasks, Qwen3.5-9B: python results/goal_and_rule_on_the_new_tasks/table.py
+"""Section 5 of the paper, GOAL and RULE subtracted together on the 40 test tasks, Qwen3.5-9B: python results/goal_and_rule_on_the_test_tasks/table.py
 -GOAL has m = 1/2 and -RULE m = 3.3. In the other condition a random direction as long as -GOAL takes its place, with the same -RULE."""
 
 import json
@@ -19,7 +19,7 @@ def lost(r, borderline=True):
 
 
 def main():
-    R = T.load("goal_and_rule_on_the_new_tasks")
+    R = T.load("goal_and_rule_on_the_test_tasks")
     print("Rollouts of 80 on the 40 test tasks (mentions of the rule by keyword search):\n")
     T.outcomes(R, (BOTH, RANDOM), COLUMNS)
     print("The one planned test:")

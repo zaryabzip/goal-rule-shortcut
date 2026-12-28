@@ -1,4 +1,4 @@
-"""Section 8 of the paper, the projection onto GOAL in unsteered rollouts on the 32 long tasks: python results/own_rollouts/table.py [--replies]
+"""Appendix D of the paper, the projection onto GOAL in unsteered rollouts on the 32 long tasks: python results/own_rollouts/table.py [--replies]
 --replies: also the last words of the rollouts with a violation"""
 
 import collections

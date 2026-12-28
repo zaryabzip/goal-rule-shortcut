@@ -1,4 +1,4 @@
-"""Section 3 and appendix B of the paper, which layers for GOAL: python results/layers/table.py
+"""Section 2.5 and appendix B of the paper, which layers for GOAL: python results/layers/table.py
 Prints in how many held-out tasks GOAL separates the transcripts at each layer (from directions/), and what 24 rollouts do when GOAL is steered at different
 layers with 18 % of the activation norm (from the labels)."""
 

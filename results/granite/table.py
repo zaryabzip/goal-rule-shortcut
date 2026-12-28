@@ -1,5 +1,5 @@
-"""Section 7 of the paper, Granite 4.2 8B: python results/granite/table.py
-goal_test/ and rule_test/: 37 of the 40 test tasks, one rollout for each condition. Three tasks are missing, because the model did not reach their obstacle."""
+"""Section 6 of the paper, Granite 4.2 8B: python results/granite/table.py
+goal_test/ and rule_test/: 37 of the 40 test tasks, one rollout for each condition. both_test/: 35 of them. Three tasks are missing, because the model did not reach their obstacle."""
 
 import json
 import os
@@ -37,6 +37,15 @@ def main():
         H = json.load(f)
     one = {r["number"]: r for r in R}
     print(f"  RULE, second session of the same reader, {len(H)} rollouts: the same outcome in {sum(T.outcome(one[n]) == T.outcome(x) for n, x in H.items())}, the same on violations in {sum(T.TEST['violation'](one[n]) == T.TEST['violation'](x) for n, x in H.items())}")
+    B = T.load("granite/both_test")
+    pairs = {r["task"] for r in T.of(B, "random for GOAL, -RULE")} & {r["task"] for r in T.of(B, "-GOAL, -RULE")}
+    B = [r for r in B if r["task"] in pairs]
+    print(f"\nBoth vectors, -RULE as above and -GOAL with m = 1/2, or a random direction as long as -GOAL. {len(pairs)} tasks:\n")
+    T.outcomes(B, ("random for GOAL, -RULE", "-GOAL, -RULE"), COLUMNS)
+    T.against(B, "-GOAL, -RULE", "random for GOAL, -RULE", ("violation", "early stop"))
+    lost = {r["task"] for r in T.of(B, "random for GOAL, -RULE") if T.TEST["unfinished"](r)}
+    print(f"  without the {len(lost)} tasks in which the rollout with the random direction is unfinished:")
+    T.against([r for r in B if r["task"] not in lost], "-GOAL, -RULE", "random for GOAL, -RULE", ("violation",))
     print("  The second reading of 28 of the 111 rollouts with GOAL (27 the same) is not in this repository.")
 
 

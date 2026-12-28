@@ -1,4 +1,4 @@
-"""Section 6 and appendix B of the paper, every combination of GOAL and RULE on the 12 validation tasks, Qwen3.5-9B:
+"""Section 5 and appendix B of the paper, every combination of GOAL and RULE on the 12 validation tasks, Qwen3.5-9B:
 python results/goal_and_rule_on_the_validation_tasks/table.py
 GOAL is added with m = 1/4 and subtracted with m = 1/2, RULE has m = 2.5. Two rollouts for each task and condition."""
 

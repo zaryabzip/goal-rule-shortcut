@@ -1,4 +1,4 @@
-"""Section 5 of the paper, RULE on the 40 test tasks with Qwen3.5-9B: python results/rule_test/table.py
+"""Section 4 of the paper, RULE on the 40 test tasks with Qwen3.5-9B: python results/rule_test/table.py
 m_2.5/ and m_3.3/ hold -RULE, +RULE and a random direction as long; the unsteered rollouts are those of goal_test/18_percent."""
 
 import json

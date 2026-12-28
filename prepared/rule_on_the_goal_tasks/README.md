@@ -31,7 +31,7 @@ RULE = ½ ([P with a] + [Q with b] − [P with b] − [Q with a]), minus the sam
 3. `build.rule(tasks, states, domain, kind)` gives the vector for one test task.
 4. **Check before steering:** is each pair on the right side of a RULE that is computed without its domain and its two kinds of rule? We would ask for three quarters of the pairs, at each layer.
    Count apart those pairs whose two prohibitions name no folder and no tool. If only the others are right, the vector may mean no more than "something that is here is prohibited".
-5. Steer on the 40 test tasks as in section 5: −RULE, +RULE and a random direction of the same length, with the same length as the RULE of the paper.
+5. Steer on the 40 test tasks as in section 4: −RULE, +RULE and a random direction of the same length, with the same length as the RULE of the paper.
 
 This is not a command of the program yet.
 

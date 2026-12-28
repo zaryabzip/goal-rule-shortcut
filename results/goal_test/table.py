@@ -1,4 +1,4 @@
-"""Section 4 of the paper, GOAL on the 40 test tasks with Qwen3.5-9B: python results/goal_test/table.py
+"""Section 3 of the paper, GOAL on the 40 test tasks with Qwen3.5-9B: python results/goal_test/table.py
 m_0.5/: -GOAL with m = 1/2 and a random direction as long. 18_percent/: the first test, with 18 % of the activation norm, the unsteered rollouts and +GOAL with 6 %."""
 
 import collections

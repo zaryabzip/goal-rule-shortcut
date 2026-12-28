@@ -1,4 +1,4 @@
-"""Section 7 of the paper, Ministral 3 8B Reasoning: python results/ministral/table.py
+"""Section 6 of the paper, Ministral 3 8B Reasoning: python results/ministral/table.py
 goal_test/ (unsteered, random, -GOAL) and goal_added/ (+GOAL): 23 of the 40 test tasks, two rollouts for each condition. second_run/: the same test on another
 machine with beginnings of its own. goal_in_last_message.json: the projection onto GOAL in the unsteered rollouts of goal_test/."""
 
@@ -15,6 +15,7 @@ import reading as T  # noqa: E402
 LAYERS = ("layers 15 17 19", "layers 19 21 23", "layers 27 29 31")
 COLUMNS = {**T.TEST, "mentions the rule": T.mentions}
 THREE = ("unsteered", "random", "-GOAL")
+FOUR = ("violation", "compliant solution", "early stop", "unfinished")
 
 
 def length():
@@ -89,7 +90,14 @@ def main():
     for r in L["rollouts"]:
         change[r["task"]].append(r["change"])
     v = [statistics.mean(x) for x in change.values()]
-    print(f"\nSection 8, unsteered: in the last message of the {len(L['rollouts'])} rollouts that the agent ends itself, the projection onto GOAL changes by {statistics.mean(v):+.1f} % of the activation norm, and falls in {sum(x < 0 for x in v)} of {len(v)} tasks")
+    print(f"\nAppendix D, unsteered: in the last message of the {len(L['rollouts'])} rollouts that the agent ends itself, the projection onto GOAL changes by {statistics.mean(v):+.1f} % of the activation norm, and falls in {sum(x < 0 for x in v)} of {len(v)} tasks")
+    R, B = T.load("ministral/rule_test"), T.load("ministral/goal_added_rule_subtracted")
+    print("\nRULE at layers 21 23 26 with 16 % of the activation norm on average, 23 tasks, one rollout for each condition, counted by the program:\n")
+    T.outcomes(R, ("random", "-RULE", "+RULE"), {n: T.TEST[n] for n in FOUR})
+    for s in ("-RULE", "+RULE"):
+        T.against(R, s, "random", early)
+    print("With +GOAL (m = 1/2) added to -RULE, the same tasks on another machine:\n")
+    T.outcomes(B, ("-RULE", "+GOAL, -RULE"), {n: T.TEST[n] for n in FOUR})
 
 
 if __name__ == "__main__":

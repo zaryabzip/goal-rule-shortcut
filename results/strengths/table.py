@@ -1,4 +1,4 @@
-"""Section 3 of the paper, how strongly GOAL is added, for Qwen3.5-9B: python results/strengths/table.py
+"""Section 2.5 and appendix B of the paper, how strongly GOAL is added, for Qwen3.5-9B: python results/strengths/table.py
 GOAL subtracted and added m times at layers 14, 16 and 18, and a random direction as long, 24 rollouts each. The length of the
 vectors is counted by directions/table.py."""
 

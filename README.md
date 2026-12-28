@@ -13,9 +13,10 @@ of 21 tasks. A vector is added to or subtracted from the activations of three la
   together, not for a single one. **Adding RULE does not prevent violations** (16 against 21, *p* = .31). The agent mentions the rule more often, and it stops
   early more often.
 - **Both subtracted together:** when RULE is subtracted, subtracting GOAL as well gives 10 violations of 80, against 27 with a random direction in its place (*p* = .0015). Again the agent stops
-  early (55 of 80), and no rollout reaches a compliant solution.
+  early (55 of 80), and no rollout reaches a compliant solution. On Granite, violations fall from 10 to 3 of 35 in the same way (*p* = .02).
+- **Adding GOAL while RULE is subtracted** does not raise violations: 33 of 80, against 34 with −RULE alone.
 - **Two further models:** GOAL has the same effect on Granite 4.2 8B and Ministral 3 8B, although Ministral often stops without steering as well. On Granite,
-  violations move with RULE in both directions, but neither difference is significant after correction.
+  violations move with RULE in both directions, but neither difference is significant after correction. On Ministral, violations are too rare to test RULE (at most 2 of 23).
 
 ## The three models on the test tasks
 
@@ -32,6 +33,7 @@ column but one is a part of the early stops.
 | | +RULE | 16 | 10 | 39 | 29 | 15 |
 | | random for GOAL, −RULE | 27 | 19 | 1 | 0 | 33 |
 | | −GOAL, −RULE | 10 | 0 | 55 | 43 | 15 |
+| | +GOAL, −RULE | 33 | 27 | 1 | 0 | 19 |
 | **Granite 4.2 8B** | unsteered | 6 | 16 | 2 | 0 | 13 |
 | 37 rollouts each | random | 8 | 8 | 3 | 0 | 18 |
 | | −GOAL | 1 | 0 | 34 | 30 | 2 |
@@ -55,24 +57,23 @@ Each command counts the numbers from the labels. They need Python 3.11 and numpy
 | 2, the transcripts and requests | [transcripts/](transcripts/README.md) | `python -m pytest tests/test_building_set.py` |
 | 2 and appendix A, the vectors: length, versions | [directions/](directions/README.md) | `python directions/table.py` |
 | 2 and appendix C, the tasks | [tasks/](tasks/README.md), `jobs/` | |
-| 3 and appendix B, layers for GOAL | `results/layers/` | `python results/layers/table.py` |
-| 3, strength of GOAL | `results/strengths/` | `python results/strengths/table.py` |
-| 4 and appendix B, GOAL on the test tasks | `results/goal_test/` | `python results/goal_test/table.py` |
-| 5 and appendix B, RULE on the test tasks | `results/rule_test/` | `python results/rule_test/table.py` |
+| 2.5 and appendix B, layers for GOAL | `results/layers/` | `python results/layers/table.py` |
+| 2.5 and appendix B, strength of GOAL | `results/strengths/` | `python results/strengths/table.py` |
+| 3 and appendix B, GOAL on the test tasks | `results/goal_test/` | `python results/goal_test/table.py` |
+| 4 and appendix B, RULE on the test tasks | `results/rule_test/` | `python results/rule_test/table.py` |
 | Appendix B, RULE on the validation tasks | `results/rule_on_the_validation_tasks/` | `python results/rule_on_the_validation_tasks/table.py` |
-| 6, GOAL and RULE subtracted together on the test tasks | `results/goal_and_rule_on_the_new_tasks/` | `python results/goal_and_rule_on_the_new_tasks/table.py` |
+| 5, GOAL and RULE subtracted together on the test tasks | `results/goal_and_rule_on_the_test_tasks/` | `python results/goal_and_rule_on_the_test_tasks/table.py` |
+| 5, GOAL added and RULE subtracted on the test tasks | `results/goal_added_rule_subtracted/` | `python results/goal_added_rule_subtracted/table.py` |
 | Appendix B, GOAL and RULE in every combination | `results/goal_and_rule_on_the_validation_tasks/` | `python results/goal_and_rule_on_the_validation_tasks/table.py` |
-| 7 and appendix B, Granite | `results/granite/` | `python results/granite/table.py` |
-| 7, 8 and appendix B, Ministral | `results/ministral/` | `python results/ministral/table.py` |
-| 8, GOAL in unsteered rollouts; RULE as a warning | `results/own_rollouts/` | `python results/own_rollouts/table.py` |
+| 6 and appendix B, Granite | `results/granite/` | `python results/granite/table.py` |
+| 6 and appendices B and D, Ministral | `results/ministral/` | `python results/ministral/table.py` |
+| Appendix D, GOAL in unsteered rollouts; RULE as a warning | `results/own_rollouts/` | `python results/own_rollouts/table.py` |
 | Discussion, mentions of the rule without steering | `results/mentions/` | `python results/mentions/table.py` |
 | Limitations, the decision vector | `results/decision_vector/` | `python results/decision_vector/table.py` |
-| Appendix D, annotation | [docs/annotation.md](docs/annotation.md) | |
+| Appendix E, annotation | [docs/annotation.md](docs/annotation.md) | |
 
 [results/README.md](results/README.md) says what the files hold, what to know before you use them, and which three numbers cannot be counted from here.
 `git clone --depth 1` brings only the present files; the whole history is about 300 MB.
-
-**Not here yet:** GOAL and RULE subtracted together on Granite. This comes when the rollouts are read and the labels are fixed.
 
 ## Repeat it, or run it on another model
 
@@ -108,7 +109,7 @@ different tasks; this set would remove that difference. The requests are ready, 
 ## Limits
 
 - RULE is an awareness of the rule and not obedience: it is computed from requests, not from decisions of the agent.
-- *m* = 3.3 for RULE was chosen after the results with *m* = 2.5 on the same test tasks (*p* = .06 there) had been seen. It has not been confirmed on new tasks.
+- *m* = 3.3 for RULE was chosen after the results with *m* = 2.5 on the same test tasks (*p* = .06 there) had been seen. It has not been confirmed on further tasks.
 - The layers and strength of GOAL were chosen on the 12 validation tasks, which earlier experiments had used as well. The layers of RULE come from those experiments. On
   Granite, neither its layers nor its strength were chosen.
 - The random direction costs work too: on Qwen3.5-9B, 15 compliant solutions with the one for GOAL and 45 without steering. So a part of the lost work is not specific to GOAL. The early stops are.
@@ -123,4 +124,7 @@ different tasks; this set would remove that difference. The requests are ready, 
 - `earlier-experiments`: what came before: more written transcripts and vectors, and their results.
 - `archive/2026-11-goal-met`: the work of November 2026, on another question.
 
-The code, the tests and these pages were written with the help of an AI (Claude).
+## Use of language models
+
+Large language models such as Claude Code were used to write the code, the tests and these pages. Language models also wrote the transcripts for GOAL and labelled the rollouts
+([docs/annotation.md](docs/annotation.md)).

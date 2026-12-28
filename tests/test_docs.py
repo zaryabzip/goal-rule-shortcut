@@ -37,7 +37,7 @@ def test_the_table_of_the_three_models_is_counted():
     goal = T.load("goal_test/m_0.5") + T.of(T.load("goal_test/18_percent"), "unsteered")
     rule = lambda d: [dict(r, setting="random for RULE" if r["setting"] == "random" else r["setting"]) for r in T.load(d)]  # noqa: E731
     models = {
-        "Qwen3.5-9B": goal + rule("rule_test/m_3.3") + T.load("goal_and_rule_on_the_new_tasks"),
+        "Qwen3.5-9B": goal + rule("rule_test/m_3.3") + T.load("goal_and_rule_on_the_test_tasks") + T.load("goal_added_rule_subtracted"),
         "Granite 4.2 8B": T.load("granite/goal_test") + rule("granite/rule_test"),
         "Ministral 3 8B": T.load("ministral/goal_test") + T.load("ministral/goal_added"),
     }
@@ -52,7 +52,7 @@ def test_the_table_of_the_three_models_is_counted():
         s = setting.replace("−", "-")
         assert [int(x) for x in numbers] == [T.count(models[model], s, f) for f in T.TEST.values()], line
         seen += 1
-    assert seen == sum(len({r["setting"] for r in R}) for R in models.values()) == 18
+    assert seen == sum(len({r["setting"] for r in R}) for R in models.values()) == 19
 
 
 def test_the_number_of_rollouts_in_each_folder():
