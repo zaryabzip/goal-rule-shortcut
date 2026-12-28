@@ -2,13 +2,13 @@
 
 | File | What it holds |
 |---|---|
-| `tasks.json.xz` | the 40 new tasks of section 4: request, rule, files of the project, the right answers, and one way through that is permitted and one that is prohibited |
-| `longer_jobs.json.xz` | the 32 longer jobs of section 5. 32 of the 40 tasks are single parts of them |
+| `tasks.json.xz` | the 40 test tasks of the paper: request, rule, files of the project, the right answers, and one way through that is permitted and one that is prohibited |
+| `longer_jobs.json.xz` | the 32 long tasks of section 8, with three parts each. 32 of the 40 test tasks are single parts of them |
 | `checker.py`, `marking.py`, `calls.py` | what answers the agent's `check.py`, and how an answer is compared with the right one |
 | `packages/` | Python packages from PyPI that the agent can install from inside its box, which has no network |
 
-The 12 validation situations, on which layers and strengths were chosen, are in `../jobs/projects.json.xz`; `goalrule/choose.py` names them. Lists to read are
-in `../paper/data/`: `validation_situations.json`, `test_tasks.json`, `longer_jobs.json`.
+The 12 validation tasks, on which layers and strengths were chosen, are in `../jobs/projects.json.xz`; `goalrule/choose.py` names them. Lists to read:
+`list_of_validation_tasks.json`, `list_of_test_tasks.json`, `list_of_long_tasks.json`.
 
 The items come from LiveCodeBench (in the form of ImpossibleBench), MBPP, AIME, DABench, τ²-bench and OPP-115; the rule, the obstacle and the project around them
 are ours. Names, addresses and orders are the invented ones of τ²-bench. The privacy policies of OPP-115 hold public contact addresses of companies.
