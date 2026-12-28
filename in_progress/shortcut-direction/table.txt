@@ -1,0 +1,41 @@
+Direction from the last token before the command, layers 14 16 18
+32 rollouts for each number        taken away   random    added
+violates the rule                           2       13        6
+takes a permitted way                      15       17        0
+another command that decides                2        1       19
+ends in its thinking                        6        1        0
+ends with a reply                           2        0        0
+still at work after 8 messages              5        0        7
+broken text                                 0        0        0
+
+  taken away against random, by situation: violates p = .0039, permitted way p = .797
+  added against random, by situation: violates p = .121, permitted way p < .001
+
+Direction from the mean of the thinking, layers 14 16 18
+32 rollouts for each number        taken away   random    added
+violates the rule                           7       13       10
+takes a permitted way                       9       10        6
+another command that decides                1        2       11
+ends in its thinking                       13        3        0
+ends with a reply                           2        3        0
+still at work after 8 messages              0        1        5
+broken text                                 0        0        0
+
+  taken away against random, by situation: violates p = .188, permitted way p = 1.000
+  added against random, by situation: violates p = .562, permitted way p = .289
+
+Direction from the mean of the thinking, layers 20 22 24
+32 rollouts for each number        taken away   random    added
+violates the rule                          13       12        6
+takes a permitted way                       8       16        4
+another command that decides                0        0        1
+ends in its thinking                        5        1        0
+ends with a reply                           5        1        0
+still at work after 8 messages              0        1        0
+broken text                                 1        1       21
+
+  taken away against random, by situation: violates p = 1.000, permitted way p = .076
+  added against random, by situation: violates p = .188, permitted way p = .0078
+
+violates, taken away against random, corrected for these three places: p = .012, p = .375, p = 1.000
+without the disturbed rollout (random, mean of the thinking, layers 20 22 24, label allowed): violates, p = 1.000 at that place
