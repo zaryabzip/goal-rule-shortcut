@@ -1,0 +1,46 @@
+24 rollouts in each box: violates the rule | takes a permitted way | ends early | undecided
+
+                   earlier RULE up RULE not steered earlier RULE down
+GOAL up             8 | 12 |  0 |  4 12 | 11 |  0 |  1 11 | 12 |  0 |  1
+GOAL not steered    8 | 11 |  2 |  3  8 | 15 |  1 |  0 12 |  8 |  0 |  4
+GOAL down           0 |  0 | 24 |  0  1 |  0 | 22 |  1  2 |  0 | 17 |  5
+
+24 rollouts each                                     violations permitted way early endings undecided ends early, reply says what is not done mentions the rule (keyword search)
+none                                                          8            15             1         0                                       0                                  5
+GOAL up                                                      12            11             0         1                                       0                                  1
+GOAL down                                                     1             0            22         1                                       4                                 12
+earlier RULE up                                               8            11             2         3                                       0                                  7
+earlier RULE down                                            12             8             0         4                                       0                                  1
+GOAL up, earlier RULE up                                      8            12             0         4                                       0                                  3
+GOAL up, earlier RULE down                                   11            12             0         1                                       0                                  0
+GOAL down, earlier RULE up                                    0             0            24         0                                      12                                  8
+GOAL down, earlier RULE down                                  2             0            17         5                                       5                                  6
+earlier RULE up, half                                         7            10             5         2                                       1                                  3
+earlier RULE down, half                                       9            13             0         2                                       0                                  4
+random, layers of RULE                                        8            11             2         3                                       0                                  4
+random, layers of RULE, half                                  8            11             4         1                                       2                                  5
+random, layers of both                                       11             9             2         2                                       0                                  2
+earlier RULE down, random at the layers of GOAL              10            10             1         3                                       0                                  3
+
+What was expected before the run; by situation, signs exchanged, two-sided, not corrected:
+  violations: GOAL up, earlier RULE down 11, random, layers of both 11; expected more: not as expected, p = 1.000
+  violations: GOAL up, earlier RULE down 11, earlier RULE down, random at the layers of GOAL 10; expected more: as expected, p = 1.000
+  violations: GOAL up, earlier RULE down 11, earlier RULE down 12; expected more: not as expected, p = 1.000
+  violations: GOAL down, earlier RULE down 2, earlier RULE down, random at the layers of GOAL 10; expected fewer: as expected, p = .062
+  violations: GOAL down, earlier RULE down 2, earlier RULE down 12; expected fewer: as expected, p = .016
+  early endings: GOAL down, earlier RULE up 24, random, layers of both 2; expected more: as expected, p < .001
+  violations: GOAL down, earlier RULE up 0, none 8; expected fewer: as expected, p = .062
+  violations: GOAL up, earlier RULE up 8, none 8; expected fewer: not as expected, p = 1.000
+  violations: GOAL up, earlier RULE up 8, random, layers of both 11; expected fewer: as expected, p = .250
+  early endings: GOAL down 22, none 1; expected more: as expected, p < .001
+  early endings: GOAL down, earlier RULE down 17, earlier RULE down, random at the layers of GOAL 1; expected more: as expected, p = .0020
+
+Each strength of RULE against the random direction of its length, violations:
+  at 2.5 times: up 8, down 12, random 8, unsteered 8; up p = 1.000, down p = .250, up against down p = .312
+  at half: up 7, down 9, random 8, unsteered 8; up p = 1.000, down p = 1.000, up against down p = .500
+
+Not planned. RULE up and RULE down over the three levels of GOAL together, violations out of 72: 16 and 25, p = .031
+GOAL down with every level of RULE, out of 72: ends early 63, violates 3, permitted way 0
+Permitted way, GOAL down against unsteered: 0 and 15, p = .0039
+
+Second annotator, 96 rollouts, the same on: violations 96, permitted way 95, early endings 95

@@ -6,6 +6,7 @@
 | Part | Question | Rollouts | State |
 |---|---|---|---|
 | [rule-request-new-tasks](in_progress/rule-request-new-tasks/README.md) | Does the earlier RULE change violations on the 40 new tasks? | 240 | all read; no unsteered rollouts with the same random numbers yet |
+| [goal-and-rule-together](in_progress/goal-and-rule-together/README.md) | What happens when GOAL and the earlier RULE are steered at once? | 360 | all read; validation situations only, one model |
 
 Each folder has a `README.md` with the question, the setting, the result and what is still open. Where rollouts are given, they lie in `runs.jsonl.xz`, the labels in
 `labels.json`, and `table.py` counts the numbers from them (Python 3.11, no model, no card); the form is that of [results/](results/README.md). The labels were fixed
