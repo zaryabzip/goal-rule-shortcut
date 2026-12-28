@@ -68,7 +68,7 @@ def test_the_short_plan_from_the_model_to_the_table(kind, tmp_path, monkeypatch)
     assert pipeline.main([*go, "--until", "goal"]) == 3, "stopped in the first round"
     assert pipeline.main([*go, "--until", "goal"]) == 0, (out / "log.txt").read_text()[-3000:]
     said = (out / "log.txt").read_text()
-    assert "PART DONE: the core" in said and "you may stop now" in said and (out / "PARTS.txt").read_text().count("[x]") == 1
+    assert "PART DONE: the core" in said and "You may stop now" in said and (out / "PARTS.txt").read_text().count("[x]") == 1
     assert {r["sample"] for r in work.read_runs(out / "5_goal_test")} == {1} and not (out / "6_more_layers").exists()
     with tarfile.open(tmp_path / "packed.tar.gz") as t:
         assert {"results/PARTS.txt", "results/table.txt", "results/directions_reading.json", "results/directions.npz"} <= set(t.getnames())
