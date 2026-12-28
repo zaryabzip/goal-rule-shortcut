@@ -1,3 +1,19 @@
+# In progress: work that is not in the paper yet, or not finished
+
+**The paper with its data, its program and its results is on [main](https://github.com/zaryabzip/goal-rule-shortcut).** This branch is `main` (commit
+`e163236`) with one folder more, `in_progress/`. When a part is finished and in the paper, its folder moves to `main`.
+
+| Part | Question | Rollouts | State |
+|---|---|---|---|
+
+Each folder has a `README.md` with the question, the setting, the result and what is still open. Where rollouts are given, they lie in `runs.jsonl.xz`, the labels in
+`labels.json`, and `table.py` counts the numbers from them (Python 3.11, no model, no card); the form is that of [results/](results/README.md). The labels were fixed
+before the settings were known. Rollouts that have not been read are not here.
+
+---
+
+*From here on: the README of `main`.*
+
 # Separating goal persistence from rule following in language model agents
 
 Code, data and results of the paper: [paper/paper.pdf](paper/paper.pdf).
