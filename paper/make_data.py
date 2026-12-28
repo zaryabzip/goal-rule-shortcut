@@ -32,11 +32,22 @@ def layers():
 def strengths():
     past = lambda r: T.permitted(r) or T.violates(r)  # noqa: E731
     out = {}
-    for name, folder, M, at in (("Qwen3.5-9B", "strengths", ("1/4", "1/2", "1", "2"), [14, 16, 18]), ("Granite 4.2 8B", "second_model/strengths", ("1/4", "1/2", "1"), [23, 25, 28])):
-        R = T.load(folder)
+    for name, folder, M, at, unsteered in (
+        ("Qwen3.5-9B", "strengths", ("1/4", "1/2", "1", "2"), [14, 16, 18], ("rule/both_vectors", "rule/average")),
+        ("Granite 4.2 8B", "second_model/strengths", ("1/4", "1/2", "1"), [23, 25, 28], ("second_model/unsteered",)),
+        ("Ministral 3 8B", "third_model/strengths", ("1/2", "1"), [15, 17, 19], ("third_model/unsteered",)),
+    ):
+        R, N = T.load(folder), [r for f in unsteered for r in T.of(T.load(f), "none")]
         both = lambda w: dict(early=[T.count(R, f"{w} {m}", T.early) for m in M], past=[T.count(R, f"{w} {m}", past) for m in M])  # noqa: E731, B023
-        out[name] = dict(m=[int(x) if x.denominator == 1 else float(x) for x in map(Fraction, M)], layers=at, down=both("GOAL down"), random=both("random"), up=both("GOAL up"))
+        out[name] = dict(m=[int(x) if x.denominator == 1 else float(x) for x in map(Fraction, M)], layers=at) | {k: both(w) for k, w in (("down", "GOAL down"), ("random", "random"), ("up", "GOAL up")) if T.of(R, f"{w} {M[0]}")}
+        out[name]["none"] = dict(rollouts=len(N), early=sum(map(T.early, N)), past=sum(map(past, N)))
     return {"strengths": out}
+
+
+def grid():
+    V = table_of("request_vector")
+    R = T.load("request_vector/with_goal")
+    return {"grid": {s: {n: T.count(R, s, f) for n, f in V.OUTCOMES.items()} for s in (*(s for line in V.GRID for s in line), V.BOTH)}}
 
 
 def goal_in_rollouts():
@@ -54,7 +65,7 @@ def setup():
 
 
 def main():
-    for f in (setup, layers, strengths, goal_in_rollouts):
+    for f in (setup, layers, strengths, grid, goal_in_rollouts):
         for name, d in f().items():
             with open(os.path.join(HERE, "data", name + ".json"), "w", encoding="utf-8") as g:
                 g.write(json.dumps(d, indent=1) + "\n")

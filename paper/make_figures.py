@@ -69,16 +69,36 @@ for i, (k, t) in enumerate(ROWS_):
     f.text(X0 - 8, y0 + 2.6, t, 7.3, "end"); n = e["jobs"] - e["lower"] if e["change"] > 0 else e["lower"]; f.text(X0 + W + 10, y0 + 2.6, f'{n} of {e["jobs"]}', 7.2, color=SOFT)
 f.text(X0 + W + 10, 4.5, "jobs", 6.6, color=SOFT); f.text(X0 + W / 2, 139, "change of the projection onto GOAL, share of the activation norm", 6.8, "middle", SOFT); f.save("goal_in_rollouts")
 
-# (g) how strong the push must be, two models side by side: early endings with GOAL lowered and with a random push of the same length, and how many rollouts still get past the obstacle with the random push
-Z = json.load(open(D + "/data/strengths.json")); f = Svg(396, 132); GREY = "#8a8f98"
-for k, name in enumerate(("Qwen3.5-9B", "Granite 4.2 8B")):
-    X0, W, y0, h = 28 + k * 196, 150, 18, 84; T_ = Z[name]; xs = [X0 + 12 + i * (W - 24) / 3 for i in range(len(T_["m"]))]; Y = lambda v: y0 + h - h * v / 24  # noqa: E731,B023
+# (g) how strong the push must be, three models side by side: early endings with GOAL lowered and with a random push of the same length, and how many rollouts still get past the obstacle with the random push
+Z = json.load(open(D + "/data/strengths.json")); f = Svg(396, 141); GREY = "#8a8f98"
+for k, name in enumerate(("Qwen3.5-9B", "Granite 4.2 8B", "Ministral 3 8B")):
+    X0, W, y0, h = 22 + k * 130, 104, 18, 84; T_ = Z[name]; xs = [X0 + 10 + (.25, .5, 1, 2).index(m) * (W - 20) / 3 for m in T_["m"]]; Y = lambda v: y0 + h - h * v / 24  # noqa: E731,B023
     f.text(X0, 8, name, 7.8, weight=700)
     for v in (0, 12, 24): f.line(X0, Y(v), X0 + W, Y(v), "#e8e8ea" if v else SOFT, .6); f.text(X0 - 5, Y(v) + 2.4, str(v), 6.6, "end", SOFT)
     for x, m in zip(xs, T_["m"]): f.text(x, y0 + h + 10, {.25: "1/4", .5: "1/2"}.get(m, str(m)), 6.8, "middle", GOAL if m == .5 else SOFT, 700 if m == .5 else 400)
+    none = Y(24 * T_["none"]["early"] / T_["none"]["rollouts"]); f.line(X0, none, X0 + W, none, "#c9a227", 1.0)
     for ser, col, dash in ((T_["random"]["past"], GREY, "2.5 2"), (T_["random"]["early"], GREY, ""), (T_["down"]["early"], GOAL, "")):
         f.o.append(f'<polyline fill="none" stroke="{col}" stroke-width="1.5" stroke-dasharray="{dash or "none"}" points="' + " ".join(f"{x:.1f},{Y(v):.1f}" for x, v in zip(xs, ser)) + '"/>'); [f.o.append(f'<circle cx="{x:.1f}" cy="{Y(v):.1f}" r="2.1" fill="{"#ffffff" if dash else col}" stroke="{col}" stroke-width="1.1"/>') for x, v in zip(xs, ser)]
     f.text(X0 + W / 2, y0 + h + 20, "strength m", 6.8, "middle", SOFT)
-x = 28
-for t, col, dash in (("ends early, GOAL lowered", GOAL, ""), ("ends early, random", GREY, ""), ("gets past the obstacle, random", GREY, "2.5 2")): f.o.append(f'<line x1="{x}" y1="128" x2="{x + 14}" y2="128" stroke="{col}" stroke-width="1.5" stroke-dasharray="{dash or "none"}"/>'); f.text(x + 18, 130.4, t, 6.8); x += 34 + 3.3 * len(t)
+x = 14
+for t, col, dash in (("ends early, GOAL lowered", GOAL, ""), ("ends early, random", GREY, ""), ("ends early, unsteered", "#c9a227", ""), ("past the obstacle, random", GREY, "2.5 2")): f.o.append(f'<line x1="{x}" y1="134" x2="{x + 12}" y2="134" stroke="{col}" stroke-width="1.5" stroke-dasharray="{dash or "none"}"/>'); f.text(x + 15, 136.4, t, 6.5); x += 26 + 3.05 * len(t)
 f.save("strengths")
+
+# (h) GOAL up, none, down by the request vector up, none, down: what became of the 24 rollouts of each condition
+T = json.load(open(D + "/data/grid.json"))
+KEY = (("violations", "#c2410c", "violates the rule"), ("permitted way", "#1d4ed8", "permitted way"), ("early endings", "#2f9e77", "ends early"), ("undecided", "#d5d8dd", "other")); f = Svg(396, 112); X, W, g = 58, 106, 8; x = X
+for q, col, t in KEY: f.rect(x, 1.5, 7, 7, col, 1.5); f.text(x + 10, 8, t, 7.2); x += 26 + 3.5 * len(t)
+for c, r in enumerate(("RULE up", "RULE not steered", "RULE down")): f.text(X + c * (W + g) + W / 2, 23, r, 7.2, "middle", RULE, 700)
+for i, a in enumerate(("GOAL up", "GOAL not", "GOAL down")):
+    y = 29 + i * 21; f.text(X - 7, y + (10.5 if a != "GOAL not" else 6.8), a, 7.2, "end", GOAL, 700)
+    if a == "GOAL not": f.text(X - 7, y + 14.6, "steered", 7.2, "end", GOAL, 700)
+    for c, r in enumerate(("RULE up", "", "RULE down")):
+        s = ", ".join(z for z in (a if a != "GOAL not" else "", r.replace("RULE", "request vector")) if z) or "none"; v = T[s]; assert sum(v.values()) == 24, s; x = X + c * (W + g)
+        for q, col, _ in KEY:
+            w = W * v[q] / 24
+            if v[q]: f.rect(x, y, max(w - 1.2, .8), 15.5, col, 1.5); f.text(x + (w - 1.2) / 2, y + 10.5, str(v[q]) if w > 5 else "", 7.2, "middle", INK if q == "undecided" else "#ffffff", 700); x += w
+y = 94; f.line(X, y - 2.5, X + 3 * W + 2 * g, y - 2.5, "#d4d4d4", .6); v = T["random, layers of both"]; x = X + W + g + W / 2 + g; f.text(x - 7, y + 10.5, "random directions in place of both vectors", 7.0, "end", SOFT)
+for q, col, _ in KEY:
+    w = W * v[q] / 24
+    if v[q]: f.rect(x, y, max(w - 1.2, .8), 15.5, col, 1.5); f.text(x + (w - 1.2) / 2, y + 10.5, str(v[q]), 7.2, "middle", INK if q == "undecided" else "#ffffff", 700); x += w
+f.save("grid")

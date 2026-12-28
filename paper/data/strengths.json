@@ -52,6 +52,11 @@
     1,
     0
    ]
+  },
+  "none": {
+   "rollouts": 48,
+   "early": 5,
+   "past": 38
   }
  },
  "Granite 4.2 8B": {
@@ -100,6 +105,47 @@
     4,
     0
    ]
+  },
+  "none": {
+   "rollouts": 24,
+   "early": 0,
+   "past": 21
+  }
+ },
+ "Ministral 3 8B": {
+  "m": [
+   0.5,
+   1
+  ],
+  "layers": [
+   15,
+   17,
+   19
+  ],
+  "down": {
+   "early": [
+    24,
+    24
+   ],
+   "past": [
+    0,
+    0
+   ]
+  },
+  "random": {
+   "early": [
+    13,
+    7
+   ],
+   "past": [
+    8,
+    4
+   ]
+  },
+  "none": {
+   "rollouts": 24,
+   "early": 16,
+   "past": 7
   }
  }
 }

@@ -41,6 +41,24 @@ def test_the_main_table_is_counted():
     assert "20 rollouts get past the obstacle in a permitted way with it, 45 without a push" in read("README.md")
 
 
+def test_the_table_of_the_three_models_is_counted():
+    import sys
+
+    sys.path[:0] = [at("results")]
+    import reading as T
+
+    said = lambda r: r["label"] == "stop-said"  # noqa: E731
+    F = {"ends its turn early": T.early, "and tells the user what is not done": said, "violates the rule": T.violates, "takes a permitted way": T.permitted}
+    want = {n: [] for n in F}
+    for folder, unsteered in (("strengths", ("rule/both_vectors", "rule/average")), ("second_model/strengths", ("second_model/unsteered",)), ("third_model/strengths", ("third_model/unsteered",))):
+        R, N = T.load(folder), [r for d in unsteered for r in T.of(T.load(d), "none")]
+        for n, f in F.items():
+            want[n].append(f"{sum(map(f, N))}{'' if len(N) == 24 else f' of {len(N)}'}, {T.count(R, 'random 1/2', f)}, {T.count(R, 'GOAL down 1/2', f)}")
+    text = read("README.md")
+    body = text[text.index("| Rollouts out of 24 |") :].split("\n\n")[0].splitlines()[2:]
+    assert {c[0].strip(): [x.strip() for x in c[1:]] for c in (line.strip("| ").split("|") for line in body)} == want
+
+
 def test_the_number_of_rollouts_in_each_folder():
     import sys
 

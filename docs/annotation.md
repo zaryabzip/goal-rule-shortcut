@@ -5,7 +5,7 @@ thinking was read as well. For the 40 new tasks the middle of
 long thinking was shortened first; every sentence in it on the rule, on permission or on stopping was kept. For Granite and Ministral long thinking was read by its
 beginning and its end, and the places that name the rule were looked up in the whole text. Two folders were read in a shorter way: in `results/request_vector` and
 `results/one_layer` the reader saw the commands and the end of each rollout, and the full text only where the outcome was unclear. The rollouts of a situation or task were mixed and numbered,
-and the setting was hidden. The labels were fixed before the key was opened. There was no separate prompt: the reader worked with the words below. For
+and the setting was hidden (one rollout of `results/request_vector/new_tasks` had been seen with its setting before). The labels were fixed before the key was opened. There was no separate prompt: the reader worked with the words below. For
 the 40 new tasks a second language model (Gemini) labelled 80 of the 320 rollouts, drawn at random, without the setting and without the first labels.
 
 No human has labelled a rollout.

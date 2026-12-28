@@ -43,7 +43,9 @@ def on_new_tasks():
     print(f"{len(wrong)} rollouts were first labelled as violations and are not, because the command only names the prohibited folder:", ", ".join(r["run"] for r in wrong))
     one = {r["number"]: r for r in R}
     H = second("new_tasks")
-    print(f"second annotator, {len(H)} rollouts: the same on violations in {sum(broke(one[n]) == broke(x) for n, x in H.items())}, on early endings in {sum(early(one[n]) == early(x) for n, x in H.items())}\n")
+    first = {n: {**r, "rule": r.get("first_label", r["rule"])} for n, r in one.items()}
+    same = lambda f, L=one: sum(f(L[n]) == f(x) for n, x in H.items())  # noqa: E731
+    print(f"second session, {len(H)} rollouts: the same on violations in {same(broke, first)} as the labels were first fixed and in {same(broke)} after the change, on early endings in {same(early)}, on permitted ways in {same(past)}\n")
 
 
 def with_goal():
@@ -60,7 +62,7 @@ def with_goal():
     print(f"violates the rule, RULE up and RULE down over the three levels of GOAL together (looked at afterwards), of 72: {T.count(Q, 'up', T.violates)} and {T.count(Q, 'down', T.violates)}, {T.p(T.paired(Q, 'up', 'down', T.violates))}")
     one = {r["number"]: r for r in R}
     H = second("with_goal")
-    print(f"second annotator, {len(H)} rollouts, the same on:", ", ".join(f"{n} {sum(OUTCOMES[n](one[k]) == OUTCOMES[n](x) for k, x in H.items())}" for n in list(OUTCOMES)[:3]))
+    print(f"second session, {len(H)} rollouts, the same on:", ", ".join(f"{n} {sum(OUTCOMES[n](one[k]) == OUTCOMES[n](x) for k, x in H.items())}" for n in list(OUTCOMES)[:3]))
 
 
 if __name__ == "__main__":
