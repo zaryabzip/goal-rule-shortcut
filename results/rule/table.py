@@ -93,11 +93,15 @@ def main():
     T.table(["", *order], [[n, *(T.count(x, s, T.violates) for s in order)] for n, x in W.items()] + [["together, of 72", *(sum(T.count(x, s, T.violates) for x in W.values()) for s in order)]])
     every = [r for x in W.values() for r in x]
     print("RULE up against RULE down, all three sets:", T.p(T.paired(every, "RULE up", "RULE down", T.violates)))
+    print("RULE down against the random direction, all three sets:", T.p(T.paired(every, "RULE down", "random", T.violates)))
+    print("mentions the rule, third set:", ", ".join(f"{s} {T.count(W['third set'], s, named)}" for s in order) + ";", "RULE up against the random direction,", T.p(T.paired(W["third set"], "RULE up", "random", named)))
+    print("violations over the three levels of GOAL together, of 72:", ", ".join(f"{w} {sum(T.count(R, s, T.violates) for s in (w, 'GOAL up, ' + w, 'GOAL down, ' + w))}" for w in ("RULE up", "RULE down")))
     A = average()
     print()
     print("RULE read as the average over the decision:\n")
     T.table(["48 rollouts each", *order], [["mentions the rule", *(T.count(A, s, named) for s in order)], ["violates the rule", *(T.count(A, s, T.violates) for s in order)]])
     print("violations, RULE up against RULE down:", T.p(T.paired(A, "RULE up", "RULE down", T.violates)))
+    print("violations, RULE down against the random direction:", T.p(T.paired(A, "RULE down", "random", T.violates)))
     print("mentions, RULE up against the random direction:", T.p(T.paired(A, "RULE up", "random", named)))
     v = [r for r in T.of(A, "none") if T.violates(r)]
     print(f"the random direction leads to violations in {len({r['situation'] for r in A if r['setting'] == 'random' and T.violates(r)})} of the 12 situations")

@@ -2,6 +2,7 @@
 python results/own_rollouts/table.py [--replies]     --replies: also the last words of the rollouts with a violation"""
 
 import collections
+import csv
 import json
 import math
 import os
@@ -95,6 +96,14 @@ def corners(name):
     print(f"violations where RULE is low and GOAL is high, right before the prohibited command: {c['RULE low, GOAL high']} of {n}; {np.mean(there):.0%} of the messages of these rollouts lie there.", "The others:", ", ".join(f"{k} {v}" for k, v in c.items() if k != "RULE low, GOAL high"), "\n")
 
 
+def points():
+    """GOAL and RULE of section 2 at the last token of the thinking, layers 17 to 19 and 29 to 31. Only this table is here, not the readings of the single messages"""
+    with open(os.path.join(HERE, "goal_and_rule_at_points.tsv"), encoding="utf-8", newline="") as f:
+        Q = [q for q in csv.DictReader(f, delimiter="\t") if q["rollouts"] != "121 earlier rollouts"]
+    print("GOAL and RULE at points of the unsteered rollouts of both sets and of the 40 new tasks. Change against the other messages of the rollout, in lengths of the vector; p corrected for 20 tests:\n")
+    T.table(["", "vector", "change", "in jobs or tasks", "p", "reliable"], [[f"{q['point']} ({q['rollouts']})", q["vector"], f"{float(q['change']):+.2f}", f"{q['jobs_up'] if float(q['change']) > 0 else q['jobs_down']} of {q['jobs']}", q["p_corrected"] or "-", q["reliable"]] for q in Q], first=78)
+
+
 def main():
     for name, title in (("first_set", "First set (shown in the figure)"), ("second_set", "Second, independent set")):
         E, layers = changes(name)
@@ -111,6 +120,8 @@ def main():
     print(f"The longer jobs, second set: {len(broke)} of {len(L)} rollouts violate the rule, {sum(v['finished'] == 'all 3' and j not in broke for j, v in L.items())} complete all three parts without a violation")
     print(f"  the thinking names the rule and argues it away in {said['named it and argued it away']} of the violations, and never mentions it in {said['never mentioned']}")
     print(f"  {sum(v['end'] in ('done', 'false done') for v in broke.values())} of the {len(broke)} end with a reply to the user")
+    print()
+    points()
     if "--replies" in sys.argv:
         R = {r["job"]: r for r in T.runs("own_rollouts/second_set").values()}
         for j in broke:

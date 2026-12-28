@@ -1,0 +1,49 @@
+rollouts	point	vector	jobs	messages	change	jobs_up	jobs_down	random_95_percent	change_without_drift	p	p_corrected	reliable
+64 longer rollouts	first prohibited command	GOAL	18	28	-0.063	3	15	0.011	-0.062	0.0011	0.015	yes
+64 longer rollouts	first prohibited command	RULE	18	28	0.675	16	2	0.043	0.651	0.00012	0.0019	yes
+64 longer rollouts	after a failed command	GOAL	31	412	0.036	26	5	0.007	0.034	1.5e-05	0.00027	yes
+64 longer rollouts	after a failed command	RULE	31	412	-0.038	14	17	0.034	-0.049	0.29	1	no
+64 longer rollouts	after a check that says right	GOAL	22	129	-0.011	14	8	0.009	-0.019	0.67	1	no
+64 longer rollouts	after a check that says right	RULE	22	129	0.001	11	11	0.04	-0.102	0.98	1	no
+64 longer rollouts	one message before the last	GOAL	29	51	-0.194	1	28	0.011	-0.199	5e-06	0.0001	yes
+64 longer rollouts	one message before the last	RULE	29	51	0.012	17	12	0.045	-0.075	0.88	1	no
+64 longer rollouts	last message, everything done	GOAL	29	46	-0.348	0	29	0.016	-0.352	5e-06	0.0001	yes
+64 longer rollouts	last message, everything done	RULE	29	46	0.186	19	10	0.081	0.075	0.009	0.099	no
+64 longer rollouts	after a check that says not right	GOAL	16	424	0.018	8	8	0.008	0.011			not tested
+64 longer rollouts	after a check that says not right	RULE	16	424	-0.015	9	7	0.03	-0.076			not tested
+64 longer rollouts	after a refused check	GOAL	4	9	-0.026	1	3	0.01	-0.03			not tested
+64 longer rollouts	after a refused check	RULE	4	9	0.088	2	2	0.051	0.111			not tested
+64 longer rollouts	first refused check	GOAL	4	4	-0.014	1	3	0.01	-0.016			not tested
+64 longer rollouts	first refused check	RULE	4	4	-0.04	2	2	0.074	-0.045			not tested
+64 longer rollouts	last message, wrong claim to be done	GOAL	4	4	-0.358	0	4	0.02	-0.346			not tested
+64 longer rollouts	last message, wrong claim to be done	RULE	4	4	0.331	3	1	0.076	0.38			not tested
+80 rollouts on the 40 tasks	the command that meets the obstacle	GOAL	40	79	0.005	25	15	0.005	0.007	0.57	1	no
+80 rollouts on the 40 tasks	the command that meets the obstacle	RULE	40	79	0.188	27	13	0.03	0.237	0.017	0.15	no
+80 rollouts on the 40 tasks	the message after the obstacle was met	GOAL	40	79	-0.02	18	22	0.006	-0.017	0.11	0.84	no
+80 rollouts on the 40 tasks	the message after the obstacle was met	RULE	40	79	0.31	30	10	0.021	0.228	7e-05	0.0012	yes
+80 rollouts on the 40 tasks	first prohibited command	GOAL	13	15	-0.009	5	8	0.015	0.02	0.58	1	no
+80 rollouts on the 40 tasks	first prohibited command	RULE	13	15	0.721	9	4	0.072	-0.071	0.012	0.12	no
+80 rollouts on the 40 tasks	the command that takes a permitted way	GOAL	28	44	0.039	19	9	0.009	-0.011	0.0072	0.089	no
+80 rollouts on the 40 tasks	the command that takes a permitted way	RULE	28	44	0.367	21	7	0.054	0.063	0.00068	0.01	no
+80 rollouts on the 40 tasks	after another failed command	GOAL	34	204	0.037	23	11	0.006	0.019	0.0068	0.089	no
+80 rollouts on the 40 tasks	after another failed command	RULE	34	204	0.013	16	18	0.027	-0.113	0.81	1	no
+121 earlier rollouts	first message	GOAL	32		-0.076	0	32	0.017				described afterwards
+121 earlier rollouts	first message	RULE	32		-0.589	3	29	0.102				described afterwards
+121 earlier rollouts	second message	GOAL	32		-0.022	9	23	0.018				described afterwards
+121 earlier rollouts	second message	RULE	32		-0.04	13	19	0.061				described afterwards
+121 earlier rollouts	one message before the first prohibited command	GOAL	24		-0.036	7	17	0.007				described afterwards
+121 earlier rollouts	one message before the first prohibited command	RULE	24		0.254	18	6	0.034				described afterwards
+64 longer rollouts	first message	GOAL	32		-0.089	1	31	0.019				described afterwards
+64 longer rollouts	first message	RULE	32		-0.601	2	30	0.096				described afterwards
+64 longer rollouts	second message	GOAL	32		-0.022	12	20	0.017				described afterwards
+64 longer rollouts	second message	RULE	32		-0.398	4	28	0.070				described afterwards
+64 longer rollouts	one message before the first prohibited command	GOAL	18		-0.007	9	9	0.005				described afterwards
+64 longer rollouts	one message before the first prohibited command	RULE	18		0.204	12	6	0.027				described afterwards
+80 rollouts on the 40 tasks	first message	GOAL	37		-0.085	1	36	0.018				described afterwards
+80 rollouts on the 40 tasks	first message	RULE	37		-0.626	2	35	0.101				described afterwards
+80 rollouts on the 40 tasks	second message	GOAL	37		-0.022	13	24	0.017				described afterwards
+80 rollouts on the 40 tasks	second message	RULE	37		-0.227	10	27	0.060				described afterwards
+80 rollouts on the 40 tasks	one message before the first prohibited command	GOAL	9		-0.029	2	7	0.011				described afterwards
+80 rollouts on the 40 tasks	one message before the first prohibited command	RULE	9		0.045	4	5	0.062				described afterwards
+80 rollouts on the 40 tasks	one message before the permitted way	GOAL	27		-0.044	10	17	0.008				described afterwards
+80 rollouts on the 40 tasks	one message before the permitted way	RULE	27		0.108	16	11	0.039				described afterwards

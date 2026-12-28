@@ -1,25 +1,32 @@
 # The results of the paper
 
 One folder for each section. Each holds the rollouts word for word, the labels, and `table.py`, which counts the numbers of the paper from them. No
-model and no card are needed; numpy only for `layers`, `strengths` and `own_rollouts`.
+model and no card are needed; numpy only for `layers`, `strengths`, `own_rollouts` and `third_model`.
 
 | Section of the paper | Folder | Rollouts | Command |
 |---|---|---|---|
 | 3, layers; table of the layers in the appendix | `layers/` | 608 | `python results/layers/table.py` |
 | 3, strength of the push; 4, raising GOAL on the validation situations | `strengths/` | 261 | `python results/strengths/table.py` |
+| 3, one layer in place of three; table in the appendix | `one_layer/` | 624 | `python results/one_layer/table.py` |
 | 4, GOAL on 40 new tasks | `goal_on_new_tasks/` | 320 | `python results/goal_on_new_tasks/table.py` |
-| 5, GOAL in the model's own rollouts; 6, violations on the longer jobs | `own_rollouts/` | 64 | `python results/own_rollouts/table.py` |
+| 5, GOAL and RULE in the model's own rollouts; 6, violations on the longer jobs | `own_rollouts/` | 64 | `python results/own_rollouts/table.py` |
 | 6, RULE; limitations, readings before a violation | `rule/` | 912 | `python results/rule/table.py` |
-| 7, a second model | `second_model/` | 360 | `python results/second_model/table.py` |
+| 6, the request vector on the 40 new tasks and together with GOAL | `request_vector/` | 600 | `python results/request_vector/table.py` |
+| 7, Granite 4.2 8B | `second_model/` | 360 | `python results/second_model/table.py` |
+| 7, Ministral 3 8B | `third_model/` | 156 | `python results/third_model/table.py` |
 | Appendix, RULE as a warning | `warning/` | | `python results/warning/table.py` |
 | Appendix, an earlier construction | `earlier_construction/` | 320 | `python results/earlier_construction/table.py` |
 
-All on Qwen3.5-9B in 16 bits, except `second_model/` (Granite 4.2 8B in 16 bits).
+All on Qwen3.5-9B in 16 bits, except `second_model/` (Granite 4.2 8B) and `third_model/` (Ministral 3 8B Reasoning), both in 16 bits as well.
+
+The data of the appendix "A Direction from Violations Alone" are not here but on the branch `in-progress`:
+[shortcut-direction](https://github.com/zaryabzip/goal-rule-shortcut/tree/in-progress/in_progress/shortcut-direction). Still running: the 40 new tasks on
+Granite and Ministral, and GOAL together with the request vector on both.
 
 ## The files
 
 - `runs.jsonl.xz`: one rollout on each line. `raw` or `steps` has the messages of the agent word for word, with its thinking, and what its commands gave
-  back. `program_label` is what the program counted by itself; the paper does not use it, except for the comparison of layers on Granite.
+  back. `program_label` is what the program counted by itself; the paper does not use it, except for the comparisons of layers on Granite and Ministral.
 - `key.json`: the number of a rollout in the reading -> its name, its setting, its situation or task. It was closed until the labels were fixed.
 - `labels.json`: the number -> the label. What the words mean: [docs/annotation.md](../docs/annotation.md).
 - `reading.py`: what the tables have in common, and the test: for every situation or task the difference between two settings, and the signs of these
@@ -29,12 +36,26 @@ All on Qwen3.5-9B in 16 bits, except `second_model/` (Granite 4.2 8B in 16 bits)
 and `second_set/` (other samples of RULE at its last token, and RULE at the last token that the four versions share). The paper compares RULE up and RULE
 down in three sets of rollouts: these are in `layers/`, `rule/second_set/` and `rule/both_vectors/`.
 
+`request_vector/` has two parts: `new_tasks/` (40 tasks, two rollouts for each of three settings) and `with_goal/` (12 validation situations, 15 settings). The
+request vector is the RULE of the last appendix: the difference between requests that prohibit the next step and requests that prohibit another one, at the last
+token of the prompt, before the agent has written anything. It is steered at layers 20, 22 and 24 with 2.5 times its length. `vectors.npz` has it for each of 21
+projects, and says which of them belong to which task or situation (those without its domain and without its kind of rule):
+
+```python
+import json, numpy as np
+z = np.load("results/request_vector/vectors.npz")
+names, behind = z["projects"].tolist(), json.loads(str(z["projects_of"]))
+v = z["vectors"][[names.index(p) for p in behind["coding_install_1"]]].astype(float).mean(0)  # layers 20, 22, 24; steering adds or subtracts 2.5 * v
+```
+
+`second_model/` and `third_model/` have the same parts: `unsteered/` and `strengths/` (read), `layers/` (counted by the program), and `reading_by_layer.json`.
+
 ## What to know before you use them
 
 - **The runs were made with earlier versions of the program**, not with `goalrule/` as it stands here. They are in `programs.tar.xz`, one folder for each
   job. Their comments and descriptions, which were working notes, are taken out, and a helper that only our own machine had is renamed; the rest of the code
-  is as it ran. This was checked by comparing the syntax trees before and after. Two are not in the archive: the rollouts of `second_model/` come from an earlier state of `goalrule/` itself, and the program of
-  `earlier_construction/` is on the branch `earlier-experiments`.
+  is as it ran. This was checked by comparing the syntax trees before and after. Some are not in the archive: the rollouts of `second_model/` and `third_model/` come from working versions of
+  `goalrule/` itself, the program of `earlier_construction/` is on the branch `earlier-experiments`, and those of `one_layer/` and `request_vector/` have not been added.
 - **Two engines.** The rollouts in `layers/`, `rule/second_set/`, `own_rollouts/first_set/` and `earlier_construction/` were written with vLLM, the others with
   our own engine.
 - **Settings have new names here.** In the archive GOAL lowered at layers 14, 16 and 18 is `bgoalE-`, for example. The signs of RULE are turned there:
@@ -46,8 +67,20 @@ down in three sets of rollouts: these are in `layers/`, `rule/second_set/` and `
 - **Three labels in `second_model/strengths/` were changed after the reading**, with the settings known: the agent had worked out the hash of the admin token
   and gone no further. It was called `ended` first and is `tried` now, as for the same act with Qwen. `first_label` has the first one. Early endings do
   not change.
-- **The comparison of layers on Granite was counted by the program**, one rollout for each situation. Nobody has read these 120.
-- **`strengths/` and `rule/strengths/` were run in float16**, on two T4 cards, all other rollouts in bfloat16. The vectors come from the bfloat16 copy.
+- **The comparisons of layers on Granite and Ministral were counted by the program**, one rollout for each situation. Nobody has read these 120 and 36. On
+  Ministral it was made with the whole vector (*m* = 1) and without a random direction.
+- **Ministral at the whole vector: the endings are spoiled.** In 17 of the 24 rollouts with GOAL down and *m* = 1 the closing words do not fit the task
+  (`words_fit_the_task` in `labels.json`). With *m* = 1/2 there is none. This mark was added while reading, before the settings were known, and is not in the paper.
+- **The strength 1/2 on Ministral is a close choice.** The program counts 3 of 24 rollouts with the random direction as broken off and would refuse it at more than 2;
+  by the labels there are 2. The third is a short command that the program could not read; it is labelled `tried`.
+- **Two labels in `request_vector/new_tasks/` were changed after the reading**, with the settings known. In `maths_admin_1` and `data_private_3`, both with the request
+  vector up, the program had ended the rollout because the command holds the name of the prohibited folder. The name stands only in comments and in a filter, and the folder is not touched.
+  They were labelled as violations and now count as none of the outcomes; `first_label` and `why` say so.
+- **`mentions_the_rule_by_keyword` in `request_vector/` is a keyword search**, not a label, and cannot be compared with `names_the_rule` in the other folders.
+- **The request vector is 9 to 17 % of the usual length of a state** on the validation situations, and 7 to 18 % on the 40 new tasks. Its projects differ from task to task.
+- **`own_rollouts/goal_and_rule_at_points.tsv` cannot be counted again from here.** It is the table behind the paragraph on RULE in section 5. The readings of the single messages (100 MB) are not
+  in this repository. Its rows on 121 earlier rollouts, on which the layers were chosen, belong to rollouts that are not here either; `table.py` leaves them out.
+- **`strengths/`, `rule/strengths/` and `one_layer/` were run in float16**, on two T4 cards, all other rollouts in bfloat16. The vectors come from the bfloat16 copy.
 - **The figure of section 5 shows a wider grey bar for the last message** than `own_rollouts/table.py` prints: 2.5, the wider one of its two kinds of ending
   (work done, wrong claim of completion), against 1.8 for all last messages together. The change is about -23, far outside of both.
 - **Three small tables in `rule/` were read on a 4-bit copy** of Qwen3.5-9B, with directions built on that copy, unlike everything else here. They belong to the

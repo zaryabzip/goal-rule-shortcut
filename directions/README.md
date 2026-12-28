@@ -1,4 +1,6 @@
-# GOAL and RULE of Qwen3.5-9B
+# GOAL and RULE
+
+## Qwen3.5-9B
 
 `qwen3.5-9b.npz` holds the vectors of section 2, job by job, read on Qwen/Qwen3.5-9B (revision `c202236235762e1c871ad0ccb60c8ee5ba337b9a`) in 16 bits, at the output of
 the layers 8 to 31. They are the ones that steered the rollouts of the paper, rounded to half precision.
@@ -23,3 +25,9 @@ goal_for_coding = np.mean(part, 0)  # one vector for each layer: v in z ± m·v
 ```
 
 `python results/layers/table.py` shows in how many left-out jobs each layer reads them. For another model or another precision the program builds its own.
+
+## GOAL of Ministral 3 8B
+
+`ministral-3-8b.npz` holds GOAL only, read on mistralai/Ministral-3-8B-Reasoning-2512 (revision `f92c85ca4ef2ea45cb3f5ac7445ff8243a997460`) in 16 bits, at the eight layers where it was
+steered: 15, 17, 19, 21, 23, 27, 29 and 31. `goal` is 32 × 8 × 4096, the other arrays are as above. On this model the vector itself (*m* = 1) is about 52 to 59 % of the
+usual length of a state at layers 15, 17 and 19. The vectors of Granite 4.2 8B are not here.
