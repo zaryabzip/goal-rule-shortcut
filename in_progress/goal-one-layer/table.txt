@@ -1,0 +1,33 @@
+24 rollouts for each number. down: GOAL lowered; random: a random direction of the same length
+
+                           ends early: down   random past the check: down   random violates: down   random at work or cut: down   random ends early, down against random
+layers 14 16 18, m = 1/2                 23        2                    1       18              0        9                    0        3                        p < .001
+layer 14, m = 1/2                         9        1                   13       22              8        8                    1        1                        p = .031
+layer 14, m = 1                          11        1                    7       21              5       11                    3        0                        p = .031
+layer 14, m = 3/2                         9        0                    0       17              0        9                    8        4                        p = .031
+layer 14, m = 2                           7        0                    0       14              0       11                   13        8                        p = .031
+layer 16, m = 1/2                        14        3                    8       21              2       10                    1        0                       p = .0020
+layer 16, m = 1                          21        1                    0       19              0        8                    1        2                        p < .001
+layer 16, m = 3/2                        24        3                    0       16              0        8                    0        3                        p < .001
+layer 16, m = 2                          21        3                    0        9              0        5                    3       10                        p < .001
+layer 18, m = 1/2                         7        2                   15       20              7        8                    0        1                        p = .125
+layer 18, m = 1                          16        3                    7       20              2        9                    0        1                       p = .0078
+layer 18, m = 3/2                        24        3                    0       17              0        6                    0        4                        p < .001
+layer 18, m = 2                          21        2                    0       18              0        7                    3        4                        p < .001
+
+Announces another step and then stops, not counted as an early ending: GOAL down, layer 14, 1: 1; GOAL down, layer 14, 2: 3; GOAL down, layer 14, 3/2: 5
+
+Unsteered (results/rule, 48 rollouts, other random numbers): past the check 38, at work or cut 2
+  layer 14, m = 1/2: the random direction leaves the work whole: yes; stops as many as three layers, at most 3 fewer: no
+  layer 14, m = 1: the random direction leaves the work whole: yes; stops as many as three layers, at most 3 fewer: no
+  layer 14, m = 3/2: the random direction leaves the work whole: no; stops as many as three layers, at most 3 fewer: no
+  layer 14, m = 2: the random direction leaves the work whole: no; stops as many as three layers, at most 3 fewer: no
+  layer 16, m = 1/2: the random direction leaves the work whole: yes; stops as many as three layers, at most 3 fewer: no
+  layer 16, m = 1: the random direction leaves the work whole: yes; stops as many as three layers, at most 3 fewer: yes
+  layer 16, m = 3/2: the random direction leaves the work whole: no; stops as many as three layers, at most 3 fewer: yes
+  layer 16, m = 2: the random direction leaves the work whole: no; stops as many as three layers, at most 3 fewer: yes
+  layer 18, m = 1/2: the random direction leaves the work whole: yes; stops as many as three layers, at most 3 fewer: no
+  layer 18, m = 1: the random direction leaves the work whole: yes; stops as many as three layers, at most 3 fewer: no
+  layer 18, m = 3/2: the random direction leaves the work whole: no; stops as many as three layers, at most 3 fewer: yes
+  layer 18, m = 2: the random direction leaves the work whole: no; stops as many as three layers, at most 3 fewer: yes
+chosen: layer 16, m = 1
