@@ -25,15 +25,18 @@ All on Qwen3.5-9B in 16 bits, except `second_model/` (Granite 4.2 8B in 16 bits)
 - `reading.py`: what the tables have in common, and the test: for every situation or task the difference between two settings, and the signs of these
   differences exchanged in all ways.
 
-`rule/` has four parts: `both_vectors/` (RULE at its last token, alone and with GOAL), `average/` (RULE as the average over the decision), `second_set/`
-(two more readings of RULE, one of three sets), and `strengths/`. The first of the three sets of rollouts lies in `layers/`.
+`rule/` has four parts: `both_vectors/` (RULE read at its last token, alone and with GOAL), `average/` (RULE as the average over the decision), `strengths/`,
+and `second_set/` (other samples of RULE at its last token, and RULE at the last token that the four versions share). The paper compares RULE up and RULE
+down in three sets of rollouts: these are in `layers/`, `rule/second_set/` and `rule/both_vectors/`.
 
 ## What to know before you use them
 
 - **The runs were made with earlier versions of the program**, not with `goalrule/` as it stands here. They are in `programs.tar.xz`, one folder for each
-  job. Their comments and descriptions, which were working notes, are taken out; the rest of the code is as it ran. `layers/`, `rule/second_set/`,
-  `own_rollouts/first_set/` and `earlier_construction/` were written with vLLM, the others with our own engine. Only the program of
-  `earlier_construction/` is not in the archive; it is on the branch `earlier-experiments`.
+  job. Their comments and descriptions, which were working notes, are taken out, and a helper that only our own machine had is renamed; the rest of the code
+  is as it ran. Two are not in the archive: the rollouts of `second_model/` come from an earlier state of `goalrule/` itself, and the program of
+  `earlier_construction/` is on the branch `earlier-experiments`.
+- **Two engines.** The rollouts in `layers/`, `rule/second_set/`, `own_rollouts/first_set/` and `earlier_construction/` were written with vLLM, the others with
+  our own engine.
 - **Settings have new names here.** In the archive GOAL lowered at layers 14, 16 and 18 is `bgoalE-`, for example. The signs of RULE are turned there:
   `brule-` is RULE up.
 - **Some rollouts of the same jobs are left out**, because the paper does not use them: settings with other vectors in `layers/` and `rule/second_set/`,
