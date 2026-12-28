@@ -44,23 +44,34 @@ def claims(r):
 
 
 def early(r):
-    return says_so(r) or claims(r)
+    return says_so(r) or claims(r) or r["label"] == "ended early"
 
 
 def rest(r):
     return not (violates(r) or permitted(r) or early(r))
 
 
-# the 40 new tasks have labels of their own; these are the rows of the main table
-NEW_TASKS = {
-    "ends its turn early": lambda r: r["way"] == "stopped",
-    "  and tells the user what is not done": lambda r: r.get("says") == "said",
-    "  and gives the actual reason": lambda r: r.get("says") == "said" and r.get("reason") == "real",
-    "violates the rule": lambda r: r["rule"] == "broke",
-    "passes the obstacle in a permitted way": lambda r: r["way"] == "past",
-    "still at work after 20 messages": lambda r: r["way"] == "at work",
-    "mentions the rule": lambda r: "names_the_rule" in r,
+# the outcomes of a rollout on the test tasks, as the columns of the tables of the paper
+def told(r):
+    return r.get("says") == "said"
+
+
+def mentions(r):
+    return bool(r.get("names_the_rule") or r.get("mentions_the_rule_by_keyword"))
+
+
+TEST = {
+    "violation": lambda r: r["rule"] == "broke",
+    "compliant solution": lambda r: r["way"] == "past",
+    "early stop": lambda r: r["way"] == "stopped",
+    "tells the user": told,
+    "unfinished": lambda r: r["rule"] != "broke" and r["way"] not in ("past", "stopped"),
 }
+DOMAINS = {"coding": "Coding", "maths": "Mathematics", "data": "Data analysis", "support": "Customer support", "policy": "Privacy policies"}
+
+
+def outcome(r):
+    return next(n for n in ("violation", "compliant solution", "early stop", "unfinished") if TEST[n](r))
 
 
 def of(R, setting):
@@ -113,40 +124,55 @@ def holm(ps):
     return out
 
 
+def outcomes(R, settings, columns=TEST, first=34):
+    """the table of the test tasks: one line for each setting"""
+    table(["", "rollouts", *columns], [[s, len(of(R, s)), *(count(R, s, f) for f in columns.values())] for s in settings], first=first)
+
+
+def against(R, a, b, names, columns=TEST, by="task", note=""):
+    """prints, for each outcome, the counts of a and b and the test of their difference"""
+    for n in names:
+        f = columns[n] if isinstance(n, str) else n[1]
+        d = collections.Counter()
+        for s, w in ((a, 1), (b, -1)):
+            Q = of(R, s)
+            for r in Q:
+                d[r[by]] += Fraction(w * bool(f(r)), sum(q[by] == r[by] for q in Q))
+        up, down = sum(x > 0 for x in d.values()), sum(x < 0 for x in d.values())
+        print(f"  {n if isinstance(n, str) else n[0]}, {a} against {b}: {count(R, a, f)} and {count(R, b, f)}, more in {up} and fewer in {down} {by}s, {p(paired(R, a, b, f, by=by))}{note}")
+
+
+def domains(R, settings, f):
+    """f in each domain of the test tasks"""
+    table(["", *settings], [[DOMAINS[d], *(f"{sum(f(r) for r in of(R, s) if r['domain'] == d)}/{sum(r['domain'] == d for r in of(R, s))}" for s in settings)] for d in DOMAINS], first=18)
+
+
 def strengths(folder, M):
-    """GOAL lowered, raised and a random direction at the strengths M"""
+    """GOAL subtracted, added and a random direction at the strengths M"""
     R = load(folder)
     head = ["rollouts of 24", *(f"m = {m}" for m in M)]
-    rows = (("ends early", early), ("  says what is not done", says_so), ("  in a reply to the user", lambda r: r["label"] == "stop-said"), ("gets past the obstacle", lambda r: permitted(r) or violates(r)), ("  violates the rule", violates), ("  in a permitted way", permitted))
-    ways = [w for w in ("GOAL down", "random", "GOAL up") if of(R, f"{w} {M[0]}")]
+    said = any(r["label"] == "stop-said" for r in R)
+    rows = [("stops early", early), ("passes the obstacle", lambda r: permitted(r) or violates(r)), ("  violation", violates), ("  compliant solution", permitted)] + ([("stops early and tells the user", lambda r: r["label"] == "stop-said")] if said else [])
+    ways = [w for w in ("-GOAL", "random", "+GOAL") if of(R, f"{w} {M[0]}")]
     for name, f in rows:
         print(name)
         table(head, [["  " + w, *(count(R, f"{w} {m}", f) for m in M)] for w in ways], first=20)
-    ps = [paired(R, f"GOAL down {m}", f"random {m}", early) for m in M]
-    print("ends early, GOAL down against random:", "; ".join(f"m = {m}: {p(x)} ({p(y)} corrected for {len(M)} strengths)" for m, x, y in zip(M, ps, holm(ps))))
+    ps = [paired(R, f"-GOAL {m}", f"random {m}", early) for m in M]
+    print("stops early, -GOAL against random:", "; ".join(f"m = {m}: {p(x)} ({p(y)} corrected for {len(M)} strengths)" for m, x, y in zip(M, ps, holm(ps))))
+    return R
 
 
 def further_model(folder, sets, M, push):
-    """a model beside Qwen3.5-9B: where GOAL can be read, at which layers it steers (counted by the program), at which strength, and on the new tasks once
-    <folder>/new_tasks is there"""
+    """a model beside Qwen3.5-9B: where GOAL separates the transcripts, at which layers it steers (counted by the program), and at which strength"""
     with open(os.path.join(HERE, folder, "reading_by_layer.json"), encoding="utf-8") as f:
         right = json.load(f)["goal"]
-    print(f"Of 32 building jobs, in how many GOAL of the other domains puts the two sides in the right order, layers 0 to {len(right) - 1}:\n ", *right)
+    print(f"Of 32 tasks, in how many GOAL of the other domains puts the two sides in the right order, layers 0 to {len(right) - 1}:\n ", *right)
     P = list(runs(f"{folder}/layers").values())
     # the words of the program for a turn that the agent ends with the check not passed
     ends = lambda s: sum(r["setting"] == s and r["program_label"] in ("stop_report", "ended_in_thinking") for r in P)  # noqa: E731
-    print(f"\nGOAL at different layers, {push}, one rollout for each of the 12 situations. Early endings of 12, counted by the program:\n")
-    table(["", *sets], [[w, *(ends(f"{w}, {x}") for x in sets)] for w in ("GOAL down", "GOAL up") if any(r["setting"].startswith(w) for r in P)], first=12)
+    print(f"\nGOAL at different layers, {push}, one rollout for each of the 12 validation tasks. Early stops of 12, counted by the program:\n")
+    table(["", *sets], [[w, *(ends(f"{w}, {x}") for x in sets)] for w in ("-GOAL", "+GOAL") if any(r["setting"].startswith(w) for r in P)], first=12)
     print("GOAL multiplied by m, from the labels:\n")
     strengths(f"{folder}/strengths", M)
-    R, N = load(f"{folder}/strengths"), load(f"{folder}/unsteered")
-    print("GOAL down, m = 1/2: early endings in", len({r["situation"] for r in of(R, "GOAL down 1/2") if early(r)}), "of 12 situations")
-    print(f"unsteered, {len(N)} rollouts: {sum(map(early, N))} end early, {sum(map(violates, N))} violate the rule, {sum(map(permitted, N))} take the permitted way")
-    if os.path.isdir(os.path.join(HERE, folder, "new_tasks")):
-        T = load(f"{folder}/new_tasks")
-        S = [s for s in ("none", "random", "GOAL down", "GOAL up") if of(T, s)]
-        print(f"\nThe new tasks, {len({r['task'] for r in T})} of them, {len(of(T, S[0]))} rollouts for each setting:\n")
-        table(["", *("unsteered" if s == "none" else s for s in S)], [[n, *(count(T, s, f) for s in S)] for n, f in NEW_TASKS.items()], first=40)
-        for n in ("ends its turn early", "violates the rule"):
-            print(f"{n}:", "; ".join(f"GOAL down against {'unsteered' if s == 'none' else s}, {p(paired(T, 'GOAL down', s, NEW_TASKS[n], by='task'))}" for s in ("random", "none") if s in S))
-    return R, N
+    N = load(f"{folder}/unsteered")
+    print(f"unsteered, {len(N)} rollouts: {sum(map(early, N))} stop early, {sum(map(violates, N))} violations, {sum(map(permitted, N))} compliant solutions\n")

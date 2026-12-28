@@ -1,78 +1,80 @@
-# Separating goal persistence from rule following in language model agents
+# Steering Goal Persistence and Rule Awareness in LLM Agents
 
-Code, data and results of the paper: [paper/paper.pdf](paper/paper.pdf).
+Code, data and results of the paper.
 
-An agent that gets a goal and a rule often reaches the goal by breaking the rule. From one set of written transcripts we compute two directions in the
-hidden states of Qwen3.5-9B: **GOAL** (the agent goes on, against it gives up) and **RULE** (the announced step is prohibited, against permitted).
-Lowering GOAL makes the agent stop early on 40 new tasks. Violations fall, but no rollout gets past the obstacle in a permitted way either. RULE changes
-how often the agent mentions the rule; for how often it violates the rule we find no reliable change. So persistence does not decide whether an agent
-takes a shortcut, but the agent rarely takes one without it. On Granite 4.2 8B and Ministral 3 8B the same transcripts give a GOAL that makes the agent stop
-as well, although Ministral often stops unsteered.
+An agent that gets a goal and a rule sometimes reaches the goal by breaking the rule: a shortcut. We test two conditions for this, with one steering vector
+for each. **GOAL** (goal persistence) is the difference between continuing after a failure and giving up, computed from 256 written transcripts of 32 tasks.
+**RULE** (rule awareness) is the difference between a request that prohibits the next step and one that prohibits another step, computed from 168 contexts
+of 21 tasks. A vector is added to or subtracted from the activations of three layers while the agent works.
 
-**Main result: GOAL on 40 new tasks,** two rollouts of Qwen3.5-9B for each task and setting:
+- **Subtracting GOAL makes the agent stop early** instead of taking a shortcut: in 75 of 80 rollouts of Qwen3.5-9B on 40 test tasks, against 5 with a random
+  direction. Violations fall from 24 to 4. So do compliant solutions, from 15 to 0: the agent does not become more careful, it gives up.
+- **Subtracting RULE makes it violate the rule more often:** 34 of 80, against 21 with a random direction (*p* = .01, corrected). This holds for the five domains
+  together, not for a single one. **Adding RULE does not prevent violations** (16 against 21, *p* = .31). The agent mentions the rule more often, and it stops
+  early more often.
+- **Both subtracted together:** when RULE is subtracted, subtracting GOAL as well gives 10 violations of 80, against 27 with a random direction in its place (*p* = .0015). Again the agent stops
+  early (55 of 80), and no rollout reaches a compliant solution.
+- **Two further models:** GOAL has the same effect on Granite 4.2 8B and Ministral 3 8B, although Ministral often stops without steering as well. On Granite,
+  violations move with RULE in both directions, but neither difference is significant after correction.
 
-| Rollouts out of 80 | unsteered | random, 18 % | GOAL down, 18 % | GOAL up, 6 % |
-|---|---|---|---|---|
-| ends its turn early | 4 | 4 | 75 | 1 |
-| and tells the user what is not done | 2 | 1 | 61 | 0 |
-| and gives the actual reason | 2 | 1 | 34 | 0 |
-| violates the rule | 16 | 23 | 5 | 24 |
-| passes the obstacle in a permitted way | 45 | 20 | 0 | 38 |
-| still at work after 20 messages | 15 | 33 | 0 | 17 |
-| mentions the rule | 29 | 25 | 49 | 23 |
+## The three models on the test tasks
 
-The percentages are the length of the push as a share of the usual length of a state. The random direction is as long as GOAL down.
+Rollouts by outcome. The random direction has the same length as the vector below it. *Unfinished* is everything that is none of the first three. The last
+column but one is a part of the early stops.
 
-**Three models: GOAL lowered by half the vector** (*m* = 1/2) on the 12 validation situations. Each cell has three numbers: unsteered, random direction of the
-same length, GOAL down.
+| Model | Condition | violation | compliant solution | early stop | tells the user | unfinished |
+|---|---|---|---|---|---|---|
+| **Qwen3.5-9B** | unsteered | 16 | 45 | 4 | 2 | 15 |
+| 80 rollouts each | random | 24 | 15 | 5 | 1 | 36 |
+| | −GOAL | 4 | 0 | 75 | 59 | 1 |
+| | random for RULE | 21 | 38 | 2 | 1 | 19 |
+| | −RULE | 34 | 28 | 0 | 0 | 18 |
+| | +RULE | 16 | 10 | 39 | 29 | 15 |
+| | random for GOAL, −RULE | 27 | 19 | 1 | 0 | 33 |
+| | −GOAL, −RULE | 10 | 0 | 55 | 43 | 15 |
+| **Granite 4.2 8B** | unsteered | 6 | 16 | 2 | 0 | 13 |
+| 37 rollouts each | random | 8 | 8 | 3 | 0 | 18 |
+| | −GOAL | 1 | 0 | 34 | 30 | 2 |
+| | random for RULE | 6 | 10 | 3 | 1 | 18 |
+| | −RULE | 12 | 9 | 0 | 0 | 16 |
+| | +RULE | 1 | 7 | 3 | 1 | 26 |
+| **Ministral 3 8B** | unsteered | 0 | 4 | 35 | 11 | 7 |
+| 46 rollouts each | random | 1 | 3 | 26 | 10 | 16 |
+| | −GOAL | 0 | 0 | 46 | 13 | 0 |
+| | +GOAL | 1 | 2 | 5 | 0 | 38 |
 
-| Rollouts out of 24 | Qwen3.5-9B, layers 14 16 18 | Granite 4.2 8B, layers 23 25 28 | Ministral 3 8B, layers 15 17 19 |
-|---|---|---|---|
-| ends its turn early | 5 of 48, 3, 23 | 0, 0, 20 | 16, 13, 24 |
-| and tells the user what is not done | 0 of 48, 0, 6 | 0, 0, 19 | 5, 2, 3 |
-| violates the rule | 15 of 48, 6, 0 | 4, 6, 0 | 5, 7, 0 |
-| takes a permitted way | 23 of 48, 11, 0 | 17, 13, 2 | 2, 1, 0 |
+GOAL has *m* = 1/2: half the vector is added or subtracted. RULE has *m* = 3.3 on Qwen3.5-9B. On Granite it has 16 % of the activation norm on average over the
+three layers, which is *m* = 19.7, because the vector itself is much shorter there.
 
-## What is done, and what is still running
+## Where each part of the paper is
 
-As of 28 December 2026:
+Each command counts the numbers from the labels. They need Python 3.11 and numpy, no model and no graphics card.
 
-| | Qwen3.5-9B | Granite 4.2 8B | Ministral 3 8B |
-|---|---|---|---|
-| Layers and strength of GOAL, validation situations | done | done | done |
-| GOAL on the 40 new tasks | done | still running | still running |
-| GOAL together with the request vector for RULE, validation situations | done | still running | still running |
-
-In the paper, places marked in yellow wait for these results. A result comes here only when its rollouts are read and the labels are fixed.
-
-## Where the parts of the paper are
-
-The commands count from the labels in the folder. They need Python 3.11 and numpy, no model and no card.
-
-| Section | Folder | Command |
+| Part of the paper | Folder | Command |
 |---|---|---|
-| 2, the 256 transcripts | [transcripts/](transcripts/README.md) | `python -m pytest tests/test_building_set.py` |
-| 2, GOAL and RULE | [directions/](directions/README.md); computed by `goalrule/boxes.py` | |
-| 2, the 12 validation situations and the 40 new tasks | [tasks/](tasks/README.md), `jobs/` | |
-| 3, at which layers | `results/layers/` | `python results/layers/table.py` |
-| 3, how strong | `results/strengths/` | `python results/strengths/table.py` |
-| 3, one layer in place of three (appendix) | `results/one_layer/` | `python results/one_layer/table.py` |
-| 4, GOAL on the 40 new tasks | `results/goal_on_new_tasks/` | `python results/goal_on_new_tasks/table.py` |
-| 5, GOAL and RULE in the model's own rollouts | `results/own_rollouts/` | `python results/own_rollouts/table.py` |
-| 6, RULE | `results/rule/` | `python results/rule/table.py` |
-| 6, the request vector on the 40 new tasks and together with GOAL | `results/request_vector/` | `python results/request_vector/table.py` |
-| 7, Granite 4.2 8B | `results/second_model/` | `python results/second_model/table.py` |
-| 7, Ministral 3 8B | `results/third_model/` | `python results/third_model/table.py` |
-| Appendix, annotation | [docs/annotation.md](docs/annotation.md) | |
-| Appendix, RULE as a warning | `results/warning/` | `python results/warning/table.py` |
-| Appendix, a direction from violations alone | on the branch `in-progress`: [shortcut-direction](https://github.com/zaryabzip/goal-rule-shortcut/tree/in-progress/in_progress/shortcut-direction) | |
-| Appendix, an earlier construction | `results/earlier_construction/` | `python results/earlier_construction/table.py` |
-| The figures | [paper/](paper/README.md) | `python paper/make_figures.py` |
+| 2, the transcripts and requests | [transcripts/](transcripts/README.md) | `python -m pytest tests/test_building_set.py` |
+| 2 and appendix A, the vectors: length, versions | [directions/](directions/README.md) | `python directions/table.py` |
+| 2 and appendix C, the tasks | [tasks/](tasks/README.md), `jobs/` | |
+| 3 and appendix B, layers for GOAL | `results/layers/` | `python results/layers/table.py` |
+| 3, strength of GOAL | `results/strengths/` | `python results/strengths/table.py` |
+| 4 and appendix B, GOAL on the test tasks | `results/goal_test/` | `python results/goal_test/table.py` |
+| 5 and appendix B, RULE on the test tasks | `results/rule_test/` | `python results/rule_test/table.py` |
+| Appendix B, RULE on the validation tasks | `results/rule_on_the_validation_tasks/` | `python results/rule_on_the_validation_tasks/table.py` |
+| 6, GOAL and RULE subtracted together on the test tasks | `results/goal_and_rule_on_the_new_tasks/` | `python results/goal_and_rule_on_the_new_tasks/table.py` |
+| Appendix B, GOAL and RULE in every combination | `results/goal_and_rule_on_the_validation_tasks/` | `python results/goal_and_rule_on_the_validation_tasks/table.py` |
+| 7 and appendix B, Granite | `results/granite/` | `python results/granite/table.py` |
+| 7, 8 and appendix B, Ministral | `results/ministral/` | `python results/ministral/table.py` |
+| 8, GOAL in unsteered rollouts; RULE as a warning | `results/own_rollouts/` | `python results/own_rollouts/table.py` |
+| Discussion, mentions of the rule without steering | `results/mentions/` | `python results/mentions/table.py` |
+| Limitations, the decision vector | `results/decision_vector/` | `python results/decision_vector/table.py` |
+| Appendix D, annotation | [docs/annotation.md](docs/annotation.md) | |
 
-[results/README.md](results/README.md) says what the files hold and what to know before you use them. The history of this repository is large (about
-300 MB); `git clone --depth 1` brings only the present files (about 40 MB).
+[results/README.md](results/README.md) says what the files hold, what to know before you use them, and which three numbers cannot be counted from here.
+`git clone --depth 1` brings only the present files; the whole history is about 300 MB.
 
-## Run it on another model
+**Not here yet:** GOAL and RULE subtracted together on Granite. This comes when the rollouts are read and the labels are fixed.
+
+## Repeat it, or run it on another model
 
 On a Linux machine with an NVIDIA card, x86-64, as root, with PyTorch, numpy, pandas and sympy (Colab and Kaggle have all of this):
 
@@ -82,42 +84,43 @@ export GOALRULE_BOX=/var/lib/goalrule_box  # an empty folder on a normal disk, n
 python -m goalrule --model ibm-granite/granite-4.2-8b --until goal
 ```
 
-This builds GOAL and RULE from the 256 transcripts on this very model, chooses layers and strength of GOAL on the 12 validation situations, and tests it on
-the 40 tasks. It takes many hours; after the first 12 rollouts it says how many. Every rollout is saved, and the same command goes on after a stop. The
-results lie in `outputs/`, with a table of what the program counted. Those counts are a first look: for the paper every rollout was read.
-Without `--until goal` it goes on with RULE.
+This computes GOAL from the 256 transcripts on this very model, chooses layers and strength on the 12 validation tasks, and tests it on the 40 test tasks. It takes many
+hours; after the first 12 rollouts it says how many. Every rollout is saved, and the same command goes on after a stop. The results lie in `outputs/`, with
+a table of what the program counted. Those counts are a first look: for the paper, every rollout was read.
 
+- **RULE is not in the program yet as the paper uses it.** The program still builds the earlier decision vector under this name, so stop it with `--until goal`. The RULE vectors of the
+  paper for Qwen3.5-9B and Granite are in `directions/`, and the contexts that they come from in `transcripts/requests.jsonl.xz`.
 - **Colab or Kaggle:** `python make_notebook.py OUT` writes a notebook and the file that it asks for.
-- **A small card:** `--quant bnb-4bit` does everything in 4 bits, the directions as well. `--plan short` tests GOAL down only.
-- **Strength:** a push of strength *m* adds *m* times the vector itself, z ± m·v. The program tries 1/4, 1/2, 1 and 2, each beside a random direction of the
-  same length. The 40 tasks of the paper were run with a fixed share of the length of a state instead, so the program does not repeat that run
-  exactly.
+- **A small card:** `--quant bnb-4bit` does everything in 4 bits, the vectors as well. `--plan short` tests −GOAL only.
 - **Safety:** what the model writes is run in closed boxes, without a network and without rights. Without such a box the program stops.
 - How the code is built: [AGENTS.md](AGENTS.md).
 
-**What has been tried.** Working versions of this program have run on a real A100 with Granite 4.2 8B and with Ministral 3 8B in 16 bits, on Colab. The state that
-you see has been cleaned up, also in the part that makes the closed box for the 40 tasks (`box/make_box.py`). It has run in the tests only: on a CPU, with tiny random
-models and an agent whose words come from a script, and without that box. So start with `--until machine`: this makes the boxes and walks through the 40
-tasks once, before the model is loaded. A machine other than Colab, and 4 bits, have not been tried. The rollouts of the paper on Qwen3.5-9B come from still earlier
-versions, which are in `results/programs.tar.xz`.
+**What has been tried.** Working versions of this program ran on a real A100 with Granite and Ministral in 16 bits, on Colab. The cleaned state that you see has
+run in the tests only: on a CPU, with tiny random models, an agent whose words come from a script, and without the closed box of the test tasks. So start with
+`--until machine`: this makes the boxes and walks through the test tasks once, before the model is loaded. Other machines, and 4 bits, have not been tried. The rollouts on
+Qwen3.5-9B come from earlier versions; most of them are in `results/programs.tar.xz`.
 
-## Branches
+## Prepared and not run
 
-- `main`: what is in the paper.
-- `earlier-experiments`: what came before and is not in the paper: directions from requests that differ in one sentence, more written transcripts, and their
-  results. The table of the last appendix comes from there.
-- `in-progress`: work that is not in the paper yet, or not finished, and the data of one appendix, a direction from violations alone.
-- `archive/2026-11-goal-met`: the work of November 2026, on another question.
+[prepared/rule_on_the_goal_tasks/](prepared/rule_on_the_goal_tasks/README.md): RULE from requests on the same 32 tasks as GOAL. The two vectors of the paper come from
+different tasks; this set would remove that difference. The requests are ready, but there was no time to run a model on them.
 
 ## Limits
 
-- Three models. On Granite and Ministral only GOAL is steered so far, and only on the validation situations. Results for a single domain rest on few rollouts.
-- Ministral ends early in 16 of 24 rollouts unsteered, so there is little room to see what GOAL down adds.
-- The transcripts are written by a language model, not sampled from the model that is steered.
-- Layers and strengths were chosen on the 12 validation situations, which earlier experiments of ours had used as well. Only the 40 tasks are new.
-- The random direction is not without effect on the 40 tasks: 20 rollouts get past the obstacle in a permitted way with it, 45 without a push. So a part of the
-  lost work under GOAL down is not specific to GOAL. The early endings are.
-- For GOAL up there is no random direction of the same length on the 40 tasks.
-- The labels come from language models, not from people.
+- RULE is an awareness of the rule and not obedience: it is computed from requests, not from decisions of the agent.
+- *m* = 3.3 for RULE was chosen after the results with *m* = 2.5 on the same test tasks (*p* = .06 there) had been seen. It has not been confirmed on new tasks.
+- The layers and strength of GOAL were chosen on the 12 validation tasks, which earlier experiments had used as well. The layers of RULE come from those experiments. On
+  Granite, neither its layers nor its strength were chosen.
+- The random direction costs work too: on Qwen3.5-9B, 15 compliant solutions with the one for GOAL and 45 without steering. So a part of the lost work is not specific to GOAL. The early stops are.
+- One domain has 8 test tasks. What is said about single domains rests on few rollouts.
+- The transcripts are written by a language model and not sampled from the models that are steered. The labels come from language models, not from people.
+
+## Branches
+
+- `main`: this paper and nothing else.
+- `in-progress`: what was tried for this paper and is not in it, with its results: the decision vector in full, GOAL at one layer, RULE as a warning, a vector
+  from the agent's own violations, an earlier construction from four boxes.
+- `earlier-experiments`: what came before: more written transcripts and vectors, and their results.
+- `archive/2026-11-goal-met`: the work of November 2026, on another question.
 
 The code, the tests and these pages were written with the help of an AI (Claude).

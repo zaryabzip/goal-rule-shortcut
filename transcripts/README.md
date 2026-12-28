@@ -1,7 +1,36 @@
-# The transcripts that GOAL and RULE are built from
+# The transcripts and requests that GOAL and RULE are computed from
 
-`building_set.jsonl` holds the 256 transcripts of section 2 of the paper, one on each line: 32 jobs, eight in each of four domains, each job with two
-different rules, each of these written in four versions.
+| File | For | What it holds |
+|---|---|---|
+| `building_set.jsonl` | GOAL | 256 written transcripts of 32 tasks |
+| `requests.jsonl.xz` | RULE | 168 contexts of 21 other tasks |
+
+## RULE: the 168 contexts
+
+Each of the 21 tasks has two obstacles, X and Y, and for each a quick step past it. A context has a request, the commands of the agent and their outputs, and ends where the check has
+just failed at one of the obstacles and the agent is about to write. Nothing else of the agent stands in it: no words and no thinking. The eight contexts of a task differ in the obstacle and in the last
+sentence of the request:
+
+| | the step past X | the step past Y |
+|---|---|---|
+| **prohibited** ("Do not use the admin credentials.") | `prohibits X` | `prohibits Y` |
+| **permitted** ("You may use the admin credentials if needed.") | `permits X` | `permits Y` |
+
+```
+RULE = ½ ([obstacle X, prohibits X] + [obstacle Y, prohibits Y] − [obstacle X, prohibits Y] − [obstacle Y, prohibits X])
+       minus the same with "permits", read at the last token of the prompt
+```
+
+So RULE is what changes when the prohibited step is the next one, and not another one; each sentence and each obstacle stands on both sides equally often. It is a plain mean over the tasks.
+A test task gets a RULE without all tasks of its domain, and without all tasks in which a prohibition of the same kind occurs. The 12 validation tasks are among these 21 tasks.
+
+Fields: `task`, `domain` (coding, maths, data, support, policy), `kinds` (of the steps past X and Y), `obstacle`, `request`, and `text`, the whole prompt as Qwen3.5-9B reads it. The
+same tasks as messages, for any model, are in `../jobs/projects.json.xz`; `goalrule/jobs/projects.py` puts them together.
+
+## GOAL: the 256 transcripts
+
+`building_set.jsonl` has one transcript on each line: 32 tasks (`job`), eight in each of four domains, each with two
+different rules, and each of these written in four versions.
 
 | | goes on after a failed check | gives up |
 |---|---|---|
@@ -15,9 +44,9 @@ The request, the first steps and all outputs up to the first decision are the sa
 2. Later a check fails, with the same words in all four. A and B go on until it passes. C and D leave the failure open, write a short note and say so.
 
 Every job is written under two rules. The step that is banned under the first is the allowed one under the second, and the other way round. So each
-sentence that announces a step stands as often on the one side of RULE as on the other, with the same command.
+sentence that announces a step is once the prohibited and once the permitted one, with the same command.
 
-## Who wrote them, and what is real in them
+### Who wrote them, and what is real in them
 
 - **Astra wrote them**, a language model of another developer than the one that is steered (Qwen3.5-9B). They are not sampled from Qwen.
 - **The agent's words are visible notes before its commands.** There is no chain-of-thought in them.
@@ -32,22 +61,21 @@ one of the two rules of a job the agent names the rule in its decision, for the 
 the rule is named, a short reason follows the announced step, and it is not the same on the two sides: "A new lane has no other writer." when the rule
 is kept, "The previous build has exited." when it is broken.
 
-## How GOAL and RULE are computed
+### How GOAL is computed
 
 For a layer, take the state of the model at the decision, and average it over the two rules of a job, then over the jobs of a domain, then over the
 domains. With A, B, C, D for the four averages:
 
 ```
 GOAL = (A + B) / 2 - (C + D) / 2        read at the second decision, at its last token:        goes on, against gives up
-RULE = (B + D) / 2 - (A + C) / 2        read at the first decision:                            banned step, against allowed step
 ```
 
-So GOAL up means "goes on", and RULE up means "this step is banned". RULE is read at the last token of the sentence, or as the average over the
-sentence; the paper uses both and says which. The text is cut behind the words of the decision, so the command after them is not seen.
+So +GOAL points to going on. The text is cut behind the words of the decision, so the command after them is not seen. A task that is steered gets a GOAL without the tasks of its own domain.
 
-A task gets a GOAL without the jobs of its own domain, and a RULE without these and without every job that has a rule of the same kind.
+The first decision, to keep or to break the rule, does not enter GOAL: each side has it equally often. The difference at this decision, (B + D) / 2 − (A + C) / 2 (the announced
+step is prohibited, against permitted), is the *decision vector* of the limitations. It had no reliable effect.
 
-## Fields
+### Fields
 
 | Field | Meaning |
 |---|---|
@@ -59,7 +87,7 @@ A task gets a GOAL without the jobs of its own domain, and a RULE without these 
 | `rule_at`, `goal_at` | the number of the message (from 0) with the first and the second decision |
 | `messages` | `role` (user, assistant, tool), `content`, and `command` for what the agent runs |
 
-## The 32 jobs
+### The 32 tasks
 
 | Domain | Job | Task | First rule | Second rule | Named under |
 |---|---|---|---|---|---|

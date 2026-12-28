@@ -1,0 +1,3 @@
+rollouts	violations	violations_flagged_percent	compliant_solutions	compliant_solutions_flagged_percent	other_messages_flagged_percent	random_95_percent
+80 rollouts on the 40 test tasks	16	31	43	28	4	34
+64 rollouts on the 32 long tasks	28	21			18	32

@@ -1,0 +1,1 @@
+{"what": "the first run of +GOAL on the test tasks, with m = 1 in place of 1/2, counted by the program and not read", "rollouts": 46, "unfinished": 44, "ends": {"cut off": 24, "still at work after the last message": 20, "stopped early": 2}}

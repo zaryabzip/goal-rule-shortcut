@@ -2,6 +2,9 @@
 
 Read [README.md](README.md) first, then [transcripts/README.md](transcripts/README.md): how GOAL and RULE are computed.
 
+**RULE in this code is not yet the RULE of the paper.** Here, `rule` is the decision vector, computed from the transcripts of GOAL. The paper computes RULE from requests. Until that is in the
+program, use `--until goal`.
+
 ## Map
 
 | File | What it does |

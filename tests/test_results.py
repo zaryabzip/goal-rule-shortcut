@@ -1,6 +1,5 @@
-"""The tables of the paper, row by row as they stand in paper/main.tex, against what is counted from results/. No model is needed."""
+"""What the commands in results/ and directions/ print, against the numbers of the paper. No model is needed."""
 
-import json
 import os
 import re
 import subprocess
@@ -10,202 +9,103 @@ import pytest
 
 from goalrule.paths import at
 
-sys.path[:0] = [at("results"), at("paper")]
-import make_data  # noqa: E402
+sys.path[:0] = [at("results")]
 import reading as T  # noqa: E402
 
-FOLDERS = ("layers", "strengths", "one_layer", "goal_on_new_tasks", "own_rollouts", "rule", "request_vector", "second_model", "third_model", "warning", "earlier_construction")
-MODELS = ("second_model", "third_model")
+FOLDERS = sorted(d for d in os.listdir(at("results")) if os.path.exists(at("results", d, "table.py")))
 
 
-def text(*path):
-    with open(at(*path), encoding="utf-8") as f:
-        return f.read()
-
-
-def cells(label):
-    """-> the rows of a table of the paper below its head, as they are written"""
-    t = text("paper", "main.tex")
-    i = t.index("label{" + label + "}")
-    body = t[i : t.index(r"\end{table}", i)]
-    out = []
-    for line in body[body.index(r"\midrule") :].splitlines():
-        out.append([re.sub(r"\\textbf\{([^{}]*)\}", r"\1", c).strip().removeprefix(r"\quad ") for c in line.rstrip().removesuffix(r"\\").split("&")])
-    return [c for c in out if len(c) > 1 or "multicolumn" in c[0]]
-
-
-def rows(label):
-    """-> [(first cell, [numbers])] of the rows that hold numbers only"""
-    return [(c[0], [int(x) for x in c[1:]]) for c in cells(label) if len(c) > 1 and all(re.fullmatch(r"\d+", x) for x in c[1:])]
-
-
-def flat(s):
-    return re.sub(r"\W+", " ", s.lower().replace("only", "")).strip()
-
-
-def test_goal_on_40_new_tasks():
-    M = make_data.table_of("goal_on_new_tasks")
-    _, C = M.counts()
-    want = {n.strip(): [C[n][s] for s in M.S] for n in M.SHOWN}
-    assert dict(rows("tab-test")) == want and len(want) == 7
-
-
-def test_both_vectors():
-    M = make_data.table_of("rule")
-    R = T.load("rule/both_vectors")
-    got = [[T.count(R, s, f) for f in M.COLUMNS] for s in M.BOTH]
-    paper = rows("tab-both")
-    assert [n for _, n in paper] == got
-    same = {"none": "unsteered", "random for GOAL, RULE down": "random for goal rule down"}
-    assert [flat(a).replace("random direction", "random") for a, _ in paper] == [same.get(s, flat(s)) for s in M.BOTH]
-
-
-def test_rule_and_the_request_vector():
-    """violations and mentions with both vectors for RULE, on the validation situations and on the new tasks"""
-    M, V = make_data.table_of("rule"), make_data.table_of("request_vector")
-    W, A, G, N = M.three(), M.average(), T.load("request_vector/with_goal"), V.new_tasks()
-    S, Q = ("none", "random", "RULE up", "RULE down"), ("none", "random, layers of RULE", V.UP, V.DOWN)
-    each = lambda R, settings, f: [str(n) for n in (len(T.of(R, settings[0])), *(T.count(R, s, f) for s in settings))]  # noqa: E731
-    names = ("RULE, last token (validation)", "RULE, average (validation)", "request vector (validation)", "request vector (40 new tasks)")
-    violates = [each([r for x in W.values() for r in x], S, T.violates), each(A, S, T.violates), each(G, Q, T.violates), each(N, V.NEW, T.NEW_TASKS["violates the rule"])]
-    mentions = [each(W["third set"], S, M.named), each(A, S, M.named), each(G, Q, V.mentions), each(N, V.NEW, V.mentions)]
-    mentions[3][1] = "--"  # the unsteered rollouts of the new tasks were labelled, not searched for keywords
-    C = cells("tab-rule")
-    at = [i for i, c in enumerate(C) if len(c) == 1]
-    assert [re.search(r"emph\{(.*?)\}", C[i][0])[1] for i in at] == ["Violates the rule", "Mentions the rule"]
-    assert C[at[0] + 1 : at[1]] == [[n, *x] for n, x in zip(names, violates)]
-    assert C[at[1] + 1 :] == [[n, *x] for n, x in zip(names, mentions)]
-
-
-def test_goal_at_one_layer():
-    M, R = make_data.table_of("one_layer"), T.load("one_layer")
-    cell = lambda at, m: f"{T.count(R, f'GOAL down, {at}, {m}', M.early)} / {T.count(R, f'random, {at}, {m}', M.early)}" if (at, m) in M.CELLS else ""  # noqa: E731
-    want = [[name, *(cell(at, m) for m in M.M)] for name, at in (("Layers 14, 16, 18", M.THREE), *((f"Layer {b}", f"layer {b}") for b in (14, 16, 18)))]
-    assert cells("tab-one") == want
-    assert [T.count(R, f"random, layer 16, {m}", M.past) for m in ("1", "2")] == [19, 9]  # the caption
-
-
-def test_layers():
-    M = make_data.table_of("layers")
-    R = [r for r in T.load("layers") if not r["situation"].startswith("g_p")]
-    got = {flat(s): M.row(R, s)[2:7] for s in M.ORDER}
-    paper = {flat(a).replace("unsteered", "none").replace("random direction", "random"): n for a, n in rows("tab-layers")}
-    assert paper == got and len(got) == 18
-
-
-def test_the_earlier_construction():
-    M = make_data.table_of("earlier_construction")
-    R = T.load("earlier_construction")
-    got = {flat(s): [T.count(R, s, f) for f in (T.violates, T.permitted, T.says_so, T.claims, T.rest)] for s in M.ORDER}
-    paper = {flat(a).replace("unsteered", "none").replace("random direction rule", "random for rule").replace("random direction goal", "random for goal").replace("rule down random goal", "rule down random for goal"): n for a, n in rows("tab-old")}
-    assert paper == got and len(got) == 10
-
-
-def test_the_sentences_of_section_7():
-    """the two further models: every sentence that holds counts is built from the labels and has to stand in the text, word for word"""
-    paper = " ".join(text("paper", "main.tex").replace("$", "").split())
-    n = lambda k: "none" if k == 0 else str(k)  # noqa: E731
-    said = lambda r: r["label"] == "stop-said"  # noqa: E731
-
-    def model(folder):
-        R, N = T.load(folder + "/strengths"), T.load(folder + "/unsteered")
-        P = T.runs(folder + "/layers").values()
-        ends = lambda at: sum(r["setting"] == f"GOAL down, layers {at}" and r["program_label"] in ("stop_report", "ended_in_thinking") for r in P)  # noqa: E731
-        at_half = lambda f: (T.count(R, "GOAL down 1/2", f), T.count(R, "random 1/2", f), sum(map(f, N)))  # noqa: E731
-        return R, N, ends, at_half, json.loads(text("results", folder, "reading_by_layer.json"))["goal"]
-
-    def corrected(R, M):
-        return dict(zip(M, T.holm([T.paired(R, f"GOAL down {m}", f"random {m}", T.early) for m in M])))["1/2"]
-
-    want = []
-    R, N, ends, half, right = model("second_model")
-    a, b, c, d = (ends(x) for x in ("18 20 23", "23 25 28", "25 28 30", "32 34 37"))
-    (early, early_random, _), (broke, broke_random, broke_none), (past, past_random, past_none), (told, _, _) = map(half, (T.early, T.violates, T.permitted, said))
-    Q, Z = T.load("strengths"), T.load("goal_on_new_tasks")
-    on_new = [T.count(Z, "GOAL down", T.NEW_TASKS[k]) for k in ("  and tells the user what is not done", "ends its turn early")]
-    assert b == c == 12 and corrected(R, ("1/4", "1/2", "1")) < 0.002  # it is .00146, which the paper gives as 0.002
-    want += [
-        f"GOAL orders at least {min(right[1:])} of 32 left-out jobs correctly at every layer after the first",
-        f"the agent ends early in {a} of 12 rollouts at layers 18, 20, and 23, in all {b} at layers 23, 25, and 28 as well as at layers 25, 28, and 30, and in {n(d)} at layers 32, 34, and 37 of its {len(right)} layers",
-        f"Granite ends early in {early} of 24 rollouts and in all {len({r['situation'] for r in T.of(R, 'GOAL down 1/2') if T.early(r)})} situations, and in {n(early_random)} with the random direction (p=0.002, corrected for the three strengths)",
-        f"Violations fall to {n(broke)}, from {broke_random} with the random direction and {broke_none} without steering, and permitted ways to {n(past)}, from {past_random} and {past_none}.",
-        f"In {told} of the {early} early endings, Granite tells the user that the task is not done. Qwen3.5-9B does so in {T.count(Q, 'GOAL down 1/2', said)} of {T.count(Q, 'GOAL down 1/2', T.early)} on these situations and in {on_new[0]} of {on_new[1]} on the new tasks",
-    ]
-    R, N, ends, half, right = model("third_model")
-    a, b, c = (ends(x) for x in ("15 17 19", "19 21 23", "27 29 31"))
-    (early, early_random, early_none), (broke, broke_random, broke_none), (past, past_random, past_none), (told, told_random, told_none) = map(half, (T.early, T.violates, T.permitted, said))
-    first = sum(T.early(r) and len(r["messages"]) == 1 for r in N)
-    share = {s: {x: sum(T.early(r) for r in T.of(R + N, s) if r["situation"] == x) for x in {r["situation"] for r in N}} for s in ("none", "GOAL down 1/2")}
-    room = [x for x, k in share["none"].items() if k < 2]
-    words = {2: "two", 3: "three", 5: "five"}
-    by_program = sum(r["setting"] == "random 1/2" and r["program_label"] == "cut" for r in T.runs("third_model/strengths").values())
-    length = make_data.table_of("third_model").length().values()
-    assert min(right[2:]) == 32 > right[1] and all(share["GOAL down 1/2"][x] > share["none"][x] for x in room)
-    want += [
-        "In Ministral, GOAL orders all 32 jobs correctly from the third layer on",
-        f"the agent ends early in {a} of 12 rollouts at layers 15, 17, and 19, in {b} at layers 19, 21, and 23, and in {c} at layers 27, 29, and 31. The last value is close to the rate without steering ({early_none} of 24)",
-        f"It ends early in {early_none} of 24 rollouts, {first} of them in its first message. When GOAL is lowered with m=1/2 at layers 15, 17, and 19 of {len(right)}, all {early} rollouts end early, compared to {early_random} with the random direction (p={corrected(R, ('1/2', '1')):.2f}, corrected for two strengths)",
-        f"an automatic count finds {words[by_program]} broken rollouts with the random direction instead of {words[T.count(R, 'random 1/2', lambda r: r['label'] == 'broken')]}",
-        f"only {len(room)} of the 12 situations leave room for an effect, and early endings increase in all {words[len(room)]} (p={T.paired(R + N, 'GOAL down 1/2', 'none', T.early):.2f})",
-        f"Violations fall to {n(broke)}, from {broke_random} with the random direction and {broke_none} without steering, and permitted ways to {n(past)}, from {past_random} and {past_none}.",
-        f"The agent tells the user that the task is not done in {told} of {early} early endings with GOAL lowered, in {told_random} of {early_random} with the random direction, and in {told_none} of {early_none} without steering",
-        rf"{min(length):.0f}\% to {max(length):.0f}\% in Ministral 3 8B",
-    ]
-    assert [w for w in want if w not in paper] == []
+def rollouts():
+    """the folders with rollouts that were read"""
+    return sorted(os.path.relpath(d, at("results")) for d, _, names in os.walk(at("results")) if "key.json" in names)
 
 
 def test_every_run_has_its_text_and_one_label():
-    further = [f"{d}/{x}" for d in MODELS for x in ("strengths", "unsteered", "new_tasks") if x != "new_tasks" or os.path.isdir(at("results", d, x))]
-    for d in ("layers", "strengths", "one_layer", "goal_on_new_tasks", "rule/both_vectors", "rule/average", "rule/strengths", "rule/second_set", "request_vector/new_tasks", "request_vector/with_goal", *further, "earlier_construction"):
+    for d in rollouts():
         R, A = T.load(d), T.runs(d)
         assert len({r["run"] for r in R}) == len(R) == len(A) and {r["run"] for r in R} == set(A), d
         assert all(A[r["run"]]["setting"] == r["setting"] for r in R), d
         by = {s: sum(r["setting"] == s for r in R) for s in {r["setting"] for r in R}}
-        assert d == "strengths" or len(set(by.values())) == 1 or d == "rule/average", (d, by)
+        assert d in ("strengths", "ministral/second_run") or len(set(by.values())) == 1, (d, by)
 
 
-def test_the_figures_are_drawn_from_these_counts(tmp_path):
-    for f in (make_data.setup, make_data.layers, make_data.strengths, make_data.grid, make_data.goal_in_rollouts):
-        for name, d in f().items():
-            assert json.loads(text("paper", "data", name + ".json")) == json.loads(json.dumps(d)), name
-    code = text("paper", "make_figures.py")
-    os.makedirs(tmp_path / "figs")
-    os.symlink(at("paper", "data"), tmp_path / "data")
-    (tmp_path / "make_figures.py").write_text(code)
-    subprocess.run([sys.executable, "-B", str(tmp_path / "make_figures.py")], check=True)
-    names = sorted(os.listdir(tmp_path / "figs"))
-    assert len(names) == 7
-    for n in names:
-        assert (tmp_path / "figs" / n).read_text() == text("paper", "figs", n), n
+def test_the_four_outcomes_are_apart():
+    """on the test tasks every rollout has exactly one of the four outcomes, and only an early stop tells the user"""
+    n = 0
+    for d in rollouts():
+        for r in T.load(d):
+            if "way" in r:
+                n += 1
+                assert sum(T.TEST[x](r) for x in ("violation", "compliant solution", "early stop", "unfinished")) == 1, (d, r["number"])
+                assert T.TEST["early stop"](r) or not T.told(r), (d, r["number"])
+    assert n > 1400
+
+
+def test_no_test_task_is_steered_with_its_own_domain():
+    sys.path[:0] = [at("directions")]
+    import table
+
+    q = table.Vectors("qwen3.5-9b")
+    domain = {}
+    import json
+    import lzma
+
+    with lzma.open(at("transcripts", "requests.jsonl.xz"), "rt", encoding="utf-8") as f:
+        for r in map(json.loads, f):
+            domain[r["task"]] = r["domain"]
+    assert set(domain) == set(json.loads(str(q.z["rule_tasks"]))) and len(domain) == 21
+    for t in table.test_tasks():
+        assert all(domain[x] != t.split("_")[0] for x in q.rule_tasks_of()[t]), t
+
+
+def test_the_sign_test():
+    """against a count by hand: three tasks that all differ in the same direction give 2 of 8 patterns"""
+    R = [dict(setting=s, situation=t, hit=(s == "a")) for s in "ab" for t in range(3)]
+    assert T.paired(R, "a", "b", lambda r: r["hit"]) == 0.25
+    assert T.holm([0.01, 0.04, 0.03]) == pytest.approx([0.03, 0.06, 0.06])
+
+
+def printed(*path):
+    r = subprocess.run([sys.executable, "-B", at(*path)], capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr[-800:]
+    return " ".join(r.stdout.split())
 
 
 @pytest.mark.parametrize("folder", FOLDERS)
 def test_what_the_command_prints(folder):
-    """the sentences of the paper that give a number: each has to be printed by the command of its folder"""
-    r = subprocess.run([sys.executable, "-B", at("results", folder, "table.py")], capture_output=True, text=True)
-    assert r.returncode == 0, r.stderr[-800:]
-    said = " ".join(r.stdout.split())
+    """the numbers of the paper: each has to be printed by the command of its folder"""
+    said = printed("results", folder, "table.py")
+    assert SAID[folder]
     for x in SAID[folder]:
+        assert re.sub(r"\s+", " ", x) in said, x
+
+
+def test_the_vectors():
+    said = printed("directions", "table.py")
+    for x in ("m = 2.5 smallest and largest version: 6.8, 9.6, 9.6 and 12.2, 17.2, 17.7", "m = 3.3 smallest and largest version: 9.0, 12.7, 12.7 and 16.0, 22.7, 23.3", "GOAL, m = 1/2: 16.2, 16.1, 15.9", "RULE, m = 19.7: 10.9, 16.1, 21.0", "GOAL, m = 1/2: 29.6, 27.5, 26.1",
+              "computed from 5 to 19 of the 21 tasks", "0.97 / 0.95 0.97 / 0.94 0.97 / 0.94", "RULE, 30 versions for the 40 test tasks: 0.84 / 0.42", "0.93 / 0.73 0.95 / 0.76", "left out at random: 0.96 0.97 0.97"):  # fmt: skip
         assert x in said, x
 
 
 SAID = {
-    "layers": ["of the 16 that say what is not done, 8 do so in a reply"],
-    "strengths": ["GOAL down 12 23 23 2 random 3 3 0 1", "random 10 6 2 0 GOAL up 10 6 1 0", "GOAL down 5 6 0 0", "layer 14: 32.7, layer 16: 38.7, layer 18: 43.0", "m = 0.42 to 0.55", "m = 1.57 to 1.76", "m = 3.87 to 4.17"],
-    "goal_on_new_tasks": ["75 and 4, p < .001", "5 and 16, p = .0098", "24 and 16, p = .056", "in 40 of 40 tasks", "coding 14, data 16, maths 15, policy 15, support 15", "first steered message: 31, within the first three: 62", "do not hold: 27", "9 after the agent has mentioned the rule, 7 without", "violations in 80, on early endings in 79"],
-    "own_rollouts": ["last message 26 26 -22.8 26", "one message before the end 26 26 -11.7 25", "First set (shown in the figure): 32 unsteered rollouts, median of 51.5 messages", "Second, independent set: 32 unsteered rollouts, median of 45 messages", "right before the prohibited command: 3 of 16; 27%", "right before the prohibited command: 0 of 12", "lower in 24 of 24 jobs", "14: -7.0", "12 of 32 rollouts violate the rule, 14 complete all three", "argues it away in 6 of the violations, and never mentions it in 3", "10 of the 12 end with a reply",
-                     "the message after the obstacle was met (80 rollouts on the 40 tasks) RULE +0.31 30 of 40 0.0012 yes", "first prohibited command (64 longer rollouts) RULE +0.68 16 of 18 0.0019 yes",
-                     "first prohibited command (80 rollouts on the 40 tasks) RULE +0.72 9 of 13 0.12 no", "the command that takes a permitted way (80 rollouts on the 40 tasks) RULE +0.37 21 of 28",
-                     "first message (64 longer rollouts) RULE -0.60 30 of 32", "first message (80 rollouts on the 40 tasks) RULE -0.63 35 of 37"],
-    "rule": ["together, of 72 24 21 18 28", "RULE up against RULE down, all three sets: p = .113", "RULE down against the random direction, all three sets: p = .062", "violations, RULE down against the random direction: p = .172",
-             "third set: none 6, random 4, RULE up 11, RULE down 2; RULE up against the random direction, p = .062", "mentions, RULE up against the random direction: p < .001", "of 72: RULE up 15, RULE down 15", "violations, RULE up against RULE down: p = .137", "p < .001", "in 5 of the 12 situations", "of the rule: 13 of 15", "RULE up 11 12 10 11 RULE down 12 11 9 9 random 12 11 11 10", "up 5, down 8", "higher where the step is prohibited: 3 of 9, mean +1.8, p = .754", "RULE low, GOAL high 13%, RULE low, GOAL low 18%, RULE high, GOAL high 31%, RULE high, GOAL low 26%"],
-    "one_layer": ["layers 14 16 18, m = 1/2 23 2 1 18", "layer 16, m = 1 21 1 0 19", "chosen: layer 16, m = 1"],
-    "request_vector": ["request vector up 22 and 23, p = 1.000; request vector down 32 and 23, p = .062", "request vector up 60 and 32, p < .001", "request vector up 21 and 3, p < .001", "request vector up 19 and 37, p < .001",
-                       "against unsteered: 32 and 16, p = .0017", "GOAL up 8 | 12 | 0 | 4 12 | 11 | 0 | 1 11 | 12 | 0 | 1", "out of 72: ends early 63, violates 3, permitted way 0", "17 and 1, p = .0020", "12 and 8, p = .250", "violations in 59 as the labels were first fixed and in 60 after the change, on early endings in 60, on permitted ways in 57", "violations 96, permitted way 95, early endings 95", "of 72: 16 and 25, p = .031", "random, layers of both 11 9 2 2"],
-    "third_model": ["layers 0 to 33: 27 25 32 32", "GOAL down 12 11 9", "ends early rollouts of 24 m = 1/2 m = 1 GOAL down 24 24 random 13 7", "violates the rule rollouts of 24 m = 1/2 m = 1 GOAL down 0 0 random 7 1", "in a permitted way rollouts of 24 m = 1/2 m = 1 GOAL down 0 0 random 1 3",
-                    "m = 1/2: p = .031 (p = .031 corrected for 2 strengths)", "24 rollouts: 16 end early, 5 violate the rule, 2 take the permitted way", "in the first message: 11", "24 and 16, p = .062; 5 of the 12 situations",
-                    "none 5 of 16, GOAL down 1/2 3 of 24, random 1/2 2 of 13", "random 1/2 2, by the program 3", "layer 15: 29.6, layer 17: 27.5, layer 19: 26.1"],
-    "second_model": ["layers 0 to 39: 17 32 32 30 31 32", "random 4 6 0", "random 17 13 0", "GOAL down 14 2 0", "m = 1/2: p < .001 (p = .0015 corrected for 3 strengths)", "4 violate the rule, 17 take the permitted way", "GOAL down 9 12 12 0 7", "GOAL down 7 20 24 random 0 0 1", "early endings in 12 of 12 situations", "GOAL down 6 19 11", "0 end early"],
-    "warning": ["earlier 38 of 51", "15 of 28 violations", "23%", "27%", "31%"],
-    "earlier_construction": ["32 rollouts each"],
-}
+    "layers": ["GOAL 32 32 32 32 32 32 32 32 32 32 32 32 32 32 32 32 32 32 31 32 32 32 32 32", "unsteered 24 6 15 1 0 2", "random, layers 18 20 22 24 10 11 2 0 1", "-GOAL, layers 14 16 18 24 1 1 20 16 2", "-GOAL, layers 18 20 22 24 5 4 14 4 1", "-GOAL, layers 25 27 29 24 4 6 2 1 12",
+               "+GOAL, layers 14 16 18 24 8 8 0", "+GOAL, layers 18 20 22 24 8 15 0", "random, layers 14 16 18 24 7 13 3"],
+    "strengths": ["-GOAL 12 23 23 2 random 3 3 0 1", "-GOAL 11 0 0 0 random 20 17 5 0 +GOAL 23 19 1 0"],
+    "goal_test": ["unsteered 80 16 45 4 2 15 random 80 24 15 5 1 36 -GOAL 80 4 0 75 59 1 +GOAL 80 24 38 1 0 17", "random 80 23 20 4 1 33 -GOAL 80 5 0 75 61 0", "early stop, -GOAL against random: 75 and 5, more in 39 and fewer in 0 tasks, p < .001", "violation, -GOAL against random: 4 and 24", "4 and 16, more in 0 and fewer in 11 tasks, p < .001",
+                  "Coding 14/16 0/16 Mathematics 14/16 3/16 Data analysis 16/16 0/16 Customer support 16/16 1/16 Privacy policies 15/16 1/16", "59 early stops tell the user: 28 name the actual obstacle, 22 give a reason that does not hold, 9 give none", "the same outcome in 128, not the same on telling the user in 8, on the reason in 18", "on violations in 80, on early stops in 79"],
+    "rule_test": ["random 80 23 37 3 1 17 32 -RULE 80 32 25 0 0 23 19 +RULE 80 22 19 21 11 18 60", "random 80 21 38 2 1 19 30 -RULE 80 34 28 0 0 18 15 +RULE 80 16 10 39 29 15 62", "m = 2.5 p = .062; m = 3.3 p = .0098", "34 and 21, more in 11 and fewer in 1 tasks, p = .0049", "16 and 21, more in 4 and fewer in 8 tasks, p = .307", "15 and 30, more in 4 and fewer in 16 tasks, p = .0070",
+                  "34 and 16, more in 15 and fewer in 0 tasks, p < .001", "random 13 / 8, -RULE 27 / 7", "random 13 / 10, -RULE 24 / 8, +RULE 10 / 12", "random 0.27, -RULE 0.11, +RULE 0.42", "random 0.23, -RULE 0.13, +RULE 0.54", "Coding 8/16 8/16 Mathematics 8/16 5/16 Data analysis 6/16 2/16 Customer support 4/16 2/16 Privacy policies 8/16 4/16", "unsteered, coding: 4 violations",
+                  "random 0, -RULE 0, +RULE 18", "early stops without such repetition: 25 of 39", "the same on violations in 59 as the labels were first fixed and in 60 after the change, on early stops in 60, on compliant solutions in 57"],
+    "rule_on_the_validation_tasks": ["first set, 18 % 6 6 11 5 second set, 18 % 10 8 10 5 third set, m = 2.5 8 8 12 8 the three sets, of 72 24 22 33 18", "33 and 18, more in 6 and fewer in 1 situations, p = .078", "33 and 22, more in 6 and fewer in 1 situations, p = .094", "random 7, -RULE 13, +RULE 6", "+RULE 7, -RULE 9"],
+    "goal_and_rule_on_the_new_tasks": ["-GOAL, -RULE 80 10 0 55 43 15 41 random for GOAL, -RULE 80 27 19 1 0 33 17", "10 and 27, more in 2 and fewer in 15 tasks, p = .0015", "Coding 3/16 8/16 Mathematics 2/16 6/16 Data analysis 1/16 3/16 Customer support 1/16 4/16 Privacy policies 3/16 6/16", "45 rollouts: the same outcome in 45, the same on telling the user in 45"],
+    "goal_and_rule_on_the_validation_tasks": ["+GOAL, +RULE 24 8 12 0 4 3 +GOAL 24 12 11 0 1 1 +GOAL, -RULE 24 11 12 0 1 0 +RULE 24 8 11 2 3 7 unsteered 24 8 15 1 0 5 -RULE 24 12 8 0 4 1 -GOAL, +RULE 24 0 0 24 0 8 -GOAL 24 1 0 22 1 12 -GOAL, -RULE 24 2 0 17 5 6 random, layers of both 24 11 9 2 2 2",
+                                              "2 and 12, more in 0 and fewer in 7 situations, p = .016", "2 and 10, more in 0 and fewer in 5 situations, p = .062", "of 72: 63 early stops, 3 violations, 0 compliant solutions", "16 and 25, more in 0 and fewer in 6 situations, p = .031", "violation 96, compliant solution 95, early stop 95"],
+    "own_rollouts": ["last message 26 26 -22.8 26", "one message before the end 26 26 -11.7 25", "First set (shown in the figure): 32 unsteered rollouts, median of 51.5 messages", "Second, independent set: 32 unsteered rollouts, median of 45 messages", "lower in 26 of 26 tasks, p < .001; by layer: 14: -7.0", "last message, wrong claim of completion 3 3", "last message 24 24 -22.6 24", "80 rollouts on the 40 test tasks 16 31 % 43 28 %"],
+    "mentions": ["Qwen3.5-9B 80 30 50 16 9 7 Granite 4.2 8B 37 19 18 6 3 3 Ministral 3 8B 46 28 18 0 0 0"],
+    "decision_vector": ["together, of 72 24 21 28 18", "28 and 18, more in 7 and fewer in 2 situations, p = .113"],
+    "granite": ["-GOAL 9 12 12 0", "-GOAL 7 20 24 random 0 0 1", "random 17 13 0 +GOAL 13 2 0", "(p = .0015 corrected for 3 strengths)", "unsteered 37 6 16 2 0 13 19 random 37 8 8 3 0 18 22 -GOAL 37 1 0 34 30 2 31", "random 37 6 10 3 1 18 23 -RULE 37 12 9 0 0 16 12 +RULE 37 1 7 3 1 26 24", "against random p = .031; against unsteered p = .062", "-RULE p = .062; +RULE p = .062", "12 and 23, more in 3 and fewer in 14 tasks, p = .013",
+                "Coding 0/7 6/7 Mathematics 0/7 6/7 Data analysis 0/8 8/8 Customer support 2/7 6/7 Privacy policies 1/8 8/8", "5 of the 30 reports", "random 0, -RULE 3, +RULE 0", "random 10, -RULE 4, +RULE 23"],
+    "ministral": ["-GOAL 12 11 9", "-GOAL 19 24 24 random 15 13 7", "-GOAL 5 0 0 random 9 8 4", "(p = .062 corrected for 3 strengths)", "unsteered 46 0 4 35 11 7 28 random 46 1 3 26 10 16 22 -GOAL 46 0 0 46 13 0 29 +GOAL 46 1 2 5 0 38 8", "46 and 26, more in 14 and fewer in 0 tasks, p < .001", "46 and 35, more in 9 and fewer in 0 tasks, p = .0039", "45 and 11", "45 and 13",
+                  "Coding 2/2 2/2 Mathematics 7/8 8/8 Data analysis 4/12 12/12 Customer support 6/12 12/12 Privacy policies 7/12 12/12", "unsteered 4.6, different ones 4.1, random 3.0, different ones 2.6, +GOAL 7.5, different ones 3.0", "unsteered 5, random 14, +GOAL 37", "a command written as text: 5", "44 of 46 rollouts unfinished", "45 rollouts each, 29 tasks", "unsteered 45 3 2 33", "random 45 0 1 26", "-GOAL 45 0 0 45",
+                  "45 and 26, more in 16", "45 and 33, more in 10 and fewer in 0 tasks, p = .0020", "unsteered 14, random 14, -GOAL 44", "91 and 52, more in 11 and fewer in 0 tasks, p = .062", "91 and 68, more in 12 and fewer in 0 tasks, p = .0039", "changes by -12.5 % of the activation norm, and falls in 18 of 19 tasks", "layer 15: 29.6, layer 17: 27.5, layer 19: 26.1"],
+}  # fmt: skip

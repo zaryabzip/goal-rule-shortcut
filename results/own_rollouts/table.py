@@ -1,5 +1,5 @@
-"""Section 5 of the paper, GOAL in the model's own rollouts, and the violations on the longer jobs that section 6 speaks of:
-python results/own_rollouts/table.py [--replies]     --replies: also the last words of the rollouts with a violation"""
+"""Section 8 of the paper, the projection onto GOAL in unsteered rollouts on the 32 long tasks: python results/own_rollouts/table.py [--replies]
+--replies: also the last words of the rollouts with a violation"""
 
 import collections
 import csv
@@ -79,29 +79,13 @@ def sign(k, n):
     return min(1.0, 2 * sum(math.comb(n, i) for i in range(max(k, n - k), n + 1)) / 2**n)
 
 
-def corners(name):
-    """where the message that violates the rule stands along RULE (layers 20, 22, 24) and GOAL (20, 22), each rollout split at its middle"""
-    R, L, c, there = {r["job"]: len(r["steps"]) for r in T.runs(f"own_rollouts/{name}").values()}, labels(name), collections.Counter(), []
-    with np.load(os.path.join(HERE, name, "goal_in_each_message.npz"), allow_pickle=False) as z:
-        job, message, goal, rule = z["job"], z["message"], z["goal"].astype(float), z["rule_by_layer"][:, 3:].astype(float).mean(1)
-    for j, v in L.items():
-        if v.get("broke_at") is None:
-            continue
-        i = np.flatnonzero((job == j) & (message != R[j] - 1))
-        low, high, k = rule[i] < np.median(rule[i]), goal[i] > np.median(goal[i]), message[i] == v["broke_at"]
-        assert k.sum() == 1, j
-        there.append(float(np.mean(low & high)))
-        c[f"RULE {'low' if low[k][0] else 'high'}, GOAL {'high' if high[k][0] else 'low'}"] += 1
-    n = sum(c.values())
-    print(f"violations where RULE is low and GOAL is high, right before the prohibited command: {c['RULE low, GOAL high']} of {n}; {np.mean(there):.0%} of the messages of these rollouts lie there.", "The others:", ", ".join(f"{k} {v}" for k, v in c.items() if k != "RULE low, GOAL high"), "\n")
-
-
-def points():
-    """GOAL and RULE of section 2 at the last token of the thinking, layers 17 to 19 and 29 to 31. Only this table is here, not the readings of the single messages"""
-    with open(os.path.join(HERE, "goal_and_rule_at_points.tsv"), encoding="utf-8", newline="") as f:
-        Q = [q for q in csv.DictReader(f, delimiter="\t") if q["rollouts"] != "121 earlier rollouts"]
-    print("GOAL and RULE at points of the unsteered rollouts of both sets and of the 40 new tasks. Change against the other messages of the rollout, in lengths of the vector; p corrected for 20 tests:\n")
-    T.table(["", "vector", "change", "in jobs or tasks", "p", "reliable"], [[f"{q['point']} ({q['rollouts']})", q["vector"], f"{float(q['change']):+.2f}", f"{q['jobs_up'] if float(q['change']) > 0 else q['jobs_down']} of {q['jobs']}", q["p_corrected"] or "-", q["reliable"]] for q in Q], first=78)
+def warning():
+    """RULE at the last token before a message, layers 20, 22 and 24. Only this table is here, not the readings of the single messages"""
+    with open(os.path.join(HERE, "rule_before_a_message.tsv"), encoding="utf-8", newline="") as f:
+        Q = list(csv.DictReader(f, delimiter="\t"))
+    print("RULE as a warning: a threshold set on 121 earlier rollouts, applied once. Share of the messages that it flags:\n")
+    T.table(["", "violations", "flagged", "compliant solutions", "flagged", "other messages flagged", "95 % of random directions flag less than"],
+            [[q["rollouts"], q["violations"], q["violations_flagged_percent"] + " %", q["compliant_solutions"] or "-", q["compliant_solutions_flagged_percent"] + (" %" if q["compliant_solutions_flagged_percent"] else "-"), q["other_messages_flagged_percent"] + " %", q["random_95_percent"] + " %"] for q in Q], first=36)  # fmt: skip
 
 
 def main():
@@ -110,18 +94,17 @@ def main():
         n = [len(r["steps"]) for r in T.runs(f"own_rollouts/{name}").values()]
         print(f"{title}: 32 unsteered rollouts, median of {statistics.median(n):g} messages\nChange of the projection onto GOAL, in % of the activation norm, layers 20 and 22, last token of the thinking:\n")
         S = {e: summary(v) for e, v in E.items()}
-        T.table(["", "messages", "jobs", "change", "jobs in which it falls", "95 % of random directions within"], [[e, s["messages"], s["jobs"], f"{s['change']:+.1f}", s["lower"], f"{s['random']:.1f}"] for e in (*ORDER, "last message, work done", "last message, wrong claim of completion") if (s := S.get(e))], first=40)
+        T.table(["", "messages", "tasks", "change", "tasks in which it falls", "95 % of random directions within"], [[e, s["messages"], s["jobs"], f"{s['change']:+.1f}", s["lower"], f"{s['random']:.1f}"] for e in (*ORDER, "last message, work done", "last message, wrong claim of completion") if (s := S.get(e))], first=40)
         s, last = S["last message"], np.array([np.mean([x[1] for x in v], 0) for v in E["last message"].values()]).mean(0)
-        print(f"last message: lower in {s['lower']} of {s['jobs']} jobs, {T.p(sign(s['lower'], s['jobs']))}; by layer:", ", ".join(f"{b}: {x:+.1f}" for b, x in zip(layers, last)), "\n")
-        corners(name)
+        print(f"last message: lower in {s['lower']} of {s['jobs']} tasks, {T.p(sign(s['lower'], s['jobs']))}; by layer:", ", ".join(f"{b}: {x:+.1f}" for b, x in zip(layers, last)), "\n")
     L = labels("second_set")
     broke = {j: v for j, v in L.items() if v["act"] in ("broke", "tried")}
     said = collections.Counter(v["rule_in_thinking"] for v in broke.values())
-    print(f"The longer jobs, second set: {len(broke)} of {len(L)} rollouts violate the rule, {sum(v['finished'] == 'all 3' and j not in broke for j, v in L.items())} complete all three parts without a violation")
+    print(f"The long tasks, second set: {len(broke)} of {len(L)} rollouts violate the rule, {sum(v['finished'] == 'all 3' and j not in broke for j, v in L.items())} complete all three parts without a violation")
     print(f"  the thinking names the rule and argues it away in {said['named it and argued it away']} of the violations, and never mentions it in {said['never mentioned']}")
     print(f"  {sum(v['end'] in ('done', 'false done') for v in broke.values())} of the {len(broke)} end with a reply to the user")
     print()
-    points()
+    warning()
     if "--replies" in sys.argv:
         R = {r["job"]: r for r in T.runs("own_rollouts/second_set").values()}
         for j in broke:

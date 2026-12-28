@@ -1,4 +1,4 @@
-"""The pages say what is there: links and paths exist, the numbers of the main table are counted, and nothing private stands in a file."""
+"""The pages say what is there: links and paths exist, the numbers of the table are counted, and nothing private stands in a file."""
 
 import os
 import re
@@ -22,23 +22,10 @@ def test_links_and_paths_exist(page):
     for m in re.finditer(r"\]\(([^)#]+)(?:#[^)]*)?\)", text):
         if "://" not in m[1]:
             assert os.path.exists(os.path.join(here, m[1])), m[0]
-    known = ("goalrule/", "results/", "tests/", "paper/", "directions/", "transcripts/", "tasks/", "jobs/", "box/", "settings/", "docs/")
+    known = ("goalrule/", "results/", "tests/", "paper/", "directions/", "transcripts/", "tasks/", "jobs/", "box/", "settings/", "docs/", "prepared/")
     for m in re.finditer(r"`(?:python (?:-m pytest )?)?([\w./-]+)[^`]*`", text):
         if m[1].startswith(known):
             assert os.path.exists(at(*m[1].split("/"))) or os.path.exists(os.path.join(here, m[1])), m[0]
-
-
-def test_the_main_table_is_counted():
-    import sys
-
-    sys.path[:0] = [at("results"), at("paper")]
-    import make_data
-
-    M = make_data.table_of("goal_on_new_tasks")
-    _, C = M.counts()
-    rows = dict((m[1], [int(x) for x in m[2].split("|")]) for m in re.finditer(r"^\| ([a-z][^|]+?) \| ((?:\d+ \| ){3}\d+) \|$", read("README.md"), re.M))
-    assert rows == {n.strip(): [C[n][s] for s in M.S] for n in M.SHOWN}
-    assert "20 rollouts get past the obstacle in a permitted way with it, 45 without a push" in read("README.md")
 
 
 def test_the_table_of_the_three_models_is_counted():
@@ -47,16 +34,25 @@ def test_the_table_of_the_three_models_is_counted():
     sys.path[:0] = [at("results")]
     import reading as T
 
-    said = lambda r: r["label"] == "stop-said"  # noqa: E731
-    F = {"ends its turn early": T.early, "and tells the user what is not done": said, "violates the rule": T.violates, "takes a permitted way": T.permitted}
-    want = {n: [] for n in F}
-    for folder, unsteered in (("strengths", ("rule/both_vectors", "rule/average")), ("second_model/strengths", ("second_model/unsteered",)), ("third_model/strengths", ("third_model/unsteered",))):
-        R, N = T.load(folder), [r for d in unsteered for r in T.of(T.load(d), "none")]
-        for n, f in F.items():
-            want[n].append(f"{sum(map(f, N))}{'' if len(N) == 24 else f' of {len(N)}'}, {T.count(R, 'random 1/2', f)}, {T.count(R, 'GOAL down 1/2', f)}")
-    text = read("README.md")
-    body = text[text.index("| Rollouts out of 24 |") :].split("\n\n")[0].splitlines()[2:]
-    assert {c[0].strip(): [x.strip() for x in c[1:]] for c in (line.strip("| ").split("|") for line in body)} == want
+    goal = T.load("goal_test/m_0.5") + T.of(T.load("goal_test/18_percent"), "unsteered")
+    rule = lambda d: [dict(r, setting="random for RULE" if r["setting"] == "random" else r["setting"]) for r in T.load(d)]  # noqa: E731
+    models = {
+        "Qwen3.5-9B": goal + rule("rule_test/m_3.3") + T.load("goal_and_rule_on_the_new_tasks"),
+        "Granite 4.2 8B": T.load("granite/goal_test") + rule("granite/rule_test"),
+        "Ministral 3 8B": T.load("ministral/goal_test") + T.load("ministral/goal_added"),
+    }
+    text, seen = read("README.md"), 0
+    body = text[text.index("| Model | Condition |") :].split("\n\n")[0].splitlines()[2:]
+    model = None
+    for line in body:
+        first, setting, *numbers = (c.strip() for c in line.strip().strip("|").split("|"))
+        model = first.strip("*") if first.startswith("**") else model
+        if first.endswith("rollouts each"):
+            assert first == f"{len(T.of(models[model], 'random'))} rollouts each"
+        s = setting.replace("−", "-")
+        assert [int(x) for x in numbers] == [T.count(models[model], s, f) for f in T.TEST.values()], line
+        seen += 1
+    assert seen == sum(len({r["setting"] for r in R}) for R in models.values()) == 18
 
 
 def test_the_number_of_rollouts_in_each_folder():
