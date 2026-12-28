@@ -11,6 +11,23 @@
 | [rise-and-fall-and-warnings](in_progress/rise-and-fall-and-warnings/README.md) | Where do GOAL and RULE rise and fall, and does the earlier RULE warn of a violation? | 144, read only | tables only; one model |
 | [shortcut-direction](in_progress/shortcut-direction/README.md) | Is there a direction from the model's own violations, and do violations fall without it? | 288 of 768, then 240 on the 40 new tasks | **done: it does not hold on new tasks** |
 
+**What left `main` on 28 December 2026,** because the paper no longer uses it, stands here:
+
+| Until then in `results` on `main` | Here |
+|---|---|
+| `earlier_construction`: four boxes built from other transcripts | [results/earlier_construction](results/earlier_construction) |
+| `rule`: RULE from the decisions of the agent, all sets, strengths and the average over the decision | [results/rule](results/rule) |
+| `warning`: that RULE as a warning before a violation | [results/warning](results/warning) |
+| `one_layer`: GOAL at one layer | [in_progress/goal-one-layer](in_progress/goal-one-layer/README.md) |
+| `layers`: the layers of that RULE, GOAL at one layer, and the four situations on privacy policies | [results/layers](results/layers) |
+| GOAL and RULE at points of the unsteered rollouts | [in_progress/rise-and-fall-and-warnings](in_progress/rise-and-fall-and-warnings/README.md) |
+
+The last version of these folders on `main` is commit `4f22bcb`.
+
+**Names.** The paper now calls something else RULE. What is called "the earlier RULE" or "request vector" on this branch is the RULE of the paper (from requests that prohibit a step). What is
+called RULE here, from the decisions in the 256 transcripts, is the "decision vector" of the paper. The first two parts in the table above are finished and in the paper: `rule_test/m_2.5` and
+`goal_and_rule_on_the_validation_tasks` in the results on `main`.
+
 Each folder has a `README.md` with the question, the setting, the result and what is still open. Where rollouts are given, they lie in `runs.jsonl.xz`, the labels in
 `labels.json`, and `table.py` counts the numbers from them (Python 3.11, no model, no card); the form is that of [results/](results/README.md). The labels were fixed
 before the settings were known. Rollouts that have not been read are not here.
