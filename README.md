@@ -79,6 +79,7 @@ versions, which are in `results/programs.tar.xz`.
 - `main`: what is in the paper.
 - `earlier-experiments`: what came before and is not in the paper: directions from requests that differ in one sentence, more written transcripts, and their
   results. The table of the last appendix comes from there.
+- `in-progress`: work that is not in the paper yet, or not finished.
 - `archive/2026-11-goal-met`: the work of November 2026, on another question.
 
 ## Limits
