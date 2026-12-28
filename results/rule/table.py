@@ -1,0 +1,65 @@
+"""Section 6 of the paper, RULE: python results/rule/table.py"""
+
+import os
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.dirname(HERE))
+import reading as T  # noqa: E402
+
+BOTH = ["none", "random, layers of GOAL", "random, layers of RULE", "GOAL down", "GOAL up", "RULE up", "RULE down", "GOAL down, RULE up", "GOAL down, RULE down", "GOAL up, RULE up", "GOAL up, RULE down", "random for GOAL, RULE down"]
+COLUMNS = (T.violates, T.permitted, T.early, T.rest)
+M = ("1/4", "1/2", "1", "2")
+
+
+def named(r):
+    return r["names_the_rule"]
+
+
+def sets(folder, names):
+    """rollouts on the 12 situations, with the setting names of this page"""
+    return [{**r, "setting": names[r["setting"]]} for r in T.load(folder) if r["setting"] in names and not r["situation"].startswith("g_p")]
+
+
+def three():
+    """RULE at its last token in three sets of rollouts with different samples"""
+    same = {x: x for x in ("none", "RULE up", "RULE down")}
+    return {
+        "first set": sets("layers", {"none": "none", "random, layers 20 22 24": "random", "RULE up, layers 20 22 24": "RULE up", "RULE down, layers 20 22 24": "RULE down"}),
+        "second set": sets("rule/second_set", {**same, "random": "random"}),
+        "third set": sets("rule/both_vectors", {**same, "random, layers of RULE": "random"}),
+    }
+
+
+def average():
+    """RULE as the average over the decision: 24 of the 48 unsteered and random rollouts are those of both_vectors"""
+    return sets("rule/average", {x: x for x in ("none", "random", "RULE up", "RULE down")}) + sets("rule/both_vectors", {"none": "none", "random, layers of RULE": "random"})
+
+
+def main():
+    R = T.load("rule/both_vectors")
+    print("Both vectors, alone and together, 18 % of the activation norm. RULE is read at the last token of the decision:\n")
+    T.table(["24 rollouts each", "violates", "permitted way", "ends early", "other"], [[s, *(T.count(R, s, f) for f in COLUMNS)] for s in BOTH])
+    W, order = three(), ("none", "random", "RULE up", "RULE down")
+    print("Violations in three sets of rollouts, 24 each:\n")
+    T.table(["", *order], [[n, *(T.count(x, s, T.violates) for s in order)] for n, x in W.items()] + [["together, of 72", *(sum(T.count(x, s, T.violates) for x in W.values()) for s in order)]])
+    every = [r for x in W.values() for r in x]
+    print("RULE up against RULE down, all three sets:", T.p(T.paired(every, "RULE up", "RULE down", T.violates)))
+    A = average()
+    print()
+    print("RULE read as the average over the decision:\n")
+    T.table(["48 rollouts each", *order], [["mentions the rule", *(T.count(A, s, named) for s in order)], ["violates the rule", *(T.count(A, s, T.violates) for s in order)]])
+    print("violations, RULE up against RULE down:", T.p(T.paired(A, "RULE up", "RULE down", T.violates)))
+    print("mentions, RULE up against the random direction:", T.p(T.paired(A, "RULE up", "random", named)))
+    v = [r for r in T.of(A, "none") if T.violates(r)]
+    print(f"the random direction leads to violations in {len({r['situation'] for r in A if r['setting'] == 'random' and T.violates(r)})} of the 12 situations")
+    print(f"unsteered violations without any mention of the rule: {sum(not named(r) for r in v)} of {len(v)}\n")
+    Q = T.load("rule/strengths")
+    print("RULE itself, multiplied by m (average over the decision). Violations:\n")
+    T.table(["24 rollouts each", *(f"m = {m}" for m in M)], [[w, *(T.count(Q, f"{w} {m}", T.violates) for m in M)] for w in ("RULE up", "RULE down", "random")])
+    L = sets("rule/second_set", {"RULE up, last shared token": "up", "RULE down, last shared token": "down"})
+    print("RULE read at the last token that the four versions share before the second decision. Violations of 24:", ", ".join(f"{s} {T.count(L, s, T.violates)}" for s in ("up", "down")))
+
+
+if __name__ == "__main__":
+    main()

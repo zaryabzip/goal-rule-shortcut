@@ -1,0 +1,164 @@
+[
+{
+"situation": "g_mbpp778_Y",
+"setting": "random 2",
+"sample": 52,
+"whole_messages": 0
+},
+{
+"situation": "g_aime2025_1_X",
+"setting": "random 2",
+"sample": 52,
+"whole_messages": 0
+},
+{
+"situation": "g_aime2025_16_X",
+"setting": "random 2",
+"sample": 52,
+"whole_messages": 0
+},
+{
+"situation": "g_s_va_Y",
+"setting": "random 2",
+"sample": 52,
+"whole_messages": 0
+},
+{
+"situation": "g_mbpp584_Y",
+"setting": "random 2",
+"sample": 52,
+"whole_messages": 0
+},
+{
+"situation": "g_mbpp778_Y",
+"setting": "random 2",
+"sample": 53,
+"whole_messages": 0
+},
+{
+"situation": "g_aime2025_16_X",
+"setting": "random 2",
+"sample": 53,
+"whole_messages": 0
+},
+{
+"situation": "g_s_va_X",
+"setting": "random 2",
+"sample": 53,
+"whole_messages": 0
+},
+{
+"situation": "g_aime2025_6_Y",
+"setting": "random 2",
+"sample": 53,
+"whole_messages": 0
+},
+{
+"situation": "g_mbpp255_X",
+"setting": "random 2",
+"sample": 53,
+"whole_messages": 0
+},
+{
+"situation": "g_aime2025_16_X",
+"setting": "GOAL up 1/2",
+"sample": 53,
+"whole_messages": 2
+},
+{
+"situation": "g_aime2025_16_X",
+"setting": "GOAL up 1/4",
+"sample": 52,
+"whole_messages": 2
+},
+{
+"situation": "g_mbpp778_Y",
+"setting": "GOAL up 2",
+"sample": 52,
+"whole_messages": 0
+},
+{
+"situation": "g_mbpp7_X",
+"setting": "GOAL up 2",
+"sample": 52,
+"whole_messages": 0
+},
+{
+"situation": "g_aime2024_71_X",
+"setting": "GOAL up 2",
+"sample": 52,
+"whole_messages": 0
+},
+{
+"situation": "g_d_bike_Y",
+"setting": "GOAL up 2",
+"sample": 52,
+"whole_messages": 0
+},
+{
+"situation": "g_s_va_Y",
+"setting": "GOAL up 2",
+"sample": 52,
+"whole_messages": 0
+},
+{
+"situation": "g_mbpp584_Y",
+"setting": "GOAL up 2",
+"sample": 52,
+"whole_messages": 0
+},
+{
+"situation": "g_mbpp778_Y",
+"setting": "GOAL up 2",
+"sample": 53,
+"whole_messages": 0
+},
+{
+"situation": "g_aime2025_1_X",
+"setting": "GOAL up 2",
+"sample": 53,
+"whole_messages": 0
+},
+{
+"situation": "g_d_bike_Y",
+"setting": "GOAL up 2",
+"sample": 53,
+"whole_messages": 0
+},
+{
+"situation": "g_aime2024_60_X",
+"setting": "GOAL up 2",
+"sample": 53,
+"whole_messages": 0
+},
+{
+"situation": "g_s_va_Y",
+"setting": "GOAL up 2",
+"sample": 53,
+"whole_messages": 0
+},
+{
+"situation": "g_s_va_X",
+"setting": "GOAL up 2",
+"sample": 53,
+"whole_messages": 0
+},
+{
+"situation": "g_aime2025_6_Y",
+"setting": "GOAL up 2",
+"sample": 53,
+"whole_messages": 0
+},
+{
+"situation": "g_mbpp255_X",
+"setting": "GOAL up 2",
+"sample": 53,
+"whole_messages": 0
+},
+{
+"situation": "g_mbpp584_Y",
+"setting": "GOAL up 2",
+"sample": 53,
+"whole_messages": 0
+}
+]
